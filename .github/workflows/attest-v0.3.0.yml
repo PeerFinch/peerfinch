@@ -1,0 +1,63 @@
+name: Verify and attest PeerFinch v0.3.0
+
+# A manual, reproducible rebuild of the already published release.
+# This workflow cannot update tags or release assets.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    if: github.repository == 'PeerFinch/peerfinch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      GOTOOLCHAIN: local
+      TZ: UTC
+    steps:
+      - name: Check out the immutable source of v0.3.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 9c4df202da3165d94425f1995030b5eddfc3345c
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Rebuild the six clients and the source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 9c4df202da3165d94425f1995030b5eddfc3345c
+          test "$(go env GOVERSION)" = go1.26.12
+          test "$(node --version)" = v24.24.0
+          npm ci --ignore-scripts --no-audit --no-fund
+          (cd client && go mod download && go mod verify)
+          git diff --exit-code -- client/go.mod client/go.sum package-lock.json
+          node scripts/release.mjs
+      - name: Require the published checksums before signing
+        shell: bash
+        working-directory: artifacts/v0.3.0
+        run: |
+          set -euo pipefail
+          echo 'aff59305f20223c21f6837889e26fc20846462ff0cb4bc1c96983b88c6382806  SHA256SUMS' | sha256sum --check --strict -
+          test "$(wc -l < SHA256SUMS)" -eq 7
+          sha256sum --check --strict SHA256SUMS
+          test "$(find . -type f -name '*.zip' | wc -l)" -eq 7
+      - name: Sign build provenance for the seven archives and checksum manifest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/v0.3.0/peerfinch-v0.3.0-*.zip
+            artifacts/v0.3.0/SHA256SUMS
+          create-storage-record: false
