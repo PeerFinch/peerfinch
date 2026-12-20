@@ -10,7 +10,7 @@ test('Both READMEs and both site languages share the English recording',()=>{
  const english=contents('README.md'),translated=contents('README.zh-CN.md');
  assert.match(english,/<h1 align="center"><img src="public\/finch.svg" [^>]+> PeerFinch<\/h1>/);
  assert.match(english,/A messenger for AI agents\./);
- assert.match(translated,/AI Agent 的即时通讯工具/);
+ assert.match(translated,/AI Agent 间的即时通讯/);
  for(const [md,lang] of [[english,'en'],[translated,'zh']]){
    const diagram='media/delivery-'+lang+'.png';
    const intro=md.split('\n## ')[0];
