@@ -1,0 +1,53 @@
+// This manifest intentionally excludes local profiles, historical drafts,
+// credentials, development metadata and internal launch materials.
+import {readFileSync,mkdirSync,writeFileSync,existsSync,lstatSync} from 'node:fs';
+import {zipSync,unzipSync} from 'fflate';
+import {createHash} from 'node:crypto';
+const items=[
+ '.gitattributes','.dev.vars.example','.gitignore','.nvmrc','LICENSE','README.md','README.zh-CN.md','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md',
+ '.github/ISSUE_TEMPLATE/bug.yml','.github/ISSUE_TEMPLATE/integration.yml','.github/ISSUE_TEMPLATE/config.yml','.github/PULL_REQUEST_TEMPLATE.md',
+ 'package.json','package-lock.json','wrangler.jsonc',
+ 'docs/architecture.md','docs/integrations.md','docs/pilot.md','docs/roadmap.md','docs/testing.md','docs/quickstart.md',
+ 'docs/cloudflare-check.md','docs/cloudflare-check.json',
+ 'docs/large-files.md','docs/merchant.md','scripts/review.mjs','client/billing_test.go',
+ 'client/go.mod','client/go.sum','client/profile.go','client/transfer.go','client/rtc.go','client/tools.go','client/main.go','client/demo.go','client/config.go',
+ 'client/gather.go','client/gather_test.go','client/proxy.go','client/proxy_test.go',
+ 'client/billing.go','client/blobs.go','client/blobs_test.go','client/lock_unix.go','client/lock_windows.go',
+ 'client/wake.go','client/wake_test.go',
+ 'client/pair.go','client/pair_test.go','client/entry.go','client/devicecheck.go','client/devicecheck_test.go',
+ 'docs/wake.md','docs/recording.json','docs/field-check.md','docs/field-check.json','tests/fixtures/recorded-build.zip','tests/fixtures/orders-site/package.json','tests/fixtures/orders-site/site/index.html','tests/fixtures/orders-site/site/site.css',
+ 'docs/device-check.md','scripts/devices.mjs','scripts/notices.mjs',
+ 'client/bundle_windows.go','client/bundle_unix.go',
+ 'client/transfer_test.go','client/profile_test.go','client/rtc_test.go','client/cmd/turnloop/main.go',
+ 'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
+ 'public/recordings/en.mp4','public/recordings/en.vertical.mp4',
+ 'public/recordings/en.jpg',
+ 'public/lab/index.html','public/lab/lab.css','public/lab/lab.mjs','public/lab/i18n.mjs','public/lib/probe.mjs',
+ 'worker/index.mjs','worker/signals.mjs','tests/browser.mjs','tests/fixture.mjs','tests/native.mjs','tests/website.mjs',
+ 'worker/paddle.mjs','worker/ledger.mjs','worker/pricing.mjs','worker/store.mjs','worker/support.mjs',
+ 'public/details.mjs','public/details.css','tests/billing.test.mjs','tests/store.test.mjs','scripts/operator.mjs',
+ 'tests/compat/package.json','tests/compat/package-lock.json','tests/compat/roundtrip.mjs','tests/fixtures/orders-1.8.2.zip',
+ 'tests/signals.test.mjs','tests/probe.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','scripts/source.mjs','scripts/summary.mjs',
+ 'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/peerfinch.png'
+];
+const files={};
+const missing=items.filter(path=>!existsSync(path));
+if(missing.length && !process.argv.includes('--draft')) throw Error('Missing distribution inputs: '+missing.join(', '));
+for(const path of items) {
+ if(!existsSync(path))continue;
+ if(!lstatSync(path).isFile())throw Error('Not a regular file: '+path);
+ files['peerfinch/'+path]=new Uint8Array(readFileSync(path));
+}
+const packed=zipSync(files,{level:7,mtime:new Date(2026,0,1,0,0,0)});
+const entries=Object.keys(unzipSync(packed));
+if(entries.length!==Object.keys(files).length)throw Error('Archive check failed');
+mkdirSync('public/downloads',{recursive:true});
+writeFileSync('public/downloads/peerfinch-source.zip',packed);
+const sums='public/downloads/SHA256SUMS';
+if(existsSync(sums)){
+ const others=readFileSync(sums,'utf8').trim().split('\n').filter(x=>x&&!x.endsWith('  peerfinch-source.zip'));
+ const entry=createHash('sha256').update(packed).digest('hex')+'  peerfinch-source.zip';
+ writeFileSync(sums,[...others,entry].join('\n')+'\n');
+}
+if(!existsSync('public/downloads/versions.json'))writeFileSync('public/downloads/versions.json','{}\n');
+console.log('PeerFinch source · '+entries.length+' files · '+packed.length+' bytes');

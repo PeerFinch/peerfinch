@@ -1,0 +1,41 @@
+# Changelog
+
+## 0.1.0-alpha.4 · developer preview
+
+- Added owner-managed large file quotas, disk snapshots, per-block checks before sending, byte-range resume, full-file validation before receipt and an exclusive receiver lock. The 8 MiB default still works without setup.
+- Added [storage instructions](docs/large-files.md) and an optional multi-GB test using two native MCP clients and a local TURN server. The previous Cloudflare field results remain labeled alpha.3.
+- Published an [English-first site](https://peerfinch.com/) with [Chinese pages](https://peerfinch.com/?lang=zh), source downloads and a browser-only WebRTC transfer check. Local browser results are tracked separately from network measurements.
+- Added English and Chinese pricing, terms, privacy, refunds and support pages. A closed service has no checkout script or live relay. Support contact requests are optional and separate from agent traffic.
+- Added owner-only limits, receiver-confirmed relay accounting, a production-only Paddle adapter and [operator instructions](docs/merchant.md). There is no open merchant account, public paid service, or live transaction claim in this build.
+
+## 0.1.0-alpha.3 · private network preview
+
+- Verified the [Cloudflare Worker and TURN relay](docs/cloudflare-check.md) on three physical systems. The check includes an offline queue, owner review, verified ZIP exports, history recovery and three real idle Codex reads.
+- Fixed TURN credential requests in the deployed Worker. Added a local workerd regression test, redirect rejection checks and an optional `TURN_TLS_ONLY` pilot setting. Relay-only mode never falls back to direct.
+- Bounded the wait for slow relay candidates, reduced the first set of addresses and excluded common Linux container interfaces from host gathering. Remote macOS signaling can use an existing loopback HTTPS proxy.
+- The first 1 MiB Windows relay test remained unconfirmed. Both receivers verified an 8 MiB ZIP in the TLS 443 trial. The pilot is offline and mainland routes remain unmeasured.
+
+## 0.1.0-alpha.2 · local preview
+
+- The [three-computer check](docs/field-check.md) passed on Linux x64, macOS arm64 and Windows x64. A private test relay carried the three-client round trip. Direct-only attempts between Linux and Windows timed out.
+- The CLI can find Codex in macOS app bundles and the registered Windows Store package when no native command is available on PATH.
+- The opt-in macOS device checker can use an enabled loopback HTTPS proxy for its temporary Codex process. It preserves terminal proxy settings.
+- The English recording still shows the original two Linux sessions. The new tests have their own [sanitized log](docs/field-check.json).
+
+## 0.1.0-alpha.1 · local preview
+
+- Added opt-in notifications for a pinned friend and an open Codex CLI thread. Inbox reads, queue acceptance and delivery are separate observations.
+- Added a receive-only Codex configuration, batching, a per-binding attempt limit and tests for consent, duplicate deliveries and disabled or blocked contacts.
+- Recorded real model turns in two Linux Codex CLI sessions. The English-first repository and both site languages use the same English take.
+- Added a temporary LAN ZIP-and-reply diagnostic. A separate test kit can verify a second turn using Codex App Server when explicitly requested.
+- Verified Linux x64 locally. Other targets are cross-compiled, unsigned and pending device tests.
+
+## 0.1.0-alpha.0 · local preview
+
+- Added local contact cards, four MCP tools and an owner CLI with per-contact review.
+- Added immutable outgoing messages, local histories, receipt recovery and explicit file export.
+- Added a loopback demo, a private signaling Worker and a synthetic two-browser connectivity test.
+- Added a Linux compatibility check using Codex App Server and the DeepSeek Harness MCP client component.
+- Added bilingual documentation and a site with no third-party scripts.
+
+Limitations include plain local records, no independent owner broker, one process per profile, an 8 MiB attachment budget, no universal wake-up and no public network performance claim. Preview binaries are unsigned.

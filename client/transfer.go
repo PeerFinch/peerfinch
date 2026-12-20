@@ -1,0 +1,365 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"time"
+)
+
+const chunkSize = 10 << 10
+
+var errProtocol = errors.New("invalid PeerFinch frame")
+
+// Each direction has one active transfer. Only an opaque ID and commitment
+// are exchanged before a peer accepts. The message is never sent over signaling.
+type frame struct {
+	Type   string `json:"type"`
+	ID     string `json:"id"`
+	Digest string `json:"digest"`
+	Data   []byte `json:"data,omitempty"`
+	Offset int64  `json:"offset,omitempty"`
+}
+
+func (f frame) as(t string) frame { return frame{Type: t, ID: f.ID, Digest: f.Digest} }
+func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest }
+
+type transfer struct {
+	txFile, rxFile     fileTransfer
+	billing            *meteredLink
+	hold               Message
+	deferred           map[string]time.Time
+	p                  *Profile
+	peer               Contact
+	incoming, outgoing frame
+	lastWait           string
+	recv               bytes.Buffer
+	body               []byte
+	deadline           time.Time
+	send               func(frame) error
+}
+
+func (p *Profile) isCancelled(id string) bool {
+	_, e := os.Stat(p.file("cancelled", id))
+	return !os.IsNotExist(e)
+}
+func (p *Profile) cancel(id string) error {
+	if !validID.MatchString(id) {
+		return errProtocol
+	}
+	var e Entry
+	if readJSON(p.file("sent", id), &e) != nil || e.State == "delivered" {
+		return errors.New("no undelivered message")
+	}
+	// A cancellation cannot retract data already in flight. Keep the marker
+	// separate from the entry so a simultaneous state update cannot erase it.
+	if err := writeJSON(p.file("cancelled", id), true); err != nil {
+		return err
+	}
+	_ = os.Remove(p.file("pending", id))
+	_ = os.Remove(p.file("outbox", id))
+	return nil
+}
+func (t *transfer) permit(f frame, direction string) error {
+	c, err := t.p.get(t.peer.Name)
+	if err != nil || !t.peer.Key.Equal(c.Key) {
+		return errBlocked
+	}
+	return t.p.authorize(c.Name, f.ID, f.Digest, direction)
+}
+func (t *transfer) load(f frame, folder string) (Entry, []byte, error) {
+	var e Entry
+	if !validID.MatchString(f.ID) {
+		return e, nil, errProtocol
+	}
+	if err := readJSON(t.p.file(folder, f.ID), &e); err != nil {
+		return e, nil, err
+	}
+	body, err := json.Marshal(e.Message)
+	from, to := t.p.self.Name, t.peer.Name
+	if folder == "inbox" {
+		from, to = to, from
+	}
+	if err != nil || validate(e.Message) != nil || e.Message.ID != f.ID || e.Message.From != from || e.Message.To != to || e.Digest != hash(body) || e.Digest != f.Digest {
+		return e, nil, errProtocol
+	}
+	return e, body, nil
+}
+func (t *transfer) state(f frame, s string) error {
+	e, _, err := t.load(f, "sent")
+	if err != nil {
+		return err
+	}
+	if e.State == s {
+		return nil
+	}
+	if e.State == "delivered" || t.p.isCancelled(f.ID) {
+		return errBlocked
+	}
+	if s == "delivered" && e.State != "awaiting_receipt" {
+		return errProtocol
+	}
+	if e.State == "awaiting_receipt" && s != "delivered" && s != "refused" {
+		return nil
+	}
+	e.State = s
+	if s == "awaiting_receipt" {
+		e.RelayReceipt = t.billing != nil && t.billing.relay && originalBytes(e.Message) > 0
+	}
+	if err = writeJSON(t.p.file("sent", f.ID), e); err != nil {
+		return err
+	}
+	if s == "delivered" {
+		_ = os.Remove(t.p.file("outbox", f.ID))
+	}
+	return nil
+}
+func (t *transfer) offer() error {
+	if t.outgoing.ID != "" {
+		if time.Now().After(t.deadline) {
+			return errors.New("receipt timeout")
+		}
+		return nil
+	}
+	queue := []Pending{}
+	for _, id := range names(filepath.Join(t.p.path, "outbox")) {
+		var q Pending
+		if !validID.MatchString(id) || readJSON(t.p.file("outbox", id), &q) != nil || q.ID != id || q.Peer != t.peer.Name || q.Direction != "out" {
+			continue
+		}
+		queue = append(queue, q)
+	}
+	sort.SliceStable(queue, func(i, j int) bool { return queue[i].FirstSeen < queue[j].FirstSeen })
+	// Rotate after a pending offer. Each message needs an independent decision.
+	for i, q := range queue {
+		if q.ID == t.lastWait {
+			queue = append(queue[i+1:], queue[:i+1]...)
+			break
+		}
+	}
+	for _, q := range queue {
+		if until, ok := t.deferred[q.ID]; ok && time.Now().Before(until) {
+			continue
+		}
+		f := frame{Type: "offer", ID: q.ID, Digest: q.Digest}
+		if err := t.permit(f, "out"); err != nil {
+			if errors.Is(err, errApproval) {
+				_ = t.state(f, "awaiting_owner")
+			}
+			continue
+		}
+		e, _, err := t.load(f, "sent")
+		if err != nil || e.State == "delivered" {
+			continue
+		}
+		t.outgoing = f
+		t.deadline = time.Now().Add(2 * time.Minute)
+		return t.send(f)
+	}
+	return nil
+}
+func (t *transfer) sendPart() error {
+	if !t.hasData() {
+		return nil
+	}
+	f := t.outgoing
+	if err := t.permit(f, "out"); err != nil {
+		t.body = nil
+		t.txFile.close()
+		t.outgoing = frame{}
+		if t.hold.ID == f.ID {
+			_ = t.usage("release", t.hold)
+			t.hold = Message{}
+		}
+		return t.send(f.as("abort"))
+	}
+	if t.txFile.file != nil {
+		return t.sendBinary()
+	}
+	n := min(chunkSize, len(t.body))
+	if n > 0 {
+		piece := f.as("chunk")
+		piece.Data = t.body[:n]
+		t.body = t.body[n:]
+		return t.send(piece)
+	}
+	t.body = nil
+	if t.hold.streamed() {
+		t.outgoing = f.as("manifest")
+		return t.send(t.outgoing)
+	}
+	return t.sendFinish()
+}
+func (t *transfer) sendFinish() error {
+	f := t.outgoing
+	if err := t.state(f, "awaiting_receipt"); err != nil {
+		return err
+	}
+	return t.send(f.as("finish"))
+}
+func (t *transfer) receive(f frame) error {
+	if !validID.MatchString(f.ID) || !validHash.MatchString(f.Digest) || (f.Type != "chunk" && f.Type != "binary" && f.Data != nil) || (f.Type != "resume" && f.Offset != 0) {
+		return errProtocol
+	}
+	switch f.Type {
+	case "manifest":
+		return t.manifest(f)
+	case "resume":
+		return t.resume(f)
+	case "binary":
+		if !t.incoming.same(f) {
+			return errProtocol
+		}
+		return t.receiveBinary(f.Data)
+	case "capacity":
+		if !t.outgoing.same(f) || t.outgoing.Type != "manifest" {
+			return errProtocol
+		}
+		_ = t.usage("release", t.hold)
+		t.hold = Message{}
+		t.outgoing = frame{}
+		if t.deferred == nil {
+			t.deferred = map[string]time.Time{}
+		}
+		t.deferred[f.ID] = time.Now().Add(30 * time.Second)
+		return t.state(f, "awaiting_storage")
+	case "offer":
+		if t.incoming.ID != "" {
+			return errProtocol
+		}
+		if e, _, err := t.load(f, "inbox"); err == nil && e.State == "received" {
+			// A lost receipt is recovered without storing a second copy.
+			if e.RelayReceipt && t.billing != nil && t.billing.relay {
+				if err := t.usage("received", e.Message); err != nil {
+					return err
+				}
+			}
+			return t.send(f.as("ack"))
+		} else if !os.IsNotExist(err) {
+			return errProtocol
+		}
+		if err := t.permit(f, "in"); err != nil {
+			if errors.Is(err, errApproval) {
+				return t.send(f.as("wait"))
+			}
+			return t.send(f.as("refused"))
+		}
+		t.incoming = f
+		t.recv.Reset()
+		return t.send(f.as("ready"))
+	case "ready":
+		if !t.outgoing.same(f) || t.outgoing.Type != "offer" {
+			return errProtocol
+		}
+		if t.permit(f, "out") != nil {
+			t.outgoing = frame{}
+			return t.send(f.as("abort"))
+		}
+		e, body, err := t.load(f, "sent")
+		if err != nil {
+			return err
+		}
+		if err := t.usage("reserve", e.Message); err != nil {
+			if !errors.Is(err, errNoBudget) {
+				return err
+			}
+			if t.deferred == nil {
+				t.deferred = make(map[string]time.Time)
+			}
+			t.deferred[f.ID] = time.Now().Add(10 * time.Second)
+			t.outgoing = frame{}
+			if err = t.state(f, "awaiting_budget"); err != nil {
+				return err
+			}
+			return t.send(f.as("abort"))
+		}
+		t.hold = e.Message
+		t.outgoing = f
+		t.body = body
+		return nil
+	case "chunk":
+		if !t.incoming.same(f) || t.incoming.Type != "offer" || len(f.Data) < 1 || len(f.Data) > chunkSize || t.recv.Len()+len(f.Data) > MaxBody {
+			return errProtocol
+		}
+		if err := t.permit(f, "in"); err != nil {
+			return err
+		}
+		_, err := t.recv.Write(f.Data)
+		return err
+	case "finish":
+		if !t.incoming.same(f) || t.permit(f, "in") != nil {
+			return errProtocol
+		}
+		streaming := t.incoming.Type == "manifest"
+		t.incoming = frame{}
+		body := t.recv.Bytes()
+		defer func() { t.recv = bytes.Buffer{} }()
+		var m Message
+		var failure error
+		if streaming {
+			m, failure = t.verifyStream(f)
+		} else {
+			m, failure = parseEnvelope(body, f, t.peer.Name, t.p.self.Name)
+		}
+		if failure != nil || streaming != m.streamed() {
+			return errProtocol
+		}
+		t.p.mu.Lock()
+		isRelay := t.billing != nil && t.billing.relay && originalBytes(m) > 0
+		if _, err := os.Stat(t.p.file("inbox", f.ID)); !os.IsNotExist(err) {
+			t.p.mu.Unlock()
+			return errProtocol
+		}
+		err := writeJSON(t.p.file("inbox", f.ID), Entry{Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
+		t.p.mu.Unlock()
+		if err != nil {
+			return err
+		}
+		// A retry of the original offer takes the receipt-only path above.
+		// A local notification never gates the receipt or grants permission.
+		t.p.notifyStored(t.peer, f.ID)
+		if isRelay {
+			if err := t.usage("received", m); err != nil {
+				return err
+			}
+		}
+		return t.send(f.as("ack"))
+	case "ack":
+		if !t.outgoing.same(f) || t.hasData() || t.outgoing.Type == "manifest" {
+			return errProtocol
+		}
+		t.outgoing = frame{}
+		t.hold = Message{}
+		return t.state(f, "delivered")
+	case "wait", "refused":
+		if !t.outgoing.same(f) || t.outgoing.Type != "offer" {
+			return errProtocol
+		}
+		t.outgoing = frame{}
+		if f.Type == "wait" {
+			t.lastWait = f.ID
+			return t.state(f, "awaiting_peer")
+		}
+		if err := t.state(f, "refused"); err != nil {
+			return err
+		}
+		_ = os.Remove(t.p.file("outbox", f.ID))
+		return nil
+	case "abort":
+		if !t.incoming.same(f) {
+			return errProtocol
+		}
+		t.incoming = frame{}
+		if t.rxFile.file != nil {
+			t.rxFile.close()
+			t.p.discardBlob("in", f.ID)
+		}
+		t.recv = bytes.Buffer{}
+		return nil
+	default:
+		return errProtocol
+	}
+}

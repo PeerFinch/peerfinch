@@ -1,0 +1,14 @@
+import {execFileSync} from 'node:child_process';
+function run(cmd,args,cwd='.'){
+  console.log('\n› '+cmd+' '+args.join(' '));
+  execFileSync(cmd,args,{cwd,stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false',CI:'1'}});
+}
+run(process.execPath,['scripts/source.mjs']);
+run(process.execPath,['--test','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs']);
+run('go',['vet','./...'],'client');
+run('go',['test','-count=1','./...'],'client');
+run('go',['vet','-tags','devicecheck','./...'],'client');
+run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'client');
+run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
+for(const suite of ['website','browser','native'])run(process.execPath,['tests/'+suite+'.mjs']);
+console.log('\n✓ Local checks complete. No live deployment.');

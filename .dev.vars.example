@@ -1,0 +1,6 @@
+# Optional local-only overrides. Never put these values in frontend code.
+# PILOT_ACCESS=<random access code with at least 32 characters>
+# TURN_KEY_ID=<Cloudflare Realtime TURN key ID>
+# TURN_API_TOKEN=<Cloudflare Realtime TURN API token>
+# TURN_TLS_ONLY=true
+# PUBLIC_REPOSITORY=<github-owner>/<repository>

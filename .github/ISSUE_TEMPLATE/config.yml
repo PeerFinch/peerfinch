@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private help with an account, a receipt or a security concern
+    url: https://peerfinch.com/support/
+    about: Request a private reply without sharing messages, credentials or files in public.
+  - name: 中文支持与隐私请求
+    url: https://peerfinch.com/support/?lang=zh
+    about: 请通过官网联系，避免在公开问题中留下个人资料。

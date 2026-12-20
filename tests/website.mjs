@@ -1,0 +1,199 @@
+import {chromium} from 'playwright-core';
+import {pilot,chrome} from './fixture.mjs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {unzipSync} from 'fflate';
+
+const {url,close}=await pilot({relay:false,locked:false});
+const browser=await chromium.launch({executablePath:chrome(),headless:true});
+const errors=[];
+async function english(page){
+ const text=await page.evaluate(()=>[
+   document.title, document.body.innerText, document.body.textContent,
+   ...[...document.querySelectorAll('[aria-label],[alt],[placeholder],[title],meta[content]')].flatMap(el=>
+     ['aria-label','alt','placeholder','title','content'].map(a=>el.getAttribute(a)??''))
+ ].join('\n'));
+ assert.doesNotMatch(text,/\p{Script=Han}/u,'English UI contains Chinese text: '+text.match(/.{0,20}\p{Script=Han}.{0,20}/u)?.[0]);
+}
+async function play(page,lang,vertical){
+ await page.locator('#watch').click();
+ await page.waitForFunction(()=>document.getElementById('film').currentTime>.05);
+ const v=await page.locator('#film').evaluate(el=>({file:el.currentSrc,duration:el.duration,portrait:el.videoHeight>el.videoWidth}));
+ assert(v.file.endsWith('/en'+(vertical?'.vertical':'')+'.mp4'));
+ assert.equal(v.portrait,vertical);
+ assert(Math.abs(v.duration-29)<.2);
+ if(lang==='en')await english(page);
+ await page.keyboard.press('Escape');
+ await page.locator('#cinema').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>document.getElementById('film').paused && !document.getElementById('film').hasAttribute('src'));
+}
+for(const name of ['public/index.html','public/lab/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
+try {
+ const p=await browser.newPage({locale:'en-US',reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
+ p.setDefaultTimeout(7000);
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('data:'))errors.push('third-party request')});
+ const chineseBrowser=await browser.newPage({locale:'zh-CN',reducedMotion:'reduce'});
+ for(const path of ['/','/lab/','/pricing/','/privacy/','/terms/','/refunds/','/support/','/checkout/']){
+  const res=await chineseBrowser.goto(url+path);
+  assert.match(res.headers()['cache-control'],/no-transform/,path);
+  assert.equal(await chineseBrowser.locator('html').getAttribute('lang'),'en');
+  await english(chineseBrowser);
+ }
+ await chineseBrowser.close();
+ for(const slug of ['pricing','privacy','terms','refunds','support','checkout']) {
+   for(const lang of ['en','zh']){
+     const response=await p.goto(url+'/'+slug+'/?lang='+lang);
+     assert.equal(response.status(),200);
+     assert.match(response.headers()['content-security-policy'],/frame-ancestors 'none'/);
+     if(slug==='checkout'||lang==='en')await english(p);
+     else assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hans');
+     for(const width of [320,375,820,940,1440]){
+       await p.setViewportSize({width,height:920});
+       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),slug+' overflow at '+width);
+     }
+     if(process.env.PEERFINCH_SITE_SHOTS==='1'&&slug==='pricing'){
+       await p.screenshot({path:'work/checkout/pricing-'+lang+'.png',fullPage:true});
+     }
+   }
+ }
+ await p.goto(url+'/checkout/?_ptxn=txn_'+'x'.repeat(26));
+ assert.equal(await p.locator('iframe, script[src*="paddle"]').count(),0);
+ assert.match(await p.locator('#feedback').innerText(),/closed/);
+ console.log('✓ Bilingual pricing and policy pages, support, closed checkout, no remote payment requests');
+ for(const lang of ['en','zh']){
+  const response=await p.goto(url+'/?lang='+lang);
+  assert.equal(response.status(),200);
+  assert.match(response.headers()['content-security-policy'],/frame-ancestors 'none'/);
+  assert.equal(await p.locator('html').getAttribute('lang'),lang==='en'?'en':'zh-Hans');
+  if(lang==='en')await english(p);
+  await p.waitForFunction(()=>document.querySelector('#cover')?.naturalWidth>0);
+  assert((await p.locator('#cover').getAttribute('src')).endsWith('/en.jpg'));
+  await p.locator('.tested summary').click();
+  for (const width of [320,375,412,720,921,1024,1280,1440]){
+   await p.setViewportSize({width,height:890});
+   await p.evaluate(()=>document.fonts.ready);
+   const overflow=await p.evaluate(()=>{
+     const over=[...document.querySelectorAll('h1,.terminal,.stage,.intro,.btn,header,.navside,footer,.names,.start,.trust,.how,.movie-card,.movie-top,.movie-bottom')].filter(el=>el.scrollWidth-el.clientWidth>2);
+     if(document.documentElement.scrollWidth>window.innerWidth)over.push(document.body);
+     return over.map(el=>el.className||el.tagName);
+   });
+   assert.deepEqual(overflow,[],lang+' width '+width+' overflow '+overflow.join());
+   if(width===375||width===1440)await play(p,lang,width===375);
+  }
+  await p.locator('#replay').click();
+  assert.equal(await p.locator('.stage').getAttribute('data-step'),'0');
+  assert(await p.locator('#reply').isHidden());
+  await p.locator('#replay').click();
+  for(const i of [1,2,3]){
+    await p.locator('.steps button').nth(i).click();
+    assert.equal(await p.locator('.stage').getAttribute('data-step'),String(i));
+  }
+  assert(await p.locator('#reply').isVisible());
+  const builds=await p.locator('#builds').isVisible();
+  if(builds){
+    await p.locator('#target').selectOption('windows-amd64');
+    assert.equal(await p.locator('#cmd').innerText(),'.\\peerfinch.exe demo');
+    await p.locator('#target').selectOption('linux-amd64');
+    assert.match(await p.locator('#binary').getAttribute('href'),/linux-amd64.zip$/);
+  }
+  await p.locator('#copycmd').click();
+  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),builds?'./peerfinch demo':'cd client && go run . demo');
+  await p.locator('#lang').click();
+  assert.equal(await p.locator('html').getAttribute('lang'),lang==='en'?'zh-Hans':'en');
+  if(lang==='zh')await english(p);
+  console.log('✓ '+lang+' · eight screen widths, timeline, clipboard, translations');
+ }
+ if(await p.locator('#builds').isVisible()){
+   const sums=await (await fetch(url+'/downloads/SHA256SUMS')).text();
+   assert.equal(sums.trim().split('\n').length,7);
+   assert(sums.includes('  peerfinch-source.zip'));
+   for(const line of sums.trim().split('\n')){
+     const [sha,file]=line.split('  ');
+     const binary=await fetch(url+'/downloads/'+file);
+     assert.equal(binary.status,200);
+     assert.equal(createHash('sha256').update(new Uint8Array(await binary.arrayBuffer())).digest('hex'),sha);
+   }
+   console.log('✓ All six downloadable builds and the source match the SHA256 manifest');
+ }
+ const response=await p.request.get(url+await p.locator('header .link-source').getAttribute('href'));
+ assert(response.ok());
+ const entries=Object.keys(unzipSync(new Uint8Array(await response.body())));
+ assert(entries.includes('peerfinch/client/rtc.go')&&entries.includes('peerfinch/LICENSE'));
+ assert(!entries.some(s=>/\/(?:identity\.json|node_modules\/|artifacts\/|work\/|launch\/|\.git\/|\.dev\.vars$)/.test(s)));
+ assert.equal(await p.locator('a[href^="#"]').evaluateAll(links=>links.every(a=>document.getElementById(a.hash.slice(1)))),true);
+ console.log('✓ Source download opens, no private state or unconfigured public links');
+ // The public review configuration cannot create rooms or issue TURN credentials.
+ const localCheck=await browser.newPage({locale:'zh-CN'});
+ const network=[];
+ localCheck.on('websocket',()=>network.push('socket'));
+ localCheck.on('request',req=>{
+   if(req.method()!=='GET' || !req.url().startsWith(url) ||
+     (req.url().includes('/api/') && req.url()!==url+'/api/config'))network.push('unexpected request');
+ });
+ await localCheck.route('**/api/config',route=>route.fulfill({json:{available:false,turn:false,guarded:true,local:false}}));
+ for(const [lang,size,width] of [['en',131072,320],['zh',1048576,375],['en',33554432,1440]]){
+   await localCheck.setViewportSize({width,height:842});
+   await localCheck.goto(url+'/lab/?lang='+lang);
+   await localCheck.locator('#localPrivacy').waitFor();
+   assert(await localCheck.locator('#mode').isHidden());
+   assert(await localCheck.locator('#region').isHidden());
+   await localCheck.selectOption('#size',String(size));
+   await localCheck.click('#create');
+   await localCheck.locator('#facts').waitFor({timeout:28000});
+   assert.equal(await localCheck.locator('#route').innerText(),lang==='en'?'This tab':'当前标签页');
+   assert(await localCheck.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+   if(lang==='en')await english(localCheck);
+   const [report]=await Promise.all([localCheck.waitForEvent('download'),localCheck.click('#save')]);
+   const receipt=JSON.parse(readFileSync(await report.path(),'utf8'));
+   assert(receipt.region==='browser'&&receipt.verified&&receipt.size===size&&receipt.route!=='relay');
+ }
+ await localCheck.goto(url+'/lab/#expired');
+ await localCheck.locator('#err').waitFor();
+ assert(await localCheck.locator('#create').isHidden());
+ await localCheck.close();
+ assert.deepEqual(network,[]);
+ console.log('✓ Site-only browser transfer · SHA-256, receipt, English and Chinese, no signaling or relay');
+ await p.goto(url+'/lab/?lang=en');
+ await english(p);
+ assert.equal((await p.locator('#title').innerText()),'Try a two-way connection');
+ assert(await p.locator('#relay').isDisabled());
+ await p.locator('#create').click();
+ await p.locator('#invite').waitFor();
+ const oneShot=await p.locator('#link').inputValue();
+ assert(oneShot.startsWith(url+'/lab/?lang=en#'));
+ const peer=await browser.newPage({locale:'zh-CN'});
+ await peer.goto(oneShot);
+ await english(peer);
+ await peer.locator('#accept').click();
+ await p.locator('#facts').waitFor({timeout:20000});
+ assert.equal(await p.locator('#route').innerText(),'Direct');
+ await english(p);
+ assert(await p.locator('#star').isHidden());
+ await peer.close();
+ await p.goto(url+'/lab/?lang=en');
+ await p.locator('#create').click();
+ await p.locator('#invite').waitFor();
+ // A simulated lost signaling socket exercises the local failure export.
+ await p.evaluate(()=>{
+    const ws=globalThis.__pfSocket;
+    if(ws)ws.close();
+ });
+ const badGuest=await browser.newPage({locale:'en-US'});
+ await badGuest.addInitScript(()=>{
+  window.RTCPeerConnection=class {constructor(){throw Error('simulated unavailable WebRTC')}};
+ });
+ await badGuest.goto(await p.locator('#link').inputValue());
+ await badGuest.locator('#accept').click();
+ await p.locator('#err').waitFor({timeout:15000});
+ const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#save').click()]);
+ const failure=JSON.parse(readFileSync(await dl.path(),'utf8'));
+ assert(!failure.verified);
+ assert(['invite','connect'].includes(failure.stage));
+ assert.deepEqual(Object.keys(failure).sort(),['format','mode','region','route','size','stage','verified']);
+ console.log('✓ English transfer and minimal failure report when the peer cannot negotiate');
+ assert.deepEqual(errors,[]);
+}finally{
+ await browser.close();await close();
+}

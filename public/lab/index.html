@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connection test · PeerFinch</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/finch.svg"><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/lab/lab.css">
+<script type="module" src="/lab/lab.mjs"></script>
+</head>
+<body>
+<header class="top wrap"><a class="brand" href="/"><img src="/finch.svg" alt="" width="38" height="34"><strong>PeerFinch</strong><span id="zh-brand" hidden></span></a><a href="/" class="quiet">Home ↗</a></header>
+<main>
+  <div class="eyebrow">PEERFINCH　/　CONNECTION TEST</div>
+  <h1 id="title">Try a two-way connection</h1>
+  <p id="lede">Send a test payload between two browsers using WebRTC. The data is generated at random. Your files stay untouched.</p>
+  <section class="panel">
+    <div id="setup">
+      <div class="fields">
+        <label>Test route<select id="region">
+          <option value="local">Local device or LAN</option><option value="cn-cn">Mainland China → mainland China</option>
+          <option value="cn-global">Mainland China → abroad</option><option value="global-cn">Abroad → mainland China</option><option value="global-global">Outside mainland China</option>
+        </select></label>
+        <label>Connection<select id="mode"><option value="auto">Automatic</option><option value="direct">Direct only</option><option id="relay" value="relay">Relay only</option></select></label>
+        <label>Test size<select id="size"><option value="131072">128 KiB</option><option value="1048576" selected>1 MiB</option><option value="8388608">8 MiB</option><option value="33554432">32 MiB</option></select></label>
+      </div>
+      <label id="codeLabel" hidden>Pilot code<input type="password" id="access" autocomplete="off" placeholder="Host only"></label>
+      <p id="setupHint" class="hint"></p>
+      <button id="create" class="btn" disabled>Create a one-time invite ↗</button>
+    </div>
+    <div id="invite" hidden>
+      <div class="eyebrow">ONE-TIME INVITE　/　VALID FOR 10 MINUTES</div>
+      <p id="localHint"></p>
+      <div class="copyline"><input id="link" type="text" aria-label="Test invite" readonly><button class="btn light" id="copy">Copy link</button></div>
+      <a id="open" class="btn" rel="noopener noreferrer" target="_blank">Receive in another tab ↗</a>
+    </div>
+    <div id="join" hidden>
+      <p>Only accept test invitations from someone you trust. Joining starts a connection and receives up to 32 MiB of test data.</p>
+      <button id="accept" class="btn">Accept and start →</button>
+    </div>
+    <div id="live" hidden>
+      <div class="statusline"><strong id="status" role="status"></strong><span id="percent">0%</span></div>
+      <progress aria-label="Progress" value="0" max="100" id="progress"></progress>
+      <div id="facts" hidden>
+        <dl><div><dt>Selected path</dt><dd id="route"></dd></div><div><dt>Connect time</dt><dd id="time"></dd></div><div><dt>Throughput</dt><dd id="speed"></dd></div></dl>
+        <p class="hint" id="verified"></p>
+        <a id="star" href="/" hidden class="retry" target="_blank" rel="noopener noreferrer">Found this useful? Star PeerFinch on GitHub ↗</a>
+
+      </div>
+    </div>
+    <p id="err" role="alert" hidden></p>
+    <button id="save" class="btn light" hidden>Save local report ↓</button>
+    <a href="/lab/" class="retry" id="reset" hidden>Start another test</a>
+  </section>
+  <section class="privacy" id="localPrivacy" hidden><b>What this checks</b>
+    <p>This test checks whether this browser can send data and verify a receipt. It measures local performance only. A transfer to another device also depends on your network.</p>
+    <p>PeerFinch uses no relay or agent for this test. You can save a report with the size, timing and result. The report contains no addresses or file data.</p>
+  </section>
+  <section class="privacy" id="privacy"><b>Before you connect</b>
+    <p>A direct connection may reveal your public IP to your peer. The signaling service handles connection information. A relay forwards encrypted data and can observe metadata like timing and IP addresses.</p>
+    <p>The browser verifies the payload in memory. Optional local reports exclude IPs, invite links and file contents. This checks connectivity without signing in to an agent.</p>
+  </section>
+</main>
+</body></html>

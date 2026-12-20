@@ -1,0 +1,423 @@
+{
+  "preview": "0.1.0-alpha.3",
+  "signed_release": false,
+  "test_date_utc": "2026-12-19",
+  "test_date_shanghai": "2026-12-20",
+  "deployment": {
+    "coordinator": "Cloudflare Workers + Durable Objects",
+    "relay": "Cloudflare Realtime TURN",
+    "payload": "WebRTC data channel",
+    "ssh_forwarding_for_app": false,
+    "public_site_deployed": false,
+    "synthetic_only": true,
+    "ice_lifetime_seconds": 900,
+    "staging_scope": "API only, no assets, private access, expiry guard",
+    "worker_source_sha256": {
+      "index.mjs": "3f6156e8b5a0f881906832bf6223d7bafaeee2d0e57152fbbe8c510367ee5907",
+      "signals.mjs": "2f48f2a75041e835cd30398bb4d7aa95f83daeaf00e267531af958f2ddcbefaf"
+    }
+  },
+  "network": {
+    "independent_access_networks": 2,
+    "home_vpn_settings_unchanged": true,
+    "signal_https_egress": {
+      "linux": "outside-mainland",
+      "mac": "outside-mainland",
+      "win": "outside-mainland"
+    },
+    "turn_egress_region": "unknown",
+    "mainland_validated": false,
+    "regional_benchmark_runs": 0
+  },
+  "archives": {
+    "linux-amd64": {
+      "sha256": "eaf25945135781bd03ff85abcaecb85cb6d55c6beac9ee65fff778616399c9ca",
+      "local_demo": "pass"
+    },
+    "darwin-arm64": {
+      "sha256": "b86777b228b287aba62e0d59b6931e1ca97e0fc8e6c8bc3fe8e05d721006dc68",
+      "local_demo": "pass"
+    },
+    "windows-amd64": {
+      "sha256": "98ee316cff71f1dc11aa7003d502a2714df10569e5f4b6475b7a00bdd235ff04",
+      "local_demo": "pass"
+    }
+  },
+  "allocation_checks": {
+    "linux": {
+      "TCP/3478": "allocated",
+      "TCP/80": "allocated",
+      "TLS/443": "allocated",
+      "TLS/5349": "allocated",
+      "UDP/3478": "allocated",
+      "UDP/443": "not allocated"
+    },
+    "mac": {
+      "TCP/3478": "allocated",
+      "TCP/80": "allocated",
+      "TLS/443": "allocated",
+      "TLS/5349": "allocated",
+      "UDP/3478": "allocated",
+      "UDP/443": "allocated"
+    },
+    "win": {
+      "TCP/3478": "allocated",
+      "TCP/80": "allocated",
+      "TLS/443": "allocated",
+      "TLS/5349": "allocated",
+      "UDP/3478": "allocated",
+      "UDP/443": "not allocated"
+    }
+  },
+  "round_trip": {
+    "order": [
+      "linux",
+      "mac",
+      "win",
+      "linux"
+    ],
+    "bytes": 131196,
+    "sha256": "094c1ff0b768931c999914be2897f73dac37095f142f7f13d9d36871facaafb3",
+    "sender": "scripted MCP calls to stock clients",
+    "elapsed_time_origin": "test start, including setup, approvals, exported file checks and history checks",
+    "runs": [
+      {
+        "requested": "direct",
+        "ack_export_verified_at_seconds": [
+          8.38,
+          9.65,
+          13.44
+        ],
+        "restart_verified_at_seconds": 13.55,
+        "history_rows": {
+          "linux": 2,
+          "mac": 3,
+          "win": 3
+        },
+        "recipient_review": "pass",
+        "sender_review": "pass",
+        "offline_snapshot": "pass",
+        "duplicates": 0
+      },
+      {
+        "requested": "auto",
+        "ack_export_verified_at_seconds": [
+          27.34,
+          53.54,
+          67.41
+        ],
+        "restart_verified_at_seconds": 67.54,
+        "history_rows": {
+          "linux": 2,
+          "mac": 3,
+          "win": 3
+        },
+        "recipient_review": "pass",
+        "sender_review": "pass",
+        "offline_snapshot": "pass",
+        "duplicates": 0
+      },
+      {
+        "requested": "relay",
+        "ack_export_verified_at_seconds": [
+          13.64,
+          33.91,
+          48.13
+        ],
+        "restart_verified_at_seconds": 48.25,
+        "history_rows": {
+          "linux": 2,
+          "mac": 3,
+          "win": 3
+        },
+        "recipient_review": "pass",
+        "sender_review": "pass",
+        "offline_snapshot": "pass",
+        "duplicates": 0
+      },
+      {
+        "requested": "relay-tls443",
+        "ack_export_verified_at_seconds": [
+          12.28,
+          17.21,
+          23.52
+        ],
+        "restart_verified_at_seconds": 23.63,
+        "history_rows": {
+          "linux": 2,
+          "mac": 3,
+          "win": 3
+        },
+        "recipient_review": "pass",
+        "sender_review": "pass",
+        "offline_snapshot": "pass",
+        "duplicates": 0
+      }
+    ]
+  },
+  "route_observations": {
+    "scope": "separate instrumented clients; the automatic and relay-only probes used a reduced first address list",
+    "runs": {
+      "direct": [
+        {
+          "local": "linux",
+          "peer": "mac",
+          "local_type": "host",
+          "peer_type": "prflx",
+          "relay_protocol": null
+        },
+        {
+          "local": "mac",
+          "peer": "linux",
+          "local_type": "host",
+          "peer_type": "host",
+          "relay_protocol": null
+        },
+        {
+          "local": "win",
+          "peer": "mac",
+          "local_type": "host",
+          "peer_type": "host",
+          "relay_protocol": null
+        },
+        {
+          "local": "mac",
+          "peer": "win",
+          "local_type": "host",
+          "peer_type": "host",
+          "relay_protocol": null
+        },
+        {
+          "local": "linux",
+          "peer": "win",
+          "local_type": "host",
+          "peer_type": "prflx",
+          "relay_protocol": null
+        },
+        {
+          "local": "win",
+          "peer": "linux",
+          "local_type": "host",
+          "peer_type": "host",
+          "relay_protocol": null
+        }
+      ],
+      "auto": [
+        {
+          "local": "mac",
+          "peer": "win",
+          "local_type": "srflx",
+          "peer_type": "srflx",
+          "relay_protocol": null
+        },
+        {
+          "local": "win",
+          "peer": "mac",
+          "local_type": "srflx",
+          "peer_type": "srflx",
+          "relay_protocol": null
+        },
+        {
+          "local": "linux",
+          "peer": "win",
+          "local_type": "host",
+          "peer_type": "relay",
+          "relay_protocol": null
+        },
+        {
+          "local": "win",
+          "peer": "linux",
+          "local_type": "relay",
+          "peer_type": "prflx",
+          "relay_protocol": "tls"
+        },
+        {
+          "local": "linux",
+          "peer": "mac",
+          "local_type": "host",
+          "peer_type": "relay",
+          "relay_protocol": null
+        },
+        {
+          "local": "mac",
+          "peer": "linux",
+          "local_type": "relay",
+          "peer_type": "prflx",
+          "relay_protocol": "udp"
+        }
+      ],
+      "relay": [
+        {
+          "local": "win",
+          "peer": "mac",
+          "local_type": "relay",
+          "peer_type": "relay",
+          "relay_protocol": "udp"
+        },
+        {
+          "local": "mac",
+          "peer": "win",
+          "local_type": "relay",
+          "peer_type": "relay",
+          "relay_protocol": "udp"
+        },
+        {
+          "local": "linux",
+          "peer": "win",
+          "local_type": "relay",
+          "peer_type": "relay",
+          "relay_protocol": "udp"
+        },
+        {
+          "local": "win",
+          "peer": "linux",
+          "local_type": "relay",
+          "peer_type": "relay",
+          "relay_protocol": "udp"
+        },
+        {
+          "local": "linux",
+          "peer": "mac",
+          "local_type": "relay",
+          "peer_type": "relay",
+          "relay_protocol": "udp"
+        },
+        {
+          "local": "mac",
+          "peer": "linux",
+          "local_type": "relay",
+          "peer_type": "relay",
+          "relay_protocol": "tls"
+        }
+      ]
+    }
+  },
+  "live_codex": {
+    "receiver": "open idle Codex App Server",
+    "sender": "scripted MCP call to stock client",
+    "requested": "relay",
+    "runs": [
+      {
+        "sender": "linux",
+        "receiver": "mac",
+        "bytes": 131212,
+        "sha256": "3a9b3b261f4f7144e6caa874f9b872bf73e8b7a8a25b763f7d0e3310f3dbb81e",
+        "delivery_observed_ms": 12522,
+        "notice_count": 1,
+        "inbox_reads": 1,
+        "matched_reference": true,
+        "inbox_read_after_save_ms": 4238
+      },
+      {
+        "sender": "linux",
+        "receiver": "win",
+        "bytes": 131212,
+        "sha256": "3a9b3b261f4f7144e6caa874f9b872bf73e8b7a8a25b763f7d0e3310f3dbb81e",
+        "delivery_observed_ms": 26194,
+        "notice_count": 1,
+        "inbox_reads": 1,
+        "matched_reference": true,
+        "inbox_read_after_save_ms": 8881
+      },
+      {
+        "sender": "win",
+        "receiver": "linux",
+        "bytes": 131212,
+        "sha256": "3a9b3b261f4f7144e6caa874f9b872bf73e8b7a8a25b763f7d0e3310f3dbb81e",
+        "delivery_observed_ms": 31252,
+        "notice_count": 1,
+        "inbox_reads": 1,
+        "matched_reference": true,
+        "inbox_read_after_save_ms": 9998
+      }
+    ]
+  },
+  "larger_payloads": {
+    "requested": "relay",
+    "timing": "from send request to first observed delivery receipt after a warm-up message",
+    "runs": [
+      {
+        "sender": "linux",
+        "receiver": "mac",
+        "offered_turn": "provider list at start",
+        "bytes": 1048576,
+        "warmup_seconds": 10.08,
+        "outcome": "verified",
+        "ack_ms": 7476,
+        "sha256": "dfe7364c12f3a7d9c9c416b28dffe7dab340485535e7628520312ebc564e2bf3"
+      },
+      {
+        "sender": "linux",
+        "receiver": "win",
+        "offered_turn": "provider list at start",
+        "bytes": 1048576,
+        "warmup_seconds": 10.39,
+        "outcome": "unconfirmed",
+        "last_seen": "queued",
+        "history_polls": 345,
+        "minimum_window_seconds": 119
+      },
+      {
+        "sender": "linux",
+        "receiver": "win",
+        "offered_turn": "tls443",
+        "bytes": 1048576,
+        "warmup_seconds": 10.05,
+        "outcome": "verified",
+        "ack_ms": 7885,
+        "sha256": "412b989981a4d7b7080b942b436e5a14e3bcb7d569079820d4f620fc29563458"
+      },
+      {
+        "sender": "linux",
+        "receiver": "mac",
+        "offered_turn": "provider list at start",
+        "bytes": 8388608,
+        "warmup_seconds": 10.07,
+        "outcome": "verified",
+        "ack_ms": 161757,
+        "sha256": "cd8d5238002d80dffdf4ae60707375717b2af359c9c455cae39d961c9c443611"
+      },
+      {
+        "sender": "linux",
+        "receiver": "mac",
+        "offered_turn": "tls443",
+        "bytes": 8388608,
+        "warmup_seconds": 9.7,
+        "outcome": "verified",
+        "ack_ms": 32740,
+        "sha256": "cd8d5238002d80dffdf4ae60707375717b2af359c9c455cae39d961c9c443611"
+      },
+      {
+        "sender": "linux",
+        "receiver": "win",
+        "offered_turn": "tls443",
+        "bytes": 8388608,
+        "warmup_seconds": 9.71,
+        "outcome": "verified",
+        "ack_ms": 36280,
+        "sha256": "cd8d5238002d80dffdf4ae60707375717b2af359c9c455cae39d961c9c443611"
+      }
+    ]
+  },
+  "limits": [
+    "The first deployment could not issue TURN credentials until the fetch redirect mode was changed.",
+    "Some early mixed-address connection attempts timed out. These are individual checks, not an availability estimate.",
+    "Windows did not acknowledge the first 1 MiB relay transfer within the observation window. The TLS-only retry used a new ZIP of the same size.",
+    "The initial 8 MiB Mac transfer overlapped the change to TLS-only for new connections. Its exact transport is unknown.",
+    "No application-level or independent provider retention audit. No test of a closed application, sleeping device or other harness auto-wake."
+  ],
+  "worker_checks": {
+    "room_without_access": 403,
+    "reused_invite": 403,
+    "ordinary_message_over_signaling": 1008,
+    "both_ends_issued_temporary_access": true,
+    "tls_only_filter_confirmed": true
+  },
+  "cleanup": {
+    "worker_get_after_delete": 404,
+    "turn_key_get_after_delete": 404,
+    "test_route_after_disable": 404,
+    "cli_authenticated_after_logout": false,
+    "home_test_directories_removed": true
+  }
+}

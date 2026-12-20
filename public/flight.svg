@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 171" width="600" height="171" fill="none">
+  <defs>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#b8dace" opacity=".56"/></pattern>
+    <g id="spark"><path d="M0-5Q.4-.5 5 0 .4.5 0 5-.4.5-5 0-.4-.5 0-5" fill="currentColor"/></g>
+    <g id="bird">
+      <path d="m1 18 52 19-30 23 5-21Z" fill="currentColor" opacity=".8"/>
+      <path d="M14 1 58 31 38 47Z" fill="currentColor"/>
+      <path d="m14 1 21 35 14-10Z" fill="#fff" opacity=".16"/>
+      <path d="m12 53 40-31c6-5 11-5 18 1l10 8-15 2-15 17q-9 12-25 7Z" fill="currentColor"/>
+      <path d="M33 43 62 33 49 51q-8 12-25 6Z" fill="#042f31" opacity=".21"/>
+      <path d="m0 52 34-10-16 14Z" fill="currentColor"/>
+      <path d="m69 23 11 8-16 2Z" fill="#15423d"/>
+      <circle cx="60" cy="26" r="2.6" fill="white"/>
+    </g>
+  </defs>
+  <rect width="600" height="171" fill="#e5f4e8"/>
+  <rect width="600" height="171" fill="url(#grid)"/>
+  <circle cx="470" cy="137" r="90" fill="#ffdf9f" opacity=".74"/>
+  <path d="M0 143q104-79 260 0t340-50v78H0" fill="#c6e6d6"/>
+  <path d="M600 122q-100-41-296 26-127 38-304-16v39h600" fill="#a3d5c0"/>
+  <path d="M0 121Q89 114 182 171H0M600 137q-110 2-158 34h158" fill="#78bea9"/>
+  <path d="M129 80C165 83 202 23 255 40S326 112 372 85c20-13 2-31-11-19-22 22 29 55 97 11" stroke="#298471" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 7"/>
+  <path d="m448 76 11 0-5 9" stroke="#298471" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 37h45c-1-5-7-7-13-6-5-13-21-10-22 1-4-1-8 1-10 5ZM395 43h45q-2-7-12-5c-5-13-21-11-22 1q-6-1-11 4Z" fill="#fff" opacity=".92"/>
+  <use xlink:href="#spark" x="178" y="26" color="#609480"/>
+  <use xlink:href="#spark" x="234" y="109" color="#e38d46"/>
+  <use xlink:href="#spark" x="337" y="34" color="#367463"/>
+  <use xlink:href="#spark" x="546" y="39" color="#4b9981"/>
+  <use xlink:href="#bird" transform="translate(48 51) rotate(-6 40 30)" color="#007962"/>
+  <use xlink:href="#bird" transform="translate(555 47) scale(-1 1) rotate(-5 40 30)" color="#e67539"/>
+  <g transform="translate(287 64) rotate(13)">
+    <rect x="-26" y="-21" width="55" height="43" rx="6" fill="#277863" opacity=".18" transform="translate(2 5)"/>
+    <rect x="-26" y="-21" width="55" height="43" rx="6" fill="#fcfcf7" stroke="#145849" stroke-width="2.2"/>
+    <path d="m-24 17 19-17M27 17 8 0" stroke="#88b6a1" stroke-width="2"/>
+    <path d="m-24-17 21 19q4 4 9 0l21-19" stroke="#145849" stroke-linejoin="round" stroke-width="2.2"/>
+    <circle r="7.5" cx="1.5" cy="3" fill="#ff9554" stroke="#fff" stroke-width="2"/>
+  </g>
+</svg>

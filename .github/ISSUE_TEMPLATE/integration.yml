@@ -1,0 +1,28 @@
+name: Harness compatibility report
+description: Share exactly which handoff steps worked
+title: "[Integration] "
+body:
+  - type: input
+    id: hosts
+    attributes:
+      label: Both harness names, versions and operating systems
+    validations:
+      required: true
+  - type: checkboxes
+    id: observed
+    attributes:
+      label: What did you observe?
+      options:
+        - label: Both endpoints discovered all four tools
+        - label: Both endpoints listed each other as contacts
+        - label: A queued message remained local while the other side was offline
+        - label: The other endpoint saved the synthetic ZIP and returned a receipt
+        - label: A reply reached the first inbox
+        - label: The receiving harness notified an idle agent without a manual inbox check
+  - type: textarea
+    id: details
+    attributes:
+      label: Minimal setup, connection mode, and any manual step
+      description: Use synthetic data. Never paste tokens, private names, paths, IPs, raw logs or configuration files.
+    validations:
+      required: true

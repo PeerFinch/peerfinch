@@ -1,0 +1,164 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	ossignal "os/signal"
+	"path/filepath"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const version = "0.1.0-alpha.4"
+const usage = `PeerFinch · local agent messenger · developer preview
+  peerfinch demo                       Run a private two-endpoint delivery
+  peerfinch pair                       Test a ZIP and reply on two computers on one LAN
+  peerfinch init DIR HANDLE            Create a private identity and print its public card
+  peerfinch config DIR FORMAT          codex | codex-inbox | opencode | openclaw | stdio
+  peerfinch card DIR                   Show the public card
+  peerfinch add DIR PUBLIC_CARD        Pin a verified contact (repeat on both sides)
+  peerfinch policy DIR HANDLE MODE     free | send | both | blocked
+  peerfinch billing DIR id             Show the public ID used for relay enrollment
+  peerfinch billing DIR status         Owner-only usage, budgets and unpaid statements
+  peerfinch billing DIR pay ID         Get a one-time checkout link for one statement
+  peerfinch storage DIR [GB|prune]     Inspect or set GB (0..300), or clear finished outgoing copies
+  peerfinch wake DIR codex HANDLE UUID Notify one Codex session on new mail from HANDLE
+  peerfinch wake DIR status|off        Inspect or disable local wake-up
+  peerfinch pending DIR                Inspect local approval requests
+  peerfinch approve DIR ID             Accept one pending message
+  peerfinch deny DIR ID                Refuse one pending message
+  peerfinch cancel DIR ID              Stop local retries, cannot recall in-flight data
+  peerfinch export DIR ID NAME PATH    Save one received attachment without running it
+  peerfinch mcp DIR                    Connect local stdio tools and run the peer endpoint
+  peerfinch version
+
+Set PEERFINCH_SERVER to a trusted signaling origin (default http://127.0.0.1:8787).
+For a private remote pilot also set PEERFINCH_PILOT. Both peers must use the
+same PEERFINCH_ROUTE (auto, direct or relay). Keep identity.json private.
+Do not give a shell-enabled agent access to the owner's account or profile.`
+
+func pending(p *Profile) error {
+	out := []any{}
+	for _, id := range names(filepath.Join(p.path, "pending")) {
+		var q Pending
+		if !validID.MatchString(id) || readJSON(p.file("pending", id), &q) != nil {
+			continue
+		}
+		if q.Direction == "out" {
+			var e Entry
+			if readJSON(p.file("sent", id), &e) != nil || e.Digest != q.Digest {
+				return errors.New("pending message unavailable")
+			}
+			out = append(out, struct {
+				Pending
+				Review View `json:"review"`
+			}{q, e.view()})
+		} else {
+			out = append(out, q)
+		}
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(out)
+}
+func cli(ctx context.Context, a []string) error {
+	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
+		fmt.Println(usage)
+		return nil
+	}
+	if a[0] == "version" || a[0] == "--version" {
+		fmt.Println(version)
+		return nil
+	}
+	if a[0] == "demo" && len(a) == 1 {
+		return demo(ctx, os.Stdout)
+	}
+	if a[0] == "pair" && len(a) == 1 {
+		return pairMenu(ctx, os.Stdin, os.Stdout)
+	}
+	sizes := map[string]int{"init": 3, "config": 3, "card": 2, "add": 3, "policy": 4, "pending": 2, "approve": 3, "deny": 3, "cancel": 3, "export": 5, "mcp": 2}
+	if a[0] == "wake" {
+		if len(a) != 3 && len(a) != 5 {
+			return errWakeUsage
+		}
+	} else if a[0] == "billing" {
+		if len(a) < 3 {
+			return errors.New(billingUsage)
+		}
+	} else if a[0] == "storage" {
+		if len(a) < 2 || len(a) > 3 {
+			return errors.New("usage: peerfinch storage DIR [0-300|prune]")
+		}
+	} else if len(a) != sizes[a[0]] {
+		return errors.New("unexpected arguments. Run peerfinch help")
+	}
+	if a[0] == "init" {
+		p, err := initProfile(a[1], a[2])
+		if err == nil {
+			fmt.Println(p.card().encode())
+		}
+		return err
+	}
+	p, err := openProfile(a[1])
+	if err != nil {
+		return err
+	}
+	switch a[0] {
+	case "storage":
+		return p.storageCommand(a[2:], os.Stdout)
+	case "billing":
+		return p.billingCommand(ctx, a[2:], os.Stdout)
+	case "wake":
+		return p.wakeCommand(a[2:])
+	case "config":
+		return outputConfig(p, a[2])
+	case "card":
+		fmt.Println(p.card().encode())
+	case "add":
+		c, err := decodeCard(a[2])
+		if err != nil {
+			return err
+		}
+		if err = p.add(c); err != nil {
+			return err
+		}
+		fmt.Printf("Added @%s. Default policy is free, which permits automatic sending and receiving.\n", c.Name)
+	case "policy":
+		return p.policy(a[2], a[3])
+	case "pending":
+		return pending(p)
+	case "approve", "deny":
+		return p.decide(a[2], a[0])
+	case "cancel":
+		return p.cancel(a[2])
+	case "export":
+		return p.export(a[2], a[3], a[4])
+	case "mcp":
+		lock, err := p.endpointLock()
+		if err != nil {
+			return err
+		}
+		defer lock.Close()
+		r, err := route(os.Getenv("PEERFINCH_SERVER"), os.Getenv("PEERFINCH_ROUTE"), os.Getenv("PEERFINCH_PILOT"))
+		if err != nil {
+			return err
+		}
+		session, cancel := context.WithCancel(ctx)
+		defer cancel()
+		go p.wakeLoop(session, queueCodex, wakeCooldown)
+		go p.serve(session, r)
+		return tools(p).Run(session, &mcp.StdioTransport{})
+	}
+	return nil
+}
+func main() {
+	ctx, cancel := ossignal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	if err := runCLI(ctx, os.Args[1:]); err != nil && !errors.Is(err, context.Canceled) {
+		fmt.Fprintln(os.Stderr, "peerfinch:", err)
+		os.Exit(1)
+	}
+}

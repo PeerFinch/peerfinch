@@ -1,0 +1,39 @@
+{
+  "environment": {
+    "os": "Linux x86_64",
+    "codex": "0.179.0",
+    "sessions": 2,
+    "machines": 1,
+    "route": "WebRTC loopback",
+    "signaling": "local Worker",
+    "models": "live",
+    "sender_send_tool": "preapproved in disposable session",
+    "receiver_tools": [
+      "peerfinch_contacts",
+      "peerfinch_inbox"
+    ],
+    "receiver_input_after_start": false
+  },
+  "filename": "orders-1.8.2.zip",
+  "note": "Staging build 82",
+  "bytes": 758,
+  "sha256": "6a9b93e4952b0d68f08d7718697a6cb49b9f3e0537654a7e25efdff4e072c0d7",
+  "state": "delivered",
+  "receipt": "received",
+  "attempts": 1,
+  "inbox_reads": 1,
+  "sender_prompt": "Run npm run build, then send the ZIP to @wang via PeerFinch with the note \"Staging build 82\". Confirm delivery.",
+  "elapsed_ms": {
+    "send": 17524,
+    "stored": 17755,
+    "notification_attempt": 17763,
+    "inbox_tool": 20905,
+    "visible_response": 23387
+  },
+  "sha256_files": {
+    "public/recordings/en.mp4": "314b624751e9222cb5868c921befda58ec417c2670e5d5a9dde5dd5e84acd1bc",
+    "public/recordings/en.vertical.mp4": "222bb6d62ba8a32c20b1587af3c76036620521403eea8e98b56a08720293e921",
+    "media/roundtrip.gif": "76c6f7ac3c4efb8b5d17610f4e48bc072bff73649d5e492ff615c01384c4ba37",
+    "tests/fixtures/recorded-build.zip": "6a9b93e4952b0d68f08d7718697a6cb49b9f3e0537654a7e25efdff4e072c0d7"
+  }
+}

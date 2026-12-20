@@ -1,0 +1,185 @@
+{
+  "preview": "0.1.0-alpha.2",
+  "date_utc": "2026-12-19",
+  "signed_release": false,
+  "device_tests": [
+    {
+      "target": "linux-amd64",
+      "codex": "0.179.0",
+      "cli_demo": "pass",
+      "local_wake_ms": 15365,
+      "matched_reference": true,
+      "launcher": "peerfinch-check",
+      "client_zip_sha256": "efe6c113c90d6485c0f9715434be9da7c4d21e9131e8a775664f57fb86c37c92",
+      "checker_zip_sha256": "a2a4df5a7821bed67e8e02dcf397400b83c3fc3c84dea6a6dd98e0ff0b6a0798"
+    },
+    {
+      "target": "darwin-arm64",
+      "codex": "0.179.0-alpha.5.1",
+      "cli_demo": "pass",
+      "local_wake_ms": 6042,
+      "matched_reference": true,
+      "launcher": "Start.command",
+      "client_zip_sha256": "3951b5d6b11bfb6c72ddf9d00aaad6789179724c48f3a12e7d4c262453a1bf83",
+      "checker_zip_sha256": "6dbd37245628c03b7137e082f3a632ce8d954643497f719a9c4881f2117372ce"
+    },
+    {
+      "target": "windows-amd64",
+      "codex": "0.179.0-alpha.5.1",
+      "cli_demo": "pass",
+      "local_wake_ms": 13852,
+      "matched_reference": true,
+      "launcher": "Start.cmd",
+      "client_zip_sha256": "33a624a3f7a8b26ddf2bfb68726b8b1bc239ab4cc567e0b2276126d573fb5aff",
+      "checker_zip_sha256": "cdf28e8271816294c8996a78a4f8f70e131052abece1f17d341e0f91b966ea4d"
+    }
+  ],
+  "lan": {
+    "sender": "macos",
+    "recipient": "windows",
+    "transport": "direct",
+    "bytes": 131212,
+    "receipt": true,
+    "reply": true,
+    "checker": "pass",
+    "cli": "pass"
+  },
+  "three_clients": {
+    "version": "0.1.0-alpha.2",
+    "driver": "Scripted MCP clients with the three unmodified release binaries",
+    "coordination": "Private local Worker and TURN fixture through temporary SSH connections",
+    "bytes": 131196,
+    "sha256": "094c1ff0b768931c999914be2897f73dac37095f142f7f13d9d36871facaafb3",
+    "order": [
+      "linux",
+      "macos",
+      "windows",
+      "linux"
+    ],
+    "after_restart": {
+      "linux": 2,
+      "macos": 3,
+      "windows": 3
+    },
+    "test_log": [
+      "0.52 alpha.2 authenticated Worker and three unique profiles, Linux online",
+      "0.56 Linux kept immutable offline queue across client restart",
+      "0.65 all three live MCP clients list two correct contacts",
+      "4.15 linux -> mac stored, ACK, ZIP verified, no execution",
+      "4.79 recipient review kept the content out of the inbox until approval",
+      "5.64 mac -> win stored, ACK, ZIP verified, no execution",
+      "6.25 owner review before outbound reply, received by Mac",
+      "7.13 win -> linux stored, ACK, ZIP verified, no execution",
+      "7.24 PASS previous histories after restart, no duplicate inbox messages, sha256 094c1ff0b768931c999914be2897f73dac37095f142f7f13d9d36871facaafb3",
+      "Closed all clients, lab endpoints and private SSH forwards fulfilled fulfilled fulfilled"
+    ]
+  },
+  "cross_network": {
+    "driver": "Temporary diagnostic built from the transfer engine, separate from the stock CLI. Synthetic files only.",
+    "coordination": "SSH-hosted signaling. Direct payloads used STUN and WebRTC. Relay payloads used the private TURN over TCP fixture inside SSH.",
+    "bytes": 131212,
+    "trials": [
+      {
+        "sender": "linux",
+        "recipient": "macos",
+        "requested": "direct",
+        "outcome": "pass",
+        "selected": "srflx",
+        "reply_verified": true
+      },
+      {
+        "sender": "macos",
+        "recipient": "linux",
+        "requested": "direct",
+        "outcome": "pass",
+        "selected": "srflx",
+        "reply_verified": true
+      },
+      {
+        "sender": "linux",
+        "recipient": "macos",
+        "requested": "auto",
+        "outcome": "pass",
+        "selected": "srflx",
+        "reply_verified": true
+      },
+      {
+        "sender": "linux",
+        "recipient": "windows",
+        "requested": "direct",
+        "outcome": "no_ice_pair"
+      },
+      {
+        "sender": "windows",
+        "recipient": "linux",
+        "requested": "direct",
+        "outcome": "no_ice_pair"
+      },
+      {
+        "sender": "linux",
+        "recipient": "windows",
+        "requested": "auto",
+        "outcome": "pass",
+        "selected": "relay",
+        "reply_verified": true
+      },
+      {
+        "sender": "linux",
+        "recipient": "macos",
+        "requested": "relay",
+        "outcome": "pass",
+        "selected": "relay",
+        "reply_verified": true
+      },
+      {
+        "sender": "linux",
+        "recipient": "windows",
+        "requested": "relay",
+        "outcome": "pass",
+        "selected": "relay",
+        "reply_verified": true
+      },
+      {
+        "sender": "linux",
+        "recipient": "macos",
+        "requested": "direct",
+        "outcome": "pass",
+        "selected": "srflx",
+        "read_ms": 6180,
+        "notice_count": 1,
+        "inbox_reads": 1,
+        "matched_reference": true
+      },
+      {
+        "sender": "linux",
+        "recipient": "windows",
+        "requested": "relay",
+        "outcome": "pass",
+        "selected": "relay",
+        "read_ms": 11971,
+        "notice_count": 1,
+        "inbox_reads": 1,
+        "matched_reference": true
+      },
+      {
+        "sender": "windows",
+        "recipient": "linux",
+        "requested": "relay",
+        "outcome": "pass",
+        "selected": "relay",
+        "read_ms": 13260,
+        "notice_count": 1,
+        "inbox_reads": 1,
+        "matched_reference": true
+      }
+    ]
+  },
+  "not_assessed": [
+    "production TURN service",
+    "country-to-country performance",
+    "closed or sleeping host",
+    "busy user session",
+    "desktop GUI behavior",
+    "CLI wake outside Codex"
+  ]
+}

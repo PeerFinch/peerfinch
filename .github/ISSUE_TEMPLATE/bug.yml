@@ -1,0 +1,44 @@
+name: Delivery or connection problem
+description: Report a reproducible failure with synthetic data
+title: "[Delivery] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the private security channel for vulnerabilities. Never paste messages, IPs, paths, account details, cards, invitations, session descriptions, credentials or raw logs.
+        请勿上传原始日志、真实消息、密钥、名片、邀请链接或网络地址。
+  - type: input
+    id: version
+    attributes:
+      label: PeerFinch version, OS and harness version
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Last completed step
+      options:
+        - Setup
+        - Contact exchange
+        - Locally queued
+        - Waiting for review
+        - Connection
+        - Transfer
+        - Receipt
+        - History
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps with a synthetic fixture, expected behavior and observed result
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed all sensitive details and used disposable profiles.
+          required: true
