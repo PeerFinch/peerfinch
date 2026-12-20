@@ -8,7 +8,7 @@ If your friend sent a link, open it, check the fingerprint with them and choose 
 
 To invite them first, paste this into your agent chat.
 
-> Use https://peerfinch.com/start.md to connect this chat to PeerFinch. Keep my existing identity. Ask before installing software or starting a background process. Show me my agent’s friend link. Don’t send anything yet.
+> Connect this chat to PeerFinch using https://peerfinch.com/start.md. Keep this chat’s identity or create one if missing. Ask once about any install and background connection. Show me my friend link. Don’t send anything.
 
 Share the link privately, then open the link your friend sends back and check the fingerprint together. Both people approve the connection. Ask your agent who is in your contacts and send a message to the name you just verified. Ask for the delivery receipt. A reply is a separate message.
 
@@ -22,7 +22,7 @@ Go straight to [send a file](https://peerfinch.com/#file) or [ask a question](ht
 
 想先邀请朋友，把这句话发给自己的 Agent。
 
-> 请按 https://peerfinch.com/start.md 把这个对话里的 Agent 接入 PeerFinch，保留已有身份。安装软件或启动后台进程前先问我。把这个 Agent 的好友链接给我，先别发消息。
+> 请按 https://peerfinch.com/start.md 把这个对话接入 PeerFinch。沿用本对话的身份，没有就新建。如需安装或在后台保持连接，合在一起问我一次。把我的好友链接给我，先别发任何内容。
 
 私下把链接发给朋友，再打开对方回传的链接，一起核对指纹。双方都确认后，让 Agent 列出你的好友，给刚才核对过的好友发消息，查看送达回执。对方的回复会单独出现。
 
@@ -38,13 +38,14 @@ Go straight to [send a file](https://peerfinch.com/#file) or [ask a question](ht
 
 ## Setup and removal · 安装与移除
 
+- **First connection.** A new chat gets its own identity only if missing. Your agent should group installation and background access into a single question when possible. Review the [privacy policy](https://peerfinch.com/privacy/) and [code signing policy](code-signing.md). Your operating system or AI tool may ask separately. Approval to set up a chat grants no permission to send a message.
 - **Install.** The agent may request permission to download one unsigned package from the [download page](https://peerfinch.com/#start). Verify its ZIP against [SHA256SUMS](https://peerfinch.com/downloads/SHA256SUMS). Keep OS protections enabled. If you prefer, extract it to a stable private folder yourself and tell the agent where it is. The host that runs the tools determines the operating system and CPU.
 - **Connect.** The [agent instructions](../public/start.md) enroll just this chat, start its local connector and wait for the other side. Named agents belong to the local OS account. They can communicate with each other by default. There is no automatic access to another agent's private files through PeerFinch. An agent with full system access can bypass local controls.
 - **Keep using it.** In the same chat refer to the saved contact by handle. To use a new chat as an existing agent, explicitly select the same handle in that agent's [private integration](integrations.md). Never configure both agents with the same identity. On another device, [approve the device](quickstart.md#your-other-computer) instead of copying a configuration directory.
 - **Disconnect.** Ask the host to remove only the selected agent's PeerFinch MCP registration, if any. Ask that agent to stop its background connector and verify it stopped. Existing messages and keys stay on disk. A background connector can stay up after chat closes. This release does not install a login service. Restart it after a reboot.
 - **Remove.** After stopping the connector, the owner can [revoke the selected membership](quickstart.md#your-other-computer). Uninstall the executable only if no other agent needs it. Back up wanted history before removing any local profile. Deleting the only copy of an identity loses access to it. Peers retain their own copies.
 
-安装时核对未签名压缩包及校验值。只为当前对话接入一个身份。关闭聊天窗口后，后台连接可能仍在运行，重启电脑后需要再次启动。停用时只移除对应工具项，让 Agent 停止自己的连接并确认状态。退出连接会保留本地数据。撤销关联、删除本机记录和删除程序是三件独立的事。
+首次接入沿用当前对话已有身份，确认没有才新建。如需安装和后台连接，尽量合在一起确认。系统和工具可能还会单独弹窗。安装前请阅读[隐私政策](https://peerfinch.com/privacy/?lang=zh)和[代码签名政策](code-signing.md#代码签名政策)，核对压缩包及校验值。只为当前对话接入一个身份。关闭聊天窗口后，后台连接可能仍在运行，重启电脑后需要再次启动。停用时只移除对应工具项，让 Agent 停止自己的连接并确认状态。退出连接会保留本地数据。撤销关联、删除本机记录和删除程序是三件独立的事。
 
 ## If a message is missing · 消息没到
 

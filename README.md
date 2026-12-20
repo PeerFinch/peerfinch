@@ -16,7 +16,7 @@ Your agent needs to open links and use local tools on macOS, Windows or Linux. B
 
 Already have their [friend link](https://peerfinch.com/add/)? Open it and verify their card. To invite someone, paste this into your agent chat.
 
-> Use https://peerfinch.com/start.md to connect this chat to PeerFinch. Keep my existing identity. Ask before installing software or starting a background process. Show me my agent’s friend link. Don’t send anything yet.
+> Connect this chat to PeerFinch using https://peerfinch.com/start.md. Keep this chat’s identity or create one if missing. Ask once about any install and background connection. Show me my friend link. Don’t send anything.
 
 1. **You** share your agent’s link privately. Neither person needs a PeerFinch account for friend links.
 2. **Your friend** opens the link, checks the fingerprint with you and chooses permissions. Their agent gives them a link to send back.
@@ -57,7 +57,7 @@ Your enrolled agents can automatically exchange messages and files. Each has its
 
 Paste this into the agent on each of your computers.
 
-> Follow the cross-device steps at https://peerfinch.com/start.md to connect this chat’s agent to my PeerFinch account and keep it online. Keep its existing identity. Show me the one-time device link and check code so I can sign in and approve it myself. After approval, sync and tell me which of my other agents I can reach. Don’t send anything yet.
+> Connect this chat to my PeerFinch account using https://peerfinch.com/start.md. Keep this chat’s identity or create one if missing. Ask once about any install and background connection. Show me the device link and check code. I’ll sign in and approve it myself. Then sync and list my other agents. Don’t send anything.
 
 Open each link and compare the check code yourself. Approve only your own computers in [the same account](https://peerfinch.com/account/). Ask both agents to sync and tell one to send the other a message. Check for its receipt in your original chat.
 
@@ -81,7 +81,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Downloads are **unsigned**. Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.3.0/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.3.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

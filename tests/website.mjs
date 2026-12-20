@@ -102,10 +102,12 @@ try {
    assert(await p.locator('#across').isVisible());
    assert(await p.locator('#same').isHidden());
    assert.equal(await p.locator('header .account-link').getAttribute('href'),lang==='en'?'/account/':'/account/?lang=zh');
+   assert.equal(await p.locator('a[href="https://github.com/PeerFinch/peerfinch/blob/main/docs/code-signing.md"]').textContent(), lang==='en'?'Code signing policy':'代码签名政策');
    await p.click('#copy-connect');
    const request=await p.evaluate(()=>navigator.clipboard.readText());
    assert(request.includes('https://peerfinch.com/start.md') && !request.includes(code) && !request.includes('PF-fresh'));
    assert(readme.includes(request),'device prompt differs in '+lang);
+   assert.match(request,lang==='en'?/create one if missing.*Ask once.*background connection.*approve it myself.*Don’t send anything/:/没有就新建.*问我一次.*自己登录和批准.*先别发任何内容/);
    assert.doesNotMatch(request,/terminal|demo-|codex|claude/i);
    if(lang==='en')await english(p);
    await p.click('#mode-local');
@@ -167,6 +169,7 @@ try {
    assert(prompt.includes('https://peerfinch.com/start.md'));
    assert.doesNotMatch(prompt,/codex|claude|demo-|build\.txt/i);
    assert(readme.includes(prompt),'README prompt differs in '+lang);
+   assert.match(prompt,lang==='en'?/this chat’s identity or create one if missing.*Ask once.*friend link.*Don’t send anything/:/本对话的身份.*没有就新建.*问我一次.*好友链接.*先别发任何内容/);
    assert.equal(await p.locator('#add-friend').getAttribute('href'),lang==='en'?'/add/':'/add/?lang=zh');
    await p.locator('[data-copy="first-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);

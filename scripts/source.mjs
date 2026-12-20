@@ -6,6 +6,10 @@ import {createHash} from 'node:crypto';
 const items=[
  '.gitattributes','.dev.vars.example','.gitignore','.nvmrc','LICENSE','README.md','README.zh-CN.md','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md',
  '.github/ISSUE_TEMPLATE/bug.yml','.github/ISSUE_TEMPLATE/integration.yml','.github/ISSUE_TEMPLATE/config.yml','.github/PULL_REQUEST_TEMPLATE.md',
+ '.github/workflows/attest-v0.3.0.yml','.github/workflows/windows-signing.yml','docs/code-signing.md','docs/releases/v0.3.0.SHA256SUMS',
+ 'scripts/signing/macos.py','scripts/signing/signpath.xml','scripts/signing/package-windows.ps1','scripts/signing/START-HERE.txt',
+ 'scripts/signing/windows/go.mod','scripts/signing/windows/go.sum','scripts/signing/windows/main.go','scripts/signing/windows/main_test.go',
+ 'scripts/signing/README.md','tests/signing.py',
  'package.json','package-lock.json','wrangler.jsonc',
  'wrangler.friends.jsonc','scripts/connect.mjs','worker/friends.mjs','worker/friend-wire.mjs',
  'client/account.go','client/cloud.go','client/cloud_test.go','client/meet.go','client/agents.go','client/online.go','client/friends.go','client/friends_test.go','client/relay.go',

@@ -246,10 +246,11 @@ function setupPanel(){
   const first=count===0;
   return el('aside',{class:'panel tint aside'},eyebrow(t('In your agent chat','在 Agent 对话里操作')),
     h(2,first?t('Connect your first agent','连接第一个 Agent'):t('Connect another agent','再连接一个 Agent')),
-    p(t('Paste this into the chat you already use. Open the link it gives you and check the code.','把下面这段话粘贴给你的 Agent，打开它给你的链接，核对确认码。')),
+    p(first?t('Paste this into the chat you already use. Open the link it gives you and check the code.','把下面这段话粘贴给你的 Agent，打开它给你的链接，核对确认码。'):
+      t('Paste this into a different agent chat. On a new computer, approve the device with this same account. Then ask your first agent to sync.','把这段话粘贴到另一个 Agent 的对话。如果换了电脑，用同一账号批准新设备。然后请第一个 Agent 同步通讯录。')),
     button('copy-setup',t('Copy for my agent','复制给我的 Agent'),()=>copy(prompt,t('Copied. Paste into your agent chat.','已复制，请粘贴到你的 Agent 对话。'))),
     el('details',{class:'preview'},el('summary',{},t('See the prompt','查看内容')),box('ask',prompt)),
-    note(t('Use the same account on the next computer. Two chats on one computer can also ','在另一台电脑上请登录同一个账号。同一台电脑上的两个对话也能'),
+    note(t('Only agents you connect appear here. The list does not show who is online. Two chats on one computer can also ','这里只列出接入过的 Agent。名单不表示在线状态。同一台电脑上的两个对话也能'),
       el('a',{href:'/'+suffix()+'#try'},t('connect locally','直接本机互通')),t('.','。')));
 }
 const identity=c=>box('name',el('strong',{},'@'+c.name),el('code',{dir:'ltr'},c.fp));

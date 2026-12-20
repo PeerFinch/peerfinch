@@ -1,0 +1,123 @@
+name: Build Windows packages for manual signing
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_signature:
+        type: boolean
+        description: Submit both executables to SignPath for an owner's approval
+        required: true
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.repository == 'PeerFinch/peerfinch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Check sources and embed the PeerFinch product and file versions
+        id: prepare
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          (cd client && go mod download && go mod verify && go test ./...)
+          cd scripts/signing/windows
+          go mod download
+          go mod verify
+          go test ./...
+          go run -mod=readonly . "$GITHUB_WORKSPACE/unsigned"
+          cd "$GITHUB_WORKSPACE"
+          git diff --exit-code
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'JS'
+          import {mkdirSync, writeFileSync} from 'node:fs'
+          import {notices} from './scripts/notices.mjs'
+          for (const arch of ['amd64','arm64']) {
+            const dir = 'notices/windows-' + arch
+            mkdirSync(dir,{recursive:true})
+            writeFileSync(dir+'/THIRD-PARTY.txt', notices({...process.env,GOOS:'windows',GOARCH:arch,CGO_ENABLED:'0'}))
+          }
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: unsigned-windows
+          path: unsigned/
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.request_signature
+        with:
+          name: notices
+          path: notices/
+          if-no-files-found: error
+          retention-days: 3
+
+  sign:
+    needs: build
+    if: inputs.request_signature && github.repository == 'PeerFinch/peerfinch' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 70
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require the Foundation project configuration
+        shell: pwsh
+        env:
+          CONFIGURED: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' && vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        run: |
+          if ($env:CONFIGURED -ne 'true') { throw 'SignPath has not been configured for PeerFinch.' }
+      - name: Request manual approval of this run's artifact
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact }}
+          parameters: |
+            version: "${{ needs.build.outputs.version }}.0"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/signed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notices
+          path: notices
+      - name: Require trusted timestamped Authenticode signatures and verify ZIP contents
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          ./scripts/signing/package-windows.ps1 -Signed "$env:RUNNER_TEMP/signed" -Notices notices -Destination packages -Version $env:VERSION
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-windows
+          path: packages/
+          if-no-files-found: error
+          retention-days: 7

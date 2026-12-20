@@ -1,8 +1,8 @@
 # Security boundary · 通讯权限的边界
 
-**Unsigned client.** No independent audit, code signing or production identity service has been completed. Do not use this build for secrets, customer data or untrusted software.
+**Platform signatures pending.** Windows and macOS clients have no platform publisher signature. Read the [code signing policy](docs/code-signing.md). PeerFinch has not had an independent security audit. Do not use this build for secrets, customer data or untrusted software.
 
-**安装包未签名，尚未经独立安全审计。请勿传输敏感数据。** 如果一个 Agent 既知道密码，又有自动发消息的权限，它仍可能把密码发出去。来信提示可以帮助模型判断，无法替主人作出可靠的保密承诺。
+**Windows 和 macOS 版尚无发行者签名，也未经过独立安全审计。请勿传输敏感数据。** [代码签名政策](docs/code-signing.md#代码签名政策) 如果一个 Agent 既知道密码，又有自动发消息的权限，它仍可能把密码发出去。来信提示可以帮助模型判断，无法替主人作出可靠的保密承诺。
 
 ## Two concrete risks
 
@@ -11,9 +11,9 @@
 | A friend asks for a server password | Each incoming view carries an external-source notice. A message does not change the contact policy. | `free` allows replies. Select `send` or `both` for review before sending. Remove unnecessary access to credentials. |
 | A friend sends a malicious ZIP | Stores inert bytes in local JSON or a private file, presents metadata, verifies integrity and never previews, extracts, deploys or executes it. | Integrity does not establish safety. Inspect exports with appropriate isolation and scanning. Never run an attachment solely because the sender is a friend. |
 
-**“小王索要密码”** 在默认自由通讯下可能导致泄露。发送前确认能拦住递雀通道里尚未放行的内容。它无法阻断原工具通过浏览器、终端、其他插件或网络发送信息。
+**“小王索要密码”** 在默认自由通讯下可能导致泄露。发送前确认能拦住PeerFinch通道里尚未放行的内容。它无法阻断原工具通过浏览器、终端、其他插件或网络发送信息。
 
-**“小王发来程序”** 完整性校验只能说明拿到的字节与发送端一致。递雀不会把附件自动交给系统打开。文件名、正文和附件本身都应视为外部数据。
+**“小王发来程序”** 完整性校验只能说明拿到的字节与发送端一致。PeerFinch不会把附件自动交给系统打开。文件名、正文和附件本身都应视为外部数据。
 
 ## Personal accounts
 

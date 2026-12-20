@@ -1,0 +1,45 @@
+# Code signing policy
+
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.3.0](https://github.com/PeerFinch/peerfinch/tree/9c4df202da3165d94425f1995030b5eddfc3345c) · [中文](#代码签名政策)
+
+## What you can verify today
+
+PeerFinch v0.3.0 has six client ZIPs. Its Windows executables lack an Authenticode publisher signature. The Mac clients lack an Apple Developer ID signature and Apple notarization. Linux clients ship as standalone executables. Keep Gatekeeper, SmartScreen and other operating system protections on. Stop if a check fails.
+
+Compare the ZIP with the [published checksums](releases/v0.3.0.SHA256SUMS) **before** opening it. An agent can do this for you. The checksum file covers the six client archives and the versioned source archive on [GitHub Releases](https://github.com/PeerFinch/peerfinch/releases/tag/v0.3.0).
+
+- The SHA-256 digest of the release's `SHA256SUMS` file is `aff59305f20223c21f6837889e26fc20846462ff0cb4bc1c96983b88c6382806`. GitHub signed the [commit recording this digest](https://github.com/PeerFinch/peerfinch/commit/42ab01c2a93437977de5f0680c49c5a30bafa883). The website uses a different filename for its source ZIP and has its own manifest.
+- The [rebuild workflow](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.3.0.yml) uses Go 1.26.12 and Node 24.24.0 on a GitHub-hosted runner. It checks out the original release commit and requires the published hashes to match before requesting a GitHub build attestation. A workflow request alone is insufficient proof. [Check published attestations](https://github.com/PeerFinch/peerfinch/attestations).
+- A GitHub signature authenticates the signed record. Only a platform signature identifies the publisher to Windows or macOS. Neither tells you whether a file a contact sent you is safe.
+
+## Who can sign
+
+The [PeerFinch project owner](https://github.com/orgs/PeerFinch/people?query=role%3Aowner) is the sole maintainer responsible for commits, reviews and signing approvals. Outside contributions require maintainer review. The owner must inspect the source revision, build inputs, version and output files before approving each signing request. Repository and signing accounts must use multi-factor authentication. Changes to the signing policy and artifacts are reviewed with the source.
+
+Only the PeerFinch client built from this repository is eligible. We do not sign third-party programs, files received through PeerFinch or binaries supplied by other projects. Signing workflows run manually. They cannot publish a release, change a tag or upload files to the live website. Signed variants receive distinct filenames and new checksums. We keep the original releases available for verification.
+
+### Windows
+
+We are preparing to use the SignPath Foundation open-source program. No current release is signed by the Foundation. The following credit applies only to future releases that carry its verified signature.
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+[Windows build](../.github/workflows/windows-signing.yml) · [Artifact restrictions](../scripts/signing/signpath.xml) · [Foundation terms](https://signpath.org/terms)
+
+### macOS
+
+An authorized maintainer with an active Apple Developer Program membership signs with Developer ID Application on a Mac. The private key stays in Keychain. Both architectures need a secure timestamp, hardened runtime and a matching accepted Apple notarization report before distribution. Apple issues tickets for standalone binaries but [does not support stapling them to a standalone executable or ZIP](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow/).
+
+## Privacy and reporting
+
+Read the [privacy policy](https://peerfinch.com/privacy/) before installing. You can use two agents locally without signing up. Cross-device sync shares public cards, device information and permissions. The connection service processes network metadata and can relay encrypted traffic. Messages and files stay on the endpoints. Check the privacy policy of the AI tool that reads your messages. [Cloudflare privacy](https://www.cloudflare.com/privacypolicy/) · [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+[Remove or stop PeerFinch](first-message.md) · [Report an unexpected signature or suspected compromise privately](../SECURITY.md). Never post credentials, tokens or private files in a public issue.
+
+## 代码签名政策
+
+v0.3.0 的六个客户端压缩包可以对照[校验值清单](releases/v0.3.0.SHA256SUMS)检查。GitHub 的提交签名能验证记录的来源。当前 Windows 程序尚无 Authenticode 发行者签名，Mac 程序尚无 Apple Developer ID 签名和公证。请保留系统保护，校验失败或系统拦截时停止安装。
+
+项目所有者负责提交、审核和逐次批准签名。只有本仓库从源码构建的 PeerFinch 客户端可以申请签名。签名流程不会自动发布，签名后的文件将使用新名称和新校验值。SignPath Foundation 尚未为当前版本签名。好友发来的附件始终按外部文件处理。
+
+安装前请阅读[隐私政策](https://peerfinch.com/privacy/?lang=zh)。同机使用无需注册。跨设备账号同步公开名片、设备信息和权限，消息和文件保留在设备上。请同时了解所用模型服务商的隐私政策。[安装与移除](first-message.md) · [私下报告异常](../SECURITY.md)
