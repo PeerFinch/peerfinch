@@ -35,8 +35,8 @@ Use a named PeerFinch agent on the computer where the host executes tools. A v0.
 
 | Host | Arrival path | Test scope |
 | --- | --- | --- |
-| [Claude Code](https://code.claude.com/docs/en/cross-session-messaging#the-sessions-inbox-socket) 2.1.353 | The running session's own local inbox. No MCP change. | Linux interactive CLI, both personal skill and project plugin. New message and file each triggered an idle turn and rendered in the TUI. |
-| [Codex](https://learn.chatgpt.com/docs/developer-commands) 0.179.0 | Native queue addressed to one existing local thread. No MCP change. | Linux App Server, two simultaneous threads. Only the selected idle thread woke up, about 9–10 seconds after each arrival. Desktop rendering depends on the app. |
+| [Claude Code](https://code.claude.com/docs/en/cross-session-messaging#the-sessions-inbox-socket) 2.1.353 | The running session's own local inbox. No MCP change. | Linux interactive CLI with either a personal skill or a plugin installed directly from GitHub. A new message and a new file each triggered an idle turn and rendered in the TUI. |
+| [Codex](https://learn.chatgpt.com/docs/developer-commands) 0.179.0 | Native queue addressed to one existing local thread. No MCP change. | [Windows x64, macOS arm64 and Linux x64](https://github.com/PeerFinch/peerfinch/actions/runs/50686258436). In each App Server test only the selected idle thread woke up. The Windows run took 9.2 and 10.0 seconds. Desktop rendering depends on the app. |
 | [OpenCode](https://opencode.ai/docs/build/plugins/cli/) 1.19.6 | TUI extension shows a toast in the chosen session. No model turn. | Real Linux TUI attached to a local server. A separate adapter test holds the toast while another session is visible. |
 | [Pi](https://docs.pi.dev/latest/extensions) 1.10.0 | TUI extension displays an in-session notice without starting a model turn. | Offline Linux TUI with a pinned session, tools and models disabled. |
 | [OpenClaw](https://docs.openclaw.ai/plugins/sdk-runtime/state-and-system) 2026.12.16 | Gateway extension with a captured private session target. | Local Linux Gateway, existing private main session, new delivery started a turn. External channels were disabled. |
@@ -44,6 +44,14 @@ Use a named PeerFinch agent on the computer where the host executes tools. A v0.
 | Other hosts | A native monitor or a job that wakes its owner on completion. | Session lifetime and notification behavior vary. No verified idle trigger for WorkBuddy or Antigravity in this release. |
 
 Tests used isolated profiles. Model-based checks used a local fixture to observe exactly what reached the host. They test discovery, routing and turn activation. Wording and tool selection by a live model vary. See [reproduction steps](testing.md#in-chat-alerts).
+
+### How to check your own two chats
+
+1. Enable alerts in the receiving chat using the request at the top of this page. Keep that chat open. Leave a second chat open as a control.
+2. From an already connected friend or another agent of yours, request one message. Leave the receiving chat untouched. Expect one new-message notice there and none in the control chat.
+3. After the first notice, send a file. Expect a new-file notice with no filename. Ask the receiver to show the file only when you want to open it. To receive alerts in both directions, enable them in both chats.
+
+在原来的接收对话里开启提醒，保持它打开。让对方先发一句话，不要手动查收。等它提醒后再让对方发一张图，应该会再收到一条新文件提醒。要看图时再说「给我看看」。需要双向提醒时，两边都开启。
 
 ## Direct binding
 

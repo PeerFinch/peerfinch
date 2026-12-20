@@ -1,10 +1,12 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.3.0](https://github.com/PeerFinch/peerfinch/tree/9c4df202da3165d94425f1995030b5eddfc3345c) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.4.0](https://github.com/PeerFinch/peerfinch/tree/351b5976eb9d810ed1263dc629ac3f5065c1e2d0) · [中文](#代码签名政策)
 
 ## v0.4.0
 
 Before extracting the ZIP, compare its SHA-256 with [the v0.4.0 release manifest](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS). The website’s source download has a different filename and [its own manifest](https://peerfinch.com/downloads/SHA256SUMS). The six clients lack publisher signatures. Keep normal operating system protections on. Stop if verification fails.
+
+The SHA-256 of the [archived v0.4.0 manifest](releases/v0.4.0.SHA256SUMS) is `ad2c1710990cf881a4192715de7bcd4f8834d26658784a1c5f74995c56e92e7f`. The [manual rebuild](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.4.0.yml) checks out the tagged source and requires all seven archives to match before creating [GitHub attestations](https://github.com/PeerFinch/peerfinch/attestations). Check the result for the ZIP you downloaded.
 
 ## v0.3.0 archive
 
@@ -42,7 +44,7 @@ Read the [privacy policy](https://peerfinch.com/privacy/) before installing. You
 
 ## 代码签名政策
 
-v0.4.0 的六个平台安装包均未取得发行者签名。解压前请用 [GitHub 上的 v0.4.0 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS) 核对压缩包，保留操作系统的安全保护。下方 v0.3.0 的校验记录只适用于旧版。
+v0.4.0 的六个平台安装包均未取得发行者签名。解压前请用 [GitHub 上的 v0.4.0 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS) 核对压缩包，保留操作系统的安全保护。[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.4.0.yml)会从固定的源码重新构建，并核对六个安装包和源码包的校验值。GitHub 构建证明与 Windows 和 macOS 的发行者签名作用不同。下方 v0.3.0 的校验记录只适用于旧版。
 
 v0.3.0 的六个客户端压缩包可以对照[校验值清单](releases/v0.3.0.SHA256SUMS)检查。GitHub 的提交签名能验证记录的来源。当前 Windows 程序尚无 Authenticode 发行者签名，Mac 程序尚无 Apple Developer ID 签名和公证。请保留系统保护，校验失败或系统拦截时停止安装。
 
