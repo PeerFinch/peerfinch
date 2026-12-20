@@ -4,7 +4,7 @@
 import { tmpdir } from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, rmSync, symlinkSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as pause } from 'node:timers/promises';
 import { join, resolve, dirname, delimiter } from 'node:path';
@@ -58,7 +58,9 @@ const cli = (args, input, vars = {}) =>
       timeout: 25000,
     }),
   );
-const cmd = 'peerfinch as second alerts on --lang zh --from first';
+const cmd =
+  (windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch') +
+  ' as second alerts on --lang zh --from first';
 let n = 0;
 const requests = [];
 const provider = createServer(async (req, res) => {
@@ -197,10 +199,36 @@ async function until(cb) {
   }
   throw Error('timed out');
 }
+// Codex 0.179 resolves the Windows profile via SHGetKnownFolderPath.
+// USERPROFILE redirects Go, but does not move that Windows known folder.
+// Exercise user discovery in an ephemeral hosted runner only. Never write
+// through this path on a developer's computer or a self-hosted runner.
+const nativeWindowsProfile =
+  windows &&
+  process.env.GITHUB_ACTIONS === 'true' &&
+  process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
+  process.env.GITHUB_WORKFLOW === 'Verify in-chat alerts' &&
+  process.env.USERPROFILE;
+const skillEnv = nativeWindowsProfile ? { USERPROFILE: nativeWindowsProfile } : {};
+const skill = (action) => cli(['skill', action, 'codex'], undefined, skillEnv);
+let removeSkill = false;
 try {
   const a = cli(['join', 'first', '--online']);
   cli(['join', 'second', '--online']);
-  cli(['skill', 'install', 'codex']);
+  assert.equal(skill('status').state, 'missing');
+  assert.equal(skill('install').state, 'installed');
+  removeSkill = true;
+  if (windows && !nativeWindowsProfile) {
+    // Local-only run. Expose our isolated test skill to the same isolated
+    // CODEX_HOME through Codex's compatibility path.
+    mkdirSync(join(ch, 'skills'), { recursive: true });
+    symlinkSync(
+      join(home, '.agents', 'skills', 'peerfinch'),
+      join(ch, 'skills', 'peerfinch'),
+      'junction',
+    );
+    console.log('Local Windows check uses an isolated skills junction.');
+  }
   const as = ['as', 'second', 'alerts'];
   await rpc('initialize', {
     clientInfo: { name: 'pf_test', title: 'PeerFinch test', version: '0.1' },
@@ -208,17 +236,15 @@ try {
   });
   await rpc('initialized', {}, true);
   const skills = await rpc('skills/list', { cwds: [cwd], forceReload: true });
-  assert(
-    skills.data.some((d) =>
-      d.skills.some(
-        (s) =>
-          s.name === 'peerfinch' &&
-          s.description.includes('Connect this chat to PeerFinch') &&
-          s.enabled,
-      ),
+  const discovered = skills.data.some((d) =>
+    d.skills.some(
+      (s) =>
+        s.name === 'peerfinch' &&
+        s.description.includes('Connect this chat to PeerFinch') &&
+        s.enabled,
     ),
-    'Codex must discover the local PeerFinch skill',
   );
+  console.log('Codex detected the enabled user skill:', discovered);
   const { thread } = await rpc('thread/start', {
     cwd,
     approvalPolicy: 'never',
@@ -232,6 +258,8 @@ try {
   });
   await until(() => turns.length);
   assert.equal(turns[0].turn.status, 'completed');
+  const shell = obs.find((x) => x.item.type === 'commandExecution')?.item;
+  console.log('Host tool status:', shell?.status, 'exit:', shell?.exitCode);
   const status = cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id });
   assert(
     status.active && status.this_chat && status.notices === 0,
@@ -266,6 +294,7 @@ try {
   assert.equal(cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id }).notices, 2);
   assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 1);
   assert.equal(cli([...as, 'off']).active, false);
+  assert(discovered, 'Codex must discover the local PeerFinch skill');
   console.log(
     'PASS Codex App Server · message and file to idle thread · no turn on the other thread',
   );
@@ -279,6 +308,7 @@ try {
       cli(args);
     } catch {}
   }
+  if (removeSkill) assert.equal(skill('remove').state, 'missing');
   const closed = once(c, 'close');
   c.stdin.end();
   provider.close();
