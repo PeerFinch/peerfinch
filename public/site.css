@@ -195,11 +195,12 @@ footer{flex-wrap:wrap}
 .hero h1{margin:17px 0 22px}
 .hero .desc{max-width:530px;line-height:1.55;text-wrap:pretty}
 .starter{margin-top:24px;text-align:left}
-.tool-choices,.copy-line,.try-links,.next-links,.example,.example button{display:flex;align-items:center}
-.tool-choices{gap:4px;margin:0 0 10px}
-.tool-choices button{padding:8px 15px;font-size:14px;border-radius:22px;min-height:37px;font-weight:600;color:#48635b}
-.tool-choices button:hover{color:var(--ink);background:#eaf0e7}
-.tool-choices button[aria-pressed=true]{background:#d8eee2;color:#055640}
+.copy-line,.try-links,.next-links,.example,.example button{display:flex;align-items:center}
+
+
+
+
+.prompt-label{font-size:13px;color:var(--green);font-weight:650;letter-spacing:.005em;margin-bottom:8px}
 .ask-box{background:white;border:1px solid #c5d9cf;box-shadow:0 6px 18px -13px #16543a44;border-radius:19px;padding:18px 20px}
 #first-prompt,.example p{font-size:16px;line-height:1.53;color:#123d33;overflow-wrap:anywhere;cursor:text;user-select:all}
 .copy-line{margin-top:15px;gap:14px}
@@ -228,22 +229,22 @@ footer{flex-wrap:wrap}
 .how blockquote{font-size:18px;font-weight:600;line-height:1.5;border-left:3px solid #f99f60;padding-left:16px;margin:20px 0}
 .setup-help{display:inline-block;margin-top:14px}
 @media(min-width:921px) and (max-width:1150px){
-  .hero{gap:4%}.hero .desc,.how-copy p{font-size:16px}.tool-choices button{padding-inline:12px}
+  .hero{gap:4%}.hero .desc,.how-copy p{font-size:16px}
   .hero h1{font-size:clamp(46px,5.2vw,60px)}#first-prompt,.example p{font-size:15px}
   .ask-box{padding:15px}.next{gap:5%}.next-links,.try-links{gap:8px 15px}
 }
 @media(max-width:920px){
   .hero,.next{grid-template-columns:minmax(0,1fr);gap:36px}
   .next{padding:52px 0 64px;max-width:590px;gap:24px}
-  .try-links,.tool-choices{justify-content:center}
+  .try-links{justify-content:center}
   .starter{max-width:540px;margin:22px auto 0}
   .local-note{max-width:520px;margin:13px auto;text-wrap:balance}
 }
 @media(max-width:550px){
   .hero{padding-top:24px;gap:27px}.hero h1{margin:13px 0 18px}
   .hero .desc{font-size:16px;line-height:1.5;text-wrap:balance}
-  .starter{margin-top:17px}.tool-choices{gap:4px}
-  .tool-choices button{font-size:14px;padding:9px 12px;min-height:38px}
+  .starter{margin-top:17px}
+
   .ask-box{padding:15px 16px;border-radius:16px}
   #first-prompt,.example p,.next-copy p{font-size:15px}
   .copy-line{gap:11px;margin-top:13px}.ask-copy{font-size:14px;gap:7px;padding:10px 14px}
@@ -256,7 +257,9 @@ footer{flex-wrap:wrap}
   .how blockquote{font-size:16px}
 }
 @media(max-width:380px){
-  .tool-choices button{font-size:13px;padding:8px 9px}
+
   .copy-line{gap:9px}.ask-copy{padding-inline:11px}
   .try-links{column-gap:12px}.try-links a{font-size:12px}
 }
+
+.output code{white-space:normal;overflow-wrap:anywhere}.terminal .command{align-items:center}.terminal .command code{min-width:0;overflow-wrap:anywhere}

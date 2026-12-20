@@ -58,6 +58,7 @@ type Profile struct {
 	path  string
 	self  identity
 	wakes chan wakeEvent
+	links map[string]string
 }
 
 func hash(buf []byte) string { h := sha256.Sum256(buf); return hex.EncodeToString(h[:]) }
@@ -168,13 +169,22 @@ func (p *Profile) get(name string) (Contact, error) {
 	}
 	return c, nil
 }
-func (p *Profile) add(card Card) error {
+func (p *Profile) add(card Card) error { return p.pin(card, Free) }
+func (p *Profile) pin(card Card, policy string) error {
+	if !policyOK(policy) || policy == Blocked {
+		return errors.New("choose free, send or both")
+	}
 	if _, err := decodeCard(card.encode()); err != nil || card.Name == p.self.Name || card.Key.Equal(p.card().Key) {
 		return errors.New("invalid or self contact")
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if _, err := os.Stat(p.file("contacts", card.Name)); !os.IsNotExist(err) {
+	lock, err := p.profileLock(".contacts.lock")
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if _, err := os.Lstat(p.file("contacts", card.Name)); !os.IsNotExist(err) {
 		return errors.New("handle already present; refusing to replace a pinned key")
 	}
 	for _, known := range p.contacts() {
@@ -182,11 +192,16 @@ func (p *Profile) add(card Card) error {
 			return errors.New("key already pinned under a different handle")
 		}
 	}
-	return writeJSON(p.file("contacts", card.Name), Contact{card, Free})
+	return writeJSON(p.file("contacts", card.Name), Contact{card, policy})
 }
 func (p *Profile) policy(name, mode string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	lock, err := p.profileLock(".contacts.lock")
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 	c, err := p.get(name)
 	if err != nil {
 		return err
@@ -251,6 +266,7 @@ type Message struct {
 	Files   []Attachment `json:"files,omitempty"`
 }
 type Entry struct {
+	Route        string  `json:"route,omitempty"`
 	RelayReceipt bool    `json:"relay_receipt,omitempty"`
 	ReceivedAt   int64   `json:"received_at,omitempty"`
 	Message      Message `json:"message"`
@@ -274,6 +290,7 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
+	Route         string     `json:"route,omitempty"`
 	RelayApproved bool       `json:"relay_delivery,omitempty"`
 	ID            string     `json:"id"`
 	From          string     `json:"from"`
@@ -288,6 +305,7 @@ type View struct {
 func (e Entry) view() View {
 	m := e.Message
 	v := View{ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, State: e.State}
+	v.Route = e.Route
 	v.RelayApproved = e.RelayReceipt
 	if e.State == "received" {
 		v.Notice = Notice

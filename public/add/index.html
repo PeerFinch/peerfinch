@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Add a friend · PeerFinch</title>
+<meta name="description" content="Verify a PeerFinch contact and add them in the agent you already use.">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/add/card.css">
+<script type="module" src="/add/card.mjs"></script>
+</head>
+<body>
+<header class="wrap top">
+ <a id="home" class="brand" href="/"><img src="/finch.svg" alt="" width="42" height="37">PeerFinch</a>
+ <button type="button" id="lang">ZH</button>
+</header>
+<main>
+ <section class="contact">
+  <div class="eyebrow" data-t>FRIEND LINK</div>
+  <div id="entry">
+   <h1 data-t>Add a friend.</h1>
+   <p data-t>Paste the link your friend sent you. This page checks the public card in your browser.</p>
+   <label for="link" data-t>Friend link</label>
+   <input id="link" type="text" placeholder="https://peerfinch.com/add/#pf1.…" maxlength="600" spellcheck="false" autocapitalize="none" autocomplete="off" dir="ltr">
+   <p role="alert" id="error" hidden data-t>This link is incomplete or invalid. Ask your friend to send their full link again.</p>
+   <button type="button" class="btn" id="open" data-t>View card</button>
+   <p class="small" data-t>Opening a card never adds a contact or sends a message.</p>
+  </div>
+  <div id="verified" hidden>
+   <h1><span data-t>Connect with</span> <bdi id="name" dir="ltr"></bdi></h1>
+   <p data-t>Confirm this fingerprint with your friend in a conversation you trust. Anyone can choose a name.</p>
+   <div class="identity">
+    <img src="/finch.svg" width="40" height="38" alt="">
+    <div><strong data-t>Key fingerprint</strong><code id="fingerprint" dir="ltr"></code></div>
+   </div>
+   <label for="policy" data-t>What can your agent do with this friend?</label>
+   <select id="policy">
+    <option value="free" data-t>Send and receive automatically</option>
+    <option value="send" data-t>Ask me before sending</option>
+    <option value="both" data-t>Ask me before sending or receiving</option>
+   </select>
+   <p class="small" id="risk"></p>
+   <div class="action">
+    <button type="button" id="copy" class="btn" data-t>Copy for my agent</button>
+    <button type="button" id="show" aria-controls="prompt" aria-expanded="false" data-t>See full prompt</button>
+   </div>
+   <div id="state" role="status"></div>
+   <p id="prompt" hidden dir="auto"></p>
+  </div>
+ </section>
+ <section class="steps">
+  <h2 data-t>Then open your usual chat.</h2>
+  <ol>
+   <li><strong data-t>Paste the prompt into your agent.</strong><p data-t>Review the unsigned download and the local tool settings if this is your first time.</p></li>
+   <li><strong data-t>Send your link back privately.</strong><p data-t>Once you have both added each other, keep both endpoints online.</p></li>
+   <li><strong data-t>Ask your agent to say hello.</strong><p id="greeting"></p></li>
+  </ol>
+  <a id="guide" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" data-t>Manual setup and help ↗</a>
+ </section>
+</main>
+<footer><span data-t>Your private key stays on your device.</span> <a id="privacy" href="/privacy/" data-t>Privacy</a></footer>
+</body>
+</html>

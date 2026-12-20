@@ -84,7 +84,11 @@ func (p *Profile) storageCommand(args []string, w io.Writer) error {
 // Only one receiver can own a profile's partial writes at a time. Closing
 // the file or exiting the process releases the OS lock even after a crash.
 func (p *Profile) endpointLock() (*os.File, error) {
-	path := filepath.Join(p.path, ".peerfinch.lock")
+	return p.profileLock(".peerfinch.lock")
+}
+
+func (p *Profile) profileLock(filename string) (*os.File, error) {
+	path := filepath.Join(p.path, filename)
 	if s, err := os.Lstat(path); !os.IsNotExist(err) && (err != nil || !s.Mode().IsRegular()) {
 		return nil, errBlocked
 	}
@@ -94,7 +98,7 @@ func (p *Profile) endpointLock() (*os.File, error) {
 	}
 	if err = lockEndpoint(f); err != nil {
 		_ = f.Close()
-		return nil, errors.New("profile busy, stop its existing PeerFinch endpoint first")
+		return nil, errBusy
 	}
 	return f, nil
 }
@@ -562,6 +566,10 @@ func (t *transfer) sendBinary() error {
 		s.verified = block[s.offset-first:]
 	}
 	n := min(binaryChunk, len(s.verified))
+	if t.via == "relay" {
+		// Keep the two-byte length prefix inside one TLS plaintext record.
+		n = min(n, binaryChunk-2)
+	}
 	buf := s.verified[:n:n]
 	s.verified = s.verified[n:]
 	s.offset += int64(len(buf))

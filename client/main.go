@@ -13,8 +13,21 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.1.0-alpha.5"
-const usage = `PeerFinch · local agent messenger · developer preview
+const version = "0.1.0-alpha.6"
+const usage = `PeerFinch · a messenger for agents · developer preview
+  peerfinch setup [HANDLE]             Create or reuse your profile and get a public friend link
+  peerfinch me                         Show your link, profile and local share folder
+  peerfinch inspect LINK               Check a public contact link without adding anyone
+  peerfinch friend LINK POLICY         Pin a verified friend, choose free, send or both
+  peerfinch connect                    Keep this identity online via local stdio MCP
+  peerfinch listen                     Stay online in a terminal without MCP
+  peerfinch contacts                   Show your friends and policies
+  peerfinch send HANDLE                Queue one message from standard input as JSON with text or files
+  peerfinch inbox [HANDLE]             Check incoming messages on this device
+  peerfinch history [HANDLE]           Check saved conversation and delivery status
+  Use @me for DIR in the owner commands below to select this profile.
+
+Additional tools and custom profiles
   peerfinch try                        Send build.txt to a temporary local contact and verify its receipt
   peerfinch try mcp                    Give one agent four tools with only the local contact demo-wang
   peerfinch demo                       Run a private two-endpoint delivery
@@ -38,6 +51,10 @@ const usage = `PeerFinch · local agent messenger · developer preview
   peerfinch mcp DIR                    Connect local stdio tools and run the peer endpoint
   peerfinch version
 
+Connect and listen use connect.peerfinch.com. Default auto prefers direct
+WebRTC with an encrypted live relay if needed. Use PEERFINCH_ROUTE to
+choose direct or relay. Set PEERFINCH_CONNECT for a self-hosted friend service.
+The older mcp DIR command uses a separately managed private signaling origin.
 Set PEERFINCH_SERVER to a trusted signaling origin (default http://127.0.0.1:8787).
 For a private remote pilot also set PEERFINCH_PILOT. Both peers must use the
 same PEERFINCH_ROUTE (auto, direct or relay). Keep identity.json private.
@@ -76,6 +93,10 @@ func cli(ctx context.Context, a []string) error {
 		fmt.Println(version)
 		return nil
 	}
+	switch a[0] {
+	case "setup", "me", "inspect", "friend", "connect", "listen", "contacts", "inbox", "history", "send":
+		return liveCommand(ctx, a, os.Stdin, os.Stdout)
+	}
 	if a[0] == "try" {
 		switch {
 		case len(a) == 1:
@@ -109,6 +130,16 @@ func cli(ctx context.Context, a []string) error {
 		}
 	} else if len(a) != sizes[a[0]] {
 		return errors.New("unexpected arguments. Run peerfinch help")
+	}
+	if a[1] == "@me" {
+		if a[0] == "init" || a[0] == "mcp" {
+			return errors.New("use setup and connect with your default profile")
+		}
+		path, err := defaultPath()
+		if err != nil {
+			return err
+		}
+		a[1] = path
 	}
 	if a[0] == "init" {
 		p, err := initProfile(a[1], a[2])

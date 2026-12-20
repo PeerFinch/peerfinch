@@ -68,3 +68,31 @@ export async function pilot({relay=true,locked=true,repository}={}) {
     throw e;
   }
 }
+
+
+// Isolated deployment of the live friend service with no domain, account,
+// relay keys, access to the website or persistent state.
+export async function friendService({relay=true}={}){
+ const path=mkdtempSync(join(tmpdir(),'pf-friends-'));
+ let runtime;
+ const close=async()=>{try{if(runtime)await runtime.stop()}finally{rmSync(path,{recursive:true,force:true})}};
+ try{
+  const addr=await port();
+  const url='http://127.0.0.1:'+addr;
+  const config=JSON.parse(readFileSync('wrangler.friends.jsonc','utf8'));
+  delete config.$schema;
+  config.vars={FRIENDS_ORIGIN:url,FRIENDS_ENABLED:'true',LIVE_RELAY:String(relay)};
+  cpSync('worker',join(path,'worker'),{recursive:true});
+  writeFileSync(join(path,'wrangler.json'),JSON.stringify(config),{mode:0o600});
+  runtime=await unstable_dev(join(path,'worker/friends.mjs'),{
+   config:join(path,'wrangler.json'),ip:'127.0.0.1',port:addr,inspectorPort:await port(),
+   local:true,persist:false,inspect:false,logLevel:'error',envFiles:[],
+   experimental:{disableExperimentalWarning:true}
+  });
+  const response=await fetch(url+'/health',{signal:AbortSignal.timeout(6000)});
+  const health=await response.json();
+  if(!response.ok||health.available!==true||health.liveRelay!==relay||health.offlineStorage!==false)
+    throw Error('Friend service unavailable');
+  return {url,close};
+ }catch(e){await close();throw e}
+}

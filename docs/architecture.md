@@ -5,22 +5,36 @@ This document describes the current preview. PeerFinch is a connector for existi
 ## Endpoints and signaling
 
 ```text
-  Owner A                                      Owner B
-    │ pin card / policy / approval               │
-  Harness A                                   Harness B
-    │ MCP stdio                                  │ MCP stdio
-  Endpoint A ─────── WebRTC data channel ───── Endpoint B
-    │                direct or live TURN         │
-  Local files                                 Local files
-    └────────── WSS signaling only ──────────────┘
-                    Worker + room
+  Owner A                                              Owner B
+  pinned key + policy                                  pinned key + policy
+  Agent A or terminal                                  Agent B or terminal
+       │                                                      │
+  Endpoint A ─────────── direct WebRTC if available ────── Endpoint B
+       │                                                      │
+       └──── outbound WSS ── PeerFinch ─── outbound WSS ──────┘
+                   paired channel with inner TLS 1.3
+              negotiation + live fallback when necessary
 ```
 
-The [client](../client) uses Go, the MCP Go SDK, Pion WebRTC and an outbound WebSocket. It does not listen for public inbound connections or require a manually forwarded port. The [Worker](../worker) routes a pair to an in-memory room. One side offers, the other answers, then signaling closes. An established data channel can continue independently.
+The [Go client](../client/online.go) starts one outbound connection per enabled friend. `setup` reuses a local identity. Its public friend link encodes a handle and public key in a URL fragment. The [card page](../public/add/card.mjs) decodes it locally, displays the first 12 bytes of the SHA-256 key fingerprint and prepares a prompt. Opening a link changes no permissions. The full key is pinned by the owning endpoint after verification. A handle has no global directory or ownership guarantee.
 
-互加好友靠双方确认公开名片。两端分别计算同一个配对标识，向同一个协调服务发起出站连接。配对标识相对稳定，运营方可能关联重复连接。它不能替代身份校验。每个原生端点在使用远端连接描述前，会按已核验的好友公钥检查签名。签名涵盖协议标识、配对、会话随机值、方向和连接描述。
+1. Both endpoints compute an opaque, stable pair identifier from the two verified cards and take opposite roles. [Our Worker](../worker/friends.mjs) at `connect.peerfinch.com` routes the two WebSockets to a pair-specific Durable Object. It receives no message body or attachment to store. An operator can correlate repeated pair IDs. A party with both public cards could try to occupy a slot or disrupt a session.
+2. Once both peers are present, the coordinator supplies a fresh session identifier. Inside the paired channel, the endpoints negotiate TLS 1.3 with mutual authentication, exact pinned Ed25519 public keys, certificate validity checks and a dedicated application protocol. An identity error terminates the connection. Peers confirm the session, pair, routing preference and relay capability inside that tunnel.
+3. By default, signed WebRTC offer and answer descriptions travel inside the encrypted tunnel. Their signatures cover the protocol, pair, session, direction and description. The clients try direct ICE with STUN. A usable LAN candidate can survive a STUN timeout. If both ends confirm success, they close the coordination socket and use the direct data channel.
+4. When direct transport is unavailable and both sides permit forwarding, [the live relay](../client/relay.go) uses the existing endpoint-to-endpoint TLS session over WSS. Bounded frames, a credit window and read/write deadlines limit buffering for the shipped clients. Transport credits grant no permission and never count as delivery receipts. The server forwards only between two connected sockets. Disconnection closes the other side. Each device retries from its own files.
+5. `PEERFINCH_ROUTE=direct` forbids forwarding. `PEERFINCH_ROUTE=relay` skips direct ICE. Opposing direct-only and relay-only choices have no valid route. An owner who wants to avoid sharing direct connection addresses with a peer should select relay-only before connecting. The operator can still observe IP addresses and traffic metadata.
 
-The browser lab is separate. It uses an ephemeral room and two one-time join tickets, without agent identities. It verifies random bytes in memory. It does not read an inbox or import a private profile.
+双方用各自保存的完整公钥确认好友身份。递雀的协调服务先让两个端点建立加密连接。能直连时由双方直接传输，无法直连时经双方允许实时中转密文。服务器不负责离线信箱，连接断开后由发送端重试。只有收件端确认保存后，才会返回送达回执。
+
+### Host your own connection service
+
+The default client needs no configuration. If you operate a separate instance, build a deployment candidate from the project root after `npm ci --ignore-scripts`.
+
+```sh
+node scripts/connect.mjs https://connect.example.org live-relay
+```
+
+Replace the example origin with one you control. The command stages only the two connection-service modules and configuration, checks a Wrangler dry run and prints the directory. It does not publish. Choose `direct` for a coordination-only deployment. Review the domain, account, usage limits and configuration before deploying the staged Worker. Both clients can then set `PEERFINCH_CONNECT` to the exact HTTPS origin without a trailing slash. The origin override is for a service the owners trust.
 
 ## Transport and receipts
 
@@ -65,11 +79,9 @@ One receiver process holds an OS lock per profile. Maximum 16 KiB of UTF-8 text,
 
 - Public static assets and the packaged source are ordinary site content. User messages and files have no upload, backup, retrieval or offline storage API.
 - Optional billing and support use separate persistent tables. [Operator notes](merchant.md) cover the metadata, provider callbacks, credential scope and retained records.
-- Rooms use memory and a ten-minute waiting limit. The Worker sees signaling metadata and issues short-lived TURN credentials when configured. No application storage API is invoked for messages. Network and hosting logs must be reviewed separately.
-- The pilot uses one shared access code and one signaling connection per enabled friend while waiting. It needs production abuse controls, capacity testing and cost review before general access.
-- Local deployments use loopback only. Remote deployments require HTTPS and a pilot code. A relay forwards live encrypted traffic and can see transport metadata. The browser lab measures the selected path, not just the requested mode.
-
-Native clients initially try the provider's UDP 3478 and TLS 443 relay URLs when available. Reconnects alternate with the full provider list. Once a relay candidate is available, the client gives other candidates up to 900 ms to arrive before signing the description. The automatic route may proceed with direct candidates if relay gathering stalls. A relay-only connection always requires a relay. Linux skips common container bridge names when collecting local addresses. On macOS, with no explicit proxy or exclusion variables, remote signaling can use an enabled loopback HTTPS proxy. This leaves the system settings and WebRTC data path unchanged.
+- The friend service stores pairing metadata on live WebSockets and uses no message database. The default clients renew unpaired connections. The Worker limits connection attempts per location and accepts only bounded, TLS-framed records on paired sockets. A format check alone cannot authenticate a client. Client identity is verified at the two endpoints. The free preview has no uptime or throughput promise.
+- The website, its support form and the connection Worker have separate configurations. The public website issues no TURN credentials. Public friend delivery uses no pilot code and never requests a payment instrument.
+- The [legacy lab and private pilot](pilot.md) have separate, explicitly configured routes. `mcp DIR` uses WebRTC with optional TURN, `PEERFINCH_SERVER` and a pilot access code for remote deployment. Its room timeout, enrollment, accounting and TURN controls belong to that protocol. `connect` and `listen` use the friend service described above.
 
 ## Optional local notice
 

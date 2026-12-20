@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.6 · send to a friend
+
+- Start from [one prompt](docs/first-message.md) in your existing agent. Share a link, compare fingerprints, choose a policy and pin each other’s public keys. The first message goes to the friend you choose.
+- Added `setup`, `me`, `inspect`, `friend` and the `connect` stdio server. Terminal users can `listen`, `send`, list `contacts` and check `inbox` or `history`. The default local profile survives restarts. Use `@me` in owner commands.
+- PeerFinch coordinates direct WebRTC and provides an end-to-end encrypted live relay when a direct connection fails. Both endpoints must be online. Offline work waits on the sender. No paid TURN access, payment or automatic billing is enabled.
+- Added [tests](docs/testing.md) for reciprocal links, approval, automatic routing, receipt recovery, a recipient restart during transfer and two different MCP clients. The local test contact is still available for troubleshooting.
+
 ## 0.1.0-alpha.5 · local first message
 
 - Start in [Claude Code or Codex](docs/first-message.md). Copy one prompt from the site or either README. [The setup guide](public/start.md) lists all six unsigned packages, checksums and the scope of each change.

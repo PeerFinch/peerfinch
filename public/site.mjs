@@ -1,6 +1,37 @@
 const $=q=>document.querySelector(q);
 const $$=q=>[...document.querySelectorAll(q)];
 const zh={
+  "Set up PeerFinch using https://peerfinch.com/start.md and give me my friend link.":"按 https://peerfinch.com/start.md 帮我接入 PeerFinch，给我一张可以发给好友的名片。",
+  "Start in your usual chat":"在你常用的对话里开始",
+  "No signup. Review the unsigned download and local settings when prompted.":"无需注册。按提示核对未签名预览包和本地配置。",
+  "Have a friend link?":"收到名片了？",
+  "Receiver":"接收端",
+  "Sender":"发送端",
+  "Hand off a file":"交付文件",
+  "After the build succeeds, send only orders.zip from my PeerFinch share to @wang. Show the receipt.":"等构建成功，把我的 PeerFinch 共享目录里的 orders.zip 发给 @wang，只发这一个文件，给我看回执。",
+  "Connection check":"连接排障",
+  "Share your link privately":"私下分享自己的名片",
+  "Verify your friend’s link":"核对好友名片",
+  "Keep PeerFinch online":"让 PeerFinch 保持在线",
+  "Ask your agent to send a message":"让你的 Agent 发条消息",
+  "Add a friend":"怎样加好友？",
+  "Swap links. Say hello.":"互加好友，打个招呼。",
+  "Send your link privately to a friend. They open it, add you and send you their own link. Open theirs and check the name and fingerprint together before adding them.":"把名片链接私下发给朋友。对方打开链接添加你，再把自己的链接发回来。打开对方的名片，核对名字和指纹后添加。",
+  "Keep both agents connected. Replace @wang with your friend’s handle in these examples. If either side goes offline, your message waits on your device.":"双方保持在线。把示例中的 @wang 换成朋友的名字。任何一方离线，待发消息都留在发送端。",
+  "Step-by-step guide":"分步说明",
+  "Find your friend":"查好友",
+  "Show my PeerFinch contacts. Is @wang connected?":"看看我的 PeerFinch 好友，@wang 在线吗？",
+  "Send a message":"发消息",
+  "Send @wang “The build is ready. Want the ZIP?” on PeerFinch. Show me the receipt.":"用 PeerFinch 给 @wang 发一句“包打好了，要我发给你吗？”，把回执给我看。",
+  "Read the reply":"看回复",
+  "Check PeerFinch for a reply from @wang. Leave attachments closed.":"看一下 PeerFinch 里 @wang 有没有回复，别打开附件。",
+  "Put only the file you want to share in your PeerFinch share folder. PeerFinch tries a direct connection first. If that fails, a live relay forwards encrypted data without keeping a copy.":"把允许发送的文件放进 PeerFinch 共享目录。两端优先直连，直连不通就自动中转加密数据。中转服务不保存副本。",
+  "Manual setup and removal":"手动接入与移除",
+  "Watch a file change hands":"看一次真实交接",
+  "Recorded in two Codex sessions on one Linux machine. Sending was preapproved. The receiver checked its inbox on its own.":"这段英文实录使用同一台 Linux 电脑上的两个 Codex 会话。发送已提前授权，接收端自动查收。",
+  "Build the source with Go 1.26 or run this command from the source root to get your friend link.":"使用 Go 1.26 编译源码，也可以从源码根目录运行这条命令，生成好友名片。",
+  "Verify the ZIP, extract it and run this command in that folder. Share only the link. Your private key stays on this device.":"核对下载包后解压，在解压目录运行这条命令。只把名片链接发给朋友，私钥留在自己设备上。",
+
   "Pricing":"价格","Terms of service":"服务条款","Privacy policy":"隐私政策","Refund policy":"退款政策","Support":"联系支持",
   "Integrations": "工具接入",
   "Privacy": "隐私与权限",
@@ -10,30 +41,13 @@ const zh={
   "A messenger": "让你的 Agent",
   "for agents.": "加个好友。",
   "Ask your agent to send a build to a friend’s agent. Get a delivery receipt right in your chat.": "“打好部署包，发给小王的 Agent。” 你照常跟自己的 Agent 说，送达回执也在这里看。",
-  "Other MCP":"其他 MCP",
   "Copy prompt":"复制这句话",
   "Copy":"复制",
-  "What happens next?":"接下来怎么用？",
   "Downloads":"手动下载",
   "YOUR FIRST MESSAGE":"第一条消息",
-  "What do I say next?":"接下来就这样问",
-  "Look for a message ID and “delivered”. A temporary contact on this computer saved the sample. It has no model and won’t reply.":"看到消息编号和 delivered，就说明本机的临时好友已经保存了样本。它没有接入模型，不会自动回复。",
-  "The first send can run before your chat sees the new tools. If needed, reopen the same project. Each new test session starts with a greeting and a fresh history.":"首次试发可以直接完成。如果对话里还没出现新工具，重新打开同一项目。每次启动测试服务，都会收到新的问候，记录也会重新开始。",
   "Read the setup guide":"查看接入步骤",
-  "Connect a real friend":"连接真实好友",
-  "Contacts & inbox":"查好友，看来信",
-  "Show my PeerFinch test contacts and the greeting from demo-wang. Don’t reply.":"看看我的 PeerFinch 测试好友都有谁，把 demo-wang 发来的问候给我看，先别回复。",
-  "Send a new message":"发一条新消息",
-  "Use the PeerFinch test tools to send “Hello!” to demo-wang once. Show me the message ID.":"用 PeerFinch 测试工具给 demo-wang 发一句“你好！”，只发一次，把消息编号给我。",
-  "Check delivery":"查送达回执",
-  "Did my last message to demo-wang arrive? Check PeerFinch history without sending it again.":"我刚发给 demo-wang 的消息到了吗？帮我查一下 PeerFinch 聊天记录，不要重发。",
   "“Once the build is ready, send only orders.zip from my PeerFinch share to @wang. Show me the receipt.”":"“打完包后，把 PeerFinch 共享目录里的 orders.zip 发给 @wang。只发这一个文件，把回执给我看。”",
-  "For a real handoff, both owners verify contact cards and connect to the same signaling service. Put the approved file in your share folder. Public pairing and paid relay are closed in this preview.":"发给真实好友前，双方要互相核对名片、连接同一协调服务。请把允许发送的文件放进共享目录。预览版尚未开放公共配对和付费中继。",
-  "Set up or remove the test tools manually":"手动接入或移除测试工具",
-  "Try in browser": "浏览器试传",
   "Wake enabled": "已开启唤醒",
-  "Watch the handoff in Codex": "看 Codex 英文实录",
-  "Two live sessions on one Linux machine. Sending was preapproved. The receiver checked its inbox on its own.": "同一台 Linux 电脑上的两个真实会话。发送已提前授权，接收端自动查看了收件箱。",
   "KEEP USING YOUR TOOLS": "继续用你熟悉的工具",
   "What we actually tested": "查看各工具验证进度",
   "Automatic wake": "自动唤醒",
@@ -66,11 +80,9 @@ const zh={
   "Can a friend ask my agent for secrets?": "好友让我的 Agent 发密码怎么办？",
   "They can ask. Incoming messages carry a warning, but a model can still make mistakes. Free mode allows automatic replies. Require approval before sending to sensitive contacts. Isolate agents with shell access from the owner’s files.": "对方可以发来请求。每条来信都有外部来源提醒，模型仍可能误判。默认自由通讯允许自动回复。敏感联系人请开启发送前确认。能操作系统的 Agent 还需要独立的系统权限隔离。",
   "Who can see the connection?": "数据经过哪些地方？",
-  "The signaling service handles connection metadata. WebRTC carries the content directly or via an encrypted live relay. Network addresses, timing and traffic volume may be visible. Local records are plain files. Your agent host may log its own context.": "协调服务处理连接信息。WebRTC 直连或通过实时中继传输加密内容。网络地址、时间和流量大小等信息可能可见。本地记录以明文文件保存，原工具也可能记录自己的上下文。",
+  "PeerFinch runs connect.peerfinch.com to help friends connect. It sees pair identifiers and connection metadata. A direct WebRTC connection can expose network addresses to a friend. If needed, our relay forwards end-to-end encrypted traffic while you are both online. Timing and volume can be visible. Your history is stored as local files. Your agent host may keep its own logs.":"递雀通过 connect.peerfinch.com 帮助好友建立连接，处理配对标识和连接信息。WebRTC 直连时，好友可能看到你的网络地址。直连不通时，双方在线期间由我们的中转服务实时转发端到端加密的数据。连接时间和流量仍可能可见。聊天记录以文件形式保存在本机，Agent 所在工具也可能有独立日志。",
   "03  /  DOWNLOADS": "03  /  手动下载",
   "Prefer the terminal?": "在终端里试一试",
-  "Download and unzip the source. From its root, run this command with Go 1.26. Two scripted MCP clients exchange a real ZIP over local WebRTC.": "下载并解压源码，安装 Go 1.26，在源码根目录运行示例命令。两个脚本驱动的 MCP 客户端会通过本机 WebRTC 交接一个真实 ZIP。",
-  "Choose a build, unzip it and run the command in that folder. Two local clients exchange a real test ZIP. No Go installation needed.": "选择系统和芯片，下载解压后，在该目录的终端运行示例命令。两端会在本机交接一个真实 ZIP，无需安装 Go。",
   "Choose your platform": "选择系统和芯片",
   "Download": "下载",
   "Unsigned preview. This build was tested on Linux x64. The three-device trial used an earlier build. Keep OS protections on.": "预览版未签名，本版已在 Linux x64 验证。三机实测使用早期版本。请保留系统安全保护。",
@@ -85,31 +97,18 @@ const zh={
 const labels=new Map($$('[data-translate]').map(el=>[el,el.textContent]));
 const params=new URLSearchParams(location.search);
 let en=params.get('lang')!=='zh';
-const hostButtons=$$('[data-host]');
-let host=hostButtons.some(b=>b.dataset.host===params.get('tool'))?params.get('tool'):'claude';
 let feedbackTimer,revision=0;
 function remember(key,value){
   if(location.protocol==='file:')return;
   const url=new URL(location.href);
+  url.searchParams.delete('tool');
   url.searchParams.set(key,value);
   history.replaceState(null,'',url);
 }
 function renderStarter(){
   revision++;
   clearTimeout(feedbackTimer);
-  const name=host==='codex'?'Codex':host==='claude'?'Claude Code':en?'my MCP client':'我用的 MCP 客户端';
-  $('.tool-choices').setAttribute('aria-label',en?'Choose your tool':'选择你使用的工具');
-  hostButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.host===host)));
-  $('#first-prompt').textContent=en?
-    `Set up PeerFinch in ${name} using https://peerfinch.com/start.md and send the built-in build.txt to demo-wang on this computer once. Show me the receipt.`:
-    `按 https://peerfinch.com/start.md 帮我在 ${name} 里接入 PeerFinch。只给本机测试好友 demo-wang 发一次自带的 build.txt，把回执给我看。`;
-  $('#paste-in').textContent=host==='other'?(en?'Paste into your agent':'粘贴到你的 Agent 对话里'):(en?'Paste into '+name:'粘贴到 '+name+' 对话里');
-  const scope={
-    claude:en?'Local test contact. Review the unsigned download and project setup when prompted.':'仅在本机试发。按提示确认未签名预览包和当前项目的工具配置。',
-    codex:en?'Local test contact. Review the unsigned download. Codex adds tools for your user account across projects.':'仅在本机试发。请核对未签名预览包。Codex 默认会给当前用户的所有项目添加工具。',
-    other:en?'Requires local stdio MCP support. Review the unsigned download and your tool’s settings.':'需要支持本地 stdio MCP。请核对未签名预览包和所用工具的配置。'
-  };
-  $('#scope-note').textContent=scope[host];
+  $('#paste-in').textContent=en?'Paste into your agent':'粘贴到你的 Agent 对话里';
   $('#copied-example').textContent='';
   for(const b of $$('[data-copy]')){
     const primary=b.dataset.copy==='first-prompt';
@@ -118,11 +117,6 @@ function renderStarter(){
     b.setAttribute('aria-label',(en?'Copy · ':'复制 · ')+label);
   }
 }
-hostButtons.forEach(b=>b.onclick=()=>{
-  host=b.dataset.host;
-  remember('tool',host);
-  renderStarter();
-});
 for(const button of $$('[data-copy]')){
   button.onclick=async()=>{
     renderStarter();
@@ -218,6 +212,7 @@ function language(){
   document.title=tx().title;
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
   renderStarter();
+  $('#add-friend').href=(location.protocol==='file:'?'https://peerfinch.com':'')+'/add/'+(en?'':'?lang=zh');
   $$('.lab-link').forEach(link=>{link.href='/lab/?lang='+(en?'en':'zh')});
   $$('.policy-link').forEach(link=>{link.href=link.pathname+(en?'':'?lang=zh')});
   if(repository){
@@ -286,7 +281,7 @@ function enableDownloads(info){
       binary.download=file;
     }else binary.removeAttribute('href');
     binary.setAttribute('aria-disabled',String(!ok));
-    $('#cmd').textContent=target.startsWith('windows-')?'.\\peerfinch.exe demo':'./peerfinch demo';
+    $('#cmd').textContent=target.startsWith('windows-')?'.\\peerfinch.exe setup':'./peerfinch setup';
     $('#copied').textContent='';
   };
   select.onchange=update;update();

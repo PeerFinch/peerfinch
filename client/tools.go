@@ -16,8 +16,9 @@ type SendOutput struct {
 	State string `json:"state"`
 }
 type FriendView struct {
-	Name   string `json:"name"`
-	Policy string `json:"policy"`
+	Connection string `json:"connection,omitempty"`
+	Name       string `json:"name"`
+	Policy     string `json:"policy"`
 }
 type ContactList struct {
 	Self     string       `json:"self"`
@@ -50,12 +51,7 @@ func messageTools(p *Profile, trial bool) *mcp.Server {
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_contacts", Description: "List local friends and current communication policies.", Annotations: readOnly},
 		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, ContactList, error) {
-			out := ContactList{p.self.Name, []FriendView{}}
-			for _, c := range p.contacts() {
-				if c.Policy != Blocked && (!trial || c.Name == trialPeer) {
-					out.Contacts = append(out.Contacts, FriendView{c.Name, c.Policy})
-				}
-			}
+			out := p.addressBook(trial)
 			return nil, out, nil
 		})
 	mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_send", Description: description},

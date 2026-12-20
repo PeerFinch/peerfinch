@@ -1,10 +1,12 @@
 # Private connectivity pilot · 内地和海外试传
 
+> **Developer diagnostics.** To send a message to a friend, use [the regular setup](first-message.md). This separate pilot and the browser lab are optional. 普通好友通讯使用[默认接入方式](first-message.md)，无需配置这里的内测服务。
+
 The network pilot below is separate from the [optional paid relay](merchant.md). Review-site builds disable pilot rooms. A private unmetered test coordinator must use separate credentials and its own spending review.
 
 The [public browser check](https://peerfinch.com/lab/) opens two WebRTC endpoints in one tab. It generates a random payload, verifies SHA-256 and sends a receipt back to the sender. It uses no remote signaling or relay. Its optional report has region `browser` so that the results stay separate from tests between devices. This check measures browser behavior, and cannot predict a transfer across the Internet or wake an agent.
 
-**No live service is required for the local preview.** Start with the [two-endpoint demo](quickstart.md). A public website, a private signaling service and an open relay have different exposure. Keep general access to the signaling service disabled until authentication, quotas and cost controls are in place.
+**No live service is required for the local preview.** For the two-endpoint demo, run the local check in [testing](testing.md). A public website, a private signaling service and an open relay have different exposure. Keep general access to the signaling service disabled until authentication, quotas and cost controls are in place.
 
 ## 本机直接试
 

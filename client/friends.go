@@ -1,0 +1,287 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+// Handles are local labels. Only an explicitly verified public key is an
+// identity. The URL fragment never belongs in a network request.
+const cardPrefix = "https://peerfinch.com/add/#"
+
+func publicCard(input string) (Card, error) {
+	for _, prefix := range []string{cardPrefix, "https://peerfinch.com/add/?lang=zh#", "https://peerfinch.com/add/?lang=en#"} {
+		if strings.HasPrefix(input, prefix) {
+			input = strings.TrimPrefix(input, prefix)
+			break
+		}
+	}
+	return decodeCard(input)
+}
+func cardInfo(card Card) map[string]string {
+	return map[string]string{"name": card.Name, "link": cardPrefix + card.encode(), "fingerprint": hash(card.Key)[:24]}
+}
+func defaultPath() (string, error) {
+	parent, err := os.UserConfigDir()
+	if err != nil || !filepath.IsAbs(parent) {
+		return "", errors.New("no private user configuration directory")
+	}
+	return filepath.Join(parent, "peerfinch", "default"), nil
+}
+func myProfile(create bool, name string) (*Profile, error) {
+	path, err := defaultPath()
+	if err != nil {
+		return nil, err
+	}
+	name = strings.TrimPrefix(name, "@")
+	if name != "" && !handle.MatchString(name) {
+		return nil, errors.New("choose a handle starting with a lowercase letter, up to 31 characters")
+	}
+	root, err := os.Lstat(path)
+	if os.IsNotExist(err) && create {
+		if name == "" {
+			name = "finch-" + randomID()[:10]
+		}
+		if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return nil, err
+		}
+		if err = os.Mkdir(path, 0700); err != nil {
+			return nil, err
+		}
+		return initProfile(path, name)
+	}
+	if err != nil || !root.IsDir() {
+		return nil, errors.New("no default profile, run peerfinch setup first")
+	}
+	if info, err := os.Lstat(filepath.Join(path, "identity.json")); err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("existing profile is incomplete, refusing to replace it")
+	}
+	p, err := openProfile(path)
+	if err != nil {
+		return nil, err
+	}
+	if name != "" && name != p.self.Name {
+		return nil, errors.New("a different identity already exists, use peerfinch me to view it")
+	}
+	return p, nil
+}
+
+func (p *Profile) addFriend(input, policy string) (map[string]string, error) {
+	c, err := publicCard(input)
+	if err != nil {
+		return nil, err
+	}
+	if policy != Free && policy != Send && policy != Both {
+		return nil, errors.New("choose free, send or both")
+	}
+	// Avoid replacing keys or loosening an existing contact policy on re-add.
+	existing, err := p.get(c.Name)
+	if err == nil {
+		if !existing.Key.Equal(c.Key) || existing.Policy == Blocked {
+			return nil, errors.New("conflicting or blocked contact, no changes made")
+		}
+		policy = existing.Policy
+	} else if err = p.pin(c, policy); err != nil {
+		return nil, err
+	}
+	return map[string]string{"friend": c.Name, "fingerprint": hash(c.Key)[:24], "policy": policy, "your_link": cardPrefix + p.card().encode()}, nil
+}
+
+func (p *Profile) addressBook(trial bool) ContactList {
+	out := ContactList{p.self.Name, []FriendView{}}
+	for _, c := range p.contacts() {
+		if c.Policy != Blocked && (!trial || c.Name == trialPeer) {
+			out.Contacts = append(out.Contacts, FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name)})
+		}
+	}
+	return out
+}
+
+var errBusy = errors.New("profile busy, stop its existing PeerFinch endpoint first")
+
+func (p *Profile) online(ctx context.Context, r routeConfig, stdio bool) error {
+	// A second chat uses the same local queues. It can take over only after
+	// the previous owner of the OS endpoint lock exits.
+	acquired := make(chan error, 1)
+	stopped := make(chan struct{})
+	life, stop := context.WithCancel(ctx)
+	defer func() { stop(); <-stopped }()
+	go func() {
+		defer close(stopped)
+		sent := false
+		for {
+			lock, err := p.endpointLock()
+			if err == nil {
+				defer lock.Close()
+				p.enableConnections()
+				if !sent {
+					acquired <- nil
+				}
+				go p.wakeLoop(life, queueCodex, wakeCooldown)
+				p.serve(life, r)
+				return
+			}
+			if !errors.Is(err, errBusy) {
+				if !sent {
+					acquired <- err
+				}
+				return
+			}
+			if !sent {
+				acquired <- nil
+				sent = true
+			}
+			select {
+			case <-life.Done():
+				return
+			case <-time.After(time.Second):
+			}
+		}
+	}()
+	if err := <-acquired; err != nil {
+		return err
+	}
+	if stdio {
+		return tools(p).Run(life, &mcp.StdioTransport{})
+	}
+	<-life.Done()
+	return life.Err()
+}
+func currentRoute() (routeConfig, error) {
+	return friendRoute(os.Getenv("PEERFINCH_CONNECT"), os.Getenv("PEERFINCH_ROUTE"))
+}
+
+func liveCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	emit := json.NewEncoder(out).Encode
+	if len(args) == 2 && args[0] == "inspect" {
+		c, err := publicCard(args[1])
+		if err != nil {
+			return err
+		}
+		return emit(cardInfo(c))
+	}
+	if args[0] == "setup" && len(args) > 2 {
+		return errors.New("usage: peerfinch setup [HANDLE]")
+	}
+	name := ""
+	if args[0] == "setup" && len(args) == 2 {
+		name = args[1]
+	}
+	p, err := myProfile(args[0] == "setup", name)
+	if err != nil {
+		return err
+	}
+	switch args[0] {
+	case "setup", "me":
+		if args[0] == "me" && len(args) != 1 {
+			break
+		}
+		info := cardInfo(p.card())
+		info["share_directory"] = filepath.Join(p.path, "share")
+		info["profile"] = p.path
+		return emit(info)
+	case "friend":
+		if len(args) != 3 {
+			return errors.New("usage: peerfinch friend VERIFIED_LINK free|send|both")
+		}
+		added, err := p.addFriend(args[1], args[2])
+		if err != nil {
+			return err
+		}
+		return emit(added)
+	case "listen", "connect":
+		if len(args) != 1 {
+			break
+		}
+		r, err := currentRoute()
+		if err != nil {
+			return err
+		}
+		if args[0] == "listen" {
+			fmt.Fprintln(out, "PeerFinch is running. Leave this window open for delivery. Press Ctrl+C to stop.")
+		}
+		return p.online(ctx, r, args[0] == "connect")
+	case "contacts":
+		if len(args) != 1 {
+			break
+		}
+		return emit(p.addressBook(false))
+	case "history", "inbox":
+		if len(args) > 2 {
+			break
+		}
+		var peer string
+		if len(args) == 2 {
+			peer = strings.TrimPrefix(args[1], "@")
+			if !handle.MatchString(peer) {
+				return errProtocol
+			}
+		}
+		return emit(History{Notice, p.log(peer, 20, args[0] == "inbox")})
+	case "send":
+		if len(args) != 2 {
+			break
+		}
+		r, err := currentRoute()
+		if err != nil {
+			return err
+		}
+		recipient := strings.TrimPrefix(args[1], "@")
+		if !handle.MatchString(recipient) {
+			return errProtocol
+		}
+		data, err := io.ReadAll(io.LimitReader(in, MaxText*6+4097))
+		if err != nil || !utf8.Valid(data) || len(data) > MaxText*6+4096 {
+			return errProtocol
+		}
+		var body struct {
+			Text  string   `json:"text"`
+			Files []string `json:"files"`
+		}
+		reader := json.NewDecoder(strings.NewReader(string(data)))
+		reader.DisallowUnknownFields()
+		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
+			return errors.New("supply a JSON object with text and/or files on standard input")
+		}
+		entry, err := p.queue(recipient, body.Text, body.Files)
+		if err != nil {
+			return err
+		}
+		if entry.State == "queued" {
+			wait, cancel := context.WithTimeout(ctx, 30*time.Second)
+			done := make(chan struct{})
+			go func() { defer close(done); _ = p.online(wait, r, false) }()
+			for wait.Err() == nil {
+				var now Entry
+				if readJSON(p.file("sent", entry.Message.ID), &now) == nil && now.Digest == entry.Digest {
+					entry = now
+					if now.State == "delivered" || now.State == "refused" || now.State == "awaiting_peer" {
+						break
+					}
+				}
+				if p.isCancelled(entry.Message.ID) {
+					entry.State = "cancelled"
+					break
+				}
+				select {
+				case <-wait.Done():
+				case <-time.After(300 * time.Millisecond):
+				}
+			}
+			cancel()
+			<-done
+		}
+		return emit(map[string]string{"to": recipient, "id": entry.Message.ID, "state": entry.State, "route": entry.Route})
+	}
+	return errors.New("unexpected arguments, see peerfinch help")
+}

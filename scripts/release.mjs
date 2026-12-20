@@ -27,31 +27,33 @@ try{
   const output=join(temporary,file);
   const stem='peerfinch-v'+version+'-'+target;
   execFileSync('go',['build','-trimpath','-buildvcs=false','-ldflags=-s -w -buildid=','-o',output,'.'],{cwd:'client',env,stdio:'inherit'});
-  const command=os==='windows'?'.\\peerfinch.exe try':'./peerfinch try';
+  const cmd=os==='windows'?'.\\peerfinch.exe':'./peerfinch';
   const welcome=[
-    'PeerFinch   v'+version+'   '+target,
-    'Developer preview • unsigned build • synthetic data only',
-    '开发者预览，构建未签名，请只使用测试数据。','',
-    'In Claude Code or Codex, tell your agent where you extracted this download and ask',
-    '在 Claude Code 或 Codex 里告诉助手解压位置，再说下面这句话。','',
-    'Use this copy of PeerFinch with https://peerfinch.com/start.md. Send the built-in build.txt to the local test contact demo-wang once and show me the receipt.',
-    '按 https://peerfinch.com/start.md 接入这份 PeerFinch。给本机测试好友 demo-wang 发一次自带的 build.txt，把回执给我看。','',
-    'Or verify the ZIP against SHA256SUMS, extract it and run this in the extracted folder.',
-    '也可以先对照 SHA256SUMS 核对下载包，解压后在所在目录的终端运行。','',command,'',
-    'Look for delivered, a unique message ID and bytes_verified set to true.',
-    '看到 delivered、消息编号和 bytes_verified 为 true，即已送达并核对文件内容。',
-    'This sends one local sample, with no account, model key, relay or extra server.',
-    '本机试发无需注册、模型密钥、中继或额外服务器。','',
-    'For repeated tests connect a stdio MCP server named peerfinch-try. Use the full',
-    'executable path with the two arguments try and mcp. Each process has fresh history.',
-    '要在对话里反复试用，请接入名为 peerfinch-try 的 stdio MCP 服务，使用程序绝对路径，',
-    '分开传入 try 和 mcp 两个参数。每次启动都有独立的临时记录。','',
-    'For two real profiles see https://github.com/PeerFinch/peerfinch/blob/main/docs/quickstart.md',
-    '与真实好友通信需要双方核对名片并使用共同的协调服务。可参阅上方链接。',
-    'The pair command tests two devices on one LAN. Keep the invitation private.',
-    '同一局域网的两台电脑可以各自运行 pair 试传。不要公开一次性邀请。',
-    'Never disable your system security checks to run an untrusted binary.',
-    '如系统提示风险，请保留系统保护措施，检查来源或自行编译。',''
+    'PeerFinch   v'+version+'   '+target,'',
+    'Add a friend in the chat you already use',
+    '在平时的对话里加一位真实好友','',
+    'This is an unsigned preview. Verify the ZIP against SHA256SUMS before running.',
+    '这是未签名预览包。运行前请对照 SHA256SUMS 核对下载包。','',
+    'Tell your agent where you extracted this archive and paste the line below.',
+    '告诉你的 Agent 你把程序解压到了哪里，再粘贴下面这句话。','',
+    'Set up PeerFinch using https://peerfinch.com/start.md and give me my friend link.',
+    '按 https://peerfinch.com/start.md 帮我接入 PeerFinch，给我一张可以发给好友的名片。','',
+    'Send only the link to your friend in a private chat. Exchange links, verify the',
+    'fingerprints and choose permissions on both devices. Start with a harmless hello.',
+    '在原来的私聊里互发名片链接，核对指纹，各自选择收发权限。先发一句问候。','',
+    'Manual setup  /  手动接入','',
+    cmd+' setup','',
+    'In your local MCP settings, use the absolute path to this executable.',
+    'Set the server name to peerfinch and give it one argument, connect.',
+    '在本机 MCP 设置里填写本程序的绝对路径，名称为 peerfinch，参数只有 connect。',
+    'Without MCP, keep this command running while you send or receive.',
+    '如果不用 MCP，收发消息期间保持下面的命令运行。','',cmd+' listen','',
+    'Both endpoints must be online for delivery. If direct connectivity fails,',
+    'PeerFinch can forward encrypted traffic live. Offline mail stays on the sender.',
+    '双方在线时才能送达。直连失败时，递雀可以实时转发密文。离线消息留在发送端。','',
+    'Do not share identity.json or disable your system security checks.',
+    '切勿分享 identity.json，也不要关闭操作系统的安全检查。','',
+    'https://github.com/PeerFinch/peerfinch/blob/v'+version+'/docs/first-message.md',''
   ].join('\n');
   const data=readFileSync(output);
   const packed=zipSync({

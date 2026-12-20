@@ -2,11 +2,38 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
-## First delivery from the host · 本机试发
+## Two verified friends · 好友收发
 
-Run `npm run test:try` on Linux with the Claude Code and Codex CLIs on PATH. To check an extracted release instead of building, use `node tests/try-hosts.mjs /absolute/path/to/peerfinch`. This optional check uses isolated home directories, no credentials and no model turns. It verifies a single transfer, registers and removes both hosts, checks Claude Code's connection and drives all four tools through Codex App Server. It matches the transmitted sample digest, confirms that a same-named project file remained untouched and reconnects to a fresh history. This does not test a model's ability to follow the setup prompt.
+```sh
+npm run test:friends
+npm run test:friends -- --resume
+```
 
-The default Go tests also check rejection of another contact, a different file, traversal, multiple files and extra arguments, including when a same-named file exists inside the test share. The website checks cover prompt selection, clipboard fallback, the two languages and release links.
+This launches two isolated local user profiles, the actual connection Worker runtime and two stdio MCP hosts. The send is queued before the recipient adds the sender. Checks cover both directions, a second owner's approval, an exported attachment compared byte for byte, exactly one inbox record, a receipt in history, a fresh process reading the same saved data and terminal-only delivery. `--resume` terminates the receiver partway through a 12,583,253-byte encrypted relay transfer. The test requires a retained offset, no premature receipt and the complete original contents after restart.
+
+### Public service check for alpha.6
+
+The following **opt-in** commands contact `connect.peerfinch.com`. They send only generated data between disposable profiles created by the test, never to a personal address book. Normal CI uses a local Worker and does not run these commands. The preview has limited shared capacity.
+
+```sh
+npm run test:friends -- --published
+npm run test:friends -- --published --resume
+```
+
+| Observed with Linux x64 clients | Result |
+| --- | --- |
+| Production coordinator, automatic route | Direct WebRTC carried the file. A separate run with datagram sockets denied to both clients automatically used the live relay. |
+| Forced public relay | The receiver exported the exact bytes, approved the reply and the sender saw it in its inbox. A terminal-only send also got a receipt. |
+| Public relay, receiver interrupted | On a 12,583,253-byte transfer the receiving process stopped after 32,762 bytes. The saved partial file survived, the export matched SHA-256 and one inbox entry remained. |
+| Different MCP clients, forced public relay | The App Server queued the fixture ZIP for an offline endpoint. The DeepSeek client component received it after connecting. Export matched all 133 bytes. Its reply arrived and both delivery receipts were observed. |
+
+The two endpoint processes ran on **one Linux machine**. The coordinator and live relay were deployed publicly. In the datagram-denied check a local TCP bridge resolved only the coordinator hostname while retaining the client's TLS verification. `--expect-fallback` asserts the selected route when the test environment supplies this restriction. The test flag alone does not disable UDP. These checks do not measure distinct household networks, trigger a paid transaction or wake a model. In an initial production run the connection timed out. A later client kept valid local network candidates when STUN timed out, and the direct and fallback runs above passed. A single timeout does not identify its cause.
+
+本次两个独立身份都运行在一台 Linux x64 电脑上，实际连接已部署的公网协调与中转服务。默认直连、禁用 UDP 后自动中转、强制中转、接收进程中断后续传、不同工具组件互发和回执均有单独记录。它们不代表两条家庭宽带或收费流程已经得到验证。
+
+## Optional local troubleshooting · 可选本地排障
+
+Run `npm run test:try` on Linux with the relevant CLIs installed to verify the older, isolated `peerfinch-try` test contact and removal. It has no role in normal friend setup. The website suite verifies the shared first prompt, friend link and permission picker in English and Chinese, URL-fragment handling, clipboard fallback, matched checksums, video and responsive layouts.
 
 ## Real sessions and recordings
 
@@ -49,9 +76,11 @@ Use an isolated Linux environment with `codex` on PATH and Node.js 24. The obser
 npm ci --ignore-scripts
 npm ci --prefix tests/compat --ignore-scripts
 npm run test:compat -- --evidence
+# Optional, published relay and synthetic ZIP
+npm run test:compat -- --published --relay --evidence
 ```
 
-The test creates a temporary Codex home, starts a local Worker, configures a test profile and calls `mcpServer/tool/call` through Codex App Server. It queues a 133-byte sample ZIP while the second endpoint is offline. A real DeepSeek MCP client component registers the same four tools and queries the inbox. The test compares an explicit owner export with [the synthetic ZIP](../tests/fixtures/orders-1.8.2.zip), sends a reply and checks that Codex can retrieve it.
+The test creates a temporary Codex home, uses a local Worker by default, configures two test profiles and calls `mcpServer/tool/call` through Codex App Server. It queues a 133-byte sample ZIP while the second endpoint is offline. A real DeepSeek MCP client component registers the same four tools and queries the inbox. The test compares an explicit owner export with [the synthetic ZIP](../tests/fixtures/orders-1.8.2.zip), sends a reply and checks that Codex can retrieve it.
 
 No user account, model turn or desktop UI is involved. The optional evidence line contains only synthetic fixture metadata. A Codex warning about not creating helper aliases in a temporary home does not affect this test. If either client changes its API, record its exact version and the step at which the check fails.
 
@@ -66,7 +95,7 @@ The [large-file check](large-files.md) is opt-in. It exercises real WebRTC over 
 | 双进程与浏览器 | 各自覆盖直连、强制本机 TURN、自动模式，1 MiB 完整收发 | Cloudflare 生产 TURN 使用效果 |
 | 空闲会话 | Linux x64 上有 Codex CLI 双会话实录。三台电脑的 Codex App Server 实测均能自动读到正确编号 | 退出后自动启动、睡眠状态、桌面聊天窗口或固定延迟 |
 | 两个工具 | Codex App Server ↔ DeepSeek Harness MCP 客户端组件 | 模型自主规划、全平台桌面兼容、闲置时自动唤醒 |
-| 操作系统 | Linux x64、Apple Silicon Mac、Windows x64 实际运行了归档中的客户端和自测包 | Intel Mac、Windows ARM64、Linux ARM64 真机验证和代码签名 |
+| 操作系统 | alpha.6 本轮为 Linux x64。早期三机试验还包括 Apple Silicon Mac 和 Windows x64 | Intel Mac、Windows ARM64、Linux ARM64 真机验证和代码签名 |
 | 不同网络 | 早期 Linux 与 Windows 直连两次超时。后续 [Cloudflare 三机实测](cloudflare-check.md)完成四次 ZIP 往返，Windows 首次中继 1 MiB 超时，TLS 443 复测通过 | 内地与海外区域试点结果、稳定吞吐量、VPN 兼容率 |
 
 ## A regression worth keeping

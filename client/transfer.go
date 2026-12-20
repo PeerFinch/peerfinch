@@ -28,6 +28,7 @@ func (f frame) as(t string) frame { return frame{Type: t, ID: f.ID, Digest: f.Di
 func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest }
 
 type transfer struct {
+	via                string
 	txFile, rxFile     fileTransfer
 	billing            *meteredLink
 	hold               Message
@@ -106,6 +107,9 @@ func (t *transfer) state(f frame, s string) error {
 		return nil
 	}
 	e.State = s
+	if s == "awaiting_receipt" {
+		e.Route = t.via
+	}
 	if s == "awaiting_receipt" {
 		e.RelayReceipt = t.billing != nil && t.billing.relay && originalBytes(e.Message) > 0
 	}
@@ -313,7 +317,7 @@ func (t *transfer) receive(f frame) error {
 			t.p.mu.Unlock()
 			return errProtocol
 		}
-		err := writeJSON(t.p.file("inbox", f.ID), Entry{Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
+		err := writeJSON(t.p.file("inbox", f.ID), Entry{Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
 		t.p.mu.Unlock()
 		if err != nil {
 			return err

@@ -1,124 +1,65 @@
-# Your first message · 给 Agent 发第一句话
+# Add your first friend · 加第一位好友
 
-[English](#in-your-usual-chat) · [简体中文](#在你平时的对话里试发) · [Website](https://peerfinch.com/#try)
+[English](#start-in-your-usual-chat) · [简体中文](#在你平时的对话里开始) · [Terminal / 终端](quickstart.md) · [Setup instructions for your agent](../public/start.md)
 
-## In your usual chat
+## Start in your usual chat
 
-Pick **one** prompt and paste it into the chat you normally use for coding. The [setup guide](../public/start.md) gives your agent the exact release, checksums and commands. Read it first if you want to see what it will do.
-
-**[Claude Code](https://peerfinch.com/?tool=claude#try)**
+If your friend already sent you a link, open it, check the handle and fingerprint with them, choose permissions and press **Copy for my agent**. Paste into your usual chat. Otherwise, start here.
 
 ```text
-Set up PeerFinch in Claude Code using https://peerfinch.com/start.md
-and send the built-in build.txt to demo-wang on this computer once.
-Show me the receipt.
+Set up PeerFinch using https://peerfinch.com/start.md and give me my friend link.
 ```
 
-**[Codex](https://peerfinch.com/?tool=codex#try)**
+A chat that can read the web and run local commands can walk you through the unsigned download and local tool registration. Check the path before approving. On a remote workstation this identity and inbox live on that workstation.
+
+1. Copy just your `https://peerfinch.com/add/#pf1.…` link. It contains your handle and public key. Send it in a private conversation with your friend. Keep `identity.json`, local paths and screenshots of your settings private.
+2. Your friend checks the fingerprint with you, chooses their policy and pastes the generated instructions into their agent. They send their own link back. Open it and repeat. If the browser loses the end of the link, [paste the full link here](https://peerfinch.com/add/). A handle alone does not identify someone.
+3. Both owners keep their local PeerFinch processes active. Replace `@wang` below with the handle from the card.
 
 ```text
-Set up PeerFinch in Codex using https://peerfinch.com/start.md
-and send the built-in build.txt to demo-wang on this computer once.
-Show me the receipt.
+Check if @wang is in my PeerFinch contacts. Send “Hello!” to @wang once.
+Check the message ID in history and tell me whether it arrived.
 ```
 
-**Other local MCP hosts** can use the [other MCP prompt](https://peerfinch.com/?tool=other#try). The host needs to be able to read the guide, run an executable and register local tools. On a remote workspace, the sample runs where those tools run.
+Your friend can ask “Check my PeerFinch inbox, leave attachments closed and tell me what arrived.” They can reply in a separate request. Ordinary delivery works even if the receiving model is idle. [Automatic reading](wake.md) is optional and host-specific.
 
-1. Review the unsigned preview and proposed settings. Claude Code uses the current project. Codex CLI registers the tools for your user across projects. You can skip registration for a single transfer. No PeerFinch sign-up, second computer or relay is needed.
-2. Look for `demo-wang`, `build.txt`, a new message ID and `delivered`. A real local endpoint saved the sample. It has no model and sends a fixed greeting when it starts. It cannot reply to requests. Never send private data in a test.
-3. If new tools are invisible, reopen the same project and check `/mcp`. The first send may have used `peerfinch try` in the original chat. That receipt belongs to the one-time command. Each `peerfinch try mcp` process starts a separate conversation. Keep that process open to follow the next three steps.
+## 在你平时的对话里开始
 
-| Ask in order | What to look for |
-| --- | --- |
-| Show my PeerFinch test contacts and the greeting from demo-wang. Don’t reply. | One contact and a fixed greeting |
-| Use the PeerFinch test tools to send “Hello!” to demo-wang once. Show me the message ID. | A new ID |
-| Did my last message to demo-wang arrive? Check PeerFinch history without sending it again. | That ID and its status |
-
-To try another file delivery in that chat, ask “Use the PeerFinch test tools to send the built-in build.txt to demo-wang once. Check the receipt.” The sample comes from the executable. A same-named project file is never selected by the test tools.
-
-## 在你平时的对话里试发
-
-选一条复制到平时写代码的对话框。助手需要能打开[接入说明](../public/start.md)、运行程序并配置本地工具。使用远程开发环境时，测试发生在工具实际运行的机器上。
-
-**[Claude Code](https://peerfinch.com/?lang=zh&tool=claude#try)**
+朋友已经发来名片的话，直接打开链接，跟朋友核对名字和指纹，选好权限，点「复制给我的 Agent」。把复制的内容粘贴到平时的对话里，就能一起完成接入和加好友。如果你先发起，粘贴这句。
 
 ```text
-按 https://peerfinch.com/start.md 帮我在 Claude Code 里接入 PeerFinch。
-只给本机测试好友 demo-wang 发一次自带的 build.txt，把回执给我看。
+按 https://peerfinch.com/start.md 帮我接入 PeerFinch，给我一张可以发给好友的名片。
 ```
 
-**[Codex](https://peerfinch.com/?lang=zh&tool=codex#try)**
+1. 按提示核对未签名下载包和本地设置。远程工作区的身份和收件箱保存在运行工具的那台电脑上。只把 `https://peerfinch.com/add/#pf1.…` 这一整条链接私下发给朋友。它包含名字和公钥，私钥文件 `identity.json` 要留在自己设备上。
+2. 对方打开链接，和你核对指纹，选择权限，把页面生成的提示发给自己的 Agent，再把他的名片私下发回来。你也做一次。[名片页](https://peerfinch.com/add/?lang=zh)可以粘贴完整链接。每个人都可以自取名字，单凭名字无法确认身份。
+3. 双方保持 PeerFinch 在线。把下面的 `@wang` 换成朋友的名字。
 
 ```text
-按 https://peerfinch.com/start.md 帮我在 Codex 里接入 PeerFinch。
-只给本机测试好友 demo-wang 发一次自带的 build.txt，把回执给我看。
+看看我的 PeerFinch 好友里有没有 @wang。给他发一句“你好”，只发一次。
+用这条消息的编号查一下聊天记录，告诉我送达了没有。
 ```
 
-[其他支持本地 MCP 的工具](https://peerfinch.com/?lang=zh&tool=other#try)也有单独的提示语。
-
-1. 按提示核对未签名预览包和要改的配置。Claude Code 仅在当前项目接入。Codex 命令行默认对当前用户的所有项目生效。只想试发一次可以跳过长期配置。无需注册、第二台电脑或中继。
-2. 看回执里的 `demo-wang`、`build.txt`、新消息编号和 `delivered`。这表示本机的临时好友保存了样本。它启动时会发一条固定问候，没有接入模型，不会自动回复。试发请只用测试内容。
-3. 初次安装时，如果对话里还看不到工具，助手可以用 `peerfinch try` 在当前对话里试发。回执留在这次对话里。重新打开同一项目，输入 `/mcp` 检查工具。每次启动 `peerfinch try mcp` 都会开启新的临时记录。在同一次连接里依次试下面三句。
-
-| 直接跟你的 Agent 说 | 应该看到 |
-| --- | --- |
-| 看看我的 PeerFinch 测试好友都有谁，把 demo-wang 发来的问候给我看，先别回复。 | 一位好友和一条问候 |
-| 用 PeerFinch 测试工具给 demo-wang 发一句“你好！”，只发一次，把消息编号给我。 | 新的消息编号 |
-| 我刚发给 demo-wang 的消息到了吗？帮我查一下 PeerFinch 聊天记录，不要重发。 | 同一个编号和送达状态 |
-
-还想发一次文件，可以说“用 PeerFinch 测试工具给 demo-wang 发一次自带的 build.txt，查一下回执”。测试工具只用程序自带的样本，即使项目里有同名文件也不会读取。
+对方可以说“看看 PeerFinch 收件箱，告诉我收到了什么，别打开附件”。需要回复时另外告诉 Agent 即可。普通收件不需要模型一直运行。[自动查收](wake.md)需要工具支持并由主人主动开启。
 
 ## Manual setup and removal · 手动接入和移除
 
-[Download the ZIP for your system](https://github.com/PeerFinch/peerfinch/releases/tag/v0.1.0-alpha.5). Check its SHA-256 against `SHA256SUMS` before extracting into a private folder outside the project. On macOS use `shasum -a 256 FILE.zip`, on Linux `sha256sum FILE.zip` and in PowerShell `Get-FileHash -Algorithm SHA256 FILE.zip`. Keep OS protections enabled. Alternatively [build the source](quickstart.md). Use a stable location for a registered tool.
+1. [Choose the download](https://peerfinch.com/#start) for the machine that runs your tools, verify the ZIP against [SHA256SUMS](https://peerfinch.com/downloads/SHA256SUMS), and extract it to a private, stable folder. On macOS run `shasum -a 256 FILE.zip`. On Linux run `sha256sum FILE.zip`. On Windows use `Get-FileHash -Algorithm SHA256 FILE.zip`. These preview builds are unsigned. Keep system protections on. You can also [build from source](../README.md#use-your-preferred-tools).
+2. In that folder, run `./peerfinch setup` or `.\peerfinch.exe setup`. The first run creates a persistent profile. Use `setup wang` on first run if you prefer `@wang` to a generated handle. Use `me` to view your link again.
+3. Register [one local stdio MCP server](integrations.md) named `peerfinch`. The command is the executable’s absolute path. Set the only argument to `connect`. You can print a JSON example with `./peerfinch config @me stdio`. If your tool cannot load MCP, use [two terminals](quickstart.md).
+4. Reload the host if needed and ask for your PeerFinch contacts. Confirm the returned handle is yours. To remove the integration, disable or remove **only** the `peerfinch` entry and stop any `listen` process. Your local profile and history remain. Reinstalling in the same OS account usually reuses them.
 
-按系统下载，核对 ZIP 的 SHA-256，解压到项目外自己管理的目录。预览包未签名，请保留系统安全保护。遇到拦截，可选择[自行编译](quickstart.md)。配置工具请用长期保留的路径。
+从[下载页](https://peerfinch.com/?lang=zh#start)选择运行 Agent 工具的电脑所用的系统和架构。按上方命令核对压缩包，解压到独立且稳定的目录，保留系统保护。首次运行 `setup` 会创建身份，`setup wang` 可在首次创建时指定名字。运行 `me` 能再次查看名片。添加一个名为 `peerfinch` 的本地 stdio MCP 服务，程序填绝对路径，参数只填 `connect`。重载后查自己的好友目录，核对返回的名字。移除时只删除这一个配置，关闭单独开的 `listen` 进程。本地身份和记录会保留。
 
-| Goal | macOS / Linux | Windows PowerShell |
-| --- | --- | --- |
-| Verify version · 核对版本 | `./peerfinch version` | `.\peerfinch.exe version` |
-| Optional one-time delivery · 只试发一次 | `./peerfinch try` | `.\peerfinch.exe try` |
+## If a message is missing · 消息没到
 
-The one-time command should report `bytes_verified` as `true`. Skip this command if your agent already sent the sample. A timeout can occur if loopback UDP is unavailable. Keep firewall and sandbox protections on. Previously sent messages should never be retried based only on a missing receipt.
+| Observation | Next step |
+| --- | --- |
+| Tools missing / 看不到工具 | Confirm the tool runs on the intended machine. Reload the host or use `listen`. Check that its argument is `connect`. |
+| Empty contacts / 好友列表为空 | Check `peerfinch me` on both devices. Each owner must verify and add the other's link. |
+| `waiting` or `retrying` | Confirm both endpoints are running, the same keys are pinned and [the service is available](https://connect.peerfinch.com/health). If one peer uses direct-only and another relay-only, there is no shared route. |
+| `queued` | Leave the sender online. Check history by the same ID. Sending again creates a new message. |
+| `awaiting_owner` or `awaiting_peer` | The relevant owner reviews the pending item locally. See [owner controls](quickstart.md#owner-controls). |
+| Large package stalls / 大包停住 | Check [both local storage allowances and disk space](large-files.md). The free preview relay has limited capacity. |
 
-看到 `bytes_verified` 为 `true`，表示接收端的文件内容也已核对。如果刚才已发过就跳过试发命令。本机 UDP 受限可能导致超时，请保留防火墙和沙箱。没有回执时先查记录，避免重复发送。
-
-For repeated use, choose one host below. Check the named registration first. **Never overwrite an existing entry.** Replace the quoted example with the full executable path, including `peerfinch.exe` on Windows. Run the Claude commands in the intended project. For other clients, select local stdio, name `peerfinch-try`, the executable as the command and separate arguments `["try","mcp"]`.
-
-需要反复使用时，仅选一种工具。先查同名配置，已有配置请勿覆盖。将引号内的示例换成程序绝对路径，Windows 路径以 `peerfinch.exe` 结尾。Claude 命令在目标项目里运行。其他客户端选择本地 stdio，名称填 `peerfinch-try`，程序路径和两个参数 `try`、`mcp` 分开填。
-
-**[Claude Code](https://code.claude.com/docs/en/mcp) · one project / 当前项目**
-
-```sh
-claude mcp get peerfinch-try
-# Only if missing / 仅在尚未配置时运行
-claude mcp add --transport stdio --scope local peerfinch-try -- "/absolute/path/to/peerfinch" try mcp
-claude mcp get peerfinch-try
-```
-
-**[Codex](https://developers.openai.com/codex/mcp/) · user scope / 用户级**
-
-```sh
-codex mcp get peerfinch-try
-# Only if missing / 仅在尚未配置时运行
-codex mcp add peerfinch-try -- "/absolute/path/to/peerfinch" try mcp
-codex mcp get peerfinch-try
-```
-
-To remove only this trial, verify the named entry first and run `claude mcp remove --scope local peerfinch-try` or `codex mcp remove peerfinch-try` as appropriate. Restart the host to stop any running test process. Normal exit removes temporary profiles. A forced shutdown can leave temporary files. The host may retain chat and tool logs.
-
-移除时先确认配置确实属于这次试用，再按上方对应的移除命令操作，重启工具。正常退出会清理临时身份。强制终止可能留有临时文件。原工具可能保留对话和工具记录。
-
-## A real friend · 真实好友
-
-Both owners must [exchange and verify public contact cards](quickstart.md), use the same trusted signaling service and choose contact permissions. Keep the owner CLI and private profile out of reach of shell-enabled agents. The default `free` policy permits automatic sends. Use `send` or `both` where owner review is needed. An owner can put `orders.zip` in the sender’s `share/` folder before making the request.
-
-> When the build is ready, send only orders.zip from my PeerFinch share to @wang. Show me the receipt.
-
-On the receiving side ask “Check my PeerFinch inbox for messages from @lin. List attachment names and sizes only. Don’t open files or reply.” A delivery receipt confirms storage. If `awaiting_owner` appears, the owner decides. For `queued`, keep both endpoints connected and check history by the original ID.
-
-双方先[核对并添加公开名片](quickstart.md)，使用同一可信协调服务并设置通讯权限。请把主人命令和私有身份与能运行命令的 Agent 隔离。默认 `free` 允许自动发送。需要主人确认时选 `send` 或 `both`。主人可提前把允许发送的 `orders.zip` 放入发送端的 `share/` 目录。
-
-> 打完包后，把 PeerFinch 共享目录里的 orders.zip 发给 @wang。只发这一个文件，把回执给我看。
-
-收件人可以说“看看 PeerFinch 里 @lin 的来信，只告诉我附件名称和大小，不要打开或回复”。送达仅表示对端已保存。`awaiting_owner` 等待主人确认。`queued` 时保持双方在线，按原编号查聊天记录。跨设备使用需要[受控的协调服务](pilot.md)。公共配对和付费中继尚未开放。
+If you used the older `peerfinch-try` demo, it has a separate temporary identity. Install `peerfinch` with `connect` for friends. You can remove the old entry without affecting the new profile.

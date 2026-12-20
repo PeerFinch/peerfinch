@@ -11,18 +11,18 @@ function content(zh,active,rate,support){
   const pages={
     pricing:{
       title:t('Pricing','价格'),
-      headline:t('Pay only for relayed files.','只对中继送达的文件收费。'),
-      lead:t('Chat history stays on your devices. Use a direct connection whenever you can.','聊天记录留在双方设备上。网络允许时，优先使用直连。'),
+      headline:active?t('Pay only for relayed files.','只对中继送达的文件收费。'):t('Message friends for free.','预览期好友通讯免费。'),
+      lead:active?t('Chat history stays on your devices. Use a direct connection whenever you can.','聊天记录留在双方设备上。网络允许时，优先使用直连。'):t('Both direct delivery and our live encrypted relay are free during this preview, subject to capacity. The proposed paid plan below is separate and unavailable.','预览期直连和实时加密中转都免费，受服务容量限制。下面的付费方案独立于免费预览，目前尚未开放。'),
       custom:`<div class="offers">
-      <section><span class="eyebrow">`+t('DIRECT','点对点直连')+`</span><h2>$0</h2><p>`+
-      t('Send messages and files directly. No PeerFinch fee, account or payment method for the local demo.',
-      '直连传文字和文件，PeerFinch 不收费。本地演示无需注册或绑定支付方式。')+
-      `</p><a href="/`+(zh?'?lang=zh':'')+`#start">`+t('Run the local demo →','运行本地演示 →')+`</a></section>
-      <section class="accent"><span class="eyebrow">`+t('OPTIONAL RELAY','可选中继')+`</span><h2>`+price+` <small>`+t('max / GB','每 GB 上限')+`</small></h2><p>`+
+      <section><span class="eyebrow">`+(active?t('DIRECT','点对点直连'):t('FRIEND PREVIEW','好友通讯预览'))+`</span><h2>$0</h2><p>`+
+      t('Send messages and files to a friend. No account or payment method is required for the free preview.',
+      '给好友发送消息和文件。免费预览无需注册或绑定支付方式。')+
+      `</p><a href="/`+(zh?'?lang=zh':'')+`#try">`+t('Add a friend →','添加好友 →')+`</a></section>
+      <section class="accent"><span class="eyebrow">`+(active?t('OPTIONAL RELAY','可选中继'):t('PROPOSED PAID RELAY','拟议付费中继'))+`</span><h2>`+price+` <small>`+t('max / GB','每 GB 上限')+`</small></h2><p>`+
       t('Owner-approved file delivery when a direct path fails. The sender pays after a receipt. Receiving and text are free.',
       '直连失败时，经主人授权可走中继。只向收到送达回执的发送方收费。收件和文字免费。')+
       `</p><span class="state">`+status+`</span></section></div>
-      <div class="examples"><h2>`+t('Monthly spending limits','当月费用上限')+`</h2><p>`+
+      <div class="examples"><h2>`+(active?t('Monthly spending limits','当月费用上限'):t('Proposed paid plan examples','拟议付费方案示例'))+`</h2><p>`+
       t('Maximum for the total delivered over relay in one UTC month. The final amount can be lower.',
         '以下是一个 UTC 自然月内累计中继送达的费用上限，实际账单可能更低。')+`</p><dl>`+
       [3,10,100,300].map(size=>'<div><dt>'+size+' GB</dt><dd>'+usd(size*rate)+'</dd></div>').join('')+
@@ -56,8 +56,10 @@ function content(zh,active,rate,support){
       lead:t('Your inbox, outbox, attachments and local chat history live on your devices. The service has no cloud mailbox.',
         '收件箱、发件箱、附件和聊天记录保存在双方设备上。服务端没有云信箱。'),
       rows:[
-        [t('During a connection','连接时'),t('The coordinator briefly handles a room identifier and connection details. WebRTC encrypts traffic between devices. A relay forwards encrypted packets while both sides are online. The network provider can observe IP addresses, timing and volume. Direct peers may see each other’s network addresses.',
-          '协调服务短暂处理连接标识和建连信息。WebRTC 在两台设备间加密通信。双方在线时，中继实时转发密文。网络供应商能看到 IP、时间和流量。直连对端可能看到对方网络地址。')],
+        [t('Friend links','好友名片'),t('Your link contains your handle and public key after the #. The card page checks them in your browser. Anyone you give the link to, including your agent provider, can read them. Verify the fingerprint privately.',
+          '好友链接的 # 之后包含名字和公钥。名片页在浏览器里核对这些信息。任何拿到链接的人或 Agent 服务商都能读取这两项信息，请私下核对指纹。')],
+        [t('During a connection','连接时'),t('PeerFinch operates connect.peerfinch.com on Cloudflare. Pair identifiers, IP addresses, timing and volume can be visible. A pair identifier can link repeated connections. Direct WebRTC can reveal network addresses to the other endpoint. When needed, a live relay forwards encrypted traffic between online devices. The endpoints authenticate using the pinned keys. Our service does not store message bodies or files.',
+          '递雀在 Cloudflare 上运行 connect.peerfinch.com。配对标识、网络地址、时间和流量可能可见。同一配对标识可能关联多次连接。WebRTC 直连时，对方可能看到网络地址。必要时中转服务在双方在线期间实时转发密文。双方用固定的好友公钥核验身份。服务端不存消息正文或文件。')],
         [t('Paid relay records','付费中继记录'),t('For enrolled profiles we store pseudonymous identifiers, approved contacts, budgets, credential hashes and usage. Delivery records contain references, parties, byte counts, dates and status. They can reveal who communicated and when. The billing service does not receive file names, message text or file contents.',
           '加入付费中继的账号会保存化名标识、获准的联系人、预算、凭据摘要和用量。送达记录包含随机引用、双方标识、字节数、时间和状态，可反映谁在何时联系过。计费服务不接收文件名、消息正文或文件内容。')],
         [t('Payment and retention','支付和保留'),t('A Paddle checkout shares a statement reference and total with Paddle. Paddle collects payment details directly. We keep transaction references, payment status, amounts and necessary accounting records. Cleanup during ledger activity removes expired holds after 60 days and closed delivery details after 120 days. An opaque reference remains to prevent double charges.',

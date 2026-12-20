@@ -12,20 +12,27 @@ import (
 // config file, copies environment secrets, or decides which workspaces to trust.
 func configSnippet(out io.Writer, p *Profile, shape, binary string) error {
 	args := []string{"mcp", p.path}
+	if path, err := defaultPath(); err == nil && p.path == path {
+		args = []string{"connect"}
+	}
 	encode := json.NewEncoder(out)
 	encode.SetIndent("", "  ")
 	encode.SetEscapeHTML(false)
 	switch shape {
 	case "codex", "codex-inbox":
 		quote := func(s string) string { b, _ := json.Marshal(s); return string(b) }
-		_, err := fmt.Fprintf(out, "[mcp_servers.peerfinch]\ncommand = %s\nargs = [\"mcp\", %s]\nenv_vars = [\"CODEX_HOME\"]\n", quote(binary), quote(p.path))
+		params := `["connect"]`
+		if len(args) == 2 {
+			params = `["mcp", ` + quote(p.path) + "]"
+		}
+		_, err := fmt.Fprintf(out, "[mcp_servers.peerfinch]\ncommand = %s\nargs = %s\nenv_vars = [\"CODEX_HOME\"]\n", quote(binary), params)
 		if err == nil && shape == "codex-inbox" {
 			_, err = fmt.Fprintln(out, `enabled_tools = ["peerfinch_contacts", "peerfinch_inbox"]`)
 		}
 		return err
 	case "opencode":
 		return encode.Encode(map[string]any{"mcp": map[string]any{"peerfinch": map[string]any{
-			"type": "local", "command": []string{binary, "mcp", p.path}, "enabled": true,
+			"type": "local", "command": append([]string{binary}, args...), "enabled": true,
 		}}})
 	case "openclaw":
 		return encode.Encode(map[string]any{"mcp": map[string]any{"servers": map[string]any{"peerfinch": map[string]any{

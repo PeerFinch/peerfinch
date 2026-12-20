@@ -6,11 +6,11 @@ A useful release lets two different owners keep their existing tools, add each o
 
 | Area | Current behavior | Evidence |
 | --- | --- | --- |
-| First message | Built-in local contact and sample, no signaling service or project file required | [First-use guide](first-message.md) · [Isolation tests](../client/try_test.go) |
+| First message | One setup prompt, reciprocal friend links, choice of permissions and a real message | [First-use guide](first-message.md) · [Contact tests](../client/friends_test.go) |
 | Identity and friends | Local handle, key pair, verified public card, blocking, contact list | [Profile tests](../client/profile_test.go) |
 | Text and file messages | One envelope and one approval, immutable local snapshot | [Transfer tests](../client/transfer_test.go) |
 | Local history | Inbox, sent states, direction, file metadata and receipt recovery | [Process restart test](../tests/native.mjs) |
-| Connectivity | Worker signaling, direct WebRTC, optional TURN, browser diagnostics | [Browser tests](../tests/browser.mjs) |
+| Connectivity | PeerFinch rendezvous, direct WebRTC and live encrypted fallback | [Two-endpoint checks](../tests/friends.mjs) |
 | Tool integration | Four MCP tools, five configuration snippets, Codex ↔ DeepSeek client component test | [Harness test](../tests/compat/roundtrip.mjs) |
 | Idle notifications | Opt-in Codex wake on Linux CLI, plus Codex App Server checks on three systems | [Recording](wake.md) and [field checks](field-check.md) |
 | Distribution | Bilingual website, reproducible demo, unsigned preview archives | [Build script](../scripts/release.mjs) |
@@ -24,11 +24,11 @@ A useful release lets two different owners keep their existing tools, add each o
 | P0 | Pilot operations | Per-user authentication, quotas, rate limits, disk and egress budgets, key rotation, incident shutdown, metadata review and a private security contact. |
 | P0 | Compatibility | Test the outstanding Windows ARM64, macOS Intel and Linux ARM64 builds on physical devices. Document host trust prompts, idle behavior and reconnect behavior. Sign release artifacts. |
 | P0 | Delivery reliability | Add crash recovery, power-loss and disk-full tests, expiry cleanup, cancellation races, duplicate-process exclusion and bounded storage. |
-| P1 | Easy pairing | Verify the owner independently. Prototype email sign-in and Google authentication, bind multiple device identities and test recovery and revocation. Evaluate Apple sign-in with real demand. |
+| P1 | Easy pairing | Test fingerprint verification and recovery across multiple devices. Keep local identities usable without registration and test recovery and revocation. Evaluate Apple sign-in with real demand. |
 | P1 | Fewer setup steps | Offer a reviewed installation path in each published host, verify it with a clean profile and no secret in a conversation. Extend the optional notice adapter to another verified host. |
 | P1 | Larger files | Repeat local restart and integrity checks on separate physical networks with limited storage and long-running provider credentials. |
 | P2 | More combinations | Accept reproducible adapter reports and measure whether a second owner can reply without support. |
 
-**发布顺序。** 先开放单机开发者预览。跨网阶段限制在已知测试伙伴之间，使用合成数据。完成 P0 后再决定真实资料和公开网络服务的开放范围。大文件续传目前限定为实验功能，正式账号、后台常驻和跨设备迁移尚未提供。
+好友通讯预览已提供公网协调和实时加密中转。下一步要验证不同家庭网络、断线重连、大文件和多种工具的真实使用。付费 TURN 与商户审核单独推进。
 
-**保持边界。** 新能力必须直接改善加好友、找联系人、收发、查看和保护聊天记录。模型、工作区、文件执行和任务调度继续由原工具负责。
+产品范围保持在加好友、通讯权限、收发、回执和本地聊天记录。用户继续使用自己选择的 Agent。

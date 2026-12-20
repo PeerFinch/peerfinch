@@ -44,6 +44,7 @@ docs/archive/
 **/parts/
 **/usage-receipts/
 **/.peerfinch.lock
+**/.contacts.lock
 **/.peerfinch-secrets/
 
 /client/peerfinch-check

@@ -28,14 +28,14 @@ async function play(page,lang,vertical){
  await page.locator('#cinema').waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.getElementById('film').paused && !document.getElementById('film').hasAttribute('src'));
 }
-for(const name of ['public/index.html','public/lab/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
+for(const name of ['public/index.html','public/lab/index.html','public/add/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
 try {
  const p=await browser.newPage({locale:'en-US',reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
  p.setDefaultTimeout(7000);
  p.on('pageerror',e=>errors.push(e.message));
  p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('data:'))errors.push('third-party request')});
  const chineseBrowser=await browser.newPage({locale:'zh-CN',reducedMotion:'reduce'});
- for(const path of ['/','/lab/','/pricing/','/privacy/','/terms/','/refunds/','/support/','/checkout/']){
+ for(const path of ['/','/add/','/lab/','/pricing/','/privacy/','/terms/','/refunds/','/support/','/checkout/']){
   const res=await chineseBrowser.goto(url+path);
   assert.match(res.headers()['cache-control'],/no-transform/,path);
   assert.equal(await chineseBrowser.locator('html').getAttribute('lang'),'en');
@@ -49,50 +49,100 @@ try {
  const instructions=await guide.text();
  assert.equal(instructions,readFileSync('public/start.md','utf8'));
  assert.doesNotMatch(instructions,/\p{Script=Han}/u);
- assert(instructions.includes('claude mcp add --transport stdio --scope local peerfinch-try'));
- assert(instructions.includes('codex mcp add peerfinch-try'));
+ assert.match(instructions,/peerfinch inspect LINK/);
+ assert.match(instructions,/"args": \["connect"\]/);
+ assert.doesNotMatch(instructions,/demo-wang|codex|claude code/i);
  const version=JSON.parse(readFileSync('package.json','utf8')).version;
  for(const os of ['darwin','linux','windows'])for(const arch of ['amd64','arm64']){
    const name='peerfinch-v'+version+'-'+os+'-'+arch+'.zip';
    assert(instructions.includes('https://peerfinch.com/downloads/'+name+')'));
  }
  for(const lang of ['en','zh']){
-   const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8').replace(/\s+/gu,' ');
+   const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
    await p.goto(url+'/?lang='+lang+'&tool=codex#try');
-   assert.equal(await p.locator('[data-host="codex"]').getAttribute('aria-pressed'),'true');
-   for(const [tool,label] of [['claude','Claude Code'],['other','MCP'],['codex','Codex']]){
-     await p.locator('[data-host="'+tool+'"]').click();
-     assert.equal(await p.locator('[data-host][aria-pressed="true"]').count(),1);
-     const prompt=await p.locator('#first-prompt').textContent();
-     assert(prompt.includes(label)&&prompt.includes('https://peerfinch.com/start.md'));
-     assert(prompt.includes('demo-wang')&&prompt.includes('build.txt'));
-     if(tool!=='other'){
-       // Chinese line breaks in GitHub's copyable code blocks are optional.
-       assert(readme.replaceAll('。 ','。').includes(prompt),tool+' '+lang+' README prompt differs');
-     }
-     await p.locator('[data-copy="first-prompt"]').click();
-     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
-     if(lang==='en')await english(p);
-   }
-   for(const id of ['ask-inbox','ask-send','ask-history']){
+   assert.equal(await p.locator('[data-host]').count(),0);
+   const prompt=await p.locator('#first-prompt').innerText();
+   assert(prompt.includes('https://peerfinch.com/start.md'));
+   assert.doesNotMatch(prompt,/codex|claude|demo-|build\.txt/i);
+   assert(readme.includes(prompt),'README prompt differs in '+lang);
+   assert.equal(await p.locator('#add-friend').getAttribute('href'),lang==='en'?'/add/':'/add/?lang=zh');
+   await p.locator('[data-copy="first-prompt"]').click();
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   if(lang==='en')await english(p);
+   for(const id of ['ask-inbox','ask-send','ask-file','ask-history']){
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
-     assert(line.includes('demo-wang'));
+     assert(line.includes('@wang'));
+     if(id==='ask-file')assert(line.includes('orders.zip'));
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),line);
    }
    await p.locator('#lang').click();
-   assert.equal(new URL(p.url()).searchParams.get('tool'),'codex');
    await p.reload();
-   assert((await p.locator('#first-prompt').textContent()).includes('Codex'));
+   assert.notEqual(await p.locator('#first-prompt').textContent(),prompt);
    if(lang==='zh')await english(p);
  }
+ // The fragment stays in the browser. A card can prepare instructions only.
+ const key=Buffer.alloc(32,127);
+ const name='k'+'a'.repeat(30);
+ const token='pf1.'+Buffer.from(JSON.stringify({name,key:key.toString('base64')})).toString('base64url');
+ const digest=createHash('sha256').update(key).digest('hex').slice(0,24);
+ const requests=[];
+ const observe=req=>requests.push(req.url());
+ p.on('request',observe);
+ const cardResponse=await p.goto(url+'/add/#'+token,{waitUntil:'networkidle'});
+ assert.equal(cardResponse.status(),200);
+ assert.match(cardResponse.headers()['cache-control'],/no-store/);
+ assert.match(cardResponse.headers()['referrer-policy'],/no-referrer/);
+ await p.locator('#verified').waitFor();
+ assert.equal(await p.locator('#name').innerText(),'@'+name);
+ assert.equal((await p.locator('#fingerprint').innerText()).replaceAll(' ',''),digest);
+ assert(await p.locator('#prompt').isHidden());
+ await english(p);
+ const firstCount=requests.length;
+ for(const lang of ['en','zh']){
+   for(const action of ['free','send','both']){
+    await p.locator('#policy').selectOption(action);
+    await p.locator('#copy').click();
+    const prompt=await p.locator('#prompt').textContent();
+    assert(prompt.includes('https://peerfinch.com/add/#'+token));
+    assert(prompt.includes('https://peerfinch.com/start.md'));
+    assert(prompt.includes(await p.locator('#policy option:checked').textContent()));
+    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+    assert.match(prompt,lang==='zh'?/先别发消息/:/Do not send a message/);
+   }
+   await p.locator('#show').click();
+   for(const width of [320,375,770,910,1440]){
+    await p.setViewportSize({width,height:860});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'card overflow '+width+' '+lang);
+   }
+   await p.locator('#show').click();
+   await p.locator('#lang').click();
+ }
+ assert(requests.slice(firstCount).every(x=>x===url+'/finch.svg'));
+ assert(!requests.some(link=>link.includes(token)));
+ await p.evaluate(()=>{location.hash='#pf1.not_a_card'});
+ await p.locator('#error').waitFor();
+ assert(await p.locator('#verified').isHidden());
+ for(const input of ['https://example.org/add/#'+token,token+'?abc',token+'=',token.slice(0,-1),'pf1.'+Buffer.from(JSON.stringify({name:'<img>',key:key.toString('base64')})).toString('base64url')]){
+  await p.fill('#link',input);await p.click('#open');
+  await p.locator('#error').waitFor();
+  assert(await p.locator('#verified').isHidden());
+ }
+ await p.fill('#link','https://peerfinch.com/add/?lang=zh#'+token);
+ await p.locator('#link').press('Enter');
+ await p.locator('#verified').waitFor();
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+ await p.click('#copy');
+ await p.locator('#prompt').waitFor();
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#prompt').textContent());
+ p.off('request',observe);
+ console.log('✓ Friend links, fingerprints, permission choices, copy fallback, no upload, invalid cards and layout');
  await p.goto(url+'/?tool=unknown');
- assert.equal(await p.locator('[data-host="claude"]').getAttribute('aria-pressed'),'true');
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
  await p.locator('.ask-copy').click();
  await p.waitForFunction(()=>document.getElementById('paste-in').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#first-prompt').textContent());
- console.log('✓ Chat prompts, README parity, guide, tool links, language changes and clipboard fallback');
+ console.log('✓ Chat prompts, README parity, guide, friend links, language changes and clipboard fallback');
  for(const slug of ['pricing','privacy','terms','refunds','support','checkout']) {
    for(const lang of ['en','zh']){
      const response=await p.goto(url+'/'+slug+'/?lang='+lang);
@@ -145,12 +195,12 @@ try {
   const builds=await p.locator('#builds').isVisible();
   if(builds){
     await p.locator('#target').selectOption('windows-amd64');
-    assert.equal(await p.locator('#cmd').innerText(),'.\\peerfinch.exe demo');
+    assert.equal(await p.locator('#cmd').innerText(),'.\\peerfinch.exe setup');
     await p.locator('#target').selectOption('linux-amd64');
     assert.match(await p.locator('#binary').getAttribute('href'),/linux-amd64.zip$/);
   }
   await p.locator('#copycmd').click();
-  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),builds?'./peerfinch demo':'cd client && go run . demo');
+  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),builds?'./peerfinch setup':'cd client && go run . setup');
   await p.locator('#lang').click();
   assert.equal(await p.locator('html').getAttribute('lang'),lang==='en'?'zh-Hans':'en');
   if(lang==='zh')await english(p);

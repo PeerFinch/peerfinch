@@ -1,0 +1,150 @@
+package main
+
+import (
+	"context"
+	"net"
+	"time"
+)
+
+func (p *Profile) enableConnections() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.links == nil {
+		p.links = make(map[string]string)
+	}
+}
+func (p *Profile) setConnection(peer, via string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.links != nil {
+		p.links[peer] = via
+	}
+}
+func (p *Profile) connection(peer string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.links == nil {
+		return ""
+	}
+	if via := p.links[peer]; via != "" {
+		return via
+	}
+	return "waiting"
+}
+
+// Bound the sender's lead over a slow reader. These transport credits only
+// limit buffering. They never count as a message delivery receipt.
+const relayWindow = 64
+const relayCredit = 16
+
+func runLiveRelay(ctx context.Context, conn net.Conn, p *Profile, c Contact) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	incoming := make(chan []byte, 16)
+	go func() {
+		defer close(incoming)
+		for {
+			if conn.SetReadDeadline(time.Now().Add(110*time.Second)) != nil {
+				return
+			}
+			data, err := getPacket(conn)
+			if err != nil {
+				return
+			}
+			select {
+			case incoming <- data:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	write := func(b []byte) error {
+		if err := conn.SetWriteDeadline(time.Now().Add(30 * time.Second)); err != nil {
+			return err
+		}
+		return putPacket(conn, b)
+	}
+	credits := relayWindow
+	count := 0
+	send := func(f frame) error {
+		raw, err := encodeFrame(f)
+		if err != nil {
+			return err
+		}
+		if len(raw) > 1024 {
+			if credits <= 0 {
+				return errProtocol
+			}
+			credits--
+		}
+		return write(raw)
+	}
+	stream := transfer{p: p, peer: c, send: send, via: "relay"}
+	defer stream.close()
+	if err := stream.offer(); err != nil {
+		return err
+	}
+	tick := time.NewTicker(750 * time.Millisecond)
+	defer tick.Stop()
+	heartbeat := time.NewTicker(40 * time.Second)
+	defer heartbeat.Stop()
+	for {
+		var run <-chan time.Time
+		if stream.hasData() && credits > 0 {
+			for n := 0; n < 8 && stream.hasData() && credits > 0; n++ {
+				if err := stream.sendPart(); err != nil {
+					return err
+				}
+			}
+			if stream.hasData() && credits > 0 {
+				run = time.After(time.Millisecond)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-run:
+		case <-heartbeat.C:
+			if err := write([]byte{2}); err != nil {
+				return err
+			}
+		case <-tick.C:
+			current, err := p.get(c.Name)
+			if err != nil || current.Policy == Blocked || !current.Key.Equal(c.Key) {
+				return errBlocked
+			}
+			if err = stream.offer(); err != nil {
+				return err
+			}
+		case raw, ok := <-incoming:
+			if !ok {
+				return net.ErrClosed
+			}
+			if len(raw) == 1 {
+				switch raw[0] {
+				case 1:
+					if credits+relayCredit > relayWindow {
+						return errProtocol
+					}
+					credits += relayCredit
+				case 2:
+				default:
+					return errProtocol
+				}
+				continue
+			}
+			if err := stream.acceptPacket(raw); err != nil {
+				return err
+			}
+			if len(raw) > 1024 {
+				count++
+				if count == relayCredit {
+					count = 0
+					if err := write([]byte{1}); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -38,6 +39,7 @@ type signal struct {
 	Proof string `json:"proof"`
 }
 type routeConfig struct {
+	friends   bool
 	origin    string
 	mode      string
 	pilot     string
@@ -92,6 +94,7 @@ func (s signal) verify(friend Card, room, nonce, expected string) error {
 }
 
 type endpoint struct {
+	via     string
 	billing *meteredLink
 	p       *Profile
 	peer    Contact
@@ -182,6 +185,10 @@ func newEndpoint(ctx context.Context, p *Profile, c Contact, r routeConfig, iceL
 }
 func (e *endpoint) close() { e.stop(); _ = e.pc.Close() }
 func (e *endpoint) localSignal(ctx context.Context, nonce string) (signal, error) {
+	return e.gatherSignal(ctx, nonce, false)
+}
+
+func (e *endpoint) gatherSignal(ctx context.Context, nonce string, partial bool) (signal, error) {
 	var d webrtc.SessionDescription
 	var err error
 	if e.first {
@@ -196,10 +203,16 @@ func (e *endpoint) localSignal(ctx context.Context, nonce string) (signal, error
 	if err = e.pc.SetLocalDescription(d); err != nil {
 		return signal{}, err
 	}
-	if err = e.gather.wait(ctx, wait); err != nil {
+	// Do not throw away a usable LAN address when a STUN server times out.
+	// Only the signed friend negotiation supports this partial result.
+	if err = e.gather.wait(ctx, wait); err != nil && !(partial && errors.Is(err, context.DeadlineExceeded) && e.ctx.Err() == nil) {
 		return signal{}, err
 	}
-	s := signal{Type: d.Type.String(), SDP: e.pc.LocalDescription().SDP}
+	local := e.pc.LocalDescription()
+	if local == nil || (partial && !strings.Contains(local.SDP, "a=candidate:")) {
+		return signal{}, errors.New("no direct candidate")
+	}
+	s := signal{Type: d.Type.String(), SDP: local.SDP}
 	if e.gather != nil && e.gather.mode == "relay" && !strings.Contains(s.SDP, " typ relay") {
 		return signal{}, errors.New("no TURN candidate")
 	}
@@ -216,16 +229,23 @@ func (e *endpoint) remoteSignal(s signal, nonce string) error {
 	}
 	return e.pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.NewSDPType(s.Type), SDP: s.SDP})
 }
-func (e *endpoint) send(f frame) error {
+func encodeFrame(f frame) ([]byte, error) {
 	if f.Type == "binary" {
 		if len(f.Data) == 0 || len(f.Data) > binaryChunk {
-			return errProtocol
+			return nil, errProtocol
 		}
-		return e.dc.Send(append([]byte{0}, f.Data...))
+		return append([]byte{0}, f.Data...), nil
 	}
 	b, err := json.Marshal(f)
 	if err != nil || len(b) > 16<<10 {
-		return errProtocol
+		return nil, errProtocol
+	}
+	return b, nil
+}
+func (e *endpoint) send(f frame) error {
+	b, err := encodeFrame(f)
+	if err != nil {
+		return err
 	}
 	return e.dc.Send(b)
 }
@@ -254,7 +274,7 @@ func (e *endpoint) run() error {
 			return errLease
 		}
 	}
-	stream := transfer{p: e.p, peer: e.peer, send: e.send, billing: e.billing}
+	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send, billing: e.billing}
 	defer stream.close()
 	tick := time.NewTicker(750 * time.Millisecond)
 	defer tick.Stop()
@@ -289,28 +309,34 @@ func (e *endpoint) run() error {
 				return err
 			}
 		case raw := <-e.frames:
-			if len(raw) > 0 && raw[0] == 0 {
-				if err := stream.receiveBinary(raw[1:]); err != nil {
-					return err
-				}
-				continue
-			}
-			var f frame
-			if json.Unmarshal(raw, &f) != nil {
-				return errProtocol
-			}
-			canonical, _ := json.Marshal(f)
-			if !bytes.Equal(canonical, raw) {
-				return errProtocol
-			}
-			if err := stream.receive(f); err != nil {
+			if err := stream.acceptPacket(raw); err != nil {
 				return err
 			}
 		}
 	}
 }
+func (stream *transfer) acceptPacket(raw []byte) error {
+	if len(raw) == 0 || len(raw) > 16<<10 {
+		return errProtocol
+	}
+	if raw[0] == 0 {
+		return stream.receiveBinary(raw[1:])
+	}
+	var f frame
+	if json.Unmarshal(raw, &f) != nil {
+		return errProtocol
+	}
+	canonical, _ := json.Marshal(f)
+	if !bytes.Equal(canonical, raw) {
+		return errProtocol
+	}
+	return stream.receive(f)
+}
 
 func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client *http.Client) error {
+	if r.friends {
+		return onlineLink(ctx, p, friend, r, client)
+	}
 	room, first := pairID(p.card(), friend.Card)
 	role := "receiver"
 	if first {
@@ -398,13 +424,18 @@ func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client
 	return e.run()
 }
 func (p *Profile) serve(ctx context.Context, r routeConfig) {
+	if r.friends {
+		p.enableConnections()
+	}
 	client := signalingClient(ctx, r.local)
 	defer client.CloseIdleConnections()
 	live := map[string]context.CancelFunc{}
+	var links sync.WaitGroup
 	defer func() {
 		for _, cancel := range live {
 			cancel()
 		}
+		links.Wait()
 	}()
 	for {
 		enabled := map[string]bool{}
@@ -418,12 +449,17 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 			}
 			sub, stop := context.WithCancel(ctx)
 			live[c.Name] = stop
+			links.Add(1)
 			go func() {
+				defer links.Done()
 				delay := time.Second
 				attempt := r
 				for sub.Err() == nil {
 					start := time.Now()
-					_ = link(sub, p, c, attempt, client)
+					err := link(sub, p, c, attempt, client)
+					if r.friends && err != nil && sub.Err() == nil {
+						p.setConnection(c.Name, "retrying")
+					}
 					// A restricted network may only permit an alternate TURN port.
 					attempt.allRoutes = !attempt.allRoutes
 					if time.Since(start) > 15*time.Second {
@@ -442,6 +478,9 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 			if !enabled[name] {
 				cancel()
 				delete(live, name)
+				if r.friends {
+					p.setConnection(name, "")
+				}
 			}
 		}
 		select {

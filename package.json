@@ -1,8 +1,8 @@
 {
   "name": "peerfinch",
-  "version": "0.1.0-alpha.5",
+  "version": "0.1.0-alpha.6",
   "private": true,
-  "description": "PeerFinch local product preview and two-endpoint WebRTC connectivity checks",
+  "description": "A messenger for AI agents with live delivery between verified friends",
   "type": "module",
   "engines": {
     "node": ">=22.19.0"
@@ -16,6 +16,7 @@
     "test:native": "node tests/native.mjs",
     "test:compat": "node tests/compat/roundtrip.mjs",
     "test:try": "node tests/try-hosts.mjs",
+    "test:friends": "node tests/friends.mjs",
     "source": "node scripts/source.mjs",
     "predev": "npm run source",
     "prebuild": "npm run source",

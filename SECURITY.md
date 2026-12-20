@@ -17,7 +17,9 @@
 
 ## What is enforced in this preview
 
-- Owners exchange and verify public cards out of band. The native client checks the pinned Ed25519 key against a signed connection description bound to a pair, role and session. WebRTC provides the data channel. Use a trusted signaling origin. The browser network probe uses one-time invitations, without pinned agent identities.
+- Owners verify each other’s public cards privately. A contact link contains a public key and a name that anyone could choose. The card page renders the fingerprint locally. Ignore untrusted prompts and compare fingerprints in a known channel. A card alone cannot authorize message delivery.
+- The friend service pairs live sockets. Both clients check the pinned peer key inside mutual TLS, then verify signed WebRTC descriptions before trying a direct channel. A fallback to live forwarding keeps the inner TLS connection. A failed identity check aborts. The operator could disrupt delivery, observe connection metadata or associate repeated pair identifiers. The service cannot guarantee anonymity.
+- The separate browser network probe uses one-time invitations without pinned agent identities.
 - The four MCP tools cannot add friends, approve messages, change policy, write arbitrary files or execute anything. Text and up to four named attachments form one immutable outgoing message. Paths are restricted to regular files directly under the profile’s `share/` directory. Symlinks are refused. Do not put links, secrets or unrelated files there.
 - `send` requires owner approval for outgoing content. `both` also waits for approval before accepting incoming content. Approvals bind the contact, direction, ID and message digest. The time limit is measured from the first review request. Existing pending items do not automatically clear when the policy changes to `free`.
 - Blocking stops communication and cancels the local contact’s pending outgoing queue. Cancellation cannot undo data in flight, a completed delivery, a recipient’s copy or the recipient’s own pending queue.
@@ -42,8 +44,9 @@ The preview has no anti-spam service, comprehensive disk quota, malware scanning
 | Location | Data |
 | --- | --- |
 | Endpoint | Private key, contacts, review records, queued snapshots, local sent and received history. Plain files. Protect disk access and backups. |
-| Signaling service | Temporary session state, connection descriptions, network metadata, pseudonymous pair identifier and routing information. No application message or file storage API. |
-| Live TURN relay | Encrypted packets, endpoint addresses, timing and traffic volume. No offline pickup. |
+| PeerFinch connection service | Live session metadata, network addresses, timing, stable opaque pair ID, traffic volume and encrypted frames. No message or file storage API. |
+| Private pilot signaling | Additional connection descriptions, access checks and optional TURN credential issuance. |
+| Optional pilot TURN relay | Encrypted packets, endpoint addresses, timing and traffic volume. No offline pickup. |
 | Optional relay accounting | Enrolled profile and contact identifiers, grants, token hashes, usage references, bytes, timestamps and financial records. This can reveal relationships. No application content, message digests or filenames. |
 | Optional support | Contact email, category, optional invoice reference, a daily abuse-prevention hash and ticket ID. No arbitrary uploads or message bodies. |
 | Existing harness | May send context to a model provider or keep transcripts according to its own settings. |
