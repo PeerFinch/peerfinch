@@ -188,3 +188,75 @@ footer{flex-wrap:wrap}
 @media(max-width:620px){.matrix{grid-template-columns:1fr}.movie-top,.movie-bottom{gap:9px}.movie-top{font-size:12px;padding:12px 5%}.movie-top strong,.movie-bottom{font-size:15px}.movie-bottom{padding:12px 0 14px}.play-circle{height:32px;width:32px}#length{font-size:12px}.movie-card figcaption{font-size:12px}.cinema-head,.cinema-foot{font-size:12px;padding:9px 12px}.how-copy p{font-size:15px}}
 @media(max-width:380px){.movie-top{font-size:11px}.movie-top strong,.movie-bottom{font-size:13px}.movie-bottom{gap:7px}}
 @media(prefers-reduced-motion:reduce){#watch:hover{transform:none}}
+
+/* Choose a host and start from the chat the visitor already has open. */
+.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);padding:clamp(30px,3vw,48px) 0 clamp(48px,5.2vw,77px);gap:6%}
+.intro{min-width:0}
+.hero h1{margin:17px 0 22px}
+.hero .desc{max-width:530px;line-height:1.55;text-wrap:pretty}
+.starter{margin-top:24px;text-align:left}
+.tool-choices,.copy-line,.try-links,.next-links,.example,.example button{display:flex;align-items:center}
+.tool-choices{gap:4px;margin:0 0 10px}
+.tool-choices button{padding:8px 15px;font-size:14px;border-radius:22px;min-height:37px;font-weight:600;color:#48635b}
+.tool-choices button:hover{color:var(--ink);background:#eaf0e7}
+.tool-choices button[aria-pressed=true]{background:#d8eee2;color:#055640}
+.ask-box{background:white;border:1px solid #c5d9cf;box-shadow:0 6px 18px -13px #16543a44;border-radius:19px;padding:18px 20px}
+#first-prompt,.example p{font-size:16px;line-height:1.53;color:#123d33;overflow-wrap:anywhere;cursor:text;user-select:all}
+.copy-line{margin-top:15px;gap:14px}
+#paste-in{font-size:13px;color:var(--soft);line-height:1.5}
+.ask-copy{padding:11px 19px;min-height:44px;border-radius:12px;font-size:15px;flex:none}
+.ask-copy:hover{color:white}
+.ask-copy .icon,.example .icon{height:17px;width:17px}
+.local-note{font-size:13px;color:#50695f;line-height:1.55;margin:12px 0;text-wrap:pretty}
+.try-links,.next-links{gap:8px 22px;flex-wrap:wrap}
+.try-links a,.next-links a,.setup-help{font-size:14px;font-weight:600;color:var(--green);line-height:1.5;text-underline-offset:4px}
+.try-links a:hover,.next-links a:hover,.setup-help:hover{text-decoration:underline}
+.try-links a:first-child{display:flex;align-items:center;gap:6px}
+.try-links a:first-child:after{content:"↓"}
+.next{border-top:1px solid var(--line);padding:66px 0 72px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:9%;align-items:center}
+.next-copy p{line-height:1.7;color:var(--soft);margin:12px 0}
+.next-copy h2{margin:15px 0 17px}
+.next-links{margin-top:20px}
+.examples{background:#fff;border:1px solid #d3e3d7;border-radius:20px;padding:0 26px;position:relative}
+.example{padding:20px 0;gap:18px;justify-content:space-between}
+.example+.example{border-top:1px solid var(--line)}
+.example b{color:#077457;font-size:13px;line-height:1.5}
+.example p{margin:5px 0 0;text-wrap:pretty}
+.example button{gap:5px;font-size:13px;font-weight:600;flex:none;color:var(--green);padding:9px 10px;border:1px solid #d1e1d7;border-radius:10px}
+.example button:hover{background:#eaf3ec}
+#copied-example{position:absolute;bottom:-27px;font-size:13px;color:var(--green);right:0}
+.how blockquote{font-size:18px;font-weight:600;line-height:1.5;border-left:3px solid #f99f60;padding-left:16px;margin:20px 0}
+.setup-help{display:inline-block;margin-top:14px}
+@media(min-width:921px) and (max-width:1150px){
+  .hero{gap:4%}.hero .desc,.how-copy p{font-size:16px}.tool-choices button{padding-inline:12px}
+  .hero h1{font-size:clamp(46px,5.2vw,60px)}#first-prompt,.example p{font-size:15px}
+  .ask-box{padding:15px}.next{gap:5%}.next-links,.try-links{gap:8px 15px}
+}
+@media(max-width:920px){
+  .hero,.next{grid-template-columns:minmax(0,1fr);gap:36px}
+  .next{padding:52px 0 64px;max-width:590px;gap:24px}
+  .try-links,.tool-choices{justify-content:center}
+  .starter{max-width:540px;margin:22px auto 0}
+  .local-note{max-width:520px;margin:13px auto;text-wrap:balance}
+}
+@media(max-width:550px){
+  .hero{padding-top:24px;gap:27px}.hero h1{margin:13px 0 18px}
+  .hero .desc{font-size:16px;line-height:1.5;text-wrap:balance}
+  .starter{margin-top:17px}.tool-choices{gap:4px}
+  .tool-choices button{font-size:14px;padding:9px 12px;min-height:38px}
+  .ask-box{padding:15px 16px;border-radius:16px}
+  #first-prompt,.example p,.next-copy p{font-size:15px}
+  .copy-line{gap:11px;margin-top:13px}.ask-copy{font-size:14px;gap:7px;padding:10px 14px}
+  #paste-in,.local-note{font-size:12px}
+  .try-links,.next-links{gap:8px 15px}.try-links a,.next-links a{font-size:13px}
+  .example{align-items:flex-start;gap:10px;padding:17px 0;position:relative}
+  .example b{display:block;padding-right:76px;min-height:29px;line-height:1.85}.example p{margin:1px 0 0}
+  .example button{position:absolute;right:0;top:11px;border:0;padding:7px 2px;min-height:36px}
+  .examples{padding:0 18px;border-radius:17px}
+  .how blockquote{font-size:16px}
+}
+@media(max-width:380px){
+  .tool-choices button{font-size:13px;padding:8px 9px}
+  .copy-line{gap:9px}.ask-copy{padding-inline:11px}
+  .try-links{column-gap:12px}.try-links a{font-size:12px}
+}

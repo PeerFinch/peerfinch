@@ -42,6 +42,57 @@ try {
   await english(chineseBrowser);
  }
  await chineseBrowser.close();
+ const guide=await p.request.get(url+'/start.md');
+ assert.equal(guide.status(),200);
+ assert.match(guide.headers()['content-type'],/^text\/markdown/i);
+ assert.match(guide.headers()['cache-control'],/must-revalidate/);
+ const instructions=await guide.text();
+ assert.equal(instructions,readFileSync('public/start.md','utf8'));
+ assert.doesNotMatch(instructions,/\p{Script=Han}/u);
+ assert(instructions.includes('claude mcp add --transport stdio --scope local peerfinch-try'));
+ assert(instructions.includes('codex mcp add peerfinch-try'));
+ const version=JSON.parse(readFileSync('package.json','utf8')).version;
+ for(const os of ['darwin','linux','windows'])for(const arch of ['amd64','arm64']){
+   const name='peerfinch-v'+version+'-'+os+'-'+arch+'.zip';
+   assert(instructions.includes('https://peerfinch.com/downloads/'+name+')'));
+ }
+ for(const lang of ['en','zh']){
+   const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8').replace(/\s+/gu,' ');
+   await p.goto(url+'/?lang='+lang+'&tool=codex#try');
+   assert.equal(await p.locator('[data-host="codex"]').getAttribute('aria-pressed'),'true');
+   for(const [tool,label] of [['claude','Claude Code'],['other','MCP'],['codex','Codex']]){
+     await p.locator('[data-host="'+tool+'"]').click();
+     assert.equal(await p.locator('[data-host][aria-pressed="true"]').count(),1);
+     const prompt=await p.locator('#first-prompt').textContent();
+     assert(prompt.includes(label)&&prompt.includes('https://peerfinch.com/start.md'));
+     assert(prompt.includes('demo-wang')&&prompt.includes('build.txt'));
+     if(tool!=='other'){
+       // Chinese line breaks in GitHub's copyable code blocks are optional.
+       assert(readme.replaceAll('。 ','。').includes(prompt),tool+' '+lang+' README prompt differs');
+     }
+     await p.locator('[data-copy="first-prompt"]').click();
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+     if(lang==='en')await english(p);
+   }
+   for(const id of ['ask-inbox','ask-send','ask-history']){
+     await p.locator('[data-copy="'+id+'"]').click();
+     const line=await p.locator('#'+id).textContent();
+     assert(line.includes('demo-wang'));
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),line);
+   }
+   await p.locator('#lang').click();
+   assert.equal(new URL(p.url()).searchParams.get('tool'),'codex');
+   await p.reload();
+   assert((await p.locator('#first-prompt').textContent()).includes('Codex'));
+   if(lang==='zh')await english(p);
+ }
+ await p.goto(url+'/?tool=unknown');
+ assert.equal(await p.locator('[data-host="claude"]').getAttribute('aria-pressed'),'true');
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+ await p.locator('.ask-copy').click();
+ await p.waitForFunction(()=>document.getElementById('paste-in').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#first-prompt').textContent());
+ console.log('✓ Chat prompts, README parity, guide, tool links, language changes and clipboard fallback');
  for(const slug of ['pricing','privacy','terms','refunds','support','checkout']) {
    for(const lang of ['en','zh']){
      const response=await p.goto(url+'/'+slug+'/?lang='+lang);
@@ -75,7 +126,7 @@ try {
    await p.setViewportSize({width,height:890});
    await p.evaluate(()=>document.fonts.ready);
    const overflow=await p.evaluate(()=>{
-     const over=[...document.querySelectorAll('h1,.terminal,.stage,.intro,.btn,header,.navside,footer,.names,.start,.trust,.how,.movie-card,.movie-top,.movie-bottom')].filter(el=>el.scrollWidth-el.clientWidth>2);
+     const over=[...document.querySelectorAll('h1,.terminal,.stage,.intro,.btn,header,.navside,footer,.names,.start,.trust,.how,.movie-card,.movie-top,.movie-bottom,.starter,.tool-choices,.ask-box,.example,.copy-line,.next')].filter(el=>el.scrollWidth-el.clientWidth>2);
      if(document.documentElement.scrollWidth>window.innerWidth)over.push(document.body);
      return over.map(el=>el.className||el.tagName);
    });
@@ -111,6 +162,7 @@ try {
    assert(sums.includes('  peerfinch-source.zip'));
    for(const line of sums.trim().split('\n')){
      const [sha,file]=line.split('  ');
+     if(file!=='peerfinch-source.zip')assert(instructions.split('\n').some(line=>line.includes(file)&&line.includes(sha)),'published setup hash for '+file);
      const binary=await fetch(url+'/downloads/'+file);
      assert.equal(binary.status,200);
      assert.equal(createHash('sha256').update(new Uint8Array(await binary.arrayBuffer())).digest('hex'),sha);

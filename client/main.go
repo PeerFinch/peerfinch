@@ -8,12 +8,15 @@ import (
 	"os"
 	ossignal "os/signal"
 	"path/filepath"
+	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.1.0-alpha.4"
+const version = "0.1.0-alpha.5"
 const usage = `PeerFinch · local agent messenger · developer preview
+  peerfinch try                        Send build.txt to a temporary local contact and verify its receipt
+  peerfinch try mcp                    Give one agent four tools with only the local contact demo-wang
   peerfinch demo                       Run a private two-endpoint delivery
   peerfinch pair                       Test a ZIP and reply on two computers on one LAN
   peerfinch init DIR HANDLE            Create a private identity and print its public card
@@ -72,6 +75,18 @@ func cli(ctx context.Context, a []string) error {
 	if a[0] == "version" || a[0] == "--version" {
 		fmt.Println(version)
 		return nil
+	}
+	if a[0] == "try" {
+		switch {
+		case len(a) == 1:
+			return firstDelivery(ctx, os.Stdout)
+		case len(a) == 2 && a[1] == "mcp":
+			return withTrial(ctx, func(ctx context.Context, a, _ *Profile) error {
+				return messageTools(a, true).Run(ctx, &mcp.StdioTransport{})
+			})
+		default:
+			return errors.New("usage: peerfinch try [mcp] (temporary local contacts only)")
+		}
 	}
 	if a[0] == "demo" && len(a) == 1 {
 		return demo(ctx, os.Stdout)
@@ -155,7 +170,7 @@ func cli(ctx context.Context, a []string) error {
 	return nil
 }
 func main() {
-	ctx, cancel := ossignal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, cancel := ossignal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if err := runCLI(ctx, os.Args[1:]); err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintln(os.Stderr, "peerfinch:", err)

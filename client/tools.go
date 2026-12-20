@@ -34,23 +34,42 @@ type History struct {
 }
 
 func tools(p *Profile) *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "peerfinch", Version: version}, &mcp.ServerOptions{
-		Instructions: Notice + " This service only transports messages. A receipt confirms storage, not reading, approval or execution.",
-	})
+	return messageTools(p, false)
+}
+
+func messageTools(p *Profile, trial bool) *mcp.Server {
+	name := "peerfinch"
+	note := Notice + " This service only transports messages. A receipt confirms storage, not reading, approval or execution."
+	description := "Queue one private message with text and/or files to a confirmed contact. Only send what your owner intended. Queued does not imply delivery. Check history before retrying."
+	if trial {
+		name = "peerfinch-try"
+		note = "Local practice only. Both contacts and their history are temporary. The only destination is demo-wang, a test endpoint on this computer. Use only test text and the supplied build.txt. " + note
+		description = "Send one local test message to demo-wang. The only optional attachment is the pre-made build.txt. Check peerfinch_history for this message ID before retrying."
+	}
+	s := mcp.NewServer(&mcp.Implementation{Name: name, Version: version}, &mcp.ServerOptions{Instructions: note})
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 	mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_contacts", Description: "List local friends and current communication policies.", Annotations: readOnly},
 		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, ContactList, error) {
 			out := ContactList{p.self.Name, []FriendView{}}
 			for _, c := range p.contacts() {
-				if c.Policy != Blocked {
+				if c.Policy != Blocked && (!trial || c.Name == trialPeer) {
 					out.Contacts = append(out.Contacts, FriendView{c.Name, c.Policy})
 				}
 			}
 			return nil, out, nil
 		})
-	mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_send", Description: "Queue one private message with text and/or files to a confirmed contact. Only send what your owner intended. Queued does not imply delivery. Check history before retrying."},
+	mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_send", Description: description},
 		func(_ context.Context, _ *mcp.CallToolRequest, in SendInput) (*mcp.CallToolResult, SendOutput, error) {
-			e, err := p.queue(in.To, in.Text, in.Files)
+			var e Entry
+			var err error
+			if trial {
+				e, err = p.queueTrial(in)
+				if err != nil {
+					return nil, SendOutput{}, errors.New("local practice accepts only demo-wang, test text and the optional sample build.txt")
+				}
+			} else {
+				e, err = p.queue(in.To, in.Text, in.Files)
+			}
 			if err != nil {
 				return nil, SendOutput{}, errors.New("could not queue message. Check recipient, permissions, content and share directory")
 			}
@@ -63,6 +82,12 @@ func tools(p *Profile) *mcp.Server {
 		}
 		mcp.AddTool(s, &mcp.Tool{Name: name, Description: description, Annotations: readOnly},
 			func(_ context.Context, _ *mcp.CallToolRequest, in Filter) (*mcp.CallToolResult, History, error) {
+				if trial {
+					if in.Wake || (in.Peer != "" && in.Peer != trialPeer) {
+						return nil, History{}, errors.New("local practice has only demo-wang and no wake notifications")
+					}
+					in.Peer = trialPeer
+				}
 				if in.Wake {
 					if !incoming || in.Peer != "" || in.Limit != 0 {
 						return nil, History{}, errors.New("wake is only valid by itself on the inbox")

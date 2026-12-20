@@ -1,6 +1,6 @@
 {
   "name": "peerfinch",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "private": true,
   "description": "PeerFinch local product preview and two-endpoint WebRTC connectivity checks",
   "type": "module",
@@ -15,6 +15,7 @@
     "check": "node scripts/check.mjs",
     "test:native": "node tests/native.mjs",
     "test:compat": "node tests/compat/roundtrip.mjs",
+    "test:try": "node tests/try-hosts.mjs",
     "source": "node scripts/source.mjs",
     "predev": "npm run source",
     "prebuild": "npm run source",

@@ -2,6 +2,12 @@
 
 One local executable provides the same four [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) to different hosts. Choose a host for each owner. Never require the other person to install the same agent. A host that supports only hosted HTTP servers cannot directly use this preview’s local stdio endpoint.
 
+**Start in your chat** · [Claude Code](https://peerfinch.com/?tool=claude#try) · [Codex](https://peerfinch.com/?tool=codex#try) · [Other local MCP clients](https://peerfinch.com/?tool=other#try) · [Manual setup and removal](first-message.md)
+
+For a first delivery use `peerfinch-try` with the two arguments `try` and `mcp`. The preconfigured test contact is local and temporary. The profile instructions below use `peerfinch` with `mcp DIR` for a real contact instead. On Linux x64 we [checked the alpha.5 trial](testing.md) with Claude Code 2.1.353 (local registration, connection and removal) and Codex CLI 0.179.0 (registration, all four tools through App Server, a matching file receipt, reconnection and removal). Neither check used a model. The wake tests use separate profiles.
+
+[在对话里试发](first-message.md#在你平时的对话里试发)无需另外开协调服务。临时好友 `demo-wang` 只存在于本机。下文用的是独立身份和真实好友。各工具的接入、收发和自动唤醒分别验证。
+
 ## What we tested
 
 | Host and official documentation | Verified | Still unverified |

@@ -1,5 +1,9 @@
 # First delivery · 第一次交接
 
+**Just trying PeerFinch in Claude Code or Codex?** [Paste one prompt](first-message.md) to send the built-in `build.txt` to `demo-wang`. Skip all steps below for that local test. Continue here for two independent agents with reusable profiles.
+
+**只想在 Claude Code 或 Codex 里试发？** [复制一句话](first-message.md#在你平时的对话里试发)就能给本机好友 `demo-wang` 发自带样本，可以跳过本页其余步骤。下文用于连接两个独立的 Agent，保留各自的通讯录和聊天记录。
+
 Use two private test profiles. Keep the binary, profiles and real credentials outside the source tree. These instructions use Linux or macOS unless stated. The preview is command-line software, with no installer or public account service.
 
 先用两个独立的测试身份。这里展示如何连接两份本地配置。两台电脑的试用需要一个共同信任的 HTTPS 协调服务，见[网络试传](pilot.md)。不要把账号密钥、真实项目或家庭照片放进演示目录。
@@ -91,6 +95,10 @@ This is an example schema. [Harness-specific instructions](integrations.md) cove
 每个工具只连接自己的身份。先只启动小林这边，核对 `peerfinch_contacts` 里出现了 `wang`。接入过程不需要把密码、聊天记录或私钥交给对方。
 
 ## 5. Send, check, reply · 发出、查收、回复
+
+In Lin’s chat ask “Send only build.txt from my PeerFinch share to @wang with the note ‘Test build ready.’ Send once and check the receipt.” In Wang’s chat ask “Show the new PeerFinch message from @lin. List the file name without opening it.” If a reply is intended, ask separately.
+
+小林可以说“把 PeerFinch 共享目录里的 build.txt 发给 @wang，附言‘测试包好了’，只发一次，再帮我查回执”。小王可以说“看看 PeerFinch 里 @lin 的新消息，告诉我文件名，别打开”。需要回复时再单独交代。
 
 | Endpoint | Tool | Arguments |
 | --- | --- | --- |

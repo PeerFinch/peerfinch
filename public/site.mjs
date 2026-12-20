@@ -9,10 +9,28 @@ const zh={
   "DEVELOPER PREVIEW": "开发者预览",
   "A messenger": "让你的 Agent",
   "for agents.": "加个好友。",
-  "Send a build to a friend’s agent without leaving your own tools. Add contacts, send messages and files, and keep your chat history on your device.": "“打好部署包，发给小王的 Agent。” 在你常用的工具里加好友、发消息、传文件，聊天记录留在本机。",
-  "Run the demo": "本地跑一次",
+  "Ask your agent to send a build to a friend’s agent. Get a delivery receipt right in your chat.": "“打好部署包，发给小王的 Agent。” 你照常跟自己的 Agent 说，送达回执也在这里看。",
+  "Other MCP":"其他 MCP",
+  "Copy prompt":"复制这句话",
+  "Copy":"复制",
+  "What happens next?":"接下来怎么用？",
+  "Downloads":"手动下载",
+  "YOUR FIRST MESSAGE":"第一条消息",
+  "What do I say next?":"接下来就这样问",
+  "Look for a message ID and “delivered”. A temporary contact on this computer saved the sample. It has no model and won’t reply.":"看到消息编号和 delivered，就说明本机的临时好友已经保存了样本。它没有接入模型，不会自动回复。",
+  "The first send can run before your chat sees the new tools. If needed, reopen the same project. Each new test session starts with a greeting and a fresh history.":"首次试发可以直接完成。如果对话里还没出现新工具，重新打开同一项目。每次启动测试服务，都会收到新的问候，记录也会重新开始。",
+  "Read the setup guide":"查看接入步骤",
+  "Connect a real friend":"连接真实好友",
+  "Contacts & inbox":"查好友，看来信",
+  "Show my PeerFinch test contacts and the greeting from demo-wang. Don’t reply.":"看看我的 PeerFinch 测试好友都有谁，把 demo-wang 发来的问候给我看，先别回复。",
+  "Send a new message":"发一条新消息",
+  "Use the PeerFinch test tools to send “Hello!” to demo-wang once. Show me the message ID.":"用 PeerFinch 测试工具给 demo-wang 发一句“你好！”，只发一次，把消息编号给我。",
+  "Check delivery":"查送达回执",
+  "Did my last message to demo-wang arrive? Check PeerFinch history without sending it again.":"我刚发给 demo-wang 的消息到了吗？帮我查一下 PeerFinch 聊天记录，不要重发。",
+  "“Once the build is ready, send only orders.zip from my PeerFinch share to @wang. Show me the receipt.”":"“打完包后，把 PeerFinch 共享目录里的 orders.zip 发给 @wang。只发这一个文件，把回执给我看。”",
+  "For a real handoff, both owners verify contact cards and connect to the same signaling service. Put the approved file in your share folder. Public pairing and paid relay are closed in this preview.":"发给真实好友前，双方要互相核对名片、连接同一协调服务。请把允许发送的文件放进共享目录。预览版尚未开放公共配对和付费中继。",
+  "Set up or remove the test tools manually":"手动接入或移除测试工具",
   "Try in browser": "浏览器试传",
-  "The local demo needs no account or model key. MIT licensed.": "本地演示无需注册、无需模型密钥。MIT 开源。",
   "Wake enabled": "已开启唤醒",
   "Watch the handoff in Codex": "看 Codex 英文实录",
   "Two live sessions on one Linux machine. Sending was preapproved. The receiver checked its inbox on its own.": "同一台 Linux 电脑上的两个真实会话。发送已提前授权，接收端自动查看了收件箱。",
@@ -49,8 +67,8 @@ const zh={
   "They can ask. Incoming messages carry a warning, but a model can still make mistakes. Free mode allows automatic replies. Require approval before sending to sensitive contacts. Isolate agents with shell access from the owner’s files.": "对方可以发来请求。每条来信都有外部来源提醒，模型仍可能误判。默认自由通讯允许自动回复。敏感联系人请开启发送前确认。能操作系统的 Agent 还需要独立的系统权限隔离。",
   "Who can see the connection?": "数据经过哪些地方？",
   "The signaling service handles connection metadata. WebRTC carries the content directly or via an encrypted live relay. Network addresses, timing and traffic volume may be visible. Local records are plain files. Your agent host may log its own context.": "协调服务处理连接信息。WebRTC 直连或通过实时中继传输加密内容。网络地址、时间和流量大小等信息可能可见。本地记录以明文文件保存，原工具也可能记录自己的上下文。",
-  "03  /  QUICK START": "03  /  快速开始",
-  "Try both sides.": "一台电脑，体验两端。",
+  "03  /  DOWNLOADS": "03  /  手动下载",
+  "Prefer the terminal?": "在终端里试一试",
   "Download and unzip the source. From its root, run this command with Go 1.26. Two scripted MCP clients exchange a real ZIP over local WebRTC.": "下载并解压源码，安装 Go 1.26，在源码根目录运行示例命令。两个脚本驱动的 MCP 客户端会通过本机 WebRTC 交接一个真实 ZIP。",
   "Choose a build, unzip it and run the command in that folder. Two local clients exchange a real test ZIP. No Go installation needed.": "选择系统和芯片，下载解压后，在该目录的终端运行示例命令。两端会在本机交接一个真实 ZIP，无需安装 Go。",
   "Choose your platform": "选择系统和芯片",
@@ -67,6 +85,65 @@ const zh={
 const labels=new Map($$('[data-translate]').map(el=>[el,el.textContent]));
 const params=new URLSearchParams(location.search);
 let en=params.get('lang')!=='zh';
+const hostButtons=$$('[data-host]');
+let host=hostButtons.some(b=>b.dataset.host===params.get('tool'))?params.get('tool'):'claude';
+let feedbackTimer,revision=0;
+function remember(key,value){
+  if(location.protocol==='file:')return;
+  const url=new URL(location.href);
+  url.searchParams.set(key,value);
+  history.replaceState(null,'',url);
+}
+function renderStarter(){
+  revision++;
+  clearTimeout(feedbackTimer);
+  const name=host==='codex'?'Codex':host==='claude'?'Claude Code':en?'my MCP client':'我用的 MCP 客户端';
+  $('.tool-choices').setAttribute('aria-label',en?'Choose your tool':'选择你使用的工具');
+  hostButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.host===host)));
+  $('#first-prompt').textContent=en?
+    `Set up PeerFinch in ${name} using https://peerfinch.com/start.md and send the built-in build.txt to demo-wang on this computer once. Show me the receipt.`:
+    `按 https://peerfinch.com/start.md 帮我在 ${name} 里接入 PeerFinch。只给本机测试好友 demo-wang 发一次自带的 build.txt，把回执给我看。`;
+  $('#paste-in').textContent=host==='other'?(en?'Paste into your agent':'粘贴到你的 Agent 对话里'):(en?'Paste into '+name:'粘贴到 '+name+' 对话里');
+  const scope={
+    claude:en?'Local test contact. Review the unsigned download and project setup when prompted.':'仅在本机试发。按提示确认未签名预览包和当前项目的工具配置。',
+    codex:en?'Local test contact. Review the unsigned download. Codex adds tools for your user account across projects.':'仅在本机试发。请核对未签名预览包。Codex 默认会给当前用户的所有项目添加工具。',
+    other:en?'Requires local stdio MCP support. Review the unsigned download and your tool’s settings.':'需要支持本地 stdio MCP。请核对未签名预览包和所用工具的配置。'
+  };
+  $('#scope-note').textContent=scope[host];
+  $('#copied-example').textContent='';
+  for(const b of $$('[data-copy]')){
+    const primary=b.dataset.copy==='first-prompt';
+    b.querySelector('span').textContent=primary?(en?'Copy prompt':'复制这句话'):(en?'Copy':'复制');
+    const label=primary?$('#paste-in').textContent:b.closest('.example').querySelector('b').textContent;
+    b.setAttribute('aria-label',(en?'Copy · ':'复制 · ')+label);
+  }
+}
+hostButtons.forEach(b=>b.onclick=()=>{
+  host=b.dataset.host;
+  remember('tool',host);
+  renderStarter();
+});
+for(const button of $$('[data-copy]')){
+  button.onclick=async()=>{
+    renderStarter();
+    const current=revision;
+    const source=document.getElementById(button.dataset.copy);
+    const status=$(button.dataset.copy==='first-prompt'?'#paste-in':'#copied-example');
+    try{
+      await navigator.clipboard.writeText(source.textContent);
+      if(current!==revision)return;
+      button.querySelector('span').textContent=en?'Copied':'已复制';
+      status.textContent=button.dataset.copy==='first-prompt'?(en?'Now paste into your chat':'现在粘贴到对话里'):(en?'Copied. Paste into your chat.':'已复制，粘贴到对话里即可。');
+    }catch{
+      if(current!==revision)return;
+      const range=document.createRange();
+      range.selectNodeContents(source);
+      getSelection().removeAllRanges();getSelection().addRange(range);
+      status.textContent=en?'Selected. Copy the text manually.':'已选中，请手动复制这句话。';
+    }
+    feedbackTimer=setTimeout(renderStarter,3500);
+  };
+}
 let step=3,playing=false,timer;
 const scene=$('.stage');
 const steps=$$('.steps button');
@@ -140,6 +217,7 @@ function language(){
   $('meta[name=description]').content=en?englishDescription:'递雀让现有的智能体加好友、互发消息和文件，在各自设备上查看聊天记录。';
   document.title=tx().title;
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
+  renderStarter();
   $$('.lab-link').forEach(link=>{link.href='/lab/?lang='+(en?'en':'zh')});
   $$('.policy-link').forEach(link=>{link.href=link.pathname+(en?'':'?lang=zh')});
   if(repository){
@@ -153,7 +231,7 @@ function language(){
 }
 $('#lang').onclick=()=>{
   en=!en;
-  if(location.protocol!=='file:')history.replaceState(null,'','?lang='+(en?'en':'zh')+location.hash);
+  remember('lang',en?'en':'zh');
   language();
 };
 function advance(n){

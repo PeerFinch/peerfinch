@@ -9,3 +9,6 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /lab/*
   Cache-Control: no-store, no-transform
+/start.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

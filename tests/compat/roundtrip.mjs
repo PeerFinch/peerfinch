@@ -5,62 +5,14 @@ import {Context} from '@deepseek-ai/cordis';
 import {McpClientHost} from '@deepseek-ai/dsh-mcp-client';
 import {ToolsService} from '@deepseek-ai/dsh-tools';
 import assert from 'node:assert/strict';
-import {execFileSync,spawn} from 'node:child_process';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync, mkdirSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
-import {createInterface} from 'node:readline';
-import {once} from 'node:events';
+import {codex} from './codex.mjs';
 import {setTimeout as pause} from 'node:timers/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pilot} from '../fixture.mjs';
 
-async function codex(env,cwd) {
-  const p=spawn('codex',['app-server'],{env,cwd,stdio:['pipe','pipe','ignore']});
-  const calls=new Map();
-  let seq=0;
-  const lines=createInterface({input:p.stdout});
-  lines.on('line',line=>{
-    const obj=JSON.parse(line);
-    if(!calls.has(obj.id))return;
-    const {ok,fail}=calls.get(obj.id);
-    calls.delete(obj.id);
-    if(obj.error)fail(Error(obj.error.message));
-    else ok(obj.result);
-  });
-  function rpc(method,params,notify=false) {
-    const id=notify?undefined:++seq;
-    return new Promise((ok,fail)=>{
-      if(!notify){
-        calls.set(id,{ok,fail});
-        setTimeout(()=>{if(calls.delete(id))fail(Error('Codex tool timeout'))},12000).unref();
-      }
-      p.stdin.write(JSON.stringify({method,params,id,jsonrpc:'2.0'})+'\n');
-      if(notify)ok();
-    });
-  }
-  try{
-    await rpc('initialize',{clientInfo:{name:'finch-smoke',title:'Local smoke test',version:'0.1.0'},capabilities:{}});
-    await rpc('initialized',{},true);
-    const state=await rpc('mcpServerStatus/list',{});
-    assert.equal(Object.keys(state.data.find(s=>s.name==='finch').tools).length,4);
-    const {thread}=await rpc('thread/start',{ephemeral:true,approvalPolicy:'never',sandbox:'read-only'});
-    return {
-      async call(name,args={}){
-        const o=await rpc('mcpServer/tool/call',{threadId:thread.id,server:'finch',tool:'peerfinch_'+name,arguments:args});
-        assert(!o.isError);
-        return o.structuredContent;
-      },
-      async close(){
-        if(p.exitCode===null){
-          const done=once(p,'close');
-          p.stdin.end();
-          await Promise.race([done,pause(2500,null,{ref:false})]);
-          if(p.exitCode===null)p.kill();
-        }
-      }
-    };
-  }catch(e){p.kill();throw e}
-}
 async function deepseek(bin,dir,local) {
   const context=new Context();
   new SystemPrompt(context,{});

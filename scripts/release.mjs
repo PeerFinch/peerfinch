@@ -27,19 +27,29 @@ try{
   const output=join(temporary,file);
   const stem='peerfinch-v'+version+'-'+target;
   execFileSync('go',['build','-trimpath','-buildvcs=false','-ldflags=-s -w -buildid=','-o',output,'.'],{cwd:'client',env,stdio:'inherit'});
-  const command=os==='windows'?'.\\peerfinch.exe demo':'./peerfinch demo';
+  const command=os==='windows'?'.\\peerfinch.exe try':'./peerfinch try';
   const welcome=[
-    'PeerFinch / 递雀   v'+version+'   '+target,
+    'PeerFinch   v'+version+'   '+target,
     'Developer preview • unsigned build • synthetic data only',
     '开发者预览，构建未签名，请只使用测试数据。','',
-    'Extract the archive. In this directory open a terminal and run',
-    '解压后在当前文件夹打开终端，运行以下命令。','',command,'',
-    'The demo is local and requires no model key. It removes its temporary profiles.',
-    '演示只使用本机，不需要模型密钥，结束后会清除临时资料。','',
-    'For two computers on the same home network, run the pair command on each.',
-    '同一家庭网络的两台电脑可以各自运行 pair 命令试传。不要公开一次性邀请。',
-    'The mcp command requires a separate signaling service. See the source docs.',
-    '实际双端接入需要单独的协调服务。请参阅源码中的 docs/quickstart.md。',
+    'In Claude Code or Codex, tell your agent where you extracted this download and ask',
+    '在 Claude Code 或 Codex 里告诉助手解压位置，再说下面这句话。','',
+    'Use this copy of PeerFinch with https://peerfinch.com/start.md. Send the built-in build.txt to the local test contact demo-wang once and show me the receipt.',
+    '按 https://peerfinch.com/start.md 接入这份 PeerFinch。给本机测试好友 demo-wang 发一次自带的 build.txt，把回执给我看。','',
+    'Or verify the ZIP against SHA256SUMS, extract it and run this in the extracted folder.',
+    '也可以先对照 SHA256SUMS 核对下载包，解压后在所在目录的终端运行。','',command,'',
+    'Look for delivered, a unique message ID and bytes_verified set to true.',
+    '看到 delivered、消息编号和 bytes_verified 为 true，即已送达并核对文件内容。',
+    'This sends one local sample, with no account, model key, relay or extra server.',
+    '本机试发无需注册、模型密钥、中继或额外服务器。','',
+    'For repeated tests connect a stdio MCP server named peerfinch-try. Use the full',
+    'executable path with the two arguments try and mcp. Each process has fresh history.',
+    '要在对话里反复试用，请接入名为 peerfinch-try 的 stdio MCP 服务，使用程序绝对路径，',
+    '分开传入 try 和 mcp 两个参数。每次启动都有独立的临时记录。','',
+    'For two real profiles see https://github.com/PeerFinch/peerfinch/blob/main/docs/quickstart.md',
+    '与真实好友通信需要双方核对名片并使用共同的协调服务。可参阅上方链接。',
+    'The pair command tests two devices on one LAN. Keep the invitation private.',
+    '同一局域网的两台电脑可以各自运行 pair 试传。不要公开一次性邀请。',
     'Never disable your system security checks to run an untrusted binary.',
     '如系统提示风险，请保留系统保护措施，检查来源或自行编译。',''
   ].join('\n');

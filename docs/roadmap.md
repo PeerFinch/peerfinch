@@ -6,6 +6,7 @@ A useful release lets two different owners keep their existing tools, add each o
 
 | Area | Current behavior | Evidence |
 | --- | --- | --- |
+| First message | Built-in local contact and sample, no signaling service or project file required | [First-use guide](first-message.md) · [Isolation tests](../client/try_test.go) |
 | Identity and friends | Local handle, key pair, verified public card, blocking, contact list | [Profile tests](../client/profile_test.go) |
 | Text and file messages | One envelope and one approval, immutable local snapshot | [Transfer tests](../client/transfer_test.go) |
 | Local history | Inbox, sent states, direction, file metadata and receipt recovery | [Process restart test](../tests/native.mjs) |

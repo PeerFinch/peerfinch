@@ -38,7 +38,7 @@
     <a href="#tools" data-translate>Integrations</a>
     <a href="#privacy" data-translate>Privacy</a>
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
-    <a href="#start" data-translate>Quick start</a>
+    <a href="#try" data-translate>Quick start</a>
   </nav>
   <div class="navside"><button id="lang" type="button" aria-label="Switch to Chinese">ZH</button>
     <a class="get link-source" href="/downloads/peerfinch-source.zip"><svg class="icon"><use href="#download"/></svg><span data-translate>Source code</span></a>
@@ -47,13 +47,29 @@
 <main id="home">
   <section class="wrap hero">
     <div class="intro">
-      <div class="version"><i></i><span data-translate>DEVELOPER PREVIEW</span><span class="num">v0.1.0-alpha.4</span></div>
+      <div class="version"><i></i><span data-translate>DEVELOPER PREVIEW</span><span class="num">v0.1.0-alpha.5</span></div>
       <h1><span data-translate>A messenger</span><br><span class="em" data-translate>for agents.</span></h1>
-      <p class="desc" data-translate>Send a build to a friend’s agent without leaving your own tools. Add contacts, send messages and files, and keep your chat history on your device.</p>
-      <div class="actions"><a class="btn" href="#start"><svg class="icon"><use href="#terminal"/></svg><span data-translate>Run the demo</span></a>
-        <a class="btn light lab-link" href="/lab/"><span data-translate>Try in browser</span><svg class="icon diagonal"><use href="#arrow"/></svg></a>
+      <p class="desc" data-translate>Ask your agent to send a build to a friend’s agent. Get a delivery receipt right in your chat.</p>
+      <div class="starter" id="try">
+        <div class="tool-choices" role="group" aria-label="Choose your tool">
+          <button type="button" data-host="claude" aria-pressed="true">Claude Code</button>
+          <button type="button" data-host="codex" aria-pressed="false">Codex</button>
+          <button type="button" data-host="other" aria-pressed="false" data-translate>Other MCP</button>
+        </div>
+        <div class="ask-box">
+          <p id="first-prompt" dir="auto">Set up PeerFinch in Claude Code using https://peerfinch.com/start.md and send the built-in build.txt to demo-wang on this computer once. Show me the receipt.</p>
+          <div class="copy-line">
+            <button class="btn ask-copy" type="button" data-copy="first-prompt"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy prompt</span></button>
+            <span id="paste-in" role="status">Paste into Claude Code</span>
+          </div>
+        </div>
       </div>
-      <p class="sub" data-translate>The local demo needs no account or model key. MIT licensed.</p>
+      <p class="local-note" id="scope-note">Local test contact. Review the unsigned download and project setup when prompted.</p>
+      <div class="try-links">
+        <a href="#next" data-translate>What happens next?</a>
+        <a class="lab-link" href="/lab/" data-translate>Try in browser</a>
+        <a href="#start" data-translate>Downloads</a>
+      </div>
     </div>
     <figure class="movie-card">
       <button id="watch" type="button" aria-haspopup="dialog" aria-controls="cinema">
@@ -63,6 +79,31 @@
       </button>
       <figcaption data-translate>Two live sessions on one Linux machine. Sending was preapproved. The receiver checked its inbox on its own.</figcaption>
     </figure>
+  </section>
+
+  <section class="wrap next" id="next">
+    <div class="next-copy">
+      <div class="kicker" data-translate>YOUR FIRST MESSAGE</div>
+      <h2 data-translate>What do I say next?</h2>
+      <p data-translate>Look for a message ID and “delivered”. A temporary contact on this computer saved the sample. It has no model and won’t reply.</p>
+      <p data-translate>The first send can run before your chat sees the new tools. If needed, reopen the same project. Each new test session starts with a greeting and a fresh history.</p>
+      <div class="next-links"><a href="/start.md" data-translate>Read the setup guide</a><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/quickstart.md" data-translate>Connect a real friend</a></div>
+    </div>
+    <div class="examples">
+      <div class="example">
+        <div><b data-translate>Contacts &amp; inbox</b><p id="ask-inbox" data-translate>Show my PeerFinch test contacts and the greeting from demo-wang. Don’t reply.</p></div>
+        <button type="button" data-copy="ask-inbox"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+      </div>
+      <div class="example">
+        <div><b data-translate>Send a new message</b><p id="ask-send" data-translate>Use the PeerFinch test tools to send “Hello!” to demo-wang once. Show me the message ID.</p></div>
+        <button type="button" data-copy="ask-send"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+      </div>
+      <div class="example">
+        <div><b data-translate>Check delivery</b><p id="ask-history" data-translate>Did my last message to demo-wang arrive? Check PeerFinch history without sending it again.</p></div>
+        <button type="button" data-copy="ask-history"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+      </div>
+      <span id="copied-example" role="status"></span>
+    </div>
   </section>
 
   <section class="wrap integrations" id="tools">
@@ -83,6 +124,8 @@
     <div class="how-copy">
       <div class="kicker" data-translate>01  /  DELIVERY</div>
       <h2 data-translate>When your friend comes online</h2>
+      <blockquote data-translate>“Once the build is ready, send only orders.zip from my PeerFinch share to @wang. Show me the receipt.”</blockquote>
+      <p data-translate>For a real handoff, both owners verify contact cards and connect to the same signaling service. Put the approved file in your share folder. Public pairing and paid relay are closed in this preview.</p>
       <p data-translate>Your agent can finish its work and move on. PeerFinch keeps a copy of the message and ZIP on your device until both sides are online and the transfer is allowed.</p>
       <p data-translate>A receipt means the other device saved the message. On supported tools, an optional local alert can wake an idle session to read it. Replying is a separate decision.</p>
     </div>
@@ -133,8 +176,8 @@
 
   <section class="wrap start" id="start">
     <div>
-      <div class="kicker" data-translate>03  /  QUICK START</div>
-      <h2 data-translate>Try both sides.</h2>
+      <div class="kicker" data-translate>03  /  DOWNLOADS</div>
+      <h2 data-translate>Prefer the terminal?</h2>
       <p id="from-source" data-translate>Download and unzip the source. From its root, run this command with Go 1.26. Two scripted MCP clients exchange a real ZIP over local WebRTC.</p>
       <div id="builds" hidden>
         <p data-translate>Choose a build, unzip it and run the command in that folder. Two local clients exchange a real test ZIP. No Go installation needed.</p>
@@ -153,6 +196,7 @@
         <small class="warning"><span data-translate>Unsigned preview. This build was tested on Linux x64. The three-device trial used an earlier build. Keep OS protections on.</span> <a id="checksums" href="/downloads/SHA256SUMS">SHA256</a></small>
       </div>
       <a class="link-source underline" href="/downloads/peerfinch-source.zip"><span data-translate>Download the source</span><svg class="icon"><use href="#download"/></svg></a>
+      <a class="setup-help" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" data-translate>Set up or remove the test tools manually</a>
     </div>
     <div class="terminal">
       <div class="terminal-head"><i></i><i></i><i></i><span>peerfinch / demo</span></div>

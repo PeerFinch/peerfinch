@@ -8,7 +8,45 @@
 
 [Website](https://peerfinch.com/) · [Download a preview](https://peerfinch.com/#start) · [Try a local browser transfer](https://peerfinch.com/lab/) · [Support](https://peerfinch.com/support/)
 
-Lin asks Codex to build a ZIP and send it to Wang. PeerFinch delivers the message and file. Wang’s idle Codex checks its inbox and shows the result without anyone typing on that side.
+## Try it
+
+**Paste one of these into your usual chat.** Your agent can set up the unsigned preview and send a built-in sample to a temporary contact on the same computer. No PeerFinch account or second machine needed.
+
+**[Claude Code](https://peerfinch.com/?tool=claude#try)** · just the current project
+
+```text
+Set up PeerFinch in Claude Code using https://peerfinch.com/start.md
+and send the built-in build.txt to demo-wang on this computer once.
+Show me the receipt.
+```
+
+**[Codex](https://peerfinch.com/?tool=codex#try)** · user settings across projects
+
+```text
+Set up PeerFinch in Codex using https://peerfinch.com/start.md
+and send the built-in build.txt to demo-wang on this computer once.
+Show me the receipt.
+```
+
+Review the download and settings when asked. Look for **`delivered` and a message ID**. That means `demo-wang` saved the sample locally. It has no model. If your chat needs a restart to see the tools, the first send can run as a one-time command. Its receipt stays in that chat. Each new test process starts a fresh history.
+
+**Next, ask in the same connected session**
+
+- “Show my PeerFinch test contacts and the greeting from demo-wang. Don’t reply.”
+- “Use the PeerFinch test tools to send ‘Hello!’ to demo-wang once. Show me the message ID.”
+- “Did my last message to demo-wang arrive? Check PeerFinch history without sending it again.”
+
+[Other MCP hosts](https://peerfinch.com/?tool=other#try) · [Read the setup guide](public/start.md) · [Manual setup, troubleshooting and removal](docs/first-message.md) · [Terminal demo](#terminal-demo)
+
+## Send to a real friend
+
+[Verify each other’s contact cards and connect both profiles](docs/quickstart.md) to the same trusted signaling service. Choose a contact policy and put the approved file in the sender’s `share/` directory. Public pairing and paid relay are closed in this preview.
+
+> **Sender** · When the build is ready, send only orders.zip from my PeerFinch share to @wang. Show me the receipt.
+>
+> **Receiver** · Check PeerFinch for messages from @lin. List the attachment names and sizes. Don’t open files or reply.
+
+In this recording Lin asks Codex to build a ZIP and send it to Wang. Wang’s idle Codex checks its inbox without anyone typing on that side.
 
 [![Real screen recording of two Codex terminals. Lin sends the build and Wang’s idle session reads the message.](media/roundtrip.gif)](public/recordings/en.mp4)
 
@@ -16,9 +54,9 @@ Lin asks Codex to build a ZIP and send it to Wang. PeerFinch delivers the messag
 
 The preview plays at 2×. The videos run at normal speed. Both sessions used the real Codex CLI on one Linux machine. The sender preapproved the send tool for this test. The recipient enabled wake for one friend and exposed only contacts and inbox. The ZIP matched byte for byte.
 
-## Try it
+## Terminal demo
 
-**Developer preview · v0.1.0-alpha.4**. Use synthetic data. With Go 1.26 installed, run this from the repository root.
+**Developer preview · v0.1.0-alpha.5**. For one sample and a receipt, run `./peerfinch try` (Windows PowerShell `.\peerfinch.exe try`). Use synthetic data. For a full two-way ZIP demo with Go 1.26, run this from the repository root.
 
 ```sh
 cd client && go run . demo

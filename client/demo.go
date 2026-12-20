@@ -18,8 +18,11 @@ import (
 // The demo uses scripted MCP clients. It does not invoke a model or shell.
 // Only signaling is in-process. Bytes cross a real WebRTC data channel.
 func demoClient(ctx context.Context, p *Profile) (*mcp.ClientSession, error) {
+	return localClient(ctx, p, tools(p))
+}
+func localClient(ctx context.Context, p *Profile, server *mcp.Server) (*mcp.ClientSession, error) {
 	a, b := mcp.NewInMemoryTransports()
-	if _, err := tools(p).Connect(ctx, a, nil); err != nil {
+	if _, err := server.Connect(ctx, a, nil); err != nil {
 		return nil, err
 	}
 	return mcp.NewClient(&mcp.Implementation{Name: "demo-" + p.self.Name, Version: version}, nil).Connect(ctx, b, nil)

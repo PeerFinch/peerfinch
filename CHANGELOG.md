@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.5 · local first message
+
+- Start in [Claude Code or Codex](docs/first-message.md). Copy one prompt from the site or either README. [The setup guide](public/start.md) lists all six unsigned packages, checksums and the scope of each change.
+- Run `peerfinch try` to send the built-in `build.txt` to a temporary local contact and verify the saved bytes. Register `peerfinch try mcp` for repeated use of the same four tools in one session. No project attachment, personal profile, signaling service or relay is required.
+- Added [host checks](docs/testing.md) for the Claude Code connection and the Codex App Server tool calls, plus isolation and website tests. Real friends still require separate profiles and shared signaling. Paid relay remains closed.
+
 ## 0.1.0-alpha.4 · developer preview
 
 - Added owner-managed large file quotas, disk snapshots, per-block checks before sending, byte-range resume, full-file validation before receipt and an exclusive receiver lock. The 8 MiB default still works without setup.

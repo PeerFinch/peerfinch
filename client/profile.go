@@ -393,6 +393,18 @@ func (p *Profile) snapshot(files []string) ([]Attachment, error) {
 	return ret, nil
 }
 func (p *Profile) queue(to, text string, files []string) (Entry, error) {
+	return p.queueFrom(to, text, func(id string) ([]Attachment, error) {
+		att, err := p.snapshot(files)
+		if errors.Is(err, errStream) {
+			return p.streamSnapshot(id, files)
+		}
+		return att, err
+	})
+}
+
+// Snapshot the attachments under the same lock as the message. The isolated
+// trial supplies its own fixed bytes without opening a path on the host.
+func (p *Profile) queueFrom(to, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	c, err := p.get(to)
@@ -406,10 +418,7 @@ func (p *Profile) queue(to, text string, files []string) (Entry, error) {
 		return Entry{}, errProtocol
 	}
 	id := randomID()
-	att, err := p.snapshot(files)
-	if errors.Is(err, errStream) {
-		att, err = p.streamSnapshot(id, files)
-	}
+	att, err := snapshot(id)
 	if err != nil {
 		return Entry{}, err
 	}

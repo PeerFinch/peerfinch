@@ -2,6 +2,12 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## First delivery from the host · 本机试发
+
+Run `npm run test:try` on Linux with the Claude Code and Codex CLIs on PATH. To check an extracted release instead of building, use `node tests/try-hosts.mjs /absolute/path/to/peerfinch`. This optional check uses isolated home directories, no credentials and no model turns. It verifies a single transfer, registers and removes both hosts, checks Claude Code's connection and drives all four tools through Codex App Server. It matches the transmitted sample digest, confirms that a same-named project file remained untouched and reconnects to a fresh history. This does not test a model's ability to follow the setup prompt.
+
+The default Go tests also check rejection of another contact, a different file, traversal, multiple files and extra arguments, including when a same-named file exists inside the test share. The website checks cover prompt selection, clipboard fallback, the two languages and release links.
+
 ## Real sessions and recordings
 
 The [screen recording](wake.md) is a live, single-host Codex CLI experiment. The checked-in [recording log](recording.json) contains sanitized elapsed times, asset hashes and the received ZIP hash. The default suite verifies the bytes and media references offline. It never signs into Codex or spends model quota.
