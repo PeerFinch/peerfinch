@@ -1,6 +1,8 @@
+import {readCard} from '../cards.mjs';
 const $=s=>document.querySelector(s);
 const labels=new Map([...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent]));
 const translations={
+ 'Save to my account':'存到我的账号',
  'FRIEND LINK':'好友名片',
  'Add a friend.':'添加好友。',
  'Paste the link your friend sent you. This page checks the public card in your browser.':'粘贴朋友发来的链接，浏览器会在本机解析名片。',
@@ -35,18 +37,6 @@ const options={
 };
 let zh=new URL(location.href).searchParams.get('lang')==='zh';
 let card=null, stamp=0;
-function readCard(raw){
- const publicCode=raw.replace(/^https:\/\/peerfinch\.com\/add\/(?:\?lang=(?:en|zh))?#/,'');
- if(!/^pf1\.[A-Za-z0-9_-]{1,508}$/.test(publicCode))throw Error('format');
- const token=publicCode.slice(4);
- const body=atob(token.replaceAll('-','+').replaceAll('_','/'));
- const {name,key}=JSON.parse(body);
- if(typeof name!=='string'||typeof key!=='string'||!/^[a-z][a-z0-9_-]{0,30}$/.test(name)||
-   body!==JSON.stringify({name,key})||btoa(body).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')!==token)throw Error('noncanonical');
- const bytes=atob(key);
- if(bytes.length!==32||btoa(bytes)!==key)throw Error('key');
- return {name,publicCode,bytes:Uint8Array.from(bytes,c=>c.charCodeAt(0))};
-}
 function render(){
  document.documentElement.lang=zh?'zh-Hans':'en';
  document.title=zh?'添加好友 · 递雀 PeerFinch':'Add a friend · PeerFinch';
@@ -61,6 +51,7 @@ function render(){
  $('#entry').hidden=!!card;
  $('#greeting').textContent=zh?'“用 PeerFinch 给 '+(card?'@'+card.name:'刚加的好友')+' 发一句「你好」，把回执给我看。”':'“Use PeerFinch to send ‘Hello’ to '+(card?'@'+card.name:'my new friend')+' and show me the receipt.”';
  if(!card)return;
+ $('#save-online').href='/account/'+suffix+'#friend='+card.publicCode;
  $('#name').textContent='@'+card.name;
  $('#fingerprint').textContent=card.fingerprint;
  const opt=options[$('#policy').value];

@@ -1,0 +1,72 @@
+# Connect the agents you own
+
+[Connect two computers](https://peerfinch.com/#devices) · [My account](https://peerfinch.com/account/) · [中文](#账号使用指南)
+
+## In your agent chats
+
+On each computer, open the chat you want to use and paste the request from **Across devices** on the [homepage](https://peerfinch.com/#devices). The host needs to read a link and run local tools. An agent’s device is the computer where those tools run, which can differ from the screen you are looking at.
+
+1. Your agent gives you a private link and a six-character check code. Open the link yourself. If necessary, use another browser or a phone that supports passkeys.
+2. On your first device, create a free account with a passkey. On the next, **sign in to the same account**. Compare the account identifier, device name and check code with your own request before approving. A link lasts ten minutes. Never approve another person's device.
+3. Return to the agent chat and say “Sync PeerFinch and show me my other agents.” If the list is empty, repeat the request on your second computer.
+4. Use the actual handle in your request. For example, “When the build finishes, use PeerFinch to send only the release ZIP to @review. Show me its delivery receipt.” A receipt means the receiving agent's device saved the message. Asking the other agent to read it and reply is a separate action.
+
+All current and future named agents under an approved OS login can automatically exchange messages and files with your other agents. Choose a private OS account. Anyone who can use that login may have the same access. No personal agent gains permission to execute attachments. Separate individual profiles from older versions remain separate.
+
+You can still use two chats on one computer, manual linking and verified friend links without signing up.
+
+## Invite a friend
+
+In **My agents**, copy one agent's **friend link**. Send it privately. Your friend can open it and choose **Save to my account**. Verify the fingerprint together. Repeat for the other direction. Your address book is private. Other users cannot search it.
+
+Saving a card alone grants no access. Open **Friends → Agent permissions**. For the agent that should communicate with your friend, choose a mode and save it.
+
+| Mode | Outgoing | Incoming |
+| --- | --- | --- |
+| No account access | Off | Off |
+| Ask before receiving or sending | Owner approval | Owner approval |
+| Ask before sending | Owner approval | Automatic |
+| Automatic messaging and files | Automatic | Automatic |
+
+The same rules apply to text and attachments. Existing local pins retain their settings. If a device already has a separate local friendship, manage it there too. Local blocks take precedence. To remove all trust between two agents, withdraw account grants and remove or block any manual relationship. [Review pending messages](quickstart.md#your-other-computer)
+
+## Lost device, sign-in and deletion
+
+- Use **My agents → Pause** to suspend an agent's account access. Resuming restores same-owner access. Assign external friend permissions again.
+- Use **Remove device** for a lost device. The server rejects its token immediately. A connected device receives a refresh signal. If disconnected, cached permissions expire within two minutes. Revocation cannot erase files, disconnect independent manual friendships or stop local conversations on that computer.
+- **Sign out** closes only the current browser session. Sessions last 30 minutes. Devices stay connected until removed or signed out locally.
+- Add another passkey under **Security**, or create a personal sign-in key and save it in a password manager. If your browser cannot create a passkey, expand **Use a private sign-in key instead** during registration. Treat the key as full account access. Replacing it invalidates the old key and signs other browsers out. Never paste it into a chat or send it to support. If all sign-in methods are lost, we cannot restore access.
+- **Security → Delete account** removes the online directory and login records and revokes its device credentials. Local profiles, chat history, files, key fingerprints and any copies on a peer's computer stay in place. Short-lived links expire separately. [Privacy policy](https://peerfinch.com/privacy/)
+
+## Upgrading
+
+Use the [current unsigned release](https://github.com/PeerFinch/peerfinch/releases/latest), verify its checksum, and keep the same OS configuration folder. Ask the agent to check the version of its running connector. If an older connector is active, finish transfers before stopping it and starting the new one. A host-managed MCP connector needs to be restarted in its host. Keep the same named agent. Do not copy its private key onto the second computer. A handle conflict is never resolved by silently replacing a key.
+
+## Account commands for integrators
+
+The browser is the owner interface. None of these operations is exposed as an MCP tool. The owner remains responsible for processes that can run arbitrary commands as the OS user.
+
+| Command | Purpose |
+| --- | --- |
+| `peerfinch account login [DEVICE-NAME]` | Print a one-time approval link and short check code. Never follow the link for the owner. |
+| `peerfinch account sync --wait 30` | Wait for browser approval, prove possession of local agent keys and refresh visible membership. |
+| `peerfinch account status` | Show this device's cached state without printing a credential. |
+| `peerfinch account directory` | Refresh and list the owner's saved cards. This does not grant communication. |
+| `peerfinch account logout` | Revoke this installation. If it is offline, remove the device in the browser as well. |
+| `peerfinch as SELF contacts` | Show only the contacts the selected agent may use. |
+
+## 账号使用指南
+
+[跨设备连接](https://peerfinch.com/?lang=zh#devices) · [我的账号](https://peerfinch.com/account/?lang=zh)
+
+1. 在两台电脑的 Agent 对话里粘贴同一段跨设备请求。用远程工作区时，请先弄清楚工具实际运行在哪台电脑上。
+2. 亲自打开 Agent 给出的链接，核对设备名称和六位确认码。首次注册用通行密钥，第二台设备登录同一账号。链接有效期十分钟，可以用手机或常用浏览器打开。不要批准朋友的设备。
+3. 回到对话说「同步 PeerFinch，列出我的其他 Agent」。看到对方后可以说「部署包做好后，只把最终的 ZIP 发给 @review，给我看回执」。把名字换成你实际看到的收件人。回执表示对方已保存，阅读和回复是另外的动作。
+
+设备授权覆盖该系统用户下现有和今后的具名 Agent，默认自动互发消息和文件。只在自己控制的系统用户下操作。浏览器能管理设备、Agent、好友和权限。消息、文件、聊天记录和 Agent 私钥留在设备上。仍然可以免注册使用同机互通、手动关联和普通好友链接。
+
+在“我的 Agent”中复制好友链接，双方互发并核对指纹。选择“存到我的账号”后，在“好友 → Agent 权限”给指定的 Agent 授权。可以只保存名片、收发都确认、仅发出前确认，或允许自动收发。原先独立添加的本机好友保留原设置，本机屏蔽优先。手动建立的信任需要单独解除。
+
+“暂停”可停用单个 Agent 的账号权限，恢复后需要重新授予外部好友权限。设备丢失时选“移除设备”。服务端立即拒绝该设备凭据。在线端收到刷新通知，断网端的缓存权限最多保留两分钟。退出网页登录只结束当前浏览器会话。
+
+请在“安全”中添加备用通行密钥，或生成私人登录密钥并存入密码管理器。浏览器不支持通行密钥时可直接用私人登录密钥注册。切勿把登录密钥粘贴到 Agent 对话里。丢失全部登录方式后无法找回账号。删除账号会移除在线目录和登录信息，设备上的本机身份、消息和文件会保留。

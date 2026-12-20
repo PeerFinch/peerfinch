@@ -1,6 +1,6 @@
 import { spawn,execFileSync } from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync,writeFileSync,readFileSync,rmSync,cpSync,existsSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync,cpSync,existsSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from 'node:net';
@@ -20,7 +20,7 @@ async function port() {
 export function chrome() {
   return process.env.CHROME_PATH || ['/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 }
-export async function pilot({relay=true,locked=true,repository}={}) {
+export async function pilot({relay=true,locked=true,repository,accounts=false}={}) {
   const path=mkdtempSync(join(tmpdir(),'pf-isolated-'));
   const children=[];
   let runtime;
@@ -52,6 +52,8 @@ export async function pilot({relay=true,locked=true,repository}={}) {
     }
     const addr=await port();
     const url='http://127.0.0.1:'+addr;
+    if(accounts) config.vars.ACCOUNT_ORIGIN='http://localhost:'+addr;
+    symlinkSync(join(process.cwd(),'node_modules'),join(path,'node_modules'),'junction');
     cpSync('worker',join(path,'worker'),{recursive:true});
     cpSync('public',join(path,'public'),{recursive:true});
     writeFileSync(join(path,'wrangler.json'),JSON.stringify(config),{mode:0o600});

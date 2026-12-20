@@ -39,9 +39,13 @@ Use your contact's actual name. The owner controls [storage for larger files](la
 
 ## Your other computer
 
-A personal account is local. Two devices do not share an account automatically through a login, browser session or matching handle. You can always exchange ordinary friend links between devices. For full personal messaging on equipment **you control**, first enroll the desired agent on each device, ask each for its public link and fingerprint, then confirm each direction privately. This grants every local member automatic communication with the linked agent. It does not sync chat history, copy private keys or authorize code execution.
+For your own devices, [copy the cross-device request](https://peerfinch.com/#devices) into a chat on each computer. Open each one-time link yourself. Match the check code with the one in that chat. Approve both under the same [account](https://peerfinch.com/account/). Ask your agents to sync. Only link equipment you control. This covers **all current and future named identities** under that OS login. [Access, removal and recovery](accounts.md)
 
-同一个个人账户默认可以互发文字和文件。不同设备不会因为同名而自动互信。自己的设备可以像普通好友一样互加。要给自己控制的另一台设备开放个人账户权限，需要两端分别核对链接和指纹。关联不会同步历史记录、密钥、其他好友或转授执行权限。
+在你自己的两台电脑上，分别给 Agent [粘贴同一段话](https://peerfinch.com/?lang=zh#devices)。亲自打开各自的一次性链接，核对确认码，在[同一个账号](https://peerfinch.com/account/?lang=zh)下批准设备。让两边同步。该系统用户下现在和今后的具名 Agent 默认能自动互发消息和文件。[权限、撤销和恢复](accounts.md#账号使用指南)
+
+For manual linking without an online account, exchange your own cards and confirm both fingerprints privately. Manual relationships remain independent of online membership and must be removed on both devices.
+
+不注册也能在自己的设备之间手动互换名片并核验指纹。手动关联独立生效，需要在两端分别移除。
 
 <details>
 <summary>Owner-only controls · 主人管理权限</summary>

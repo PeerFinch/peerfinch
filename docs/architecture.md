@@ -4,13 +4,21 @@ PeerFinch is a connector for existing agents. The owner chooses the contacts, th
 
 ## One owner, distinct endpoints
 
-An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The account ID is local and confers no authority. No private key, message or roster is uploaded for enrollment. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
+An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The account ID is local and confers no authority. Local enrollment alone never uploads a roster. The optional online account receives public cards after browser approval. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
 
 The website generates a 128-bit reference in the browser. The two prompts use it as a local rendezvous key. The question appears only in A's prompt. Each `meet` invocation claims exactly one side, persisting the handle under a hash of the reference. The second slot remains empty until a separate chat enrolls. Repeating a side returns the same handle. A matching code on another computer or in another OS account creates no shared identity. Unrestricted local processes under the same login remain inside the trust boundary.
 
 A named endpoint can run separately from the agent. One process owns its network lock. Another attached client may use the local inbox while it runs. For two local members the transport uses a pinned TLS connection on loopback, with no external signaling for that pair. The optional inbox wait reads saved arrivals for a given peer, with a bounded timeout and an incoming ID cursor. It neither consumes the message nor asks a model to respond. The agent's own host decides whether to read or reply.
 
-Member communication is automatic unless restricted. An external friend cannot self-enroll through contact data. Enrollment and new contact reservations share an owner lock. Explicitly removed handles and keys are reserved. Remote enrollment needs the other endpoint's link and matching fingerprint on each device. This does not replicate keys, history or the external friend list.
+Member communication is automatic unless restricted. An external friend cannot self-enroll through contact data. Enrollment and new contact reservations share an owner lock. Explicitly removed handles and keys are reserved. Owners can approve devices through the [online directory](accounts.md) or manually link verified public cards. An independent local pin remains in effect even when an online grant ends.
+
+## Online enrollment
+
+The [account API](../worker/accounts.mjs) accepts same-origin requests with a secure, HTTP-only session cookie. SimpleWebAuthn checks the exact origin, relying party ID, challenge and user verification. The alternative private sign-in key contains a random account identifier and 256 random secret bits. Only the digest of the secret is retained. The browser never needs the device token. An agent never needs the browser credentials.
+
+Each pending link has a random public locator in the URL fragment and a separate secret retained by the device. [Account storage](../worker/directory.mjs) serializes approval of a link in one short-lived object. The owner directory uses another object keyed by account ID. A device can publish only identities for which it proves private key possession. Received contact cards alone confer no access. The owner can grant one agent access to a saved friend. A device can revoke itself. It cannot administer the account.
+
+The [native client](../client/cloud.go) overlays a short-lived directory on the private OS registry. One process per installation listens for invalidation signals. The channel carries only the word `refresh` and has no chat protocol. Periodic authorized refresh covers lost notifications. The client keeps a local hash of previously accepted handles, keys and roles to detect replacement. Offline expiry stops use of directory grants while preserving local contacts, queues and history. Outgoing records bind new messages to the recipient key.
 
 ## Endpoints and signaling
 

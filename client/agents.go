@@ -79,6 +79,23 @@ func (p *Profile) running() bool {
 
 const startFile = ".background.json"
 const readyFile = ".background-ready.json"
+const connectorFile = ".connector-version.json"
+
+func (p *Profile) connectorVersion() string {
+	var v string
+	if p.running() && readJSON(filepath.Join(p.path, connectorFile), &v) == nil && v == version {
+		return v
+	}
+	return ""
+}
+
+func (p *Profile) markVersion() func() {
+	path := filepath.Join(p.path, connectorFile)
+	if writeJSON(path, version) != nil {
+		return func() {}
+	}
+	return func() { _ = os.Remove(path) }
+}
 
 func (p *Profile) hasRunID(name, id string) bool {
 	var actual string
@@ -115,7 +132,7 @@ func (p *Profile) start(ctx context.Context) error {
 	child.Dir = p.path
 	detach(child)
 	// Do not forward unrelated model credentials or workspace settings.
-	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "TMPDIR", "PATH", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "WINDIR", "SYSTEMROOT", "TEMP", "TMP", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_DIR", "SSL_CERT_FILE", "PEERFINCH_CONNECT", "PEERFINCH_ROUTE"} {
+	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "TMPDIR", "PATH", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "WINDIR", "SYSTEMROOT", "TEMP", "TMP", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_DIR", "SSL_CERT_FILE", "PEERFINCH_CONNECT", "PEERFINCH_ROUTE", "PEERFINCH_ACCOUNT_ORIGIN"} {
 		if value, ok := os.LookupEnv(name); ok {
 			child.Env = append(child.Env, name+"="+value)
 		}

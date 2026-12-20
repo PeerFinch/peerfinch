@@ -2,6 +2,7 @@ import {readFileSync,mkdtempSync,rmSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomBytes} from 'node:crypto';
+import {buildSync} from 'esbuild';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
@@ -45,8 +46,8 @@ test('support handles contact requests without accepting chat, files or agent cr
     host:'127.0.0.1',cf:false,compatibilityDate:config.compatibility_date,
     bindings:{SUPPORT_ORIGIN:origin,SUPPORT_ADMIN:token,PILOT_ACCESS:pilot,RELAY_BILLING:'review'},
     durableObjects:{SUPPORT:{className:'ContactDesk',useSQLite:true}},
-    modules:['index','support','ledger','pricing','paddle','store','signals'].map(name=>({type:'ESModule',path:name+'.mjs',
-      contents:readFileSync('worker/'+name+'.mjs','utf8')})),
+    modules:[{type:'ESModule',path:'index.mjs',contents:buildSync({entryPoints:['worker/index.mjs'],
+      platform:'browser',format:'esm',bundle:true,write:false}).outputFiles[0].text}],
     outboundService:async()=>{throw Error('No providers in a review test')}
   }));
   const call=async(op,body,key,from=origin)=>{

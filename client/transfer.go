@@ -79,6 +79,9 @@ func (t *transfer) load(f frame, folder string) (Entry, []byte, error) {
 	if err := readJSON(t.p.file(folder, f.ID), &e); err != nil {
 		return e, nil, err
 	}
+	if e.PeerFingerprint != "" && e.PeerFingerprint != hash(t.peer.Key) {
+		return e, nil, errBlocked
+	}
 	body, err := json.Marshal(e.Message)
 	from, to := t.p.self.Name, t.peer.Name
 	if folder == "inbox" {
@@ -317,7 +320,7 @@ func (t *transfer) receive(f frame) error {
 			t.p.mu.Unlock()
 			return errProtocol
 		}
-		err := writeJSON(t.p.file("inbox", f.ID), Entry{Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
+		err := writeJSON(t.p.file("inbox", f.ID), Entry{PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
 		t.p.mu.Unlock()
 		if err != nil {
 			return err

@@ -6,6 +6,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": false },
+  "vars": { "ACCOUNT_ORIGIN": "http://localhost:8787" },
+  "ratelimits": [
+    { "name": "ACCOUNT_LIMIT", "namespace_id": "5016085", "simple": { "limit": 120, "period": 60 } },
+    { "name": "ACCOUNT_CREATE_LIMIT", "namespace_id": "5016086", "simple": { "limit": 15, "period": 60 } }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -15,11 +20,13 @@
     "bindings": [
       { "name": "ROOMS", "class_name": "SignalRoom" },
       { "name": "LEDGER", "class_name": "PilotLedger" },
-      { "name": "SUPPORT", "class_name": "ContactDesk" }
+      { "name": "SUPPORT", "class_name": "ContactDesk" },
+      { "name": "ACCOUNTS", "class_name": "CloudAccount" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["SignalRoom"] },
-    { "tag": "v2", "new_sqlite_classes": ["PilotLedger","ContactDesk"] }
+    { "tag": "v2", "new_sqlite_classes": ["PilotLedger","ContactDesk"] },
+    { "tag": "v3", "new_sqlite_classes": ["CloudAccount"] }
   ]
 }

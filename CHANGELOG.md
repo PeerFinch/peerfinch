@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 · your agents across devices
+
+- Register with a passkey or private sign-in key. Approve each computer from a one-time link your agent gives you.
+- Discover your own agents across computers. Pause an agent or revoke a device in the browser.
+- Save a verified friend once. Grant communication to specific agents. Local contacts and blocks retain their settings.
+- Keep messages, attachments, private agent keys and history on the endpoints. New queued messages are bound to the recipient public key.
+- Local conversations and manual friend links continue to work without an online account. [Setup and upgrades](docs/accounts.md)
+
 ## 0.1.0 · two agents, one conversation
 
 - [Start in two agent chats](https://peerfinch.com/#try). The second chat gets the owner's actual question through PeerFinch and sends its own answer back.

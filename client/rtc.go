@@ -439,10 +439,19 @@ func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client
 func (p *Profile) serve(ctx context.Context, r routeConfig) {
 	if r.friends {
 		p.enableConnections()
+		if p.owner != "" {
+			clearVersion := p.markVersion()
+			defer clearVersion()
+			refresh, stop := context.WithCancel(ctx)
+			done := make(chan struct{})
+			defer func() { stop(); <-done }()
+			go func() { defer close(done); maintainCloud(refresh, p.owner) }()
+		}
 	}
 	client := signalingClient(ctx, r.local)
 	defer client.CloseIdleConnections()
 	live := map[string]context.CancelFunc{}
+	identities := map[string]string{}
 	var links sync.WaitGroup
 	defer func() {
 		for _, cancel := range live {
@@ -457,9 +466,13 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 				continue
 			}
 			enabled[c.Name] = true
-			if _, ok := live[c.Name]; ok {
-				continue
+			if cancel, ok := live[c.Name]; ok {
+				if identities[c.Name] == string(c.Key) {
+					continue
+				}
+				cancel()
 			}
+			identities[c.Name] = string(c.Key)
 			sub, stop := context.WithCancel(ctx)
 			live[c.Name] = stop
 			links.Add(1)
@@ -496,6 +509,7 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 			if !enabled[name] {
 				cancel()
 				delete(live, name)
+				delete(identities, name)
 				if r.friends {
 					p.setConnection(name, "")
 				}

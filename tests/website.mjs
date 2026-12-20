@@ -28,7 +28,7 @@ async function play(page,lang,vertical){
  await page.locator('#cinema').waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.getElementById('film').paused && !document.getElementById('film').hasAttribute('src'));
 }
-for(const name of ['public/index.html','public/lab/index.html','public/add/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
+for(const name of ['public/index.html','public/lab/index.html','public/add/index.html','public/account/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
 try {
  const p=await browser.newPage({locale:'en-US',reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
  p.setDefaultTimeout(7000);
@@ -73,6 +73,18 @@ try {
    assert.equal(await p.locator('#prompt-a img').count(),0);
    const code=await p.locator('#prompt-a').textContent().then(t=>t.match(/[0-9a-f]{32}/)[0]);
    assert(code);
+   await p.click('#mode-online');
+   assert(await p.locator('#across').isVisible());
+   assert(await p.locator('#same').isHidden());
+   assert.equal(await p.locator('header .account-link').getAttribute('href'),lang==='en'?'/account/':'/account/?lang=zh');
+   await p.click('#copy-connect');
+   const request=await p.evaluate(()=>navigator.clipboard.readText());
+   assert(request.includes('https://peerfinch.com/start.md') && !request.includes(code) && !request.includes('PF-fresh'));
+   assert(readme.includes(request),'device prompt differs in '+lang);
+   assert.doesNotMatch(request,/terminal|demo-|codex|claude/i);
+   if(lang==='en')await english(p);
+   await p.click('#mode-local');
+   assert.equal(await p.locator('#question').inputValue(),question);
    await p.locator('#copy-b').click();
    const replyPrompt=await p.evaluate(()=>navigator.clipboard.readText());
    assert(replyPrompt.includes(code)&&!replyPrompt.includes('PF-fresh'));

@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -22,6 +22,10 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
+  peerfinch account login [DEVICE-NAME]          Get an owner approval link for this installation
+  peerfinch account sync [--wait SECONDS]        Enroll named agents and refresh the directory
+  peerfinch account status|directory             View device status or the owner's saved contacts
+  peerfinch account logout                       Revoke this device and keep its local history
   peerfinch account link LINK FINGERPRINT        Confirm your own agent on a different device
   peerfinch account remove HANDLE FINGERPRINT    End account access here and retain local data
 

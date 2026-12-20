@@ -1,0 +1,305 @@
+// One serializable object per account. Separate, expiring objects hold WebAuthn
+// challenges and device approvals. No payloads or message endpoints live here.
+import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
+import { identifier, requireThat as check, problem } from './paddle.mjs';
+
+export const SESSION_MS = 30 * 60_000;
+const utf8 = new TextEncoder();
+export const uidOK = x => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
+export const nameOK = x => typeof x === 'string' && x !== 'me' && /^[a-z][a-z0-9_-]{0,30}$/.test(x);
+export const equalDigest = (a,b) => typeof a === 'string' && typeof b === 'string' &&
+  a.length === 64 && b.length === 64 && crypto.subtle.timingSafeEqual(utf8.encode(a),utf8.encode(b));
+const card = ({name,key}) => ({name,key});
+function decode(value,size) {
+  try {
+    const bytes = Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+    if (bytes.length === size && btoa(String.fromCharCode(...bytes)) === value) return bytes;
+  } catch {}
+  throw problem(400,'bad_card');
+}
+function validateCard({name,key}) {
+  check(nameOK(name) && typeof key === 'string' && key.length === 44,'bad_card');
+  const bytes = decode(key,32);
+  check(bytes.some(x=>x!==0),'bad_card');
+  return bytes;
+}
+
+export async function invoke(env,kind,id,op,input) {
+  const stub = env.ACCOUNTS.get(env.ACCOUNTS.idFromName(kind+':'+id));
+  const res = await stub.fetch('https://accounts.internal/'+kind+'/'+op,{method:'POST',body:JSON.stringify(input)});
+  const data = await res.json();
+  if (!res.ok) throw problem(res.status,data.error);
+  return data;
+}
+
+async function checkPasskey(record,op,input,origin) {
+  const response = input.response;
+  const opts = {response,expectedOrigin:origin,expectedRPID:new URL(origin).hostname,
+    expectedChallenge:input.challenge,requireUserVerification:true};
+  try {
+    if (op === 'passkey/login') {
+      const entry = record.credentials.find(x=>x.credential.id === response.id);
+      if (!entry) throw Error();
+      const result = await verifyAuthenticationResponse({...opts,credential:entry.credential});
+      if (!result.verified) throw Error();
+      entry.credential.counter = result.authenticationInfo.newCounter;
+    } else {
+      const result = await verifyRegistrationResponse({...opts,requireUserPresence:true,supportedAlgorithmIDs:[-7,-257]});
+      const cred = result.registrationInfo?.credential;
+      if (!result.verified || cred?.id !== response.id || cred.publicKey.length > 2048 ||
+          record.credentials.some(x=>x.credential.id === cred.id)) throw Error();
+      // Persist only the verified credential, never the original client data.
+      record.credentials.push({id:identifier(),created:Date.now(),
+        credential:{id:cred.id,publicKey:cred.publicKey,counter:cred.counter}});
+    }
+  } catch { throw problem(401,'passkey_failed'); }
+  check(record.credentials.length <= 8,'limit',409);
+}
+
+function dashboard(a,uid) {
+  return {uid,created:a.created,hasKey:!!a.keyHash,passkeys:a.credentials.map(({id,created})=>({id,created})),
+    devices:a.devices.map(({id,label,created})=>({id,label,created})),
+    agents:a.agents,friends:a.friends,grants:a.grants};
+}
+function removeDevice(a,device) {
+  a.devices = a.devices.filter(x=>x.id !== device);
+  a.agents = a.agents.filter(x=>x.device !== device);
+  a.grants = a.grants.filter(g=>a.agents.some(x=>x.key === g.agent));
+}
+function adjust(a,op,data) {
+  const lookup = (list,field,value) => {
+    const entry = list.find(x=>x[field] === value);
+    check(entry,'not_found',404);
+    return entry;
+  };
+  switch (op) {
+    case 'device/name': lookup(a.devices,'id',data.id).label = data.label; break;
+    case 'device/remove':
+      lookup(a.devices,'id',data.id);
+      removeDevice(a,data.id);
+      break;
+    case 'agent/set': {
+      const m = lookup(a.agents,'key',data.key);
+      m.enabled = data.enabled;
+      if (!m.enabled) a.grants = a.grants.filter(g=>g.agent !== m.key);
+      break;
+    }
+    case 'friend/save': {
+      validateCard(data);
+      const same = a.friends.find(f=>f.name === data.name && f.key === data.key);
+      if (same) break;
+      check(![...a.friends,...a.agents].some(x=>x.name === data.name || x.key === data.key),'conflict',409);
+      check(a.friends.length < 512,'limit',409);
+      a.friends.push(card(data));
+      break;
+    }
+    case 'friend/remove':
+      lookup(a.friends,'key',data.key);
+      a.friends = a.friends.filter(x=>x.key !== data.key);
+      a.grants = a.grants.filter(x=>x.key !== data.key);
+      break;
+    case 'friend/grant': {
+      const {key,agent,policy} = data;
+      lookup(a.friends,'key',key);
+      check(lookup(a.agents,'key',agent).enabled,'disabled',409);
+      a.grants = a.grants.filter(g=>g.agent !== agent || g.key !== key);
+      if (policy !== 'off') a.grants.push({key,agent,policy});
+      check(a.grants.length <= 1024,'limit',409);
+      break;
+    }
+    case 'passkey/remove':
+      lookup(a.credentials,'id',data.id);
+      check(a.keyHash || a.credentials.length > 1,'last_key',409);
+      a.credentials = a.credentials.filter(x=>x.id !== data.id);
+      break;
+    default: throw problem(404,'not_found');
+  }
+}
+
+// Verify possession before giving a card same-owner privileges. Signatures
+// are scoped to the account AND approved device and are never stored.
+async function enroll(a,auth) {
+  const {uid,device,agents} = auth;
+  const names = new Set(), keys = new Set(), conflicts = [];
+  for (const c of agents) {
+    const raw = validateCard(c);
+    check(!names.has(c.name) && !keys.has(c.key),'duplicate');
+    names.add(c.name);
+    keys.add(c.key);
+    if (a.agents.some(x=>x.key === c.key && x.name === c.name && x.device === device)) continue;
+    if ([...a.agents,...a.friends].some(x=>x.name === c.name || x.key === c.key)) {
+      conflicts.push(c.name);
+      continue;
+    }
+    let verified = false;
+    try {
+      const key = await crypto.subtle.importKey('raw',raw,'Ed25519',false,['verify']);
+      const message = ['PeerFinch enrollment v1',uid,device,c.name,c.key].join('\n');
+      verified = await crypto.subtle.verify('Ed25519',key,decode(c.signature,64),utf8.encode(message));
+    } catch {}
+    check(verified,'bad_proof',403);
+    a.agents.push({...card(c),device,enabled:true});
+  }
+  // Only an authenticated device can withdraw its own agents. Keep owner
+  // suspensions even if that device stops advertising a suspended identity.
+  a.agents = a.agents.filter(x=>x.device !== device || !x.enabled || keys.has(x.key));
+  a.grants = a.grants.filter(g=>a.agents.some(x=>x.key === g.agent));
+  check(a.agents.length <= 128,'limit',409);
+  const mine = new Set(a.agents.filter(x=>x.device === device && x.enabled).map(x=>x.key));
+  return {uid,device,conflicts,agents:a.agents.filter(x=>x.enabled),friends:a.friends,
+    grants:a.grants.filter(g=>mine.has(g.agent))};
+}
+
+export class CloudAccount {
+  constructor(ctx,env) {
+    this.ctx = ctx;
+    this.storage = ctx.storage;
+    this.env = env;
+  }
+  async fetch(req) {
+    const [,kind,...rest] = new URL(req.url).pathname.split('/');
+    const op = rest.join('/');
+    const watch = kind==='owner' && op==='device/watch';
+    const data = watch ? null : await req.json();
+    return this.ctx.blockConcurrencyWhile(async()=>{
+      try {
+        const record = await this.storage.get('record');
+        if (watch) {
+          const id=req.headers.get('X-Device');
+          const d=record?.devices.find(x=>x.id===id);
+          check(d && equalDigest(d.proof,req.headers.get('X-Proof')),'device_revoked',401);
+          for (const old of this.ctx.getWebSockets(id)) {try{old.close(1000,'replaced')}catch{}}
+          const [client,socket]=Object.values(new WebSocketPair());
+          this.ctx.acceptWebSocket(socket,[id]);
+          return new Response(null,{status:101,webSocket:client});
+        }
+        const result = kind === 'owner' ? await this.account(record,op,data) :
+          await this.temporary(record,kind,op,data);
+        return Response.json(result);
+      } catch (e) {
+        const known = Number.isInteger(e.status) && e.status >= 400 && e.status <= 599 && /^[a-z_]{1,32}$/.test(e.code);
+        return Response.json({error:known?e.code:'unavailable'},{status:known?e.status:503});
+      }
+    });
+  }
+  // One hibernating invalidation channel per device. No user data, directory
+  // updates or commands are sent on it. Fetch fresh data with normal auth.
+  webSocketMessage(socket) {try{socket.close(1008,'receive_only')}catch{}}
+  webSocketClose(socket) {try{socket.close(1000)}catch{}}
+  webSocketError(socket) {try{socket.close(1011)}catch{}}
+  notify(record,except) {
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        const [id]=this.ctx.getTags(socket);
+        if (!record?.devices.some(x=>x.id===id)) socket.close(4003,'revoked');
+        else if (except!==id) socket.send('refresh');
+      } catch {}
+    }
+  }
+  async alarm() {
+    const item = await this.storage.get('record');
+    if (!item?.expires) return;
+    if (item.expires <= Date.now()) await this.storage.deleteAll();
+    else await this.storage.setAlarm(item.expires);
+  }
+  async temporary(r,kind,op,input) {
+    const now = Date.now();
+    if ((kind === 'pair' && op === 'start') || (kind === 'challenge' && op === 'issue')) {
+      check(!r,'conflict',409);
+      const expires = now + (kind === 'pair' ? 600_000 : 150_000);
+      await this.storage.setAlarm(expires);
+      await this.storage.put('record',{...input,expires});
+      return {expires};
+    }
+    check(r && r.expires > now,'expired',410);
+    if (kind === 'challenge' && op === 'consume') {
+      await this.storage.deleteAll();
+      return r;
+    }
+    check(kind === 'pair');
+    if (op === 'device/poll' || op === 'device/cancel') {
+      check(equalDigest(r.proof,input.proof),'expired',410);
+      if (op === 'device/cancel') {
+        if (r.uid) await invoke(this.env,'owner',r.uid,'device/logout',{device:r.device,proof:r.proof,uid:r.uid})
+          .catch(e=>{if(e.status !== 401) throw e});
+        await this.storage.deleteAll();
+        return {ok:true};
+      }
+      return r.uid ? {uid:r.uid,device:r.device} : {pending:true,expires:r.expires};
+    }
+    check(!r.uid,'claimed',409);
+    if (op === 'pair/view') return {label:r.label,expires:r.expires};
+    check(op === 'pair/approve');
+    await invoke(this.env,'owner',input.uid,'attach',{...input,data:{id:r.device,label:r.label,proof:r.proof}});
+    await this.storage.put('record',{...r,uid:input.uid});
+    return {ok:true};
+  }
+  async account(a,op,input) {
+    const {uid,session,newSession,data} = input;
+    const now = Date.now();
+    let changed = true, result;
+    if (newSession) {
+      const create = op === 'passkey/create' || op === 'key/create';
+      if (create) {
+        check(!a,'conflict',409);
+        a = {created:now,sessions:[],devices:[],credentials:[],agents:[],friends:[],grants:[]};
+      }
+      if (op === 'key/create') a.keyHash = input.keyHash;
+      else if (op === 'key/login') check(equalDigest(a?.keyHash,input.keyHash),'invalid_key',401);
+      else {
+        check(a,'passkey_failed',401);
+        await checkPasskey(a,op,input,this.env.ACCOUNT_ORIGIN);
+      }
+      a.sessions = [...a.sessions.filter(x=>x.expires>now).slice(-7),{id:newSession,expires:now+SESSION_MS}];
+    } else if (op === 'device/sync' || op === 'device/logout') {
+      const d = a?.devices.find(x=>x.id === input.device);
+      check(d && equalDigest(d.proof,input.proof),'device_revoked',401);
+      if (op === 'device/logout') {
+        removeDevice(a,d.id);
+        result = {ok:true};
+      } else {
+        const before = JSON.stringify(a.agents);
+        result = await enroll(a,input);
+        changed = before !== JSON.stringify(a.agents);
+      }
+    } else {
+      const active = a?.sessions.find(x=>x.expires > now && equalDigest(x.id,session));
+      check(active,'sign_in',401);
+      switch (op) {
+        case 'authorize': return {ok:true};
+        case 'exclude': return {credentials:a.credentials.map(x=>({id:x.credential.id}))};
+        case 'view': return dashboard(a,uid);
+        case 'logout':
+          a.sessions = a.sessions.filter(x=>x !== active);
+          result = {ok:true};
+          break;
+        case 'delete':
+          await this.storage.deleteAll();
+          this.notify(null);
+          return {ok:true};
+        case 'attach':
+          check(a.devices.length < 32,'limit',409);
+          check(!a.devices.some(x=>x.id === data.id),'conflict',409);
+          a.devices.push({...data,created:now});
+          result = {ok:true};
+          break;
+        case 'key/rotate':
+          a.keyHash = data.keyHash;
+          a.sessions = [active];
+          break;
+        case 'passkey/add':
+          await checkPasskey(a,op,input,this.env.ACCOUNT_ORIGIN);
+          break;
+        default:
+          adjust(a,op,data);
+          if (op === 'passkey/remove') a.sessions = [active];
+      }
+    }
+    if (changed) {
+      check(utf8.encode(JSON.stringify(a)).length < 360_000,'limit',409);
+      await this.storage.put('record',a);
+      if (/^(?:device\/|agent\/|friend\/)/.test(op)) this.notify(a,input.device);
+    }
+    return result || dashboard(a,uid);
+  }
+}

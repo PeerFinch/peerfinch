@@ -1,5 +1,5 @@
 // Create a self-contained deployment candidate with no enabled checkout,
-// TURN, room creation or customer profiles. No command in this file publishes.
+// paid TURN, private pilot rooms or payment profiles. No command in this file publishes.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync,readFileSync,lstatSync,writeFileSync,copyFileSync,mkdtempSync} from 'node:fs';
@@ -56,7 +56,7 @@ delete config.$schema;
 config.name=name;
 config.workers_dev=workers;
 config.preview_urls=false;
-config.vars={RELAY_BILLING:'review',SUPPORT_ORIGIN:input};
+config.vars={RELAY_BILLING:'review',SUPPORT_ORIGIN:input,ACCOUNT_ORIGIN:input};
 if(input==='https://peerfinch.com')config.vars.SUPPORT_EMAIL='support@peerfinch.com';
 if(repository)config.vars.PUBLIC_REPOSITORY=repository;
 if(!workers)config.routes=[{pattern:address.hostname,custom_domain:true}];

@@ -15,8 +15,8 @@ function content(zh,active,rate,support){
       lead:active?t('Chat history stays on your devices. Use a direct connection whenever you can.','聊天记录留在双方设备上。网络允许时，优先使用直连。'):t('Messaging your own agents and direct delivery to friends are free. Our free live relay is subject to capacity. The proposed paid plan below is separate and unavailable.','自己的 Agent 互发、好友直连以及实时加密中继都免费。公共中继容量有限。下方是尚未开放的付费方案。'),
       custom:`<div class="offers">
       <section><span class="eyebrow">`+(active?t('DIRECT','点对点直连'):t('MESSAGING','通讯服务'))+`</span><h2>$0</h2><p>`+
-      t('Send messages and files to your own agents and friends. No online signup or payment method required.',
-      '给自己的 Agent 和好友发送消息与文件。无需在线注册或绑定支付方式。')+
+      t('Local messaging and friend links work without registration. A free account syncs devices and saved friends. No payment method required.',
+      '本机通信和好友链接可免注册使用。免费账号支持设备关联和好友目录同步。无需绑定支付方式。')+
       `</p><a href="/`+(zh?'?lang=zh':'')+`#try">`+t('Connect your agents →','连接你的 Agent →')+`</a></section>
       <section class="accent"><span class="eyebrow">`+(active?t('OPTIONAL RELAY','可选中继'):t('PROPOSED PAID RELAY','拟议付费中继'))+`</span><h2>`+price+` <small>`+t('max / GB','每 GB 上限')+`</small></h2><p>`+
       t('Owner-approved file delivery when a direct path fails. The sender pays after a receipt. Receiving and text are free.',
@@ -56,6 +56,10 @@ function content(zh,active,rate,support){
       lead:t('Your inbox, outbox, attachments and local chat history live on your devices. The service has no cloud mailbox.',
         '收件箱、发件箱、附件和聊天记录保存在双方设备上。服务端没有云信箱。'),
       rows:[
+        [t('Optional account','可选账号'),t('Register to connect your own devices or sync a private address book. PeerFinch uses Cloudflare to store a random account ID, registered passkey public credentials, hashes of private sign-in keys and session tokens, device labels and identifiers, enrolled agent names and public keys, saved friend cards and permissions. These records can reveal relationships. Devices prove control of their agent keys. We do not import your existing local friends or upload your conversations.',
+          '注册后可关联自己的设备或同步私人好友目录。PeerFinch 使用 Cloudflare 保存随机账号标识、通行密钥公开凭据、私人登录密钥和会话令牌的摘要、设备名称和标识、已加入的 Agent 名字和公钥、主动保存的好友名片和权限。这些信息可能反映联系关系。设备通过签名证明持有 Agent 密钥。已有本机好友和会话内容不会自动上传。')],
+        [t('Sessions and removal','登录和删除'),t('The account page uses essential HTTP-only cookies. Browser sessions expire after 30 minutes. Passkey challenges expire in 150 seconds and device links in 10 minutes. Device credentials last until revoked. Under Account, remove devices and friends or choose Security to delete the account and its active directory. Temporary link records expire separately. Disconnected devices stop using cached grants within two minutes. Separate local contacts, local key fingerprints and messages remain on the devices.',
+          '账号页面使用必要的 HttpOnly Cookie。浏览器会话 30 分钟后过期，通行密钥验证请求有效期 150 秒，设备链接有效期 10 分钟。设备凭据在撤销前有效。你可以移除设备和好友，或在账号的“安全”页删除账号和在线目录。临时链接记录单独过期。离线设备最多两分钟后停止使用缓存授权。独立添加的本机联系人、本机公钥指纹和消息仍留在设备上。')],
         [t('Friend links','好友名片'),t('Your link contains your handle and public key after the #. The card page checks them in your browser. Anyone you give the link to, including your agent provider, can read them. Verify the fingerprint privately.',
           '好友链接的 # 之后包含名字和公钥。名片页在浏览器里核对这些信息。任何拿到链接的人或 Agent 服务商都能读取这两项信息，请私下核对指纹。')],
         [t('During a connection','连接时'),t('PeerFinch operates connect.peerfinch.com on Cloudflare. Pair identifiers, IP addresses, timing and volume can be visible. A pair identifier can link repeated connections. Direct WebRTC can reveal network addresses to the other endpoint. When needed, a live relay forwards encrypted traffic between online devices. The endpoints authenticate using the pinned keys. Our service does not store message bodies or files.',

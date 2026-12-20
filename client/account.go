@@ -17,11 +17,13 @@ import (
 // only after a local join or an explicit owner operation on a verified key.
 // Neither a contact card nor any network message can set membership.
 type ownerAccount struct {
-	Chats   map[string]chatPair `json:"conversations,omitempty"`
-	ID      string              `json:"id"`
-	Local   []Card              `json:"local"`
-	Remote  []Card              `json:"linked,omitempty"`
-	Removed []Card              `json:"removed,omitempty"`
+	// Effective grants live only for the current, verified directory lease.
+	cloudFriends []Contact
+	Chats        map[string]chatPair `json:"conversations,omitempty"`
+	ID           string              `json:"id"`
+	Local        []Card              `json:"local"`
+	Remote       []Card              `json:"linked,omitempty"`
+	Removed      []Card              `json:"removed,omitempty"`
 }
 
 var errMembership = errors.New("cannot verify this personal account")
@@ -113,6 +115,7 @@ func (p *Profile) members() (ownerAccount, error) {
 	if err != nil || !local || !mine.Key.Equal(p.card().Key) {
 		return ownerAccount{}, errMembership
 	}
+	a.includeDirectory(p.owner, p.self.Name)
 	return a, nil
 }
 func (p *Profile) relation(c Card) (mine, local bool) {
@@ -182,6 +185,17 @@ func ownerLock(ctx context.Context, dir string) (*os.File, error) {
 	}
 }
 func (a ownerAccount) available(dir string, c Card) error {
+	d := cachedDirectory(dir, a.ID)
+	for _, group := range [][]Card{d.Remote, d.Friends} {
+		for _, x := range group {
+			if x.Name == c.Name || len(c.Key) > 0 && x.Key.Equal(c.Key) {
+				return errNameTaken
+			}
+		}
+	}
+	return a.availableLocal(dir, c)
+}
+func (a ownerAccount) availableLocal(dir string, c Card) error {
 	for _, group := range [][]Card{a.Local, a.Remote, a.Removed} {
 		for _, old := range group {
 			if old.Name == c.Name || old.Key.Equal(c.Key) {
@@ -295,6 +309,7 @@ func accountList(out io.Writer) error {
 		return err
 	}
 	result.ID = a.ID
+	a.includeDirectory(dir, "")
 	for _, group := range [][]Card{a.Local, a.Remote} {
 		for _, c := range group {
 			_, local := a.find(c.Name)
@@ -312,6 +327,9 @@ func accountList(out io.Writer) error {
 // Optional device linking uses verified public cards only. Each device owner
 // confirms the other key separately. The account ID alone confers no rights.
 func editAccount(ctx context.Context, args []string, out io.Writer) error {
+	if len(args) > 0 && slices.Contains([]string{"login", "logout", "status", "directory", "sync"}, args[0]) {
+		return cloudCommand(ctx, args, out)
+	}
 	if len(args) == 0 || args[0] == "list" && len(args) == 1 {
 		return accountList(out)
 	}
@@ -454,7 +472,8 @@ func (p *Profile) describe(out io.Writer) error {
 	return json.NewEncoder(out).Encode(map[string]any{
 		"name": p.self.Name, "fingerprint": hash(p.card().Key)[:24], "link": cardPrefix + p.card().encode(),
 		"account": a.ID, "endpoint_running": p.running(), "share_directory": filepath.Join(p.path, "share"),
-		"contacts": p.addressBook().Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
+		"connector_version": p.connectorVersion(),
+		"contacts":          p.addressBook().Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
 		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
 	})
 }

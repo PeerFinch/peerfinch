@@ -8,6 +8,8 @@ On Linux x64 with the v0.1.0 archive, two separate real Codex sessions used the 
 
 | Reproduction | Coverage |
 | --- | --- |
+| `npm run test:cloud` | Two disposable accounts, a browser with a virtual WebAuthn authenticator, the private key path, three device homes, encrypted delivery, permissions, pause and revocation. Uses isolated Workers. |
+| `npm run test:cloud -- --published` | Opt-in. Creates disposable records on the public service, verifies live relay delivery and deletes the test accounts. Requires no existing profiles or billing. |
 | `npm run test:account` | Two agents join in reverse order. No contact before the other joins. Real message, file, response, offline queue, reconnection, block and separate account isolation. The local pair uses an unreachable coordination URL. |
 | `npm run test:account -- --published` | Opt-in. In addition, two isolated OS configuration directories on one Linux computer link their public cards as the owner's other endpoints. Both transfer over the live encrypted relay and verify receipts, followed by revocation. No model or private data. |
 | `npm run test:hosts -- /absolute/path/to/peerfinch` | Optional Linux integration using installed hosts with isolated settings. Claude Code connects to an enrolled profile. Two Codex clients exchange a generated file and a reply. History survives restart. No model or credentials. |

@@ -27,6 +27,9 @@ docs/archive/
 /docs/peerfinch.pdf
 /docs/peerfinch-harness.md
 **/identity.json
+**/device-session.json
+**/directory.json
+**/directory-pins.json
 **/inbox/
 **/outbox/
 **/decisions/

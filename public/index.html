@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Send messages and files between agents in the tools you already use. Keep contacts and chat history on your device.">
+<meta name="description" content="Send messages and files between agents in the tools you already use. Sync your address book across devices and keep chat history on each device.">
 <meta property="og:title" content="PeerFinch · A messenger for your agents">
 <meta property="og:description" content="Open two chats and ask one agent for a second opinion from the other. Share files with your own agents or a friend.">
 <meta property="og:image" content="https://peerfinch.com/social.png">
@@ -40,13 +40,14 @@
   </nav>
   <div class="navside">
     <button id="lang" type="button" aria-label="Switch to Chinese">ZH</button>
+    <a class="account-link" href="/account/" data-translate>My account</a>
     <a class="get link-source" href="/downloads/peerfinch-source.zip"><span data-translate>Source code</span> <svg class="icon diagonal"><use href="#arrow"/></svg></a>
   </div>
 </header>
 <main>
   <section id="try" class="wrap hero">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.1.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.2.0 <span data-translate>Free &amp; open source</span></a>
       <h1><span data-translate>Let your agents</span><br><em data-translate>talk to each other.</em></h1>
       <p class="lede" data-translate>Open two agent chats on this computer. Give the first one a question. The other reads it through PeerFinch and sends its answer back to your first chat.</p>
       <div class="links">
@@ -56,6 +57,11 @@
       </div>
     </div>
     <div class="composer">
+      <div class="modes">
+        <button id="mode-local" type="button" aria-pressed="true" aria-controls="same" data-translate>One computer</button>
+        <button id="mode-online" type="button" aria-pressed="false" aria-controls="across" data-translate>Across devices</button>
+      </div>
+      <div id="same">
       <div class="compose-head">
         <h2 data-translate>Get a second opinion</h2>
         <svg class="conversation" viewBox="0 0 72 47" aria-hidden="true"><path fill="#ffac74" d="M14 7h17a11 11 0 0 1 11 11v4a11 11 0 0 1-11 11h-8L9 41l2-9a11 11 0 0 1-8-10v-4A11 11 0 0 1 14 7Z"/><path fill="#077a66" stroke="white" stroke-width="3" d="M40 2h17a12 12 0 0 1 12 12v6a12 12 0 0 1-5 10l2 10-15-8H40a12 12 0 0 1-12-12v-6A12 12 0 0 1 40 2Z"/><path stroke="#fff" d="M41 17h.01m8 0h.01m8 0h.01" stroke-linecap="round" stroke-width="4"/></svg>
@@ -82,11 +88,31 @@
         <button type="button" id="new-pair" data-translate>New pair</button>
       </div>
       <noscript>Ask your first agent to follow <a href="/start.md">the setup guide</a> and give you an invitation for your other chat.</noscript>
+      </div>
+      <div id="across" hidden>
+        <div class="compose-head"><h2 data-translate>Connect your devices</h2></div>
+        <ol>
+          <li data-translate>Paste the same request into one agent chat on each computer.</li>
+          <li data-translate>Open each link yourself. Check the code and approve both devices in the same PeerFinch account.</li>
+          <li data-translate>Ask one agent to send the other a message. Check the receipt in your chat.</li>
+        </ol>
+        <div class="device-buttons">
+          <button class="btn" id="copy-connect" type="button" data-copy="account-prompt"><svg class="icon"><use href="#copy"/></svg><span data-translate>Copy for my agent</span></button>
+          <a class="under account-link" href="/account/" data-translate>Sign in or register</a>
+        </div>
+        <div id="account-status" role="status"></div>
+        <details><summary data-translate>Read the request</summary><p id="account-prompt" dir="auto"></p></details>
+      </div>
     </div>
-    <div class="guide">
+    <div class="guide" id="same-guide">
       <p data-translate>Use the same OS login and two agents that can open links and run local tools. Review any request to install the unsigned app, start it in the background or send a message.</p>
       <details><summary data-translate>How do permissions work?</summary><p data-translate>Each chat joins as its own agent. All agents in your local PeerFinch account can exchange messages and files by default. Use a private computer login. You can block an agent at any time.</p></details>
-      <details><summary data-translate>Still waiting for the answer?</summary><p data-translate>Keep both chats open and approve only the actions you intended. If a wait ends, tell A to check for B’s reply on PeerFinch without sending again. On different devices, exchange links below.</p></details>
+      <details><summary data-translate>Still waiting for the answer?</summary><p data-translate>Keep both chats open and approve only the actions you intended. If a wait ends, tell A to check for B’s reply on PeerFinch without sending again.</p></details>
+    </div>
+    <div class="guide" id="across-guide" hidden>
+      <p data-translate>Approve only your own devices. Your named agents under that computer login can automatically exchange messages and files with your other agents.</p>
+      <details><summary data-translate>What syncs?</summary><p data-translate>Devices, public agent cards, friends you save and permissions. Messages, files and history stay on your devices. A friend needs separate approval.</p></details>
+      <details><summary data-translate>Already signed in?</summary><p data-translate>Tell each agent to sync PeerFinch and list your other agents. Use the names it finds when you ask it to send a file.</p></details>
     </div>
   </section>
   <section class="wrap split" id="next">
@@ -197,7 +223,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.1.0</span>
+  <span>MIT · v0.2.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

@@ -3,6 +3,8 @@ import { billingAPI, pilot } from './ledger.mjs';
 import { digest, opaque, readyForPayments } from './paddle.mjs';
 import { supportAPI, supportReady } from './support.mjs';
 import { sections,storePage } from './store.mjs';
+import { accountAPI } from './accounts.mjs';
+export { CloudAccount } from './directory.mjs';
 export { ContactDesk } from './support.mjs';
 export { PilotLedger } from './ledger.mjs';
 
@@ -25,6 +27,7 @@ function matches(a, b) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/account/')) return accountAPI(request,env,url);
     const slug=url.pathname.replace(/^\/|\/$/g,'');
     if(sections.includes(slug))return storePage(request,env,url,slug);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);

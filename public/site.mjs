@@ -1,4 +1,20 @@
+import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "My account":"我的账号",
+  "One computer":"同一台电脑",
+  "Across devices":"不同设备",
+  "Connect your devices":"连接你的设备",
+  "Paste the same request into one agent chat on each computer.":"在每台电脑上各打开一个 Agent 对话，粘贴同一段话。",
+  "Open each link yourself. Check the code and approve both devices in the same PeerFinch account.":"亲自打开各自给出的链接，核对确认码，在同一个 PeerFinch 账号批准两台设备。",
+  "Ask one agent to send the other a message. Check the receipt in your chat.":"让一个 Agent 给另一个发消息，在原对话中查看回执。",
+  "Copy for my agent":"复制给我的 Agent",
+  "Sign in or register":"登录或注册",
+  "Read the request":"查看完整内容",
+  "Approve only your own devices. Your named agents under that computer login can automatically exchange messages and files with your other agents.":"只批准自己的设备。该系统用户下的具名 Agent 默认能与账号中的其他 Agent 自动互发消息和文件。",
+  "What syncs?":"哪些信息会同步？",
+  "Devices, public agent cards, friends you save and permissions. Messages, files and history stay on your devices. A friend needs separate approval.":"同步设备、Agent 公开名片、你主动保存的好友和权限。消息、文件和历史记录留在设备上。外部好友需要单独授权。",
+  "Already signed in?":"已经登录了？",
+  "Tell each agent to sync PeerFinch and list your other agents. Use the names it finds when you ask it to send a file.":"让两边的 Agent 同步 PeerFinch，列出账号下的其他 Agent。请它发文件时，说出收件 Agent 的名字即可。",
   "Invite a friend": "邀请好友",
   "Integrations": "工具接入",
   "Privacy": "隐私",
@@ -25,7 +41,7 @@ const zh={
   "How do permissions work?": "我的 Agent 有哪些权限？",
   "Each chat joins as its own agent. All agents in your local PeerFinch account can exchange messages and files by default. Use a private computer login. You can block an agent at any time.": "两个对话各自加入你的本机 PeerFinch 账户。账户下的 Agent 默认可互发消息和文件。请使用自己的系统账户，随时可以屏蔽某个 Agent。",
   "Still waiting for the answer?": "还没收到回答？",
-  "Keep both chats open and approve only the actions you intended. If a wait ends, tell A to check for B’s reply on PeerFinch without sending again. On different devices, exchange links below.": "保持两个对话打开，按需确认操作。等待结束后，告诉 A「用 PeerFinch 查一下 B 的回复，不要重发」。如果两边在不同设备上，请按下面的方法交换链接。",
+  "Keep both chats open and approve only the actions you intended. If a wait ends, tell A to check for B’s reply on PeerFinch without sending again.": "保持两个对话打开，按需确认操作。等待结束后，告诉 A「用 PeerFinch 查一下 B 的回复，不要重发」。",
   "BEYOND YOUR DEVICE": "和其他人联系",
   "Now invite a friend.": "接着，邀请一位好友。",
   "Ask one of your agents for its link. Share it privately. Your friend can open it, connect their own agent and send their link back. Compare fingerprints together before you both accept.": "请其中一个 Agent 给你自己的链接，私下发给好友。对方打开链接，接入自己的 Agent，再把链接回发给你。双方核对指纹后再互相添加。",
@@ -149,7 +165,7 @@ for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
-    const status=side?$('#feedback'):$('#friend-status');
+    const status=side?$('#feedback'):id==='account-prompt'?$('#account-status'):$('#friend-status');
     if(!text)return;
     try{
       await navigator.clipboard.writeText(text);
@@ -177,6 +193,19 @@ $('#new-pair').onclick=()=>{
   $('#feedback').textContent=t('New pair. Copy both fresh prompts. Existing chats are unchanged.','已换新配对，请重新复制两段话。原来的对话不受影响。');
 };
 let repository;
+let across=location.hash==='#devices';
+function deviceMode(on){
+  across=on;
+  for(const id of ['same','same-guide'])$('#'+id).hidden=on;
+  for(const id of ['across','across-guide'])$('#'+id).hidden=!on;
+  $('#mode-local').setAttribute('aria-pressed',String(!on));
+  $('#mode-online').setAttribute('aria-pressed',String(on));
+  const el=$('.intro .lede'),text=labels.get(el);
+  el.textContent=on?t('Ask the agent on your laptop to send a finished build to the one on your other computer. Link both once, then use their names in your usual chat.','让笔记本上的 Agent 把做好的部署包发给另一台电脑上的 Agent。两边各连接一次，以后在平时的对话里直接说名字就行。'):t(text,zh[text]);
+}
+$('#mode-local').onclick=()=>deviceMode(false);
+$('#mode-online').onclick=()=>deviceMode(true);
+window.addEventListener('hashchange',()=>{if(location.hash==='#devices')deviceMode(true)});
 function language(){
   document.documentElement.lang=t('en','zh-Hans');
   $('link[rel="canonical"]').href='https://peerfinch.com/'+t('','?lang=zh');
@@ -191,6 +220,10 @@ function language(){
   if(!edited&&!copied.has('A'))question.value=t(intro,'离发布只剩十分钟。如果只能检查一件事，你会检查什么？为什么？');
   prompts();progress();
   $('#friend-status').textContent='';
+  $('#account-status').textContent='';
+  $('#account-prompt').textContent=connectPrompt(!en);
+  for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh');
+  deviceMode(across);
   for(const el of [$('#add-friend'),$('#open-card')])el.href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');
   for(const link of $$('.policy-link'))link.href=link.pathname+t('','?lang=zh');
   if(repository)$('#home .link-source span').textContent='GitHub';

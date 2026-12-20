@@ -178,3 +178,22 @@ footer .brand{font-size:17px;color:var(--ink)}
   .movie-bottom strong{font-size:13px}
   #lang{padding:7px}
 }
+
+.account-link{font-weight:650;color:var(--green);white-space:nowrap}
+.account-link:hover{text-decoration:underline;text-underline-offset:4px}
+.modes{display:flex;align-items:stretch;gap:4px;border-radius:13px;padding:4px;background:#edf2ed;margin:0 0 25px}
+.modes button{flex:1;padding:11px 4px;border-radius:10px;color:#47655d;font-weight:600;font-size:14px;line-height:1.25}
+.modes button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 2px 6px #153e3114}
+#across ol{list-style:none;padding:0;margin:16px 0 24px;counter-reset:n}
+#across li{position:relative;padding:0 0 0 43px;margin:19px 0;font-size:16px;line-height:1.5;color:#385a51}
+#across li::before{content:counter(n);counter-increment:n;position:absolute;left:0;top:-2px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#d8f2e7;color:#00634f;font-size:14px;font-weight:700}
+#across li:nth-child(2)::before{background:#ffe7d3;color:#964217}
+.device-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:13px 21px}
+#account-status{color:var(--green);font-size:14px;margin-top:10px}
+#across details{margin-top:19px;padding:16px 0 0;border-top:1px solid #dbe8de;font-size:14px}
+#account-prompt{margin-top:14px;font-size:15px;line-height:1.5;user-select:all;overflow-wrap:anywhere;color:var(--soft)}
+@media(max-width:1000px){nav{gap:15px;font-size:14px}.navside{gap:12px}}
+@media(max-width:850px){.top nav{display:none}}
+@media(max-width:540px){.navside{gap:13px;font-size:13px}.modes{margin:0 0 17px}.modes button{font-size:13px}.device-buttons{gap:11px}#across li{font-size:15px}.top .navside .get{display:flex;padding:7px 10px;font-size:12px}.top .navside .get .icon{display:none}.top .brand{gap:4px}}
+@media(max-width:390px){.top .brand{font-size:17px}.navside{gap:4px}.navside .account-link{font-size:12px}.top .navside .get{padding:6px 7px}.top .navside{gap:5px}}
+@media(max-width:359px){.top .navside .get{display:none}.top .navside .get[href^="https://github.com/"]{display:flex}.top .brand img{width:26px}#lang{padding:5px}}

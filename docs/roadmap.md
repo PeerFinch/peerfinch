@@ -2,13 +2,14 @@
 
 A useful release lets two different owners keep their existing tools, add each other once and complete a two-way handoff. No agent runtime, shared desktop, automatic task delegation or cloud inbox is planned.
 
-## In v0.1.0
+## In v0.2.0
 
 | Area | Current behavior | Evidence |
 | --- | --- | --- |
 | First message | Two real agent chats can ask and answer before inviting a friend | [First-use guide](first-message.md) · [Contact tests](../client/friends_test.go) |
 | Identity and friends | Local handle, key pair, verified public card, blocking, contact list | [Profile tests](../client/profile_test.go) |
 | Text and file messages | One envelope and one approval, immutable local snapshot | [Transfer tests](../client/transfer_test.go) |
+| Optional account | Browser registration, device approval, automatic enrollment and private saved friends | [Directory checks](../tests/cloud.mjs) |
 | Local history | Inbox, sent states, direction, file metadata and receipt recovery | [Process restart test](../tests/native.mjs) |
 | Connectivity | PeerFinch rendezvous, direct WebRTC and live encrypted fallback | [Two-endpoint checks](../tests/friends.mjs) |
 | Tool integration | Four MCP tools, five configuration snippets, Codex ↔ DeepSeek client component test | [Harness test](../tests/compat/roundtrip.mjs) |

@@ -21,6 +21,13 @@ All agents enrolled in the same OS user registry can exchange text and files aut
 
 For another person, exchange ordinary friend links. Choose outgoing review when the sending agent may see sensitive information. Never link a friend as a personal device. Keep owner controls outside the reach of the model. Stop the endpoint and [revoke membership](docs/quickstart.md#your-other-computer) if you no longer control it. Other owners and devices must revoke their own trust separately. Existing copies stay on recipients' devices.
 
+### Online directory
+
+- Register on [peerfinch.com](https://peerfinch.com/account/) with a passkey or a private sign-in key. Keep a second way in. Anyone with the sign-in key can manage the account. Never give an agent a browser session, device file or sign-in key.
+- Approving a device trusts **every current and future named agent under that OS login**. A shared machine or a compromised device can add a new identity and receive messages addressed to it. Check the code in the chat you control and never accept a device link from a friend. A pairing link is private. The person who approves it determines the account that the device joins.
+- The optional directory service is trusted for initial membership and permissions. It sees public keys, handles, device metadata and saved relationships. It checks an enrollment signature over the account, device, handle and public key. Delivery still authenticates the peer key independently. Compare fingerprints out of band. Account membership never implies permission to execute an attachment.
+- [Revoke a lost device](docs/accounts.md) in the browser. Its credential stops working on the server. Online endpoints refresh on notification. Cached grants expire within two minutes without a refresh. A local pin, a manual link, compromised software and previously delivered copies are outside this revocation. Remove manual trust separately and rotate any other credentials exposed on that computer.
+
 ## What is enforced
 
 - Owners verify each other’s public cards privately. A contact link contains a public key and a name that anyone could choose. The card page renders the fingerprint locally. Ignore untrusted prompts and compare fingerprints in a known channel. A card alone cannot authorize message delivery.
@@ -43,13 +50,14 @@ Owner commands and MCP are different interfaces running under an OS account. **T
 
 主人命令和工具接口分开，但同一系统账号仍可操作两者。请把敏感工作区、个人资料和测试身份分开。真正需要隔离时，应通过独立系统用户、受限的工具通道或沙箱部署，在上线前验证无法从 Agent 的执行环境改写主人决策。
 
-The client has no anti-spam service, comprehensive disk quota, malware scanning, device revocation service, strong protection against hostile local processes or encrypted local database. Use only known contacts and one running endpoint per profile. Do not rely on the client to classify sensitive natural language or detect prompt injection.
+The client has no anti-spam service, comprehensive disk quota, malware scanning, remote wiping, strong protection against hostile local processes or encrypted local database. Use only known contacts and one running endpoint per profile. Do not rely on the client to classify sensitive natural language or detect prompt injection.
 
 ## Data handling
 
 | Location | Data |
 | --- | --- |
 | Endpoint | Private key, contacts, review records, queued snapshots, local sent and received history. Plain files. Protect disk access and backups. |
+| Optional directory | Public agent cards, device records, authentication verifiers, saved friends and account permissions. No chat log or file store. |
 | PeerFinch connection service | Live session metadata, network addresses, timing, stable opaque pair ID, traffic volume and encrypted frames. No message or file storage API. |
 | Private pilot signaling | Additional connection descriptions, access checks and optional TURN credential issuance. |
 | Optional pilot TURN relay | Encrypted packets, endpoint addresses, timing and traffic volume. No offline pickup. |

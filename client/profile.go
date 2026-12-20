@@ -168,6 +168,13 @@ func (p *Profile) file(folder, name string) string {
 }
 func policyOK(s string) bool { return slices.Contains([]string{Free, Send, Both, Blocked}, s) }
 func (p *Profile) get(name string) (Contact, error) {
+	a, err := p.members()
+	if err != nil {
+		return Contact{}, errBlocked
+	}
+	return p.getFor(a, name)
+}
+func (p *Profile) getFor(a ownerAccount, name string) (Contact, error) {
 	var c Contact
 	if !handle.MatchString(name) || name == p.self.Name {
 		return c, errBlocked
@@ -175,16 +182,33 @@ func (p *Profile) get(name string) (Contact, error) {
 	folder := "contacts"
 	var own Card
 	if p.owner != "" {
-		a, e := p.members()
-		if e != nil {
-			return c, errBlocked
-		}
 		for _, removed := range a.Removed {
 			if removed.Name == name {
 				return c, errBlocked
 			}
 		}
 		own, _ = a.find(name)
+		if own.Name == "" {
+			if _, err := os.Lstat(p.file("contacts", name)); os.IsNotExist(err) {
+				for _, grant := range a.cloudFriends {
+					if grant.Name != name || len(grant.Key) != 32 || !policyOK(grant.Policy) {
+						continue
+					}
+					// A local restriction can narrow a cloud grant. It cannot
+					// survive as a permission after the grant is withdrawn.
+					if _, err := os.Lstat(p.file("directory", name)); os.IsNotExist(err) {
+						return grant, nil
+					}
+					if readJSON(p.file("directory", name), &c) != nil || c.Name != name || !c.Key.Equal(grant.Key) || !policyOK(c.Policy) {
+						return Contact{}, errBlocked
+					}
+					if c.Policy == Blocked || c.Policy == Both || grant.Policy == Free {
+						return c, nil
+					}
+					return grant, nil
+				}
+			}
+		}
 		if own.Name != "" {
 			folder = "personal"
 			if _, err := os.Lstat(p.file("contacts", name)); !os.IsNotExist(err) {
@@ -228,6 +252,11 @@ func (p *Profile) pin(card Card, policy string) error {
 		if e != nil {
 			return e
 		}
+		for _, grant := range a.cloudFriends {
+			if grant.Name == card.Name || grant.Key.Equal(card.Key) {
+				return errNameTaken
+			}
+		}
 		for _, group := range [][]Card{a.Local, a.Remote, a.Removed} {
 			for _, m := range group {
 				if m.Name == card.Name || m.Key.Equal(card.Key) {
@@ -265,6 +294,10 @@ func (p *Profile) policy(name, mode string) error {
 	folder := "contacts"
 	if mine, _ := p.relation(c.Card); mine {
 		folder = "personal"
+	} else if _, err := os.Lstat(p.file(folder, name)); p.owner != "" && os.IsNotExist(err) {
+		folder = "directory"
+	}
+	if folder != "contacts" {
 		if err := os.MkdirAll(filepath.Join(p.path, folder), 0700); err != nil {
 			return err
 		}
@@ -302,7 +335,14 @@ func names(dir string) []string {
 func (p *Profile) contacts() []Contact {
 	list := []Contact{}
 	ns := names(filepath.Join(p.path, "contacts"))
-	if a, err := p.members(); err == nil {
+	a, err := p.members()
+	if err != nil {
+		return list
+	}
+	if p.owner != "" {
+		for _, c := range a.cloudFriends {
+			ns = append(ns, c.Name)
+		}
 		for _, group := range [][]Card{a.Local, a.Remote} {
 			for _, m := range group {
 				if m.Name != p.self.Name {
@@ -313,7 +353,7 @@ func (p *Profile) contacts() []Contact {
 	}
 	slices.Sort(ns)
 	for _, n := range slices.Compact(ns) {
-		if c, err := p.get(n); err == nil {
+		if c, err := p.getFor(a, n); err == nil {
 			list = append(list, c)
 		}
 	}
@@ -336,12 +376,13 @@ type Message struct {
 	Files   []Attachment `json:"files,omitempty"`
 }
 type Entry struct {
-	Route        string  `json:"route,omitempty"`
-	RelayReceipt bool    `json:"relay_receipt,omitempty"`
-	ReceivedAt   int64   `json:"received_at,omitempty"`
-	Message      Message `json:"message"`
-	Digest       string  `json:"digest"`
-	State        string  `json:"state"`
+	PeerFingerprint string  `json:"peer_key_sha256,omitempty"`
+	Route           string  `json:"route,omitempty"`
+	RelayReceipt    bool    `json:"relay_receipt,omitempty"`
+	ReceivedAt      int64   `json:"received_at,omitempty"`
+	Message         Message `json:"message"`
+	Digest          string  `json:"digest"`
+	State           string  `json:"state"`
 }
 type Pending struct {
 	ID        string `json:"id"`
@@ -520,7 +561,7 @@ func (p *Profile) queueFrom(to, text string, snapshot func(string) ([]Attachment
 		return Entry{}, err
 	}
 	data, _ := json.Marshal(m)
-	entry := Entry{Message: m, Digest: hash(data), State: "queued"}
+	entry := Entry{Message: m, Digest: hash(data), State: "queued", PeerFingerprint: hash(c.Key)}
 	if c.Policy != Free {
 		entry.State = "awaiting_owner"
 	}

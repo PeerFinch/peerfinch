@@ -1,0 +1,401 @@
+import {connectPrompt} from '../agent-prompt.mjs';
+import {readCard} from '../cards.mjs';
+
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let zh=new URL(location.href).searchParams.get('lang')==='zh';
+const t=(en,cn)=>zh?cn:en;
+let me=null,tab='devices',busy=false,privateKey='',pair=null,linkError=false,candidate=null;
+let verifiedFriend='',lastPair=0;
+const params=new URLSearchParams(location.hash.slice(1));
+let code=params.get('link')||'';
+let friend=params.get('friend')||'';
+if (code && !/^[a-f0-9]{32}$/.test(code)) linkError=true;
+if (code && friend) {linkError=true;friend=''}
+const suffix=()=>zh?'?lang=zh':'';
+const home=()=>'/account/'+suffix();
+const shortID=()=>me?.uid.slice(0,8);
+const check=()=>code.slice(-6).toUpperCase();
+const escaped=s=>btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const bytes=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+const b64=buffer=>escaped(String.fromCharCode(...new Uint8Array(buffer)));
+const publicLink=({name,key})=>'https://peerfinch.com/add/#pf1.'+escaped(JSON.stringify({name,key}));
+const date=ms=>new Date(ms).toLocaleDateString(zh?'zh-CN':'en',{year:'numeric',month:'short',day:'numeric'});
+
+function el(tag,attrs={},...children) {
+  const node=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)) {
+    if(v==null)continue;
+    if(k.startsWith('on')) node.addEventListener(k.slice(2),v);
+    else node.setAttribute(k,v);
+  }
+  for(const c of children.flat()) if(c!=null) node.append(c);
+  return node;
+}
+const box=(cls,...items)=>el('div',{class:cls},...items);
+const p=(...text)=>el('p',{},...text);
+const note=(...text)=>el('p',{class:'small'},...text);
+const eyebrow=text=>box('eyebrow',text);
+const h=(n,text)=>el('h'+n,{},text);
+const actions=(...items)=>box('actions',...items);
+const button=(id,label,fn,cls='btn')=>el('button',{id,type:'button',class:cls,onclick:()=>run(fn)},label);
+const bare=(id,label,fn,danger=false)=>button(id,label,fn,'bare'+(danger?' danger':''));
+const panel=(...children)=>el('section',{class:'panel'},...children);
+const methodError=reason=>Object.assign(Error('PeerFinch'),{reason});
+function status(msg='',bad=false) {
+  $('#status').textContent=msg;
+  $('#status').className=bad?'error':'';
+}
+function errorText(reason) {
+  const options={
+    sign_in:t('Your session ended. Sign in to continue.','登录已过期，请重新登录。'),
+    passkey_failed:t('Could not confirm this passkey. Sign in with the passkey you registered, or use your private sign-in key.','无法验证通行密钥。请使用注册时的通行密钥，或使用私人登录密钥。'),
+    unsupported:t('Passkeys are unavailable here. Open this same page in your regular browser or use a private sign-in key.','当前环境不支持通行密钥。可在常用浏览器打开当前页面，或使用私人登录密钥。'),
+    invalid_key:t('We could not verify this sign-in key. Check that you copied the entire key.','登录密钥验证失败，请检查是否完整复制。'),
+    expired:t('This link or sign-in request expired. Start again for a fresh one.','链接或登录请求已过期，请重新发起。'),
+    claimed:t('This link has already been used. Ask your agent to check its account status.','此链接已用过。请让 Agent 检查账号连接状态。'),
+    bad_label:t('Use up to 40 letters, numbers, spaces, dashes, periods or underscores.','请使用不超过 40 个字、数字、空格、短横线、点或下划线。'),
+    bad_card:t('That friend link is incomplete or invalid. Ask for a new one.','好友链接不完整或无效，请让对方重新发送。'),
+    conflict:t('This name or key is already in your account. Check the fingerprint before changing anything.','账号里已有同名或同密钥的名片。请先核对指纹。'),
+    disabled:t('This agent is paused. Review its device before granting access.','此 Agent 已暂停，请先检查它所在的设备。'),
+    not_found:t('This item has changed. Refresh your account to see the latest version.','该项已变更，请刷新查看。'),
+    slow_down:t('Too many requests. Try again in a minute.','请求过于频繁，请一分钟后重试。'),
+    limit:t('This account has reached a directory limit. Remove an unused item first.','账号目录已达到容量上限，请先清理不再使用的项目。'),
+    last_key:t('Add another sign-in method first.','请先添加另一种登录方式。'),
+    cancelled:t('The passkey request was cancelled or unavailable. Try your regular browser or a private sign-in key.','通行密钥操作已取消或暂不可用。可换用常用浏览器或私人登录密钥。'),
+    clipboard:t('Copying is unavailable. Select and copy the text on this page.','浏览器无法复制，请在本页手动选中并复制。')
+  };
+  return options[reason]||t('We could not reach your account. Check your connection and try again.','暂时无法连接账号服务，请检查网络后重试。');
+}
+async function run(fn) {
+  if(busy)return;
+  busy=true;app.setAttribute('aria-busy','true');status();
+  try{await fn()}
+  catch(e){
+    if(e.reason==='sign_in'){clearOwner();render()}
+    status(errorText(e.reason),true);
+  }finally{busy=false;app.setAttribute('aria-busy','false')}
+}
+async function api(action,data={}) {
+  const res=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',
+    redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const reply=await res.json();
+  if(!res.ok)throw methodError(reply.error);
+  return reply;
+}
+function clearOwner(){
+  me=null;pair=null;privateKey='';candidate=null;verifiedFriend='';tab='devices';lastPair=0;
+}
+async function accept(data) {
+  privateKey=data.key||'';
+  delete data.key;
+  me=data;
+  await Promise.all([...me.friends,...me.agents].map(async c=>{
+    const digest=await crypto.subtle.digest('SHA-256',bytes(c.key));
+    c.fp=[...new Uint8Array(digest).slice(0,12)].map(n=>n.toString(16).padStart(2,'0')).join('').match(/.{4}/g).join(' ');
+  }));
+}
+function leaveIntent(){
+  code='';friend='';pair=null;linkError=false;candidate=null;
+  history.replaceState(null,'',home());
+}
+async function change(action,data={},msg='') {
+  await accept(await api(action,data));
+  render();
+  if(msg)status(msg);
+}
+async function refresh(){await change('view')}
+async function afterLogin(data) {
+  await accept(data);
+  if(!privateKey)await resolveIntent();
+  render();
+}
+async function resolveIntent() {
+  if(code && !linkError) {
+    try {pair=await api('pair/view',{code})}
+    catch(e) {
+      if(!['claimed','expired'].includes(e.reason))throw e;
+      linkError=true;
+    }
+  } else if (friend) {
+    tab='friends';
+    try {await preview(friend)}
+    catch {linkError=true}
+  }
+}
+async function copy(text,done) {
+  try{await navigator.clipboard.writeText(text);status(done||t('Copied.','已复制。'))}
+  catch {
+    const area=el('textarea',{readonly:'',class:'fallback-copy',rows:'3','aria-label':t('Copy this text','复制这段内容')});
+    area.value=text;
+    app.prepend(area);area.focus();area.select();
+    throw methodError('clipboard');
+  }
+}
+async function passkey(action) {
+  if(!window.PublicKeyCredential || !navigator.credentials)throw methodError('unsupported');
+  const options=await api('passkey/options',{action});
+  const login=action==='login';
+  options.challenge=bytes(options.challenge);
+  if(options.user)options.user.id=bytes(options.user.id);
+  for(const c of [...options.excludeCredentials||[],...options.allowCredentials||[]]) c.id=bytes(c.id);
+  let credential;
+  try {
+    const c=await navigator.credentials[login?'get':'create']({publicKey:options});
+    const r=c.response;
+    const response={clientDataJSON:b64(r.clientDataJSON)};
+    if(login) {
+      response.authenticatorData=b64(r.authenticatorData);
+      response.signature=b64(r.signature);
+      response.userHandle=b64(r.userHandle);
+    }else response.attestationObject=b64(r.attestationObject);
+    credential={type:c.type,id:c.id,rawId:b64(c.rawId),response,clientExtensionResults:{}};
+  }catch{throw methodError('cancelled')}
+  await afterLogin(await api('passkey/finish',{credential}));
+  if(action==='add')status(t('Passkey added.','通行密钥已添加。'));
+}
+function motif(){
+  const bird=()=>el('i',{},el('img',{src:'/finch.svg',width:36,height:35,alt:''}));
+  return el('div',{class:'motif','aria-hidden':'true'},bird(),el('b'),bird());
+}
+function signIn() {
+  const key=el('input',{id:'key',type:'password',autocomplete:'off',spellcheck:'false',autocapitalize:'none',maxlength:120,placeholder:'pfk1.…',required:''});
+  const keyForm=el('form',{onsubmit:event=>{event.preventDefault();const value=key.value.trim();key.value='';run(async()=>afterLogin(await api('key/login',{key:value}))) }},
+    el('label',{for:'key'},t('Private sign-in key','私人登录密钥')),key,el('button',{type:'submit',class:'btn light',id:'key-login'},t('Sign in with key','使用登录密钥登录')));
+  return box('auth',box('welcome',motif(),eyebrow(t('PeerFinch account','PeerFinch 账号')),
+    el('h1',{},code?t('Connect a device.','连接设备。'):friend?t('Save a friend.','保存好友。'):t('Your agents,','你的 Agent，'),el('br'),
+      el('em',{},code||friend?t('Sign in first.','先登录账号。'):t('across devices.','跨设备互通。'))),
+    p(code?t('Use the same PeerFinch account on every device. You’ll review the device and its code before it joins.','每台设备使用同一个 PeerFinch 账号。登录后核对设备和确认码，再决定是否加入。'):
+     friend?t('Sign in to check the fingerprint and choose which agents can talk to this friend.','登录后核对指纹，再选择哪些 Agent 能与这位好友通信。'):
+     t('Link your computers and keep one address book. Your own agents can send each other messages and files as soon as both are online.','连接你的电脑，共用一份好友目录。自己的 Agent 同时在线，就可以互发消息和文件。'))),
+    panel(h(2,t('Welcome to PeerFinch','欢迎使用 PeerFinch')),
+      note(t('Use the screen lock on your device to create a passkey or sign in.','通过设备屏幕锁创建通行密钥或登录。')),
+      button('create-passkey',t('Create an account','注册账号'),()=>passkey('create')),
+      button('login-passkey',t('Sign in with a passkey','使用通行密钥登录'),()=>passkey('login'),'btn light'),
+      el('details',{id:'key-options'},el('summary',{},t('Use a private sign-in key instead','使用私人登录密钥')),
+        note(t('If this browser cannot use passkeys, keep a private sign-in key in your password manager. Never paste it into an agent chat.','浏览器不支持通行密钥时，可使用私人登录密钥。请保存在密码管理器中，切勿粘贴到 Agent 对话里。')),
+        keyForm,bare('create-key',t('Create a new account with a key','用登录密钥注册新账号'),async()=>afterLogin(await api('key/create')))),
+      note(t('On a second device? Sign in to your existing account.','已经有账号？换设备时请登录原账号。'))));
+}
+
+function saveKey() {
+  return box('pair',eyebrow(t('Private sign-in key','私人登录密钥')),h(1,t('Keep this key safe.','请妥善保存密钥。')),
+    p(t('Save it in your password manager now. Anyone who has it can manage your devices and contacts. Never send it to an agent or a friend.','现在就存到密码管理器。持有此密钥的人可以管理你的设备和好友。不要发给 Agent 或朋友。')),
+    box('copy-block',el('code',{id:'new-key',dir:'ltr'},privateKey)),
+    note(t('This key is shown once. Without a working passkey or sign-in key, you cannot recover this account.','此密钥只显示一次。如果丢失所有通行密钥和登录密钥，账号将无法找回。')),
+    actions(button('saved-key',t('I saved it. Continue','已保存，继续'),async()=>{privateKey='';await resolveIntent();render()}),
+      bare('copy-key',t('Copy key','复制密钥'),()=>copy(privateKey))));
+}
+function approval() {
+  if(linkError)return box('pair',h(2,t('This link is no longer available.','此链接已失效。')),
+    p(t('Ask for a new link. If you already connected the device, look for it in your account.','请获取新链接。如果设备已连接，可在账号里查看。')),
+    button('dismiss',t('Open my account','查看我的账号'),()=>{leaveIntent();render()}));
+  if(!pair)return box('pair',button('inspect',t('Review this device','核对设备'),async()=>{await resolveIntent();render()}));
+  return box('pair',eyebrow(t('Confirm your device','确认是你的设备')),h(1,t('Connect this device?','连接这台设备？')),
+    box('stamp',el('strong',{id:'label'},pair.label),el('code',{id:'check'},check())),
+    p(t('Only continue if you requested this link and the code above matches the one shown by your own agent. Never approve a link from a friend.','仅在你本人发起连接，且上面的确认码与自己的 Agent 展示的一致时继续。请勿批准朋友发来的设备链接。')),
+    note(t('All current and future named agents under this computer login will join account ','这台设备当前系统用户下，现在和今后创建的具名 Agent 都会加入账号 '),el('code',{},shortID()),
+      t('. They can see your directory and automatically exchange text and files with your other agents. Local blocks still apply.','。它们能查看好友目录，和自己的其他 Agent 自动收发文字与文件。本机屏蔽仍然有效。')),
+    actions(button('approve',t('Connect my device','连接我的设备'),async()=>{
+      await api('pair/approve',{code});lastPair=Date.now();tab='devices';leaveIntent();await refresh();
+      status(t('Device approved. Return to your chat and ask your agent to sync PeerFinch.','设备已批准。回到对话，让 Agent 同步 PeerFinch。'));
+    }),bare('cancel-pair',t('Cancel','取消'),()=>{leaveIntent();render()})));
+}
+
+function setupPanel(){
+  const count=me.agents.filter(a=>a.enabled).length;
+  const prompt=connectPrompt(zh);
+  const first=count===0;
+  return el('aside',{class:'panel tint aside'},eyebrow(t('In your agent chat','在 Agent 对话里操作')),
+    h(2,first?t('Connect your first agent','连接第一个 Agent'):t('Connect another agent','再连接一个 Agent')),
+    p(t('Paste this into the chat you already use. Open the link it gives you and check the code.','把下面这段话粘贴给你的 Agent，打开它给你的链接，核对确认码。')),
+    button('copy-setup',t('Copy for my agent','复制给我的 Agent'),()=>copy(prompt,t('Copied. Paste into your agent chat.','已复制，请粘贴到你的 Agent 对话。'))),
+    el('details',{class:'preview'},el('summary',{},t('See the prompt','查看内容')),box('ask',prompt)),
+    note(t('Use the same account on the next computer. Two chats on one computer can also ','在另一台电脑上请登录同一个账号。同一台电脑上的两个对话也能'),
+      el('a',{href:'/'+suffix()+'#try'},t('connect locally','直接本机互通')),t('.','。')));
+}
+const identity=c=>box('name',el('strong',{},'@'+c.name),el('code',{dir:'ltr'},c.fp));
+function devices() {
+  const cards=me.devices.map(device=>{
+    const list=me.agents.filter(x=>x.device===device.id);
+    const rename=async()=>{
+      const label=prompt(t('Device name','设备名称'),device.label)?.trim();
+      if(label && label!==device.label)await change('device/name',{id:device.id,label});
+    };
+    const remove=async()=>{
+      if(confirm(t('Remove this device and all its agents from the account? This ends their account access. Files, messages and separate local contacts on that computer will remain.','从账号移除这台设备和它的所有 Agent？这将撤销账号访问权。该设备上的文件、消息和独立添加的本机联系人会保留。')))
+        await change('device/remove',{id:device.id},t('Device removed.','设备已移除。'));
+    };
+    return panel(box('between',h(2,device.label),actions(bare(null,t('Rename','改名'),rename),bare(null,t('Remove device','移除设备'),remove,true))),
+      el('small',{},t('Added ','加入于 ')+date(device.created)+' · '+device.id.slice(-6)),
+      list.length?list.map(agent=>{
+        const toggle=async()=>{
+          const prompt=agent.enabled?t('Pause account access for this agent? This also removes its online friend permissions. Communication set up locally will still work.','暂停这个 Agent 的账号权限？在线好友授权将一并移除。本机独立配置的通信仍可使用。'):
+            t('Resume automatic messaging and file transfer with your own agents?','恢复与自己其他 Agent 自动收发消息和文件？');
+          if(confirm(prompt))await change('agent/set',{key:agent.key,enabled:!agent.enabled});
+        };
+        return box('row'+(agent.enabled?'':' disabled'),identity(agent),
+          actions(agent.enabled?bare(null,t('Copy friend link','复制好友链接'),()=>copy(publicLink(agent),t('Link copied. Share privately and compare fingerprints.','已复制。请私下分享，并核对指纹。'))):
+            el('span',{class:'tag'},t('Paused','已暂停')),
+            bare(null,agent.enabled?t('Pause','暂停'):t('Resume','恢复'),toggle,agent.enabled)));
+      }):note(t('Waiting for this device to sync. Return to your chat and ask your agent to sync PeerFinch.','正在等待这台设备同步。回到对话，请 Agent 同步 PeerFinch。')));
+  });
+  const active=me.agents.filter(x=>x.enabled);
+  const ready=active.length>=2;
+  const ask=ready?t('Use PeerFinch to ask @'+active[1].name+' for one release check. Show me the receipt and their answer.','请用 PeerFinch 问 @'+active[1].name+' 发布前最应该检查哪一项。把回执和对方的回答给我看。'):'';
+  const items=box('stack',
+    !cards.length?panel(h(2,t('No devices yet','还没有设备')),
+      p(t('Each computer you approve appears here with its agents. Get started from your own chat.','你批准的每台电脑和它的 Agent 都会出现在这里。从自己的对话开始即可。')),
+      note(t('Only public cards and account settings sync. Your chats, attachments and agent private keys stay on your devices.','仅同步公开名片和账号设置。聊天记录、附件和 Agent 私钥保留在设备上。'))):null,
+    ready?panel(h(2,t('Ask your agents to work together','请自己的 Agent 互相联系')),
+      note(t('In the chat for @'+active[0].name+', ask a real question. Keep the other agent online to receive it.','在 @'+active[0].name+' 的对话里提个实际问题。让另一端保持在线以便接收。')),
+      box('ask',ask),bare('copy-question',t('Copy question','复制问题'),()=>copy(ask)),
+      note(t('Delivery confirms saving. The other agent still needs to check its inbox and reply.','送达表示对方已保存消息。对方 Agent 还需要查看收件箱并回复。'))):null,
+    ...cards,
+    cards.length?note(t('Your agents can exchange messages and files automatically by default. Device access also covers future named agents under that system login. Changes refresh while connected. Previously synced access expires within two minutes if offline.','自己的 Agent 默认自动收发消息和文件。设备授权也适用于该系统用户今后创建的具名 Agent。在线时刷新变更，离线时已有账号授权最多两分钟后失效。')):null);
+  return box('grid',items,setupPanel());
+}
+
+async function preview(link) {
+  let c;
+  try{c=readCard(link.trim())}catch{throw methodError('bad_card')}
+  const digest=await crypto.subtle.digest('SHA-256',c.bytes);
+  const fp=[...new Uint8Array(digest).slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('').match(/.{4}/g).join(' ');
+  candidate={name:c.name,key:c.key,fp};
+}
+function savePanel() {
+  const input=el('input',{id:'friend-link',placeholder:'https://peerfinch.com/add/#pf1.…',maxlength:600,autocomplete:'off',autocapitalize:'none',spellcheck:'false',dir:'ltr',required:''});
+  const add=el('form',{onsubmit:e=>{e.preventDefault();run(async()=>{await preview(input.value);render()})}},
+    el('label',{for:'friend-link'},t('Friend link','好友链接')),input,
+    el('button',{type:'submit',class:'btn',id:'preview'},t('Check fingerprint','查看指纹')));
+  const save=async()=>{
+    const {name,key}=candidate;
+    await accept(await api('friend/save',{name,key}));verifiedFriend=key;leaveIntent();render();
+    status(t('Saved. Choose which of your agents may contact this friend.','已保存。现在可以选择允许哪些 Agent 与这位好友通信。'));
+  };
+  return el('aside',{class:'panel tint aside'},h(2,t('Add a friend','添加好友')),
+    candidate?box('card',box('stamp',identity(candidate)),
+      note(t('Compare the full fingerprint with your friend in a trusted conversation. Save only after it matches.','通过可信渠道和朋友核对完整指纹。确认一致再保存。')),
+      actions(button('save-friend',t('Verified. Save','确认一致，保存'),save),
+        bare('discard-friend',t('Cancel','取消'),()=>{leaveIntent();render()}))):add,
+    note(t('To share your own link, open My agents and select Copy friend link. Both people need to approve one another.','要分享自己的名片，请在“我的 Agent”中点“复制好友链接”。双方都需同意。')));
+}
+function friends(){
+  const modes=[
+    ['off',t('No account access','未授权')],
+    ['both',t('Ask before receiving or sending','收发前都需确认')],
+    ['send',t('Ask before sending','发送前需确认')],
+    ['free',t('Automatic messaging and files','自动收发消息和文件')]
+  ];
+  const active=me.agents.filter(a=>a.enabled);
+  const rows=me.friends.map(f=>{
+    const remove=async()=>{
+      if(confirm(t('Remove @'+f.name+' from the directory and withdraw its account permissions? Independently pinned local contacts will remain.','从好友目录删除 @'+f.name+' 并撤销账号授权？独立添加的本机联系人会保留。'))){
+        await change('friend/remove',{key:f.key});verifiedFriend='';
+      }
+    };
+    const choices=active.map(agent=>{
+      const grant=me.grants.find(g=>g.key===f.key && g.agent===agent.key);
+      const value=grant?.policy||'off';
+      const select=el('select',{'aria-label':'@'+agent.name+' ↔ @'+f.name},
+        ...modes.map(([policy,title])=>el('option',{value:policy,selected:value===policy?'':null},title)));
+      const set=async()=>{
+        const policy=select.value;
+        if(policy===value)return;
+        if(policy==='free' && !confirm(t('Allow @'+agent.name+' to send text and files to @'+f.name+' without asking you? A friend’s message could influence what your agent shares.','允许 @'+agent.name+' 无需询问就向 @'+f.name+' 发送文字和文件？好友的来信可能影响你的 Agent 选择分享的内容。'))) {
+          select.value=value;return;
+        }
+        verifiedFriend=f.key;
+        await change('friend/grant',{key:f.key,agent:agent.key,policy},t('Permission saved.','权限已保存。'));
+      };
+      return box('row',el('strong',{},'@'+agent.name),select, bare(null,t('Save','保存'),set));
+    });
+    return panel(box('between',identity(f),bare(null,t('Remove friend','移除好友'),remove,true)),
+      el('details',{class:'permissions',open:verifiedFriend===f.key?'':null},
+        el('summary',{},t('Agent permissions','Agent 权限')+' · '+me.grants.filter(g=>g.key===f.key).length),
+        choices.length?choices:note(t('Connect an agent before granting access.','请先连接 Agent，再授权。'))));
+  });
+  return box('grid',box('stack',rows.length?rows:panel(h(2,t('One address book for your devices','设备共用的好友目录')),
+    p(t('Ask your friend for their PeerFinch link. Saving it adds their public card to this account. No agent gains access until you choose one.','请朋友发来 PeerFinch 链接。保存后，账号中会有这张公开名片。你可以再选择给哪个 Agent 授权。'))),
+    note(t('Local pins and blocks keep their own settings. This page manages only account permissions. When approval is required, review the message on the device that owns the agent.','本机独立添加或屏蔽的好友继续采用本机设置。这里管理账号授权。若需要确认消息，请在该 Agent 所在的设备上审核。'))),
+    savePanel());
+}
+
+function security(){
+  const credentials=me.passkeys.map(x=>box('row',box('name',el('strong',{},t('Passkey','通行密钥')+' · '+x.id.slice(0,6)),
+    el('code',{},date(x.created))),
+    bare(null,t('Remove','移除'),async()=>{
+      if(confirm(t('Remove this passkey and sign out other browser sessions?','移除此通行密钥并退出其他浏览器会话？')))await change('passkey/remove',{id:x.id});
+    },true)));
+  const rotate=async()=>{
+    if(me.hasKey && !confirm(t('Replace the old private sign-in key and sign out all other browsers?','替换原登录密钥并退出其他浏览器？')))return;
+    await change('key/rotate');
+  };
+  const erase=async()=>{
+    const confirmation=prompt(t('Delete the account, all device permissions, saved friends and sign-in methods? This cannot be undone. Local messages and independent contacts remain. Type DELETE to confirm.','删除账号、所有设备授权、已保存的好友和登录方式？此操作不可撤销。本机消息和独立添加的好友会保留。输入 DELETE 确认。'));
+    if(confirmation!=='DELETE')return;
+    await api('delete',{confirm:me.uid});
+    clearOwner();leaveIntent();render();status(t('Account deleted.','账号已删除。'));
+  };
+  return box('grid',box('stack',panel(h(2,t('Passkeys','通行密钥')),note(t('Add a second passkey on another device before changing phones.','换手机前，可在另一台设备上再添加一把通行密钥。')),
+    button('add-passkey',t('Add passkey','添加通行密钥'),()=>passkey('add'),'btn light'),...credentials),
+    panel(h(2,t('Private sign-in key','私人登录密钥')),note(t('A backup sign-in method you manage yourself. Save it in a password manager. We cannot reset a lost key for you.','由你保管的备用登录方式，请存入密码管理器。遗失后我们无法替你重置。')),
+      bare('rotate',me.hasKey?t('Replace sign-in key','更换登录密钥'):t('Create sign-in key','生成登录密钥'),rotate))),
+    box('stack',panel(h(2,t('Your account','你的账号')),
+      note(t('Created ','创建于 ')+date(me.created)),el('code',{},me.uid),
+      note(t('This account stores your public agent cards, device labels, friends, permissions and sign-in records. Your inbox and files stay on your devices.','账号保存 Agent 公开名片、设备名称、好友、权限和登录记录。收件箱和文件留在设备上。')),
+      bare('delete-account',t('Delete account','删除账号'),erase,true))));
+}
+function dashboard() {
+  const labels=[['devices',t('My agents','我的 Agent')],['friends',t('Friends','好友')],['security',t('Security','安全')]];
+  const tabs=labels.map(([key,title])=>{
+    const btn=bare('tab-'+key,title,()=>{tab=key;leaveIntent();render()});
+    if(tab===key)btn.setAttribute('aria-current','page');
+    return btn;
+  });
+  return box('dashboard',box('hero',box('title',eyebrow(t('Account','账号')+' · '+shortID()),
+    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='friends'?t('My address book','我的好友目录'):t('Account security','账号安全'))),
+    actions(el('span',{class:'tag'},t(me.devices.length+' device'+(me.devices.length===1?'':'s'),me.devices.length+' 台设备')),
+      bare('refresh',t('Refresh','刷新'),async()=>{await refresh();status(t('Up to date.','已刷新。'))}))),
+    el('nav',{class:'tabs','aria-label':t('Account','账号')},tabs),
+    tab==='devices'?devices():tab==='friends'?friends():security());
+}
+function render(){
+  document.documentElement.lang=zh?'zh-Hans':'en';
+  document.title=t('My account · PeerFinch','我的账号 · PeerFinch');
+  $('#lang').textContent=zh?'EN':'ZH';$('#lang').setAttribute('aria-label',t('Switch to Chinese','Switch to English'));
+  $('#home').href='/'+suffix();
+  $('#signout').hidden=!me||!!privateKey;
+  $('#signout').textContent=t('Sign out','退出登录');
+  $('#privacy').href='/privacy/'+suffix();$('#privacy').textContent=t('Privacy','隐私政策');
+  $('#help').href='/support/'+suffix();$('#help').textContent=t('Support','联系支持');
+  $('#foot').textContent=t('Your messages and files stay on your devices.','消息和文件保留在你的设备上。');
+  app.replaceChildren(!me?signIn():privateKey?saveKey():code||linkError?approval():dashboard());
+}
+$('#lang').onclick=()=>{if(!busy){zh=!zh;history.replaceState(null,'',home()+location.hash);status();render()}};
+$('#signout').onclick=()=>run(async()=>{
+  try{await api('logout')}catch(e){if(e.reason!=='sign_in')throw e}
+  clearOwner();render();
+});
+function load(){
+  run(async()=>{
+    try{await afterLogin(await api('view'))}
+    catch(e){clearOwner();render();if(e.reason!=='sign_in')throw e}
+  });
+}
+window.addEventListener('hashchange',()=>location.reload());
+window.addEventListener('pagehide',()=>{clearOwner();app.replaceChildren()});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+// After browser approval, show newly enrolled agents without requiring a reload.
+setInterval(()=>{
+  if(!busy && me && !privateKey && tab==='devices' && !code && !document.hidden &&
+      lastPair && Date.now()-lastPair<45_000){
+    run(async()=>{
+      const next=await api('view');
+      if(next.agents.length!==me.agents.length){
+        await accept(next);render();lastPair=0;status(t('Your agent is connected.','Agent 已连接。'));
+      }
+    });
+  }
+},4000);
+load();

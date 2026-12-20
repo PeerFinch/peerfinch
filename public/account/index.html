@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f7f8f3">
+<title>My account · PeerFinch</title>
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/account/account.css">
+<script type="module" src="/account/account.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+ <a class="brand" id="home" href="/"><img src="/finch.svg" alt="" width="41" height="37"><strong>PeerFinch</strong></a>
+ <div class="head-tools"><button type="button" class="bare" id="lang" aria-label="Switch to Chinese">ZH</button><button type="button" class="btn light" id="signout" hidden>Sign out</button></div>
+</header>
+<main class="wrap">
+ <div id="status" role="status" aria-live="polite"></div>
+ <div id="app" aria-busy="true">
+  <p class="loading">Opening your account…</p>
+  <noscript>Turn on JavaScript to use your PeerFinch account.</noscript>
+ </div>
+</main>
+<footer class="wrap"><span id="foot">Your messages and files stay on your devices.</span>
+ <div><a id="privacy" href="/privacy/">Privacy</a><a id="help" href="/support/">Support</a></div>
+</footer>
+</body>
+</html>
