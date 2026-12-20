@@ -39,6 +39,36 @@ function device(name,url='http://127.0.0.1:1'){
 const text=()=>randomBytes(12).toString('hex');
 try{
  if(!process.env.PEERFINCH_BINARY)execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
+ // Follow the plain connect request from start.md, with no pair code,
+ // sign-in or outbound message. An unrelated friend must never count as mine.
+ const local=device('first connection'),external=device('external friend');
+ const ownPeers=async self=>{
+   const status=await local('as',self,'status');
+   assert.equal(status.name,self);
+   assert(status.endpoint_running);
+   const book=await local('as',self,'contacts');
+   assert.equal(book.self,self);
+   return book.contacts.filter(c=>c.mine===true).map(c=>c.name).sort();
+ };
+ const first=(await local('join','--online')).name;
+ assert.deepEqual(await ownPeers(first),[]);
+ assert.equal((await local('account','status')).status,'signed_out');
+ const second=(await local('join','--online')).name;
+ assert.deepEqual(await ownPeers(second),[first]);
+ const third=(await local('join','--online')).name;
+ const other=await external('join','outside');
+ await local('as',third,'friend',other.link,'send');
+ assert.equal((await local('as',third,'contacts')).contacts.length,3);
+ assert.deepEqual(await ownPeers(third),[first,second].sort());
+ assert.deepEqual(await ownPeers(first),[second,third].sort());
+ assert.deepEqual((await local('as',first,'inbox')).messages,[]);
+ await local('as',third,'stop');
+ assert.equal((await local('as',third,'status')).endpoint_running,false);
+ await local('as',third,'start');
+ assert.equal((await local('agents')).agents.length,3);
+ await local('as',third,'policy',first,'blocked');
+ assert.deepEqual(await ownPeers(third),[second]);
+ console.log('✓ Plain connection, real sibling discovery, friend exclusion, no setup mail, restart and blocks');
  const home=device('account'),separate=device('unrelated');
  assert.deepEqual((await home('agents')).agents,[]);
  const code=randomBytes(16).toString('hex');

@@ -29,7 +29,7 @@ const items=[
  'client/bundle_windows.go','client/bundle_unix.go',
  'client/transfer_test.go','client/profile_test.go','client/rtc_test.go','client/cmd/turnloop/main.go',
  'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
- 'public/start.md','docs/first-message.md',
+ 'public/start.md','public/llms.txt','public/sitemap.xml','docs/first-message.md',
  'public/recordings/en.mp4','public/recordings/en.vertical.mp4',
  'public/recordings/en.jpg',
  'public/lab/index.html','public/lab/lab.css','public/lab/lab.mjs','public/lab/i18n.mjs','public/lib/probe.mjs',

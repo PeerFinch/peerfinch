@@ -196,14 +196,24 @@ h1 em{color:var(--green);font-style:normal}
 .lede{max-width:25.8em;font-size:clamp(18px,1.46vw,21px);color:#385850;line-height:1.56;letter-spacing:-.01em;text-wrap:pretty}
 :lang(zh-Hans) .lede{line-height:1.66;text-wrap:balance}
 .actions,.actions button,.solo,.exchange,.exchange figcaption,.route,.packet,.saved,.bubble.reply,.choose,.setup-head,.task-pick{display:flex;align-items:center}
-.actions{flex-wrap:wrap;gap:8px 20px;margin:30px 0 18px}
-.actions .btn{min-height:54px;font-size:16px;padding:13px 22px;border-radius:13px;box-shadow:0 3px 0 #143c3212}
-.actions .btn .icon{width:21px;height:21px}
+.quick-start{margin-top:27px;max-width:445px}
+#first-label{font-size:15px;font-weight:600;margin-bottom:9px}
+.say{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 19px;background:#fff;border:1px solid #98cabc;box-shadow:0 5px 15px -7px #11433422;border-radius:18px}
+#first-prompt{font-size:clamp(18px,1.5vw,21px);font-weight:550;letter-spacing:-.02em;line-height:1.4;user-select:all}
+#get-started{flex:none;min-width:108px;gap:8px;padding:10px 14px}
+#get-started.done{background:#e0f6ea;color:#075b49}
+.find-guide,#first-status{font-size:14px;color:var(--soft);line-height:1.5}
+.find-guide summary{color:inherit;width:fit-content;font-weight:500;padding:10px 0}
+.find-guide>div{display:flex;align-items:center;flex-wrap:wrap;gap:0 13px}
+.find-guide a{font-size:15px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.find-guide button{display:flex;align-items:center;gap:5px;min-height:44px}
+#first-status:not(:empty),#guide-status:not(:empty){margin-top:8px;color:var(--green);font-weight:600}
+.actions{flex-wrap:wrap;gap:0 20px;margin-top:4px}
 .actions button{gap:8px;min-height:48px;font-weight:600;font-size:15px}
 .actions button .icon{color:var(--green);width:23px;height:23px}
 .actions time{color:#536b65;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .actions button:hover,.solo:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
-.platforms,.section-copy>p.small{font-size:14px;line-height:1.55;max-width:34em;color:#526a63;text-wrap:pretty}
+.section-copy>p.small{font-size:14px;line-height:1.55;max-width:34em;color:#526a63;text-wrap:pretty}
 .solo{gap:6px;min-height:44px;width:fit-content;margin-top:5px;color:var(--green);font-size:15px;font-weight:600}
 .solo .icon{width:17px}
 .exchange{
@@ -279,7 +289,7 @@ h1 em{color:var(--green);font-style:normal}
 .copy-example{min-height:44px}
 @media(max-width:1160px){
  .wrap{width:92%}.hero{gap:4%}
- .actions{gap:8px 13px;margin-top:24px}.actions .btn{font-size:15px;padding:11px 16px}.actions button{font-size:14px}
+ .actions{gap:0 13px}.actions button{font-size:14px}
  .agent{width:95px}.bot{width:79px}.agent strong{font-size:14px}.route{gap:8px}.packet{font-size:14px;padding:10px}
  .exchange{padding:26px 32px 30px}
 }
@@ -292,8 +302,7 @@ h1 em{color:var(--green);font-style:normal}
  .top{height:76px}.hero{padding:31px 0 51px;gap:22px}
  h1,:lang(zh-Hans) h1{font-size:clamp(45px,8vw,63px);margin:16px 0 17px}
  .lede{max-width:29em;font-size:19px}
- .actions{margin:21px 0 12px}
- .platforms{max-width:none}
+ .quick-start{margin-top:21px}
  .exchange{padding:24px 37px 30px}
  .agent{width:100px}
  #mine{gap:18px}
@@ -313,8 +322,11 @@ h1 em{color:var(--green);font-style:normal}
  h1,:lang(zh-Hans) h1{font-size:clamp(34px,11.16vw,56px);margin:14px 0 13px}
  .lede,:lang(zh-Hans) .lede{font-size:clamp(15px,4.38vw,17px);line-height:1.52}
  :lang(zh-Hans) .lede span{display:block}
- .actions{margin:18px 0 11px;gap:9px}
- .actions .btn{font-size:14px;min-height:46px;gap:6px;padding:10px 13px}
+ .quick-start{margin-top:18px}
+ .say{padding:6px 6px 6px 14px;gap:6px;border-radius:16px}
+ #get-started{min-width:84px;padding:9px 11px;gap:5px}
+ #first-prompt{font-size:17px}
+ .actions{margin:0;gap:0 12px}
  .actions button{font-size:14px;gap:5px;min-height:44px}
  .actions button .icon{width:20px;height:20px}
  .solo{font-size:14px;margin:2px 0 0}
@@ -340,7 +352,10 @@ h1 em{color:var(--green);font-style:normal}
 }
 @media(max-width:388px){
  .wrap{width:calc(100% - 30px)}
- .actions{gap:10px}.actions time{display:none}
+ .actions{column-gap:10px}.actions time{display:none}
+ #first-prompt{font-size:16px}
+ #get-started{min-width:70px;padding:9px}
+ #get-started .icon{display:none}
  .top .brand{font-size:18px}.top .brand img{width:28px}
  .top .navside{gap:3px}.top #lang{min-width:37px}
  .top .navside .get{font-size:12px;padding:5px 8px}
@@ -351,7 +366,8 @@ h1 em{color:var(--green);font-style:normal}
  .saved span{grid-column:2}
 }
 @media(max-width:350px){
- .actions button,.actions .btn{font-size:13px;gap:4px}.actions .btn{padding:9px}
+ .actions button{font-size:13px;gap:4px}
+ #first-prompt{font-size:15px}
  .route{gap:4px}.agent{width:76px}.agent strong{font-size:12px}.packet .icon{display:none}
  .choose a{font-size:13px}.top .brand img{width:25px}
 }
@@ -363,7 +379,6 @@ h1 em{color:var(--green);font-style:normal}
 }
 :lang(zh-Hans) .lede span,:lang(zh-Hans) .request p span{display:block}
 :lang(zh-Hans) .request p{text-wrap:pretty}
-:lang(zh-Hans) .platforms{max-width:36em}
 :lang(zh-Hans) .lede{letter-spacing:.01em}
 :lang(zh-Hans) .request{max-width:100%}
 #copy-url{gap:6px}
@@ -371,10 +386,7 @@ h1 em{color:var(--green);font-style:normal}
  .actions button{font-size:14px;letter-spacing:-.012em}
  .actions time{font-size:12px}
  .hero{padding-top:10px;gap:9px}
- .platforms{line-height:1.42;text-wrap:pretty}
  .systems{font-size:13px;margin-top:2px}
- .actions{margin:15px 0 10px}
- .actions .btn{padding:10px 11px}
  .exchange{padding-top:11px}
  .exchange figcaption{margin-bottom:8px}
  .bubble p{font-size:15.5px}
@@ -386,4 +398,3 @@ h1 em{color:var(--green);font-style:normal}
  .solo{margin:0}
  .saved{gap:4px}
 }
-@media(max-width:365px){.actions .btn .icon{display:none}.actions button,.actions .btn{font-size:13px}}

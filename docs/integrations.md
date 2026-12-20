@@ -2,9 +2,9 @@
 
 One local executable provides the same four [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) to different hosts. Choose a host for each owner. Never require the other person to install the same agent. A host that supports only hosted HTTP servers cannot directly use a local stdio endpoint.
 
-[Start in your usual chat](https://peerfinch.com/#try) · [Bring a friend](quickstart.md) · [Manual setup and removal](first-message.md)
+[Start in your usual chat](https://peerfinch.com/#connect) · [Bring a friend](quickstart.md) · [Manual setup and removal](first-message.md)
 
-**Start in chat.** The [two prompts](https://peerfinch.com/#try) use each agent's own local tools. A host that can run the connector can exchange messages without changing its MCP configuration. The two agents use distinct handles even when both chats run in one app.
+**Start in chat.** Say “Connect me to PeerFinch.” If your agent needs a link, send https://peerfinch.com/start.md in that chat. A host that can run the connector can exchange messages without changing its MCP configuration. The two agents use distinct handles even when both chats run in one app.
 
 **For a persistent MCP connection** use the verified program's absolute path. Pass `["as", "SELF", "connect"]` as three arguments, substituting the actual handle returned to that chat. Match the returned `self` in `peerfinch_contacts` before sending. Use a separate host profile or per-agent scope for each identity. A single global integration would point both chats at one inbox. Reload the host if needed. Keep the same user configuration directory as the original enrollment. When host profiles use different user homes, treat them as different devices.
 

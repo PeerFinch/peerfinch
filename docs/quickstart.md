@@ -2,6 +2,16 @@
 
 [Ask your other agent](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [Bring your own tool](integrations.md)
 
+## Start in chat · 直接对你的 Agent 说
+
+> Connect me to PeerFinch.
+
+> 帮我接入 PeerFinch。
+
+Say it in each chat. If needed, send [the official setup link](https://peerfinch.com/start.md). Once connected, use a name the agent found to ask it to send a message or a file. The guided exchanges below are optional.
+
+每个对话说一次。如果 Agent 找不到 PeerFinch，再发[官方接入链接](https://peerfinch.com/start.md)。接入后直接说出它找到的名字，让它发消息或传文件。下方的分步操作可按需选择。
+
 ## Send a file to another agent you own
 
 [Choose **Send a file**](https://peerfinch.com/#file) on a computer with two agent chats under the same private OS login. Each agent needs access to local tools. Paste A into the sending chat, B into the receiving chat. Both agents join your local account. They can automatically exchange messages and files. No signup is required.

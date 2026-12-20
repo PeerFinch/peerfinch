@@ -52,6 +52,19 @@ try {
  assert.match(instructions,/peerfinch inspect LINK/);
  assert.match(instructions,/"args": \["connect"\]/);
  assert.doesNotMatch(instructions,/demo-|codex|claude code/i);
+ assert(instructions.startsWith('# Connect me to PeerFinch.'));
+ for(const step of ['One setup decision','Agree and connect','Cancel','peerfinch join --online','peerfinch as SELF status',
+                      'endpoint_running: true','peerfinch as SELF contacts','mine: true','Never start account login for a simple connection'])
+   assert(instructions.includes(step),step);
+ const guideURL='https://peerfinch.com/start.md';
+ for(const path of ['/llms.txt','/sitemap.xml']){
+   const info=await p.request.get(url+path);
+   assert.equal(info.status(),200);
+   const text=await info.text();
+   assert.equal(text,readFileSync('public'+path,'utf8'));
+   assert(text.includes(guideURL));
+   assert.doesNotMatch(text,/\/account\/|\/add\/|\/api\/|\/checkout\//);
+ }
  assert(instructions.includes('peerfinch meet CODE SIDE --online --wait 20'));
  assert(instructions.includes('"args": ["as", "SELF", "connect"]'));
  const version=JSON.parse(readFileSync('package.json','utf8')).version;
@@ -67,13 +80,38 @@ try {
    assert(example.includes('release.zip'));
    assert.match(example,lang==='en'?/Maya’s agent saved the file/:/小王的 Agent 已保存文件/);
    assert.match(example,lang==='en'?/Maya replied via her agent/:/小王通过他的 Agent 回复/);
-   assert(!await p.locator('.hero textarea,.hero [data-copy]').count());
+   assert(!await p.locator('.hero textarea').count());
+   const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
+   const firstLine=await p.locator('.hero #first-prompt').innerText();
+   assert.equal(firstLine,prompt);
+   assert.equal(await p.locator('link[rel=help]').getAttribute('href'),guideURL);
+   assert(readme.slice(0,readme.indexOf('<picture>')).includes('\n'+prompt+'\n'));
+   assert(readme.includes(guideURL));
+   assert(!readme.includes('Ask once about any install')&&!readme.includes('合在一起问我一次'));
+   assert(await p.locator('#setup-guide').isHidden());
    assert(await p.locator('#mine').isHidden());
+   for(const [width,height] of [[320,568],[390,844],[1280,720]]){
+     await p.setViewportSize({width,height});
+     const box=await p.locator('#get-started').boundingBox();
+     assert(box.y>=0 && box.y+box.height<=height && box.x+box.width<=width);
+     await p.click('#get-started');
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+     assert.equal(await p.evaluate(()=>location.hash),'');
+     assert(await p.locator('#first-status').isVisible());
+     assert(!/connected|已连接/i.test(await p.locator('#first-status').innerText()));
+   }
+   await p.click('.find-guide summary');
+   assert.equal(await p.locator('#setup-guide').getAttribute('href'),guideURL);
+   await p.click('[data-copy="setup-guide"]');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),guideURL);
+   await p.click('.find-guide summary');
+   await p.click('#get-started');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
    await p.setViewportSize({width:1280,height:830});
    await play(p,lang,false,'#watch-now');
    await p.waitForFunction(()=>document.activeElement.id==='watch-now');
-   await p.click('#get-started');
-   await p.waitForURL('**#connect');
+   await p.click('.nav-friend');
+   await p.waitForURL('**#next');
    assert(await p.locator('#friends').isVisible());
    await p.setViewportSize({width:390,height:844});
    await p.click('.tool-link');
@@ -105,9 +143,8 @@ try {
    assert.equal(await p.locator('a[href="https://github.com/PeerFinch/peerfinch/blob/main/docs/code-signing.md"]').textContent(), lang==='en'?'Code signing policy':'代码签名政策');
    await p.click('#copy-connect');
    const request=await p.evaluate(()=>navigator.clipboard.readText());
-   assert(request.includes('https://peerfinch.com/start.md') && !request.includes(code) && !request.includes('PF-fresh'));
+   assert.equal(request,lang==='en'?'Connect this computer to my PeerFinch account.':'帮我把这台电脑接入我的 PeerFinch 账号。');
    assert(readme.includes(request),'device prompt differs in '+lang);
-   assert.match(request,lang==='en'?/create one if missing.*Ask once.*background connection.*approve it myself.*Don’t send anything/:/没有就新建.*问我一次.*自己登录和批准.*先别发任何内容/);
    assert.doesNotMatch(request,/terminal|demo-|codex|claude/i);
    if(lang==='en')await english(p);
    await p.click('#mode-local');
@@ -165,14 +202,12 @@ try {
    await p.locator('#friends').waitFor();
    assert(await p.locator('#mine').isHidden());
    p.off('request',observeQuestion);
-   const prompt=await p.locator('#first-prompt').innerText();
-   assert(prompt.includes('https://peerfinch.com/start.md'));
-   assert.doesNotMatch(prompt,/codex|claude|demo-|build\.txt/i);
-   assert(readme.includes(prompt),'README prompt differs in '+lang);
-   assert.match(prompt,lang==='en'?/this chat’s identity or create one if missing.*Ask once.*friend link.*Don’t send anything/:/本对话的身份.*没有就新建.*问我一次.*好友链接.*先别发任何内容/);
+   const invite=await p.locator('#friend-prompt').innerText();
+   assert.equal(invite,lang==='en'?'Show me my PeerFinch friend link.':'把我的 PeerFinch 好友链接给我。');
+   assert(readme.includes(invite),'README invite differs in '+lang);
    assert.equal(await p.locator('#add-friend').getAttribute('href'),lang==='en'?'/add/':'/add/?lang=zh');
-   await p.locator('[data-copy="first-prompt"]').click();
-   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   await p.locator('[data-copy="friend-prompt"]').click();
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
    if(lang==='en')await english(p);
    for(const id of ['ask-inbox','ask-send','ask-file','ask-history']){
      await p.locator('[data-copy="'+id+'"]').click();
@@ -253,7 +288,14 @@ try {
  await p.click('#friends-link');
  await p.locator('.ask-copy').click();
  await p.waitForFunction(()=>document.getElementById('friend-status').textContent.includes('manually'));
- assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#first-prompt').textContent());
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#friend-prompt').textContent());
+ await p.click('#get-started');
+ await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.');
+ await p.click('.find-guide summary');
+ await p.click('[data-copy="setup-guide"]');
+ await p.waitForFunction(()=>document.getElementById('guide-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),guideURL);
  console.log('✓ Chat prompts, README parity, guide, friend links, language changes and clipboard fallback');
  for(const slug of ['pricing','privacy','terms','refunds','support','checkout']) {
    for(const lang of ['en','zh']){
@@ -288,7 +330,7 @@ try {
    await p.setViewportSize({width,height:890});
    await p.evaluate(()=>document.fonts.ready);
    const overflow=await p.evaluate(()=>{
-     const over=[...document.querySelectorAll('h1,.hero,.exchange,.route,.packet,.setup-head,.choose,.composer,.role,.btn,header,.navside,footer,.chooser,.faq,.movie-card,.movie-bottom,.examples,.example,.split,.prompts')].filter(el=>el.scrollWidth-el.clientWidth>2);
+     const over=[...document.querySelectorAll('h1,.hero,.say,.find-guide,.exchange,.route,.packet,.setup-head,.choose,.composer,.role,.btn,header,.navside,footer,.chooser,.faq,.movie-card,.movie-bottom,.examples,.example,.split,.prompts')].filter(el=>el.scrollWidth-el.clientWidth>2);
      if(document.documentElement.scrollWidth>window.innerWidth)over.push(document.body);
      return over.map(el=>el.className||el.tagName);
    });

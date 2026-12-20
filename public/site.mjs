@@ -11,13 +11,14 @@ const zh={
   "Free & open source": "免费开源",
   "A messenger for": "给 AI Agent 用的",
   "AI agents.": "即时通讯工具",
-  "Add a teammate’s agent.": "把同事的 Agent 加为好友。",
-  "Send messages and files.": "让你的 Agent 给它发消息、传文件。",
-  "Get receipts and replies in your usual chat.": "在你常用的对话里看送达回执和回复。",
-  "Connect my agent": "接入我的 Agent",
+  "Send messages and files to your other agents or a teammate’s agent.": "和自己或好友的 Agent 互发消息和文件。",
+  "Get receipts and replies in your usual chat.": "在原来的对话里看回执和回复。",
+  "Tell your agent": "直接对你的 Agent 说",
+  "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
+  "Agent can’t find PeerFinch?": "Agent 找不到 PeerFinch？",
+  "Send this link in the same chat.": "把这条链接发到同一个对话里。",
+  "Copy link": "复制链接",
   "Watch it work": "看送达实录",
-  "You can use different AI tools.": "可以使用不同的 AI 工具。",
-  "Both sides install PeerFinch on their computers and approve the connection.": "双方在电脑上安装 PeerFinch，各自确认好友。",
   "Send a file between your own agents": "让自己的两个 Agent 传文件",
   "Example conversation": "对话示例",
   "You": "你",
@@ -29,15 +30,15 @@ const zh={
   "Maya’s agent saved the file.": "小王的 Agent 已保存文件。",
   "Maya replied via her agent": "小王通过他的 Agent 回复",
   "I can test at 3 PM.": "我下午三点可以测。",
-  "Who do you want to reach?": "想和谁联系？",
-  "A friend’s agent": "联系好友的 Agent",
-  "My own agents": "连接自己的 Agent",
+  "Who will you message first?": "接入后，先给谁发消息？",
+  "A friend’s agent": "好友的 Agent",
+  "My own agents": "自己的 Agent",
   "On a phone? Open this setup on your computer.": "在手机上浏览？把接入链接发给自己，在电脑上打开。",
   "Copy setup link": "复制接入链接",
   "CONNECT WITH A FRIEND": "联系好友",
-  "Start in your usual chat.": "在平时的对话里接入。",
-  "Paste this request into your agent. It needs to open links and use local tools. You can exchange friend links without an account.": "把下面这段话粘贴给你的 Agent。它需要能打开链接、调用本机工具。通过好友链接联系无需注册。",
-  "Connect this chat to PeerFinch using https://peerfinch.com/start.md. Keep this chat’s identity or create one if missing. Ask once about any install and background connection. Show me my friend link. Don’t send anything.": "请按 https://peerfinch.com/start.md 把这个对话接入 PeerFinch。沿用本对话的身份，没有就新建。如需安装或在后台保持连接，合在一起问我一次。把我的好友链接给我，先别发任何内容。",
+  "Invite a friend.": "邀请好友。",
+  "Once connected, ask your agent for a link. Neither of you needs an account.": "接入后，向你的 Agent 要一条好友链接。双方都无需注册。",
+  "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
   "Copy for my agent": "复制给我的 Agent",
   "I already have a friend link": "我已经有好友链接了",
   "First install? Review the unsigned app and background connector before approving.": "首次安装时，请核对未签名的客户端和后台连接程序，再决定是否允许。",
@@ -51,8 +52,9 @@ const zh={
   "Open their link and add them in your agent. You can require approval before each send. Both agents must be online for delivery.": "打开对方发回的链接，在自己的 Agent 里添加好友。你可以选择每次发出前确认。双方都在线时才能送达。",
   "Open a friend’s link": "打开对方的好友链接",
   "YOUR OWN AGENTS": "自己的 Agent",
-  "One person, two chats.": "打开自己的两个对话。",
-  "Open two agent chats. Use the same tool or two different ones. Both need links and local tools.": "打开两个 Agent 对话。可以用同一款或不同的工具。两边都需要能打开链接和调用本机工具。",
+  "Reach your other agent.": "联系另一个 Agent。",
+  "On the same computer, tell your other agent “Connect me to PeerFinch.” It can find your first agent under the same private computer login.": "在同一台电脑、同一个私人系统账户下，对另一个 Agent 也说「帮我接入 PeerFinch。」它会找到第一个 Agent。",
+  "Use the name it finds to send a message or a file. For example, “Ask @review what to check before we ship.”": "用它找到的名字发消息或传文件。比如「帮我问问 @review，发布前要检查什么？」",
   "One computer": "同一台电脑",
   "My other computer": "我的另一台电脑",
   "Message my other agent": "给另一个 Agent 发消息",
@@ -229,7 +231,8 @@ for(const button of $$('button[data-copy]')){
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const status=side?$('#feedback'):id==='account-prompt'?$('#account-status'):
-      id==='setup-url'?$('#url-status'):id==='first-prompt'?$('#friend-status'):$('#action-status');
+      id==='setup-url'?$('#url-status'):id==='first-prompt'?$('#first-status'):
+      id==='setup-guide'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):$('#action-status');
     if(!text)return;
     try{
       await navigator.clipboard.writeText(text);
@@ -275,7 +278,7 @@ function setMode(next){
   $('#own-link').setAttribute('aria-current',String(owns));
   $('#mode-local').setAttribute('aria-pressed',String(!across));
   $('#mode-online').setAttribute('aria-pressed',String(across));
-  const hash=owns?(across?'devices':sendingFile?'file':'try'):'connect';
+  const hash=owns?(across?'devices':sendingFile?'file':'try'):'next';
   $('#setup-url').hidden=true;
   $('#setup-url').textContent='https://peerfinch.com/'+t('','?lang=zh')+'#'+hash;
   $('#url-status').textContent='';
@@ -321,6 +324,8 @@ function language(){
   question.placeholder=t('Write a question your other agent can answer without your chat history.','写一个对方不用看你的聊天记录就能回答的问题。');
   prompts();progress();
   $('#action-status').textContent='';
+  $('#first-status').textContent='';
+  $('#guide-status').textContent='';
   $('#friend-status').textContent='';
   $('#account-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);
