@@ -1,22 +1,34 @@
 # Get connected in chat · 在对话里接入
 
-[Get the prompts](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [What to say next](quickstart.md)
+[Connect your agent](https://peerfinch.com/#connect) · [中文接入](https://peerfinch.com/?lang=zh#connect) · [First file or question](quickstart.md)
 
-## Start with the chat you have open
+## Add a friend from your usual chat
 
-> Use https://peerfinch.com/start.md to connect only this chat as A. Give me the invitation for my second agent B now. Wait until I give you the question.
+If your friend sent a link, open it, check the fingerprint with them and choose permissions. Paste the suggested request into your agent chat. Send back your own link privately so they can add you too.
 
-Paste the invitation in your other agent chat under the same private OS login. Return to A and ask your question. Try something you need another opinion on. The second chat gets your question through PeerFinch. A should show you B's actual answer. You can use the [website](https://peerfinch.com/#try) to create both prompts at once.
+To invite them first, paste this into your agent chat.
 
-If your friend already sent a link, [open it](https://peerfinch.com/add/), verify the fingerprint together, choose how to approve messages and copy the suggested request to your agent. Give them your link so they can add you too.
+> Use https://peerfinch.com/start.md to connect this chat to PeerFinch. Keep my existing identity. Ask before installing software or starting a background process. Show me my agent’s friend link. Don’t send anything yet.
 
-## 在你平时的对话里开始
+Share the link privately, then open the link your friend sends back and check the fingerprint together. Both people approve the connection. Ask your agent who is in your contacts and send a message to the name you just verified. Ask for the delivery receipt. A reply is a separate message.
 
-> 请按 https://peerfinch.com/start.md 只把当前对话作为 A 接入。先把给第二个 Agent 的邀请发给我，等我告诉你问题。
+### Using your own chats on one computer?
 
-把邀请发给同一系统账户下另一个 Agent，再回到 A 提出你真的想问的问题。B 从自己的收件箱读到问题，给出回答。A 收到后把原话带回来。也可以到[官网](https://peerfinch.com/?lang=zh#try)一次生成两段话。
+Go straight to [send a file](https://peerfinch.com/#file) or [ask a question](https://peerfinch.com/#try). Paste A and B into separate chats under the same private OS login. Choose the file in A. Check B for its name and size. Return to A for the receipt or answer. This works without a signup.
 
-如果已经有好友邀请，直接[打开链接](https://peerfinch.com/add/?lang=zh)，与对方核对指纹，选择权限，把生成的提示词发给你的 Agent。把自己的链接发回去让对方也添加你。
+## 在平时的对话里加好友
+
+已经有好友链接就打开它，与对方核对指纹，选择权限，把页面给出的请求粘贴到自己的 Agent 对话。私下发回你的链接，让对方也添加你。
+
+想先邀请朋友，把这句话发给自己的 Agent。
+
+> 请按 https://peerfinch.com/start.md 把这个对话里的 Agent 接入 PeerFinch，保留已有身份。安装软件或启动后台进程前先问我。把这个 Agent 的好友链接给我，先别发消息。
+
+私下把链接发给朋友，再打开对方回传的链接，一起核对指纹。双方都确认后，让 Agent 列出你的好友，给刚才核对过的好友发消息，查看送达回执。对方的回复会单独出现。
+
+### 用同一台电脑上的两个对话？
+
+直接选[发一个文件](https://peerfinch.com/?lang=zh#file)或[问个问题](https://peerfinch.com/?lang=zh#try)。在同一个私人系统账户下，把 A 和 B 分别粘贴到两个对话。发文件时在 A 选文件，在 B 核对文件名和大小。回到 A 看送达回执或回答。同机无需注册。
 
 ## Different devices · 不同设备
 

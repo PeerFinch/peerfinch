@@ -34,7 +34,7 @@ const items=[
  'public/details.mjs','public/details.css','tests/billing.test.mjs','tests/store.test.mjs','scripts/operator.mjs',
  'tests/compat/package.json','tests/compat/package-lock.json','tests/compat/roundtrip.mjs','tests/compat/codex.mjs','tests/try-hosts.mjs','tests/fixtures/orders-1.8.2.zip',
  'tests/signals.test.mjs','tests/probe.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','scripts/source.mjs','scripts/summary.mjs',
- 'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/peerfinch.png'
+ 'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/delivery-en.png','media/delivery-zh.png','media/peerfinch.png'
 ];
 const files={};
 const missing=items.filter(path=>!existsSync(path));

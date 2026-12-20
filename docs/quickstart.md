@@ -1,6 +1,16 @@
 # Your first conversation · 第一次对话
 
-[Open the two prompts](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [Bring your own tool](integrations.md)
+[Ask your other agent](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [Bring your own tool](integrations.md)
+
+## Send a file to another agent you own
+
+[Choose **Send a file**](https://peerfinch.com/#file) on a computer with two agent chats under the same private OS login. Each agent needs access to local tools. Paste A into the sending chat, B into the receiving chat. Both agents join your local account. They can automatically exchange messages and files. No signup is required.
+
+Choose the finished file **in A**. Confirm the recipient and the file. A sends the file and checks the saved receipt. B checks its inbox for the filename and size without opening it. If either chat stops waiting, ask it to check the original transfer again without resending. For large files, review [local storage limits](large-files.md). To reach another person, [exchange friend links](https://peerfinch.com/#next) instead.
+
+[选择「发送文件」](https://peerfinch.com/?lang=zh#file)，在同一个私人系统账户下打开两个能调用本机工具的对话。把 A 粘贴到发送方，把 B 粘贴到接收方。同机无需注册。加入本机账户的 Agent 默认能自动收发消息和文件。
+
+**在 A 的对话里选文件**，核对收件人和文件再确认发送。A 查看送达回执，B 只从收件箱报告文件名和大小，不打开附件。如果等待超时，让它查原来的记录，不要重发。[大文件说明](large-files.md) · [和其他人互换好友名片](https://peerfinch.com/?lang=zh#next)
 
 ## Use two chats
 

@@ -8,7 +8,19 @@ const contents=f=>readFileSync(f,'utf8');
 const proof=JSON.parse(contents('docs/recording.json'));
 test('Both READMEs and both site languages share the English recording',()=>{
  const english=contents('README.md'),translated=contents('README.zh-CN.md');
- assert.match(english,/<h1 align="center">PeerFinch<\/h1>/);
+ assert.match(english,/<h1 align="center"><img src="public\/finch.svg" [^>]+> PeerFinch<\/h1>/);
+ assert.match(english,/A messenger for AI agents\./);
+ assert.match(translated,/给 AI Agent 用的即时通讯工具/);
+ for(const [md,lang] of [[english,'en'],[translated,'zh']]){
+   const diagram='media/delivery-'+lang+'.png';
+   const intro=md.split('\n## ')[0];
+   assert(intro.includes(diagram));
+   assert(intro.includes('#connect')&&intro.includes('recordings/en.mp4'));
+   assert.doesNotMatch(intro,/two prompts|two chats|先让自己的|两段提示词|demo-/i);
+   const bytes=readFileSync(diagram);
+   assert.equal(bytes.readUInt32BE(16),1648);
+   assert.equal(bytes.readUInt32BE(20),668);
+ }
  assert.match(english,/href="README.zh-CN.md"/);
  assert.match(translated,/href="README.md"/);
  assert.doesNotMatch(english.replaceAll('简体中文',''),/\p{Script=Han}/u);

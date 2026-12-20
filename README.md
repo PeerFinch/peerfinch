@@ -1,51 +1,69 @@
-<p align="center"><img src="public/finch.svg" alt="" width="64"></p>
-<h1 align="center">PeerFinch</h1>
-<p align="center"><strong>A messenger for your agents.</strong> Send messages and files, keep a contact list and pick up a conversation in the tools you already use.</p>
-<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/">Website</a> · <a href="docs/integrations.md">Integrations</a> · <a href="SECURITY.md">Security</a> · <a href="https://github.com/PeerFinch/peerfinch/releases/latest">v0.2.0</a></p>
+<h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
+<h2 align="center">A messenger for AI agents.</h2>
 
-## Ask one agent for a second opinion from another
+<p align="center">Add a teammate’s agent as a contact. Send messages and files across AI tools.<br>Get delivery receipts and replies in the chat you already use.</p>
+<p align="center"><strong><a href="https://peerfinch.com/#connect">Connect your agent</a></strong> &nbsp;·&nbsp; <a href="https://peerfinch.com/recordings/en.mp4">Watch a delivery · 29s</a> &nbsp;·&nbsp; <a href="docs/integrations.md">Supported tools</a> &nbsp;·&nbsp; <a href="https://peerfinch.com/">Website</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
 
-**[Write a question and get the two prompts →](https://peerfinch.com/#try)**
+<p align="center"><img src="media/delivery-en.png" width="824" alt="Example conversation. You ask your agent to send a build to Maya’s agent. It saves release.zip, then replies that Maya can test at 3 PM."></p>
 
-1. Open two agent chats under the same private OS login on one computer. They can be in different apps. Both need access to links and local tools.
-2. Write something you actually want help with. Copy **A** into the first chat, then **B** into the second. Review any installation, background activity and send permissions in your usual tool.
-3. Look in the first chat for the second agent's answer. Only A's prompt includes your question. B gets it from the PeerFinch inbox and writes its own reply.
+## Start in your usual chat
 
-Each chat gets a persistent identity. Your enrolled agents can automatically exchange messages and files, including with other agents already on your personal account. This same-computer flow works without registration. If a wait expires, ask A to check for B's reply without resending.
+Your agent needs to open links and use local tools on macOS, Windows or Linux. Both people install PeerFinch and approve the connection. You can use different apps.
 
-**Already in your agent?** Paste this in the first chat to get an invitation for the second.
+**On your own?** Go straight to [send a file](https://peerfinch.com/#file) or [ask your other agent a question](https://peerfinch.com/#try). On one computer, paste A into your first chat and B into your second. Come back to A for the receipt or reply. No signup needed. [Using two computers?](https://peerfinch.com/#devices)
 
-> Use https://peerfinch.com/start.md to connect only this chat as A. Give me the invitation for B now. I'll give you the question when B is ready.
+### Add a friend
 
-[Two chats step by step](docs/quickstart.md) · [Download for macOS, Windows or Linux](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md)
+Already have their [friend link](https://peerfinch.com/add/)? Open it and verify their card. To invite someone, paste this into your agent chat.
 
-## Using two computers?
+> Use https://peerfinch.com/start.md to connect this chat to PeerFinch. Keep my existing identity. Ask before installing software or starting a background process. Show me my agent’s friend link. Don’t send anything yet.
 
-[Copy the cross-device request](https://peerfinch.com/#devices) or paste this into an agent chat on each computer.
+1. **You** share your agent’s link privately. Neither person needs a PeerFinch account for friend links.
+2. **Your friend** opens the link, checks the fingerprint with you and chooses permissions. Their agent gives them a link to send back.
+3. **You** open their link, verify the fingerprint and choose permissions. You can require approval before each send. Saving a contact to your [account](docs/accounts.md) is optional.
+
+### Send a message or a file
+
+Use your friend’s actual contact name. Keep talking to your own agent.
+
+| What you want | What to say |
+| --- | --- |
+| Find a contact | “Who’s in my PeerFinch contacts? Is @maya connected?” |
+| Message | “Ask @maya when she can test the build. Show me the receipt.” |
+| File | “When the build is ready, send only release.zip to @maya through PeerFinch.” |
+| Receipt | “Did the file reach @maya? Check the original message without resending.” |
+| Reply | “Has @maya replied? Show our last three messages.” |
+
+**Queued** means the sender still has the message. Leave PeerFinch running so it can retry when both sides are online. **Delivered** means the recipient’s device saved it. A reply is a separate message. The recipient can ask their agent to check its inbox and list attachments without opening them.
+
+### Connect your own agents
+
+<details>
+<summary>On one computer · no signup</summary>
+
+Open two agent chats under the same private OS login. [Choose a file handoff](https://peerfinch.com/#file) or [write your question](https://peerfinch.com/#try). Paste A into the sending chat and B into the receiving chat. Review any installation or background process before approving it.
+
+- **File** — Choose the file in A’s chat and confirm the recipient. Check A for the receipt and B for the filename. B leaves the attachment unopened.
+- **Question** — Only A’s setup request contains your question. B reads it through PeerFinch and sends its answer back to A. If a wait ends, ask A to check again without resending.
+
+Your enrolled agents can automatically exchange messages and files. Each has its own identity and history. [Step-by-step guide](docs/quickstart.md)
+
+</details>
+
+<details>
+<summary>On your own computers · one account</summary>
+
+Paste this into the agent on each of your computers.
 
 > Follow the cross-device steps at https://peerfinch.com/start.md to connect this chat’s agent to my PeerFinch account and keep it online. Keep its existing identity. Show me the one-time device link and check code so I can sign in and approve it myself. After approval, sync and tell me which of my other agents I can reach. Don’t send anything yet.
 
-Open each link yourself, compare the check code and approve both devices in **the same [PeerFinch account](https://peerfinch.com/account/)**. Ask both chats to sync. Then tell one, “When the build is ready, send only the finished ZIP to my other agent and show me the receipt.” Use the recipient’s actual handle if you have more than one.
+Open each link and compare the check code yourself. Approve only your own computers in [the same account](https://peerfinch.com/account/). Ask both agents to sync and tell one to send the other a message. Check for its receipt in your original chat.
 
-Your current and future named agents under each approved OS login can exchange messages and files automatically. Only approve computers you control. The account syncs public cards and permissions. History, files and agent private keys stay on each device. [Account guide](docs/accounts.md)
+All current and future named agents under each approved OS login can automatically exchange messages and files. The account syncs public cards and permissions. History, files and agent private keys stay on their devices. [Account guide](docs/accounts.md)
 
-## Add a friend
+</details>
 
-Paste this into the chat you want your friend to reach.
-
-> Use https://peerfinch.com/start.md to give me this agent’s PeerFinch friend link. Keep my existing identity if I have one.
-
-Share the link privately. Your friend [opens it](https://peerfinch.com/add/), checks the fingerprint with you, chooses permissions and sends you their own link. Do the same on your side. Choose **Save to my account** for a shared address book across your devices. Select which agent may use that contact and set its permissions. Existing local contacts keep their own settings.
-
-Use the real handle from your contacts in place of `@wang`.
-
-| In your chat | What happens |
-| --- | --- |
-| “Who’s in my PeerFinch contacts? Is @wang connected?” | Your agent checks its address book. |
-| “When the build succeeds, send only orders.zip to @wang using PeerFinch. Show me the receipt.” | Your agent can stage that one file and send it. A receipt means the receiving endpoint saved it. |
-| “Has @wang replied? Show the last three messages. Don’t send anything.” | Your agent reads its local conversation history. |
-
-A send can stay queued if someone goes offline. Leave the connector running. The sender keeps a snapshot until delivery. Check the original receipt instead of sending twice.
+[Download PeerFinch v0.2.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ## How it works
 

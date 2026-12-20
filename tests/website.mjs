@@ -16,8 +16,8 @@ async function english(page){
  ].join('\n'));
  assert.doesNotMatch(text,/\p{Script=Han}/u,'English UI contains Chinese text: '+text.match(/.{0,20}\p{Script=Han}.{0,20}/u)?.[0]);
 }
-async function play(page,lang,vertical){
- await page.locator('#watch').click();
+async function play(page,lang,vertical,button='#watch'){
+ await page.locator(button).click();
  await page.waitForFunction(()=>document.getElementById('film').currentTime>.05);
  const v=await page.locator('#film').evaluate(el=>({file:el.currentSrc,duration:el.duration,portrait:el.videoHeight>el.videoWidth}));
  assert(v.file.endsWith('/en'+(vertical?'.vertical':'')+'.mp4'));
@@ -61,7 +61,32 @@ try {
  }
  for(const lang of ['en','zh']){
    const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
-   await p.goto(url+'/?lang='+lang+'&tool=codex#try');
+   await p.goto(url+'/?lang='+lang+'&tool=codex');
+   assert.match(await p.locator('h1').innerText(),lang==='en'?/A messenger for\s+AI agents/:/即时通讯工具/);
+   const example=await p.locator('.exchange').innerText();
+   assert(example.includes('release.zip'));
+   assert.match(example,lang==='en'?/Maya’s agent saved the file/:/小王的 Agent 已保存文件/);
+   assert.match(example,lang==='en'?/Maya says/:/小王说/);
+   assert(!await p.locator('.hero textarea,.hero [data-copy]').count());
+   assert(await p.locator('#mine').isHidden());
+   await p.setViewportSize({width:1280,height:830});
+   await play(p,lang,false,'#watch-now');
+   await p.waitForFunction(()=>document.activeElement.id==='watch-now');
+   await p.click('#get-started');
+   await p.waitForURL('**#connect');
+   assert(await p.locator('#friends').isVisible());
+   await p.setViewportSize({width:390,height:844});
+   await p.click('.tool-link');
+   await p.waitForURL('**#tools');
+   await p.waitForSelector('.tested[open]');
+   await p.setViewportSize({width:1280,height:830});
+   await p.click('.solo');
+   await p.waitForURL('**#file');
+   await p.locator('#file-note').waitFor();
+   await p.click('#ask-mode');
+   await p.waitForURL('**#try');
+   await p.locator('#mine').waitFor();
+   assert.equal(await p.locator('#question').inputValue(),'');
    assert.equal(await p.locator('[data-host]').count(),0);
    assert(!await p.locator('.terminal, #cmd, .stage, #replay').count());
    assert.doesNotMatch(await p.locator('main').innerText(),/terminal|demo-|terminal demo|预览版本|终端/i);
@@ -108,6 +133,35 @@ try {
    assert(!p.url().includes(code));
    assert(!sent.some(r=>r.includes(code)||r.includes('PF-fresh')||r.includes('example.invalid')));
    assert(await p.evaluate(()=>!localStorage.length&&!sessionStorage.length));
+   const manualPair=await p.locator('#prompt-b').textContent().then(t=>t.match(/[0-9a-f]{32}/)[0]);
+   await p.click('#file-mode');
+   await p.waitForURL('**#file');
+   assert(await p.locator('#question').isHidden());
+   assert.equal(await p.locator('input[type=file]').count(),0);
+   const fileCode=await p.locator('#prompt-b').textContent().then(t=>t.match(/[0-9a-f]{32}/)[0]);
+   assert.notEqual(fileCode,manualPair,'A manually copied question must not pair with a file request');
+   for(const id of ['a','b']){
+     await p.click('#copy-'+id);
+     const q=await p.evaluate(()=>navigator.clipboard.readText());
+     assert(q.includes(fileCode)&&!q.includes('PF-fresh')&&!q.includes('suggest one check'));
+     assert.match(q,id==='a'?/Confirm the exact file|跟我核对具体文件/:/Do not open|不要打开/);
+     assert.doesNotMatch(q,/terminal|demo-|claude|codex/i);
+   }
+   assert(await p.locator('.invite-after').isVisible());
+   assert.doesNotMatch(await p.locator('#feedback').innerText(),/delivered|已送达/i);
+   const desktop=p.viewportSize();
+   await p.setViewportSize({width:390,height:844});
+   await p.click('#copy-url');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'https://peerfinch.com/'+(lang==='zh'?'?lang=zh':'')+'#file');
+   await p.setViewportSize(desktop);
+   await p.click('#ask-mode');
+   assert.equal(await p.locator('#question').inputValue(),'Can you suggest one check?');
+   assert(!(await p.locator('#prompt-b').textContent()).includes(fileCode));
+   assert(!sent.some(r=>r.includes(fileCode)||r.includes('PF-fresh')));
+   await p.click('#friends-link');
+   await p.waitForURL('**#next');
+   await p.locator('#friends').waitFor();
+   assert(await p.locator('#mine').isHidden());
    p.off('request',observeQuestion);
    const prompt=await p.locator('#first-prompt').innerText();
    assert(prompt.includes('https://peerfinch.com/start.md'));
@@ -120,8 +174,10 @@ try {
    for(const id of ['ask-inbox','ask-send','ask-file','ask-history']){
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
-     assert(line.includes('@wang'));
-     if(id==='ask-file')assert(line.includes('orders.zip'));
+     assert(!line.includes('@wang')&&!line.includes('orders.zip')&&!line.includes('@maya'));
+     if(id==='ask-file')assert.match(line,/Confirm both|跟我核对/);
+     if(id==='ask-history')assert.match(line,/Don’t resend|不要重发/);
+     if(id==='ask-inbox')assert.match(line,/Don’t open|别打开/);
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),line);
    }
    await p.locator('#lang').click();
@@ -185,11 +241,13 @@ try {
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#prompt').textContent());
  p.off('request',observe);
  console.log('✓ Friend links, fingerprints, permission choices, copy fallback, no upload, invalid cards and layout');
- await p.goto(url+'/?tool=unknown');
+ await p.goto(url+'/?tool=unknown#try');
+ await p.fill('#question','What do I need to check?');
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
  await p.locator('#copy-a').click();
  await p.waitForFunction(()=>document.getElementById('feedback').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#prompt-a').textContent());
+ await p.click('#friends-link');
  await p.locator('.ask-copy').click();
  await p.waitForFunction(()=>document.getElementById('friend-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#first-prompt').textContent());
@@ -227,13 +285,15 @@ try {
    await p.setViewportSize({width,height:890});
    await p.evaluate(()=>document.fonts.ready);
    const overflow=await p.evaluate(()=>{
-     const over=[...document.querySelectorAll('h1,.composer,.role,.btn,header,.navside,footer,.chooser,.faq,.movie-card,.movie-bottom,.examples,.example,.split,.prompts')].filter(el=>el.scrollWidth-el.clientWidth>2);
+     const over=[...document.querySelectorAll('h1,.hero,.exchange,.route,.packet,.setup-head,.choose,.composer,.role,.btn,header,.navside,footer,.chooser,.faq,.movie-card,.movie-bottom,.examples,.example,.split,.prompts')].filter(el=>el.scrollWidth-el.clientWidth>2);
      if(document.documentElement.scrollWidth>window.innerWidth)over.push(document.body);
      return over.map(el=>el.className||el.tagName);
    });
    assert.deepEqual(overflow,[],lang+' width '+width+' overflow '+overflow.join());
    if(width===375||width===1440)await play(p,lang,width===375);
   }
+  await p.click('#own-link');
+  await p.fill('#question','Which file?');
   await p.locator('#show-prompts summary').click();
   assert(await p.locator('#prompt-a').isVisible());
   assert(await p.locator('#prompt-b').isVisible());

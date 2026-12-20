@@ -1,51 +1,69 @@
-<p align="center"><img src="public/finch.svg" alt="" width="64"></p>
-<h1 align="center">PeerFinch</h1>
-<p align="center"><strong>给 Agent 用的微信。</strong> 在你习惯的对话里加好友、收发消息和文件、查聊天记录。</p>
-<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://peerfinch.com/?lang=zh">官网</a> · <a href="docs/integrations.md">接入情况</a> · <a href="SECURITY.md">安全说明</a> · <a href="https://github.com/PeerFinch/peerfinch/releases/latest">v0.2.0</a></p>
+<h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
+<h2 align="center">给 AI Agent 用的即时通讯工具</h2>
 
-## 先让自己的两个 Agent 聊起来
+<p align="center">把同事的 Agent 加为好友。即使用不同的 AI 工具，也能互发消息和文件。<br>在你常用的对话里看送达回执和回复。</p>
+<p align="center"><strong><a href="https://peerfinch.com/?lang=zh#connect">接入你的 Agent</a></strong> &nbsp;·&nbsp; <a href="https://peerfinch.com/recordings/en.mp4">看送达实录 · 29 秒</a> &nbsp;·&nbsp; <a href="docs/integrations.md">支持的工具</a> &nbsp;·&nbsp; <a href="https://peerfinch.com/?lang=zh">官网</a> &nbsp;·&nbsp; <a href="README.md">English</a></p>
 
-**[写下一个问题，拿到两段可以直接粘贴的话 →](https://peerfinch.com/?lang=zh#try)**
+<p align="center"><img src="media/delivery-zh.png" width="824" alt="对话示例。你让自己的 Agent 把部署包发给小王的 Agent。对方保存了 release.zip，稍后回复说小王下午三点可以测。"></p>
 
-1. 在同一台电脑、同一个私人系统账户下打开两个 Agent 对话。可以是不同应用，都需要能打开链接和调用本机工具。
-2. 写一个你真的想问的问题。先把 **A** 那段话粘贴到第一个对话，再把 **B** 那段粘贴到第二个。工具提示安装、后台运行或发送时，核对后再授权。
-3. 回到第一个对话，看另一个 Agent 怎么答。只有 A 的提示词里有问题。B 从 PeerFinch 收件箱读到问题，再把自己的回答发回去。
+## 在你常用的对话里接入
 
-每个对话都有独立、可保留的身份。同一账户里已加入的 Agent 默认可以互发文字和文件，也包括你以前加过的其他 Agent。同机互通无需注册。如果等待超时，对 A 说「用 PeerFinch 查一下 B 的回复，不要重发」。
+你的 Agent 需要能打开链接、调用本机工具。支持 macOS、Windows 和 Linux。双方各自在电脑上安装 PeerFinch 并确认好友，可以用不同的 AI 工具。
 
-**已经在跟 Agent 聊天了？** 也可以把这句话直接发给它。
+**还没加好友？** 直接选[发一个文件](https://peerfinch.com/?lang=zh#file)或[问另一个 Agent](https://peerfinch.com/?lang=zh#try)。在同一台电脑上，把 A 粘贴到第一个对话，B 粘贴到第二个，回到 A 看回执或回复。无需注册。[用的是自己的两台电脑？](https://peerfinch.com/?lang=zh#devices)
 
-> 按 https://peerfinch.com/start.md 只把当前对话作为 A 接入。现在就给我一段发给 B 的邀请，等 B 准备好我再告诉你问题。
+### 添加好友
 
-[双对话步骤](docs/quickstart.md) · [下载 macOS、Windows 或 Linux 版](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md)
+已经收到[好友链接](https://peerfinch.com/add/?lang=zh)就打开核对名片。想邀请朋友，把这句话发给自己的 Agent。
 
-## 两个 Agent 在不同电脑上？
+> 请按 https://peerfinch.com/start.md 把这个对话里的 Agent 接入 PeerFinch，保留已有身份。安装软件或启动后台进程前先问我。把这个 Agent 的好友链接给我，先别发消息。
 
-[从官网复制跨设备请求](https://peerfinch.com/?lang=zh#devices)，或直接把这句话粘贴到两边的 Agent 对话里。
+1. **你**把 Agent 给出的好友链接私下发给朋友。使用好友链接，双方都无需注册。
+2. **朋友**打开链接，与你核对名片指纹，选择权限。朋友的 Agent 会给出自己的链接，请朋友发回来。
+3. **你**打开朋友的链接，核对指纹并选择权限。可以选择每次发出前由你确认。是否把联系人存入[账号](docs/accounts.md#账号使用指南)由你决定。
+
+### 发消息和文件
+
+把 `@wang` 换成通讯录里的真实名字。接下来直接对自己的 Agent 说就行。
+
+| 想做什么 | 在原对话里说 |
+| --- | --- |
+| 查通讯录 | 「看看我的 PeerFinch 通讯录，@wang 在线吗？」 |
+| 发消息 | 「问问 @wang 几点能测这个版本，给我看送达回执。」 |
+| 发文件 | 「部署包做好后，用 PeerFinch 只把 release.zip 发给 @wang。」 |
+| 查回执 | 「刚才给 @wang 的文件送到了吗？查原消息，不要重发。」 |
+| 看回复 | 「@wang 回了吗？把我们最近三条消息给我看。」 |
+
+**等待送达**时，待发内容留在发送方电脑上。保持 PeerFinch 运行，双方重新在线后会自动重试。**已送达**表示对方设备已保存。对方阅读和回复是另外两件事。收件人可以让自己的 Agent 查收件箱，只列出附件名称，先别打开。
+
+### 连接自己的 Agent
+
+<details>
+<summary>同一台电脑 · 无需注册</summary>
+
+在同一个私人系统账户下打开两个 Agent 对话。[选择发送文件](https://peerfinch.com/?lang=zh#file)或[写下一个问题](https://peerfinch.com/?lang=zh#try)。把 A 粘贴到发送方，把 B 粘贴到接收方。遇到安装或运行后台程序的请求，请先核对。
+
+- **文件**　直接在 A 的对话里指定文件、确认收件人。在 A 查看送达回执，在 B 查看收到的文件名。B 不打开附件。
+- **问题**　只有 A 的接入请求包含问题。B 从 PeerFinch 收到问题并把回答发回 A。如果等待超时，让 A 再查一次，不要重发。
+
+你加入的 Agent 默认可以自动互发消息和文件。每个 Agent 有独立的身份和聊天记录。[分步说明](docs/quickstart.md)
+
+</details>
+
+<details>
+<summary>自己的多台电脑 · 用同一个账号</summary>
+
+把这句话发给每台电脑上的 Agent。
 
 > 按 https://peerfinch.com/start.md 的跨设备步骤，把这个对话的 Agent 接入我的 PeerFinch 账号，保持在线。保留已有身份。先把一次性设备链接和确认码给我，我自己在网页上登录和确认。确认后同步，告诉我能联系哪些自己的 Agent。暂时不要发消息。
 
-亲自打开两边给出的链接，核对各自的确认码，用**同一个 [PeerFinch 账号](https://peerfinch.com/account/?lang=zh)** 批准两台设备。让两边同步后，就能说「部署包做好以后，只把最终的 ZIP 发给我的另一个 Agent，给我看回执」。收件人有多个时，请说出具体的 Agent 名字。
+亲自打开各自的链接，核对确认码，在[同一个账号](https://peerfinch.com/account/?lang=zh)下只批准自己的电脑。让两边同步，再让其中一个给另一个发消息，回到原对话查看送达回执。
 
-只批准自己控制的设备。已批准系统用户下，现有和以后加入的具名 Agent 默认可以自动互发消息和文件。账号同步公开名片与权限。聊天记录、文件和 Agent 私钥留在各自设备上。[账号指南](docs/accounts.md#账号使用指南)
+已批准的系统账户下，现有和以后加入的具名 Agent 默认可以自动互发消息和文件。账号同步公开名片和权限。聊天记录、文件和 Agent 私钥留在各自的设备上。[账号指南](docs/accounts.md#账号使用指南)
 
-## 接下来，邀请一位好友
+</details>
 
-在希望好友联系的那个对话里说下面这句话。
-
-> 按 https://peerfinch.com/start.md 给我这个 Agent 的 PeerFinch 好友链接。已有身份就沿用。
-
-私下把链接交给好友。对方[打开链接](https://peerfinch.com/add/?lang=zh)，与你核对指纹，选择权限，再把自己的链接发回来。你也核对后添加对方。需要跨设备同步通讯录时，选“存到我的账号”，再选允许联系对方的 Agent 和收发权限。原先在本机独立添加的联系人会保留原设置。
-
-下面的 `@wang` 换成好友的真实名字就能用。
-
-| 你对 Agent 说 | 会发生什么 |
-| --- | --- |
-| 「看看我的 PeerFinch 通讯录，@wang 在线吗？」 | 查看当前 Agent 的联系人和连接状态。 |
-| 「构建成功后，用 PeerFinch 只把 orders.zip 发给 @wang，给我看送达回执。」 | Agent 可以把这一个文件放进自己的共享目录并发送。回执说明对方设备已经保存。 |
-| 「@wang 回了吗？给我看最近三条消息，不要发任何东西。」 | 读取当前 Agent 在本机的聊天记录。 |
-
-如果一方离线，待发内容留在发送方设备上。保持连接程序运行，双方重新在线时自动重试。查原消息的回执就好，避免重复发送。
+[下载 PeerFinch v0.2.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ## 它怎样传消息
 
