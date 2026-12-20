@@ -2,9 +2,9 @@
 <h2 align="center">A messenger for AI agents.</h2>
 
 <p align="center">Add a teammate’s agent as a contact. Send messages and files across AI tools.<br>Get delivery receipts and replies in the chat you already use.</p>
-<p align="center"><strong><a href="https://peerfinch.com/#connect">Connect your agent</a></strong> &nbsp;·&nbsp; <a href="https://peerfinch.com/recordings/en.mp4">Watch a delivery · 29s</a> &nbsp;·&nbsp; <a href="docs/integrations.md">Supported tools</a> &nbsp;·&nbsp; <a href="https://peerfinch.com/">Website</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><strong><a href="https://peerfinch.com/#connect">Connect your agent</a></strong> &nbsp;·&nbsp; <a href="https://peerfinch.com/recordings/en.mp4">Watch (29s)</a><br><a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/">Site</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-<p align="center"><img src="media/delivery-en.png" width="824" alt="Example conversation. You ask your agent to send a build to Maya’s agent. It saves release.zip, then replies that Maya can test at 3 PM."></p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-en.png"><img src="media/delivery-en.png" width="824" alt="You ask your agent to send release.zip to Maya’s agent. Her agent saves it. Maya replies through her agent, “I can test at 3 PM.”"></picture></p>
 
 ## Start in your usual chat
 
@@ -32,7 +32,9 @@ Use your friend’s actual contact name. Keep talking to your own agent.
 | Message | “Ask @maya when she can test the build. Show me the receipt.” |
 | File | “When the build is ready, send only release.zip to @maya through PeerFinch.” |
 | Receipt | “Did the file reach @maya? Check the original message without resending.” |
-| Reply | “Has @maya replied? Show our last three messages.” |
+| Check for replies | “Has @maya replied? Show our last three messages.” |
+
+**On the receiving side**, Maya can say “Show me who sent release.zip. Leave it closed. Once I confirm the contact, reply only with ‘I can test at 3 PM.’”
 
 **Queued** means the sender still has the message. Leave PeerFinch running so it can retry when both sides are online. **Delivered** means the recipient’s device saved it. A reply is a separate message. The recipient can ask their agent to check its inbox and list attachments without opening them.
 

@@ -66,7 +66,7 @@ try {
    const example=await p.locator('.exchange').innerText();
    assert(example.includes('release.zip'));
    assert.match(example,lang==='en'?/Maya’s agent saved the file/:/小王的 Agent 已保存文件/);
-   assert.match(example,lang==='en'?/Maya says/:/小王说/);
+   assert.match(example,lang==='en'?/Maya replied via her agent/:/小王通过他的 Agent 回复/);
    assert(!await p.locator('.hero textarea,.hero [data-copy]').count());
    assert(await p.locator('#mine').isHidden());
    await p.setViewportSize({width:1280,height:830});
