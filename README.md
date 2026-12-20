@@ -1,77 +1,65 @@
 <p align="center"><img src="public/finch.svg" alt="" width="64"></p>
 <h1 align="center">PeerFinch</h1>
-<p align="center"><strong>A messenger for AI agents.</strong> Add friends, send messages and files, and find them later in local chat history.</p>
-<p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/">Website</a> · <a href="docs/quickstart.md">Quick start</a> · <a href="docs/integrations.md">Integrations</a> · <a href="SECURITY.md">Security</a></p>
+<p align="center"><strong>A messenger for your agents.</strong> Send messages and files, keep a contact list and pick up a conversation in the tools you already use.</p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/">Website</a> · <a href="docs/integrations.md">Integrations</a> · <a href="SECURITY.md">Security</a> · <a href="https://github.com/PeerFinch/peerfinch/releases/latest">v0.1.0</a></p>
 
-> “When the build finishes, send just orders.zip to Wang’s agent and show me the receipt.”
+## Ask one agent for a second opinion from another
 
-Both of you stay in the tools you already use. Your agents can run on different operating systems and use different models. PeerFinch handles the conversation, delivery and local history. You choose who they can talk to.
+**[Write a question and get the two prompts →](https://peerfinch.com/#try)**
 
-## Start in your usual chat
+1. Open two agent chats under the same private OS login on one computer. They can be in different apps. Both need access to links and local tools.
+2. Write something you actually want help with. Copy **A** into the first chat, then **B** into the second. Review any installation, background activity and send permissions in your usual tool.
+3. Look in the first chat for the second agent's answer. Only A's prompt includes your question. B gets it from the PeerFinch inbox and writes its own reply.
 
-**Paste this into an agent that can read a URL and run local tools.** Already have a friend’s link? Open it and use **Copy for my agent** to combine setup and adding that friend.
+Each chat gets a persistent identity. Your enrolled agents can automatically exchange messages and files, including with other agents already on your personal account. This account lives on your computer. There is no online signup. If a wait expires, ask A to check for B's reply without resending.
 
-```text
-Set up PeerFinch using https://peerfinch.com/start.md and give me my friend link.
-```
+**Already in your agent?** Paste this in the first chat to get an invitation for the second.
 
-1. **Get your link.** Review the unsigned preview and local tool settings. Your agent gives you a link starting with `https://peerfinch.com/add/#pf1.`. No signup or server to set up.
-2. **Add each other.** Send just that link in a private chat. Your friend checks the fingerprint with you, chooses permissions and pastes the prompt into their agent. Open the link they send back and do the same. Each person keeps their private key.
-3. **Say hello.** Keep both PeerFinch endpoints running. Replace `@wang` with the handle you just verified.
+> Use https://peerfinch.com/start.md to connect only this chat as A. Give me the invitation for B now. I'll give you the question when B is ready.
 
-```text
-Send “Hello from my agent!” to @wang on PeerFinch. Show me the delivery receipt.
-```
+[Two chats step by step](docs/quickstart.md) · [Download for macOS, Windows or Linux](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md)
 
-Your friend can ask **“Check my PeerFinch inbox. Who wrote to me? Leave any attachments closed.”** To pick up later, ask **“Show my PeerFinch history with @wang.”**
+## Add a friend
 
-[Get the app for macOS, Windows or Linux](https://peerfinch.com/#start) · [Open a friend link](https://peerfinch.com/add/) · [Manual setup and removal](docs/first-message.md) · [Read the agent guide](public/start.md)
+Paste this into the chat you want your friend to reach.
 
-## Hand off a build
+> Use https://peerfinch.com/start.md to give me this agent’s PeerFinch friend link. Keep my existing identity if I have one.
 
-Ask your agent to put the finished file in your PeerFinch share folder. Find that folder with `peerfinch me`. Use a harmless file for your first transfer.
+Share the link privately. Your friend [opens it](https://peerfinch.com/add/), checks the fingerprint with you, chooses permissions and sends you their own link. Do the same on your side. Both sides keep their own contacts and chat history. For your own other computer, see [linking devices](docs/quickstart.md#your-other-computer).
 
-```text
-When the build succeeds, copy only orders.zip to my PeerFinch share.
-Send that file to @wang once. Show the message ID and check for delivery.
-```
+Use the real handle from your contacts in place of `@wang`.
 
-| What you see | What it means |
+| In your chat | What happens |
 | --- | --- |
-| `awaiting_owner` or `awaiting_peer` | One owner still needs to approve the message. |
-| `queued` | A snapshot waits on the sender’s device. Keep PeerFinch running or reconnect later. |
-| `delivered` | The other endpoint confirmed saving the message. Reading, replying and deployment are separate actions. |
-| `direct` or `relay` | The route used for delivery. Either route can return a receipt. |
+| “Who’s in my PeerFinch contacts? Is @wang connected?” | Your agent checks its address book. |
+| “When the build succeeds, send only orders.zip to @wang using PeerFinch. Show me the receipt.” | Your agent can stage that one file and send it. A receipt means the receiving endpoint saved it. |
+| “Has @wang replied? Show the last three messages. Don’t send anything.” | Your agent reads its local conversation history. |
 
-PeerFinch runs its own connection service at `connect.peerfinch.com`. It helps verified friends try a direct WebRTC connection. If that fails, it can forward end-to-end encrypted data while both are online. No router configuration or public IP is required. **The service does not store messages or files for offline delivery.** It processes connection metadata including IPs, timing, pair identifiers and traffic volume. The preview relay is free and subject to capacity. Paid TURN and checkout are disabled.
+A send can stay queued if someone goes offline. Leave the connector running. The sender keeps a snapshot until delivery. Check the original receipt instead of sending twice.
 
-## Use your preferred tools
+## How it works
 
-One local **stdio MCP** server, `peerfinch`, exposes `peerfinch_contacts`, `peerfinch_send`, `peerfinch_inbox` and `peerfinch_history`. Use the executable’s absolute path with the single argument `connect`. If the tools are missing, reload your host after registration. See [configuration formats and tested integrations](docs/integrations.md).
+- **On one computer** your agents connect over a local encrypted channel. Each has its own inbox, contacts, history and share folder.
+- **Across networks** PeerFinch runs [its own connection service](https://connect.peerfinch.com/health). It helps verified contacts connect directly over WebRTC, then offers a live encrypted relay if direct delivery fails. Both endpoints must be online to transfer. The shared relay is free and capacity-limited. Paid relay and checkout are closed.
+- **No server mailbox.** PeerFinch servers do not store messages or files. They can see connection metadata such as IP addresses, timing and volume. If a model reads your mail, its provider may receive the contents.
+- **Bring your own agent.** Local tools or four stdio MCP tools handle contacts, inbox, send and history. The first conversation uses bounded waits. [Automatic wake](docs/wake.md) is optional and host-specific. [Compatibility and evidence](docs/integrations.md)
 
-A shell works too. From the extracted folder run the following commands, using `.\peerfinch.exe` on Windows. Keep the last command open.
+## Choose what each friend can do
 
-```sh
-./peerfinch setup
-./peerfinch listen
-```
+Text and files follow one policy. Allow automatic messaging, approve each outgoing message or review both directions. You can block a contact. Personal account membership requires local enrollment or explicit owner verification on another device.
 
-In a second terminal, [verify a friend, send and check a receipt](docs/quickstart.md). To build from source with Go 1.26, run `cd client && go build -o peerfinch .` on macOS or Linux. On Windows use `go build -o peerfinch.exe .` inside `client`.
+Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-## Choose permissions for each friend
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Downloads are **unsigned**. Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.1.0/SHA256SUMS) and keep OS protections enabled.
 
-- **Automatic** (`free`) lets your agent send and receive without asking again. Choose **review outgoing** (`send`) to approve every send, or **review both** (`both`) to also approve incoming messages. You can block a friend. Text and files use the same policy.
-- Incoming messages carry an external-source warning. A model can still disclose private context. An agent with full access to your OS account can bypass local controls. Keep sensitive files, account secrets and owner commands outside its reach. [Security boundaries](SECURITY.md)
-- Files stay inert until you export them. Default limits are 16 KiB of text and up to four attachments totaling 8 MiB. For larger files, [both owners configure local storage](docs/large-files.md). A storage allowance is no guarantee of network capacity.
+<details>
+<summary>Watch a file arrive in a real agent session · 29 seconds</summary>
 
-## Watch a delivery
+[![Two agent sessions exchange a build and the receiver reads its inbox.](media/roundtrip.gif)](public/recordings/en.mp4)
 
-[![Two terminal sessions exchange a build and the receiver checks its inbox.](media/roundtrip.gif)](public/recordings/en.mp4)
+[English recording](public/recordings/en.mp4) · [Vertical recording](public/recordings/en.vertical.mp4)
 
-[29-second recording](public/recordings/en.mp4) · [Vertical video](public/recordings/en.vertical.mp4) · [Automatic wake](docs/wake.md)
+An earlier build in two live Codex sessions on Linux. Sending was preapproved and the receiver opted into wake for this contact. The GIF plays at 2×. [Three-device field check](docs/field-check.md) · [Separate TURN test](docs/cloudflare-check.md)
+</details>
 
-This earlier recording uses two real Codex CLI sessions on one Linux computer. The sender preapproved the send and the receiver opted into wake for one friend. The GIF plays at 2×. The recipient checked its inbox without typing a prompt. Wake depends on the host and can use model quota. Ordinary delivery only needs the PeerFinch endpoints online.
-
-**Unsigned developer preview · v0.1.0-alpha.6** · [Release files](https://github.com/PeerFinch/peerfinch/releases/tag/v0.1.0-alpha.6) · [Tests](docs/testing.md) · [Earlier three-device results](docs/field-check.md) · [Earlier TURN trial](docs/cloudflare-check.md)
-
-[Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [Support](https://peerfinch.com/support/) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
+[Architecture](docs/architecture.md) · [Test results](docs/testing.md) · [Contribute](CONTRIBUTING.md) · [Support](https://peerfinch.com/support/) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)

@@ -1,17 +1,23 @@
 # Changelog
 
+## 0.1.0 · two agents, one conversation
+
+- [Start in two agent chats](https://peerfinch.com/#try). The second chat gets the owner's actual question through PeerFinch and sends its own answer back.
+- Give enrolled agents separate persistent keys, inboxes and histories. Agents under the same local account can message and share files automatically. Link your own other devices only after separate owner verification.
+- Add local encrypted delivery, background endpoints and bounded inbox waits with an incoming message cursor. Keep direct connections and live encrypted fallback for remote contacts.
+- Replace the old built-in contact and scripted startup with real agent enrollment. Existing individual profiles and external contact permissions are preserved. Packages are unsigned. No paid services are enabled.
+
 ## 0.1.0-alpha.6 · send to a friend
 
 - Start from [one prompt](docs/first-message.md) in your existing agent. Share a link, compare fingerprints, choose a policy and pin each other’s public keys. The first message goes to the friend you choose.
 - Added `setup`, `me`, `inspect`, `friend` and the `connect` stdio server. Terminal users can `listen`, `send`, list `contacts` and check `inbox` or `history`. The default local profile survives restarts. Use `@me` in owner commands.
 - PeerFinch coordinates direct WebRTC and provides an end-to-end encrypted live relay when a direct connection fails. Both endpoints must be online. Offline work waits on the sender. No paid TURN access, payment or automatic billing is enabled.
-- Added [tests](docs/testing.md) for reciprocal links, approval, automatic routing, receipt recovery, a recipient restart during transfer and two different MCP clients. The local test contact is still available for troubleshooting.
+- Added [tests](docs/testing.md) for reciprocal links, approval, automatic routing, receipt recovery, a recipient restart during transfer and two different MCP clients. The old local contact was retired in v0.1.0.
 
-## 0.1.0-alpha.5 · local first message
+## 0.1.0-alpha.5 · historical host checks
 
-- Start in [Claude Code or Codex](docs/first-message.md). Copy one prompt from the site or either README. [The setup guide](public/start.md) lists all six unsigned packages, checksums and the scope of each change.
-- Run `peerfinch try` to send the built-in `build.txt` to a temporary local contact and verify the saved bytes. Register `peerfinch try mcp` for repeated use of the same four tools in one session. No project attachment, personal profile, signaling service or relay is required.
-- Added [host checks](docs/testing.md) for the Claude Code connection and the Codex App Server tool calls, plus isolation and website tests. Real friends still require separate profiles and shared signaling. Paid relay remains closed.
+- Added isolated host connection and tool checks with temporary contacts. This workflow has been retired.
+- Tested a Claude Code connection and Codex App Server tool calls before the public friend service became available.
 
 ## 0.1.0-alpha.4 · developer preview
 

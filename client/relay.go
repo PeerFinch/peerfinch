@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net"
+	"path/filepath"
 	"time"
 )
 
@@ -18,12 +19,22 @@ func (p *Profile) setConnection(peer, via string) {
 	defer p.mu.Unlock()
 	if p.links != nil {
 		p.links[peer] = via
+		if p.owner != "" {
+			_ = writeJSON(filepath.Join(p.path, ".routes.json"), p.links)
+		}
 	}
 }
 func (p *Profile) connection(peer string) string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.links == nil {
+		if p.owner != "" && p.running() {
+			var links map[string]string
+			if readJSON(filepath.Join(p.path, ".routes.json"), &links) == nil && links[peer] != "" {
+				return links[peer]
+			}
+			return "waiting"
+		}
 		return ""
 	}
 	if via := p.links[peer]; via != "" {
@@ -37,7 +48,7 @@ func (p *Profile) connection(peer string) string {
 const relayWindow = 64
 const relayCredit = 16
 
-func runLiveRelay(ctx context.Context, conn net.Conn, p *Profile, c Contact) error {
+func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via string) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	incoming := make(chan []byte, 16)
@@ -79,12 +90,16 @@ func runLiveRelay(ctx context.Context, conn net.Conn, p *Profile, c Contact) err
 		}
 		return write(raw)
 	}
-	stream := transfer{p: p, peer: c, send: send, via: "relay"}
+	stream := transfer{p: p, peer: c, send: send, via: via}
 	defer stream.close()
 	if err := stream.offer(); err != nil {
 		return err
 	}
-	tick := time.NewTicker(750 * time.Millisecond)
+	interval := 750 * time.Millisecond
+	if via == "local" {
+		interval = 150 * time.Millisecond
+	}
+	tick := time.NewTicker(interval)
 	defer tick.Stop()
 	heartbeat := time.NewTicker(40 * time.Second)
 	defer heartbeat.Stop()

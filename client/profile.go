@@ -1,8 +1,9 @@
-// Package main implements PeerFinch's local, two-party developer preview.
+// Package main implements PeerFinch's two-party messaging protocol.
 // Profiles live on the endpoint. Owner operations are intentionally not MCP tools.
 package main
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -56,6 +57,7 @@ type identity struct {
 type Profile struct {
 	mu    sync.Mutex
 	path  string
+	owner string
 	self  identity
 	wakes chan wakeEvent
 	links map[string]string
@@ -140,6 +142,9 @@ func openProfile(dir string) (*Profile, error) {
 	if err != nil || !handle.MatchString(p.self.Name) || len(p.self.Key) != ed25519.PrivateKeySize || !p.self.Key.Equal(ed25519.NewKeyFromSeed(p.self.Key.Seed())) {
 		return nil, errors.New("invalid profile, run peerfinch init in a private directory first")
 	}
+	if dir, e := accountDirectory(false); e == nil && full == memberPath(dir, p.self.Name) {
+		p.owner = dir
+	}
 	return p, nil
 }
 func (p *Profile) card() Card { return Card{p.self.Name, p.self.Key.Public().(ed25519.PublicKey)} }
@@ -164,7 +169,33 @@ func (p *Profile) file(folder, name string) string {
 func policyOK(s string) bool { return slices.Contains([]string{Free, Send, Both, Blocked}, s) }
 func (p *Profile) get(name string) (Contact, error) {
 	var c Contact
-	if !handle.MatchString(name) || readJSON(p.file("contacts", name), &c) != nil || c.Name != name || len(c.Key) != 32 || !policyOK(c.Policy) {
+	if !handle.MatchString(name) || name == p.self.Name {
+		return c, errBlocked
+	}
+	folder := "contacts"
+	var own Card
+	if p.owner != "" {
+		a, e := p.members()
+		if e != nil {
+			return c, errBlocked
+		}
+		for _, removed := range a.Removed {
+			if removed.Name == name {
+				return c, errBlocked
+			}
+		}
+		own, _ = a.find(name)
+		if own.Name != "" {
+			folder = "personal"
+			if _, err := os.Lstat(p.file("contacts", name)); !os.IsNotExist(err) {
+				return c, errBlocked
+			}
+			if _, err := os.Lstat(p.file(folder, name)); os.IsNotExist(err) {
+				return Contact{own, Free}, nil
+			}
+		}
+	}
+	if readJSON(p.file(folder, name), &c) != nil || (own.Name != "" && !own.Key.Equal(c.Key)) || c.Name != name || len(c.Key) != 32 || !policyOK(c.Policy) {
 		return c, errBlocked
 	}
 	return c, nil
@@ -177,6 +208,14 @@ func (p *Profile) pin(card Card, policy string) error {
 	if _, err := decodeCard(card.encode()); err != nil || card.Name == p.self.Name || card.Key.Equal(p.card().Key) {
 		return errors.New("invalid or self contact")
 	}
+	// Serialize this name/key reservation with personal account enrollment.
+	if p.owner != "" {
+		f, err := ownerLock(context.Background(), p.owner)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	lock, err := p.profileLock(".contacts.lock")
@@ -184,6 +223,19 @@ func (p *Profile) pin(card Card, policy string) error {
 		return err
 	}
 	defer lock.Close()
+	if p.owner != "" {
+		a, e := p.members()
+		if e != nil {
+			return e
+		}
+		for _, group := range [][]Card{a.Local, a.Remote, a.Removed} {
+			for _, m := range group {
+				if m.Name == card.Name || m.Key.Equal(card.Key) {
+					return errNameTaken
+				}
+			}
+		}
+	}
 	if _, err := os.Lstat(p.file("contacts", card.Name)); !os.IsNotExist(err) {
 		return errors.New("handle already present; refusing to replace a pinned key")
 	}
@@ -210,7 +262,14 @@ func (p *Profile) policy(name, mode string) error {
 		return errors.New("unknown policy")
 	}
 	c.Policy = mode
-	if err := writeJSON(p.file("contacts", name), c); err != nil {
+	folder := "contacts"
+	if mine, _ := p.relation(c.Card); mine {
+		folder = "personal"
+		if err := os.MkdirAll(filepath.Join(p.path, folder), 0700); err != nil {
+			return err
+		}
+	}
+	if err := writeJSON(p.file(folder, name), c); err != nil {
 		return err
 	}
 	if mode == Blocked {
@@ -242,7 +301,18 @@ func names(dir string) []string {
 }
 func (p *Profile) contacts() []Contact {
 	list := []Contact{}
-	for _, n := range names(filepath.Join(p.path, "contacts")) {
+	ns := names(filepath.Join(p.path, "contacts"))
+	if a, err := p.members(); err == nil {
+		for _, group := range [][]Card{a.Local, a.Remote} {
+			for _, m := range group {
+				if m.Name != p.self.Name {
+					ns = append(ns, m.Name)
+				}
+			}
+		}
+	}
+	slices.Sort(ns)
+	for _, n := range slices.Compact(ns) {
 		if c, err := p.get(n); err == nil {
 			list = append(list, c)
 		}
@@ -420,8 +490,7 @@ func (p *Profile) queue(to, text string, files []string) (Entry, error) {
 	})
 }
 
-// Snapshot the attachments under the same lock as the message. The isolated
-// trial supplies its own fixed bytes without opening a path on the host.
+// Snapshot the attachments under the same lock as the message.
 func (p *Profile) queueFrom(to, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

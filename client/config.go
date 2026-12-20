@@ -15,13 +15,17 @@ func configSnippet(out io.Writer, p *Profile, shape, binary string) error {
 	if path, err := defaultPath(); err == nil && p.path == path {
 		args = []string{"connect"}
 	}
+	if p.owner != "" {
+		args = []string{"as", p.self.Name, "connect"}
+	}
 	encode := json.NewEncoder(out)
 	encode.SetIndent("", "  ")
 	encode.SetEscapeHTML(false)
 	switch shape {
 	case "codex", "codex-inbox":
 		quote := func(s string) string { b, _ := json.Marshal(s); return string(b) }
-		params := `["connect"]`
+		raw, _ := json.Marshal(args)
+		params := string(raw)
 		if len(args) == 2 {
 			params = `["mcp", ` + quote(p.path) + "]"
 		}

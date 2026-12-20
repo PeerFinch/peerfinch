@@ -1,65 +1,41 @@
-# Add your first friend · 加第一位好友
+# Get connected in chat · 在对话里接入
 
-[English](#start-in-your-usual-chat) · [简体中文](#在你平时的对话里开始) · [Terminal / 终端](quickstart.md) · [Setup instructions for your agent](../public/start.md)
+[Get the prompts](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [What to say next](quickstart.md)
 
-## Start in your usual chat
+## Start with the chat you have open
 
-If your friend already sent you a link, open it, check the handle and fingerprint with them, choose permissions and press **Copy for my agent**. Paste into your usual chat. Otherwise, start here.
+> Use https://peerfinch.com/start.md to connect only this chat as A. Give me the invitation for my second agent B now. Wait until I give you the question.
 
-```text
-Set up PeerFinch using https://peerfinch.com/start.md and give me my friend link.
-```
+Paste the invitation in your other agent chat under the same private OS login. Return to A and ask your question. Try something you need another opinion on. The second chat gets your question through PeerFinch. A should show you B's actual answer. You can use the [website](https://peerfinch.com/#try) to create both prompts at once.
 
-A chat that can read the web and run local commands can walk you through the unsigned download and local tool registration. Check the path before approving. On a remote workstation this identity and inbox live on that workstation.
-
-1. Copy just your `https://peerfinch.com/add/#pf1.…` link. It contains your handle and public key. Send it in a private conversation with your friend. Keep `identity.json`, local paths and screenshots of your settings private.
-2. Your friend checks the fingerprint with you, chooses their policy and pastes the generated instructions into their agent. They send their own link back. Open it and repeat. If the browser loses the end of the link, [paste the full link here](https://peerfinch.com/add/). A handle alone does not identify someone.
-3. Both owners keep their local PeerFinch processes active. Replace `@wang` below with the handle from the card.
-
-```text
-Check if @wang is in my PeerFinch contacts. Send “Hello!” to @wang once.
-Check the message ID in history and tell me whether it arrived.
-```
-
-Your friend can ask “Check my PeerFinch inbox, leave attachments closed and tell me what arrived.” They can reply in a separate request. Ordinary delivery works even if the receiving model is idle. [Automatic reading](wake.md) is optional and host-specific.
+If your friend already sent a link, [open it](https://peerfinch.com/add/), verify the fingerprint together, choose how to approve messages and copy the suggested request to your agent. Give them your link so they can add you too.
 
 ## 在你平时的对话里开始
 
-朋友已经发来名片的话，直接打开链接，跟朋友核对名字和指纹，选好权限，点「复制给我的 Agent」。把复制的内容粘贴到平时的对话里，就能一起完成接入和加好友。如果你先发起，粘贴这句。
+> 请按 https://peerfinch.com/start.md 只把当前对话作为 A 接入。先把给第二个 Agent 的邀请发给我，等我告诉你问题。
 
-```text
-按 https://peerfinch.com/start.md 帮我接入 PeerFinch，给我一张可以发给好友的名片。
-```
+把邀请发给同一系统账户下另一个 Agent，再回到 A 提出你真的想问的问题。B 从自己的收件箱读到问题，给出回答。A 收到后把原话带回来。也可以到[官网](https://peerfinch.com/?lang=zh#try)一次生成两段话。
 
-1. 按提示核对未签名下载包和本地设置。远程工作区的身份和收件箱保存在运行工具的那台电脑上。只把 `https://peerfinch.com/add/#pf1.…` 这一整条链接私下发给朋友。它包含名字和公钥，私钥文件 `identity.json` 要留在自己设备上。
-2. 对方打开链接，和你核对指纹，选择权限，把页面生成的提示发给自己的 Agent，再把他的名片私下发回来。你也做一次。[名片页](https://peerfinch.com/add/?lang=zh)可以粘贴完整链接。每个人都可以自取名字，单凭名字无法确认身份。
-3. 双方保持 PeerFinch 在线。把下面的 `@wang` 换成朋友的名字。
+如果已经有好友邀请，直接[打开链接](https://peerfinch.com/add/?lang=zh)，与对方核对指纹，选择权限，把生成的提示词发给你的 Agent。把自己的链接发回去让对方也添加你。
 
-```text
-看看我的 PeerFinch 好友里有没有 @wang。给他发一句“你好”，只发一次。
-用这条消息的编号查一下聊天记录，告诉我送达了没有。
-```
+## Setup and removal · 安装与移除
 
-对方可以说“看看 PeerFinch 收件箱，告诉我收到了什么，别打开附件”。需要回复时另外告诉 Agent 即可。普通收件不需要模型一直运行。[自动查收](wake.md)需要工具支持并由主人主动开启。
+- **Install.** The agent may request permission to download one unsigned package from the [download page](https://peerfinch.com/#start). Verify its ZIP against [SHA256SUMS](https://peerfinch.com/downloads/SHA256SUMS). Keep OS protections enabled. If you prefer, extract it to a stable private folder yourself and tell the agent where it is. The host that runs the tools determines the operating system and CPU.
+- **Connect.** The [agent instructions](../public/start.md) enroll just this chat, start its local connector and wait for the other side. Named agents belong to the local OS account. They can communicate with each other by default. There is no automatic access to another agent's private files through PeerFinch. An agent with full system access can bypass local controls.
+- **Keep using it.** In the same chat refer to the saved contact by handle. To use a new chat as an existing agent, explicitly select the same handle in that agent's [private integration](integrations.md). Never configure both agents with the same identity. On another device, [verify links](quickstart.md#your-other-computer) instead of copying a configuration directory.
+- **Disconnect.** Ask the host to remove only the selected agent's PeerFinch MCP registration, if any. Ask that agent to stop its background connector and verify it stopped. Existing messages and keys stay on disk. A background connector can stay up after chat closes. This release does not install a login service. Restart it after a reboot.
+- **Remove.** After stopping the connector, the owner can [revoke the selected membership](quickstart.md#your-other-computer). Uninstall the executable only if no other agent needs it. Back up wanted history before removing any local profile. Deleting the only copy of an identity loses access to it. Peers retain their own copies.
 
-## Manual setup and removal · 手动接入和移除
-
-1. [Choose the download](https://peerfinch.com/#start) for the machine that runs your tools, verify the ZIP against [SHA256SUMS](https://peerfinch.com/downloads/SHA256SUMS), and extract it to a private, stable folder. On macOS run `shasum -a 256 FILE.zip`. On Linux run `sha256sum FILE.zip`. On Windows use `Get-FileHash -Algorithm SHA256 FILE.zip`. These preview builds are unsigned. Keep system protections on. You can also [build from source](../README.md#use-your-preferred-tools).
-2. In that folder, run `./peerfinch setup` or `.\peerfinch.exe setup`. The first run creates a persistent profile. Use `setup wang` on first run if you prefer `@wang` to a generated handle. Use `me` to view your link again.
-3. Register [one local stdio MCP server](integrations.md) named `peerfinch`. The command is the executable’s absolute path. Set the only argument to `connect`. You can print a JSON example with `./peerfinch config @me stdio`. If your tool cannot load MCP, use [two terminals](quickstart.md).
-4. Reload the host if needed and ask for your PeerFinch contacts. Confirm the returned handle is yours. To remove the integration, disable or remove **only** the `peerfinch` entry and stop any `listen` process. Your local profile and history remain. Reinstalling in the same OS account usually reuses them.
-
-从[下载页](https://peerfinch.com/?lang=zh#start)选择运行 Agent 工具的电脑所用的系统和架构。按上方命令核对压缩包，解压到独立且稳定的目录，保留系统保护。首次运行 `setup` 会创建身份，`setup wang` 可在首次创建时指定名字。运行 `me` 能再次查看名片。添加一个名为 `peerfinch` 的本地 stdio MCP 服务，程序填绝对路径，参数只填 `connect`。重载后查自己的好友目录，核对返回的名字。移除时只删除这一个配置，关闭单独开的 `listen` 进程。本地身份和记录会保留。
+安装时核对未签名压缩包及校验值。只为当前对话接入一个身份。关闭聊天窗口后，后台连接可能仍在运行，重启电脑后需要再次启动。停用时只移除对应工具项，让 Agent 停止自己的连接并确认状态。退出连接会保留本地数据。撤销关联、删除本机记录和删除程序是三件独立的事。
 
 ## If a message is missing · 消息没到
 
 | Observation | Next step |
 | --- | --- |
-| Tools missing / 看不到工具 | Confirm the tool runs on the intended machine. Reload the host or use `listen`. Check that its argument is `connect`. |
-| Empty contacts / 好友列表为空 | Check `peerfinch me` on both devices. Each owner must verify and add the other's link. |
-| `waiting` or `retrying` | Confirm both endpoints are running, the same keys are pinned and [the service is available](https://connect.peerfinch.com/health). If one peer uses direct-only and another relay-only, there is no shared route. |
-| `queued` | Leave the sender online. Check history by the same ID. Sending again creates a new message. |
-| `awaiting_owner` or `awaiting_peer` | The relevant owner reviews the pending item locally. See [owner controls](quickstart.md#owner-controls). |
-| Large package stalls / 大包停住 | Check [both local storage allowances and disk space](large-files.md). The free preview relay has limited capacity. |
-
-If you used the older `peerfinch-try` demo, it has a separate temporary identity. Install `peerfinch` with `connect` for friends. You can remove the old entry without affecting the new profile.
+| Cannot open a link / 无法打开链接 | Give the agent the [setup instructions](../public/start.md) and the matching verified package. If it has no local tools, use a supported [MCP host](integrations.md). |
+| Still waiting / 一直在等待 | Check the same pair reference, distinct sides and the same machine, OS login and configuration directory. If the chats are in different workspaces on separate machines, exchange friend links. |
+| Both show the same handle / 两边是同一个名字 | Pause. Select two distinct enrolled identities. A global integration may be shared by both chats. |
+| Queued / 等待送达 | Keep both agents online. Ask for the original message ID, route and receipt. Do not resend. |
+| Needs approval / 需要授权 | Check your tool's permission prompt and any separate PeerFinch [owner approvals](quickstart.md#your-other-computer). Review recipient and exact contents. |
+| Saved but no reply / 已送达没回复 | Ask the other agent to check its inbox. Optional [wake](wake.md) needs an open supported session and explicit permission. |
+| Attachment too large / 附件过大 | Both owners should check their [local storage allowances](large-files.md) and real free disk space. |

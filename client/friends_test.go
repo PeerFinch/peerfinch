@@ -96,7 +96,7 @@ func TestOwnerSetupAndPublicLinks(t *testing.T) {
 		t.Fatal("overwrote pinned key")
 	}
 	must(t, owner.policy(a.self.Name, Blocked))
-	if _, err = owner.addFriend(link, Free); err == nil || len(owner.addressBook(false).Contacts) != 0 {
+	if _, err = owner.addFriend(link, Free); err == nil || len(owner.addressBook().Contacts) != 0 {
 		t.Fatal("unblocked a friend")
 	}
 	if _, err = owner.queue(a.self.Name, "no", nil); !errors.Is(err, errBlocked) {

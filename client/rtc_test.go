@@ -56,13 +56,6 @@ func TestOriginAndICEValidation(t *testing.T) {
 		t.Fatal("unexpected remote ICE address in loopback mode")
 	}
 }
-func TestLocalMCPDemo(t *testing.T) {
-	var out bytes.Buffer
-	must(t, demo(t.Context(), &out))
-	if !strings.Contains(out.String(), "PASS") {
-		t.Fatal("incomplete demo")
-	}
-}
 func TestDuplexTransfer(t *testing.T) {
 	if testing.Short() {
 		t.Skip("duplex transfer")

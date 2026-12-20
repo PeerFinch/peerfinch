@@ -129,7 +129,7 @@ func TestWakeInboxIsScopedAndDoesNotConsumeHistory(t *testing.T) {
 	if !b.addWake(e) || b.addWake(e) {
 		t.Fatal("deduplication")
 	}
-	session, err := demoClient(t.Context(), b)
+	session, err := probeClient(t.Context(), b)
 	must(t, err)
 	defer session.Close()
 	var h History

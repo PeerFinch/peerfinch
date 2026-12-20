@@ -335,6 +335,19 @@ func (stream *transfer) acceptPacket(raw []byte) error {
 
 func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client *http.Client) error {
 	if r.friends {
+		if p.owner != "" {
+			a, err := p.members()
+			if err != nil {
+				return err
+			}
+			card, local := a.find(friend.Name)
+			if local {
+				if !card.Key.Equal(friend.Key) {
+					return errMembership
+				}
+				return localLink(ctx, p, friend)
+			}
+		}
 		return onlineLink(ctx, p, friend, r, client)
 	}
 	room, first := pairID(p.card(), friend.Card)
@@ -452,7 +465,12 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 			links.Add(1)
 			go func() {
 				defer links.Done()
-				delay := time.Second
+				base, maximum := time.Second, 18*time.Second
+				if _, local := p.relation(c.Card); local {
+					base = 180 * time.Millisecond
+					maximum = 800 * time.Millisecond
+				}
+				delay := base
 				attempt := r
 				for sub.Err() == nil {
 					start := time.Now()
@@ -463,14 +481,14 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 					// A restricted network may only permit an alternate TURN port.
 					attempt.allRoutes = !attempt.allRoutes
 					if time.Since(start) > 15*time.Second {
-						delay = time.Second
+						delay = base
 					}
 					select {
 					case <-sub.Done():
 						return
 					case <-time.After(delay):
 					}
-					delay = min(delay*2, 18*time.Second)
+					delay = min(delay*2, maximum)
 				}
 			}()
 		}
@@ -486,7 +504,7 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(time.Second):
+		case <-time.After(650 * time.Millisecond):
 		}
 	}
 }

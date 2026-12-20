@@ -113,7 +113,7 @@ func TestPairDirectRoundTrip(t *testing.T) {
 	}
 }
 func TestPairMenuRejectsInvalidInput(t *testing.T) {
-	for _, in := range []string{"", "0\n", "2\nnot-an-invite\n"} {
+	for _, in := range []string{"", "0\n", "3\n", "2\nnot-an-invite\n"} {
 		if pairMenu(t.Context(), strings.NewReader(in), new(bytes.Buffer)) == nil {
 			t.Fatal("accepted invalid input")
 		}
@@ -123,10 +123,5 @@ func TestPairMenuRejectsInvalidInput(t *testing.T) {
 		if _, err := chooseAdapter(bufio.NewScanner(strings.NewReader(in)), new(bytes.Buffer), []adapter{a, a}); err == nil {
 			t.Fatal("invalid interface choice")
 		}
-	}
-	var output bytes.Buffer
-	must(t, pairMenu(t.Context(), strings.NewReader("3\n"), &output))
-	if !strings.Contains(output.String(), "PASS") {
-		t.Fatal("missing local result")
 	}
 }

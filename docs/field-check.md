@@ -46,7 +46,7 @@ The direct timeouts and successful relay transfers are both part of the result. 
 
 ## Repeat the checks
 
-- Run `peerfinch demo` after extracting the matching preview on each device. Keep OS security settings enabled.
+- The historical build included a local diagnostic on each device. For current versions use the [two-chat flow](quickstart.md) and keep OS security settings enabled.
 - Use the [LAN and local wake instructions](device-check.md). Run the model test only if you choose to use the signed-in model account.
 - To repeat the three-client scenario, use three temporary [MCP profiles](quickstart.md) with one shared, trusted pilot origin. Use `both` on the Windows profile for the Mac contact. Check delivery from history, export to a fresh path and compare SHA-256 at each hop. Use an intentionally synthetic ZIP.
 - Record the actual selected ICE pair or mark it unknown. Keep the [network pilot](pilot.md) separate from local developer checks. Share no private cards, IP addresses, invitation strings, session IDs or personal data.

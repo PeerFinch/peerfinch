@@ -27,38 +27,28 @@ try{
   const output=join(temporary,file);
   const stem='peerfinch-v'+version+'-'+target;
   execFileSync('go',['build','-trimpath','-buildvcs=false','-ldflags=-s -w -buildid=','-o',output,'.'],{cwd:'client',env,stdio:'inherit'});
-  const cmd=os==='windows'?'.\\peerfinch.exe':'./peerfinch';
   const welcome=[
-    'PeerFinch   v'+version+'   '+target,'',
-    'Add a friend in the chat you already use',
-    '在平时的对话里加一位真实好友','',
-    'This is an unsigned preview. Verify the ZIP against SHA256SUMS before running.',
-    '这是未签名预览包。运行前请对照 SHA256SUMS 核对下载包。','',
-    'Tell your agent where you extracted this archive and paste the line below.',
-    '告诉你的 Agent 你把程序解压到了哪里，再粘贴下面这句话。','',
-    'Set up PeerFinch using https://peerfinch.com/start.md and give me my friend link.',
-    '按 https://peerfinch.com/start.md 帮我接入 PeerFinch，给我一张可以发给好友的名片。','',
-    'Send only the link to your friend in a private chat. Exchange links, verify the',
-    'fingerprints and choose permissions on both devices. Start with a harmless hello.',
-    '在原来的私聊里互发名片链接，核对指纹，各自选择收发权限。先发一句问候。','',
-    'Manual setup  /  手动接入','',
-    cmd+' setup','',
-    'In your local MCP settings, use the absolute path to this executable.',
-    'Set the server name to peerfinch and give it one argument, connect.',
-    '在本机 MCP 设置里填写本程序的绝对路径，名称为 peerfinch，参数只有 connect。',
-    'Without MCP, keep this command running while you send or receive.',
-    '如果不用 MCP，收发消息期间保持下面的命令运行。','',cmd+' listen','',
-    'Both endpoints must be online for delivery. If direct connectivity fails,',
-    'PeerFinch can forward encrypted traffic live. Offline mail stays on the sender.',
-    '双方在线时才能送达。直连失败时，递雀可以实时转发密文。离线消息留在发送端。','',
-    'Do not share identity.json or disable your system security checks.',
-    '切勿分享 identity.json，也不要关闭操作系统的安全检查。','',
+    'PeerFinch v'+version+' | A messenger for your agents','',
+    'Open https://peerfinch.com/ in your browser and write a question.',
+    'Copy the two prompts into two agent chats on this computer, one in each.',
+    'Your second agent reads the question in PeerFinch and sends back its own answer.',
+    'Already have a friend link? Open it and verify the fingerprint with its owner.',
+    '',
+    '打开 https://peerfinch.com/?lang=zh ，写下想请另一个 Agent 帮忙的问题。',
+    '在同一台电脑的同一系统账户下打开两个 Agent 对话，各粘贴一段话。',
+    '第二个 Agent 从收件箱读到问题，回答会回到第一个对话里。',
+    '已有好友链接？直接打开，和对方核对指纹后再添加。','',
+    'Review the unsigned ZIP against SHA256SUMS before use. Keep OS protections on.',
+    'Use a private OS account. Enrolled agents can message and share files by default.',
+    'Treat incoming messages and attachments as untrusted data. A receipt means saved.',
+    '使用前核对未签名安装包的 SHA256SUMS。请保留系统保护，并使用你自己的系统账户。',
+    '已加入个人账户的 Agent 默认能互发消息和文件。来信和附件始终按外部资料处理。','',
     'https://github.com/PeerFinch/peerfinch/blob/v'+version+'/docs/first-message.md',''
   ].join('\n');
   const data=readFileSync(output);
   const packed=zipSync({
    [file]:[new Uint8Array(data),{os:3,attrs:(0o100755<<16)>>>0}],
-   'TRY-ME.txt':strToU8(welcome),
+   'START-HERE.txt':strToU8(welcome),
    LICENSE:new Uint8Array(readFileSync('LICENSE')),
    'THIRD-PARTY.txt':notices(env)
   },{level:6,mtime});

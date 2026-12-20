@@ -280,7 +280,7 @@ func pairRun(parent context.Context, conn net.Conn, host bool, token string, out
 	return nil
 }
 func pairTransfer(ctx context.Context, p *Profile, host bool, data []byte) error {
-	client, err := demoClient(ctx, p)
+	client, err := probeClient(ctx, p)
 	if err != nil {
 		return err
 	}
@@ -370,10 +370,9 @@ func pairMenu(ctx context.Context, input io.Reader, out io.Writer, live ...func(
 	_, codexErr := codexBinary()
 	_, claudeErr := exec.LookPath("claude")
 	fmt.Fprintf(out, "  Codex CLI found: %t\n  claude on PATH: %t\n", codexErr == nil, claudeErr == nil)
-	fmt.Fprintln(out, "Options 1–3 need no model or personal files. Keep your VPN settings as they are.")
+	fmt.Fprintln(out, "Options 1–2 need no model or personal files. Keep your VPN settings as they are.")
 	fmt.Fprintln(out, "1  Start on this computer (temporary listener on one private IPv4 address)")
 	fmt.Fprintln(out, "2  Join from the second computer using the private invitation")
-	fmt.Fprintln(out, "3  Test only this computer without a LAN connection")
 	if len(live) > 0 {
 		fmt.Fprintln(out, "4  Optional Codex wake test on this computer (two real model turns)")
 	}
@@ -427,8 +426,6 @@ func pairMenu(ctx context.Context, input io.Reader, out io.Writer, live ...func(
 		if err != nil {
 			return errors.New("local connection failed. Check LAN access and retry with a fresh invitation")
 		}
-	case "3":
-		return demo(ctx, out)
 	case "4":
 		if len(live) != 1 {
 			return errors.New("use the separate device test kit")

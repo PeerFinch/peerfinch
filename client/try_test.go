@@ -5,164 +5,301 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
-	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 )
 
-func isolateTrial(t *testing.T) string {
+func newOwned(t *testing.T, name string) *Profile {
 	t.Helper()
-	dir := t.TempDir()
-	for _, name := range []string{"TEMP", "TMP", "TMPDIR"} {
-		t.Setenv(name, dir)
-	}
-	t.Setenv("PEERFINCH_SERVER", "https://unused.invalid")
-	t.Setenv("PEERFINCH_ROUTE", "relay")
-	t.Setenv("PEERFINCH_PILOT", "no external signaling in this test")
-	return dir
+	p, e := joinAgent(t.Context(), name, "", "")
+	must(t, e)
+	return p
 }
-func checkClean(t *testing.T, root string) {
-	t.Helper()
-	entries, err := filepath.Glob(filepath.Join(root, "peerfinch-try-*"))
-	if err != nil || len(entries) != 0 {
-		t.Fatal("temporary contacts left behind", err)
+func TestAccountStartsEmptyAndJoinsExactlyOne(t *testing.T) {
+	useHome(t)
+	var out bytes.Buffer
+	must(t, accountList(&out))
+	if out.String() != "{\"agents\":[]}\n" {
+		t.Fatal("expected no starter contacts")
+	}
+	x := newOwned(t, "builder")
+	if len(x.contacts()) != 0 || len(x.log("", 10, false)) != 0 {
+		t.Fatal("unexpected content")
+	}
+	if _, e := joinAgent(t.Context(), "review", "builder", "not-verified"); e == nil {
+		t.Fatal("wrong fingerprint")
+	}
+	if len(x.contacts()) != 0 {
+		t.Fatal("failure added someone")
+	}
+	y, e := joinAgent(t.Context(), "review", "@builder", hash(x.card().Key)[:24])
+	must(t, e)
+	if x.card().Key.Equal(y.card().Key) {
+		t.Fatal("identity reuse")
+	}
+	z := newOwned(t, "qa")
+	for _, p := range []*Profile{x, y, z} {
+		book := p.addressBook()
+		if book.Self != p.self.Name || len(book.Contacts) != 2 {
+			t.Fatal("incomplete membership")
+		}
+		for _, c := range book.Contacts {
+			if c.Policy != Free || !c.Mine || c.Name == book.Self {
+				t.Fatal("wrong default")
+			}
+		}
+		again, e := namedProfile("@" + p.self.Name)
+		must(t, e)
+		if !again.card().Key.Equal(p.card().Key) {
+			t.Fatal("regenerated identity")
+		}
+		out.Reset()
+		must(t, configSnippet(&out, p, "stdio", "/bin/peerfinch"))
+		var data struct {
+			Servers map[string]struct {
+				Args []string `json:"args"`
+			} `json:"mcpServers"`
+		}
+		must(t, json.Unmarshal(out.Bytes(), &data))
+		if strings.Join(data.Servers["peerfinch"].Args, " ") != "as "+p.self.Name+" connect" {
+			t.Fatal("wrong identity in config")
+		}
+	}
+	for _, name := range []string{"builder", "@builder", "../foo", "A", "@me"} {
+		if _, e := joinAgent(t.Context(), name, "", ""); e == nil {
+			t.Fatal("invalid or duplicate handle accepted")
+		}
 	}
 }
-func TestTryReceipt(t *testing.T) {
-	root := isolateTrial(t)
-	t.Chdir(t.TempDir())
-	secret := []byte("unrelated project data")
-	must(t, os.WriteFile(trialFile, secret, 0600))
-	var ids []string
-	for range 2 {
-		var out bytes.Buffer
-		must(t, firstDelivery(t.Context(), &out))
-		var r trialReceipt
-		must(t, json.Unmarshal(out.Bytes(), &r))
-		if r.Mode != "local-test" || r.From != trialSelf || r.To != trialPeer || !validID.MatchString(r.ID) || r.State != "delivered" || !r.Verified || r.File != trialFile || r.Bytes != len(trialData) || slices.Contains(ids, r.ID) || bytes.Contains(out.Bytes(), secret) {
-			t.Fatal("invalid or reused trial receipt")
-		}
-		ids = append(ids, r.ID)
-		got, err := os.ReadFile(trialFile)
-		must(t, err)
-		if !bytes.Equal(got, secret) {
-			t.Fatal("modified project file")
-		}
-		checkClean(t, root)
+func TestNoForeignSelfEnrollment(t *testing.T) {
+	useHome(t)
+	x := newOwned(t, "builder")
+	stranger, e := initProfile(t.TempDir(), "review")
+	must(t, e)
+	c := stranger.card()
+	_, e = x.addFriend(c.encode(), Send)
+	must(t, e)
+	if book := x.addressBook(); len(book.Contacts) != 1 || book.Contacts[0].Mine {
+		t.Fatal("friend became sibling")
+	}
+	if _, e = joinAgent(t.Context(), "review", "", ""); e == nil {
+		t.Fatal("overshadowed existing key")
+	}
+	if e = editAccount(t.Context(), []string{"link", c.encode(), hash(c.Key)[:24]}, io.Discard); e == nil {
+		t.Fatal("enrolled existing external friend")
+	}
+	if _, e = x.addFriend(c.encode(), Free); e != nil {
+		t.Fatal(e)
+	}
+	entry, e := x.queue(c.Name, "check me", nil)
+	must(t, e)
+	if entry.State != "awaiting_owner" {
+		t.Fatal("approval bypass")
+	}
+	y := newOwned(t, "qa")
+	if len(y.contacts()) != 1 {
+		t.Fatal("external contacts propagated to sibling")
+	}
+	if _, e = y.get("review"); e == nil {
+		t.Fatal("learned another agent's friends")
+	}
+	if _, e = x.awaitMail(t.Context(), "", true, entry.Message.ID, 1); e == nil {
+		t.Fatal("sent cursor accepted")
 	}
 }
-func TestTryInteractive(t *testing.T) {
-	root := isolateTrial(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-	defer cancel()
-	err := withTrial(ctx, func(ctx context.Context, a, b *Profile) error {
-		client, err := localClient(ctx, a, messageTools(a, true))
-		if err != nil {
-			return err
-		}
-		defer client.Close()
-		var contacts ContactList
-		if err = invoke(ctx, client, "contacts", struct{}{}, &contacts); err != nil {
-			return err
-		}
-		if contacts.Self != trialSelf || !slices.Equal(contacts.Contacts, []FriendView{{Name: trialPeer, Policy: Free}}) {
-			t.Fatal("unexpected test contacts")
-		}
-		var inbox History
-		if err = invoke(ctx, client, "inbox", Filter{Peer: trialPeer}, &inbox); err != nil {
-			return err
-		}
-		if len(inbox.Messages) != 1 || inbox.Messages[0].From != trialPeer || inbox.Messages[0].Text != trialNote || inbox.Messages[0].State != "received" || inbox.Messages[0].Notice != Notice {
-			t.Fatal("missing greeting")
-		}
-		// Even a second valid card or a file present in this trial's temporary
-		// share must not turn the practice tools into a real sending endpoint.
-		other, err := initProfile(filepath.Join(filepath.Dir(a.path), "another"), "wang")
-		if err != nil {
-			return err
-		}
-		if err = a.add(other.card()); err != nil {
-			return err
-		}
-		if err = invoke(ctx, client, "contacts", struct{}{}, &contacts); err != nil || len(contacts.Contacts) != 1 || contacts.Contacts[0].Name != trialPeer {
-			t.Fatal("unexpected extra contact")
-		}
-		for _, bad := range []Filter{{Peer: "wang"}, {Wake: true}} {
-			if invoke(ctx, client, "inbox", bad, &inbox) == nil {
-				t.Fatal("trial exposed a non-trial inbox")
-			}
-		}
-		// A same-named file must not replace the built-in sample, even if it
-		// appears inside the temporary share during a session.
-		if err = os.WriteFile(filepath.Join(a.path, "share", trialFile), []byte("private"), 0600); err != nil {
-			return err
-		}
-		if err = os.WriteFile(filepath.Join(a.path, "share", "other.txt"), []byte("private"), 0600); err != nil {
-			return err
-		}
-		var sent SendOutput
-		for _, bad := range []SendInput{
-			{To: "wang", Text: "wrong destination"},
-			{To: trialPeer, Files: []string{"other.txt"}},
-			{To: trialPeer, Files: []string{"../build.txt"}},
-			{To: trialPeer, Files: []string{trialFile, trialFile}},
-			{To: trialPeer},
-		} {
-			if invoke(ctx, client, "send", bad, &sent) == nil {
-				t.Fatal("accepted an unsupported trial send")
-			}
-		}
-		if len(a.log("", 10, false)) != 1 {
-			t.Fatal("a rejected message was stored")
-		}
-		for _, input := range []SendInput{{To: trialPeer, Text: "Hello!"}, {To: trialPeer, Files: []string{trialFile}}, {To: trialPeer, Text: "Sample only", Files: []string{trialFile}}} {
-			if err = invoke(ctx, client, "send", input, &sent); err != nil {
-				return err
-			}
-			if !validID.MatchString(sent.ID) || sent.State != "queued" {
-				t.Fatal("invalid queue response")
-			}
-			v, err := waitFor(ctx, client, sent.ID)
-			if err != nil {
-				return err
-			}
-			if v.State != "delivered" || v.RelayApproved || v.To != trialPeer || v.Text != input.Text {
-				t.Fatal("invalid delivery")
-			}
-			got := b.log(trialSelf, 1, true)
-			if len(got) != 1 || got[0].ID != sent.ID || got[0].Text != input.Text || len(got[0].Files) != len(input.Files) {
-				t.Fatal("destination mismatch")
-			}
-			if len(input.Files) > 0 && got[0].Files[0].SHA256 != hash([]byte(trialData)) {
-				t.Fatal("unexpected attachment bytes")
-			}
-		}
-		if len(b.log(trialSelf, 20, true)) != 3 || len(a.log(trialPeer, 20, true)) != 1 {
-			t.Fatal("duplicate receipt or automatic reply")
-		}
-		return nil
-	})
-	must(t, err)
-	checkClean(t, root)
+func TestOwnerOverridesBlockAndRemoval(t *testing.T) {
+	useHome(t)
+	x := newOwned(t, "builder")
+	y := newOwned(t, "review")
+	must(t, x.policy("review", Send))
+	z := newOwned(t, "other")
+	msg, e := x.queue("review", "file soon", nil)
+	must(t, e)
+	if msg.State != "awaiting_owner" {
+		t.Fatal(msg.State)
+	}
+	must(t, x.policy("review", Blocked))
+	if _, e = x.addFriend(y.card().encode(), Free); e == nil {
+		t.Fatal("blocked contact re-added")
+	}
+	if _, e = x.queue("review", "not approved", nil); e == nil {
+		t.Fatal("override lost")
+	}
+	if e = editAccount(t.Context(), []string{"remove", "review", "bad"}, io.Discard); e == nil {
+		t.Fatal("removed without fingerprint")
+	}
+	must(t, editAccount(t.Context(), []string{"remove", "review", hash(y.card().Key)[:24]}, io.Discard))
+	if _, e = namedProfile("review"); e == nil {
+		t.Fatal("removed profile selectable")
+	}
+	if _, e = z.queue("review", "after removal", nil); e == nil {
+		t.Fatal("retained personal access")
+	}
+	if _, e = y.queue("builder", "silently regained", nil); e == nil {
+		t.Fatal("orphaned contact can send")
+	}
+	if _, e = x.addFriend(y.card().encode(), Free); e == nil {
+		t.Fatal("old member bypassed removal")
+	}
+	if _, e = os.Stat(filepath.Join(y.path, "identity.json")); e != nil {
+		t.Fatal("local identity deleted")
+	}
 }
-func TestTryCancellationAndArguments(t *testing.T) {
-	root := isolateTrial(t)
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
-	var output bytes.Buffer
-	if err := firstDelivery(ctx, &output); !errors.Is(err, context.Canceled) || output.Len() != 0 {
-		t.Fatal("receipt on canceled request")
+func TestOwnerDirectoryRejectsUnreadablePolicyAndSymlink(t *testing.T) {
+	useHome(t)
+	x := newOwned(t, "builder")
+	newOwned(t, "review")
+	must(t, x.policy("review", Both))
+	must(t, os.WriteFile(x.file("personal", "review"), []byte("{"), 0600))
+	if _, e := x.get("review"); e == nil {
+		t.Fatal("silently downgraded invalid policy")
 	}
-	for _, args := range [][]string{{"try", "some-profile"}, {"try", "mcp", "dir"}, {"try", "--file", "keys"}} {
-		if cli(t.Context(), args) == nil {
-			t.Fatal("unexpected arguments accepted")
+	must(t, os.WriteFile(filepath.Join(x.owner, "account.json"), []byte("{"), 0600))
+	if _, e := x.get("review"); e == nil {
+		t.Fatal("accepted invalid roster")
+	}
+	if _, e := joinAgent(t.Context(), "third", "", ""); e == nil {
+		t.Fatal("replaced invalid roster")
+	}
+	useHome(t)
+	dir, e := accountDirectory(true)
+	must(t, e)
+	if e = os.Symlink(t.TempDir(), memberPath(dir, "review")); e != nil {
+		t.Skip("symlinks not available")
+	}
+	if _, e = joinAgent(t.Context(), "review", "", ""); e == nil {
+		t.Fatal("symbolic link accepted")
+	}
+}
+func TestExplicitOwnershipOnAnotherDevice(t *testing.T) {
+	useHome(t)
+	x := newOwned(t, "private")
+	remote, e := initProfile(t.TempDir(), "travel")
+	must(t, e)
+	c := remote.card()
+	if e = editAccount(t.Context(), []string{"link", c.encode(), strings.Repeat("0", 24)}, io.Discard); e == nil {
+		t.Fatal("wrong fingerprint")
+	}
+	must(t, editAccount(t.Context(), []string{"link", cardPrefix + c.encode(), hash(c.Key)[:24]}, io.Discard))
+	mine, local := x.relation(c)
+	if !mine || local {
+		t.Fatal("wrong device kind")
+	}
+	if _, e = namedProfile("travel"); e == nil {
+		t.Fatal("remote key selected locally")
+	}
+	if cc, e := x.get("travel"); e != nil || cc.Policy != Free {
+		t.Fatal("not authorized")
+	}
+	must(t, editAccount(t.Context(), []string{"remove", "travel", hash(c.Key)[:24]}, io.Discard))
+	if _, e = x.get("travel"); e == nil {
+		t.Fatal("removed key has access")
+	}
+}
+func TestMeetingOneChatAtATime(t *testing.T) {
+	useHome(t)
+	code := randomID()
+	first, e := enrollChat(t.Context(), code, "B", "")
+	must(t, e)
+	info, e := first.meeting(code, "B")
+	must(t, e)
+	if info.Peer != "" || info.State != "waiting_for_other_agent" || len(first.contacts()) != 0 {
+		t.Fatal("other side invented")
+	}
+	same, e := enrollChat(t.Context(), code, "B", "")
+	must(t, e)
+	if !same.card().Key.Equal(first.card().Key) {
+		t.Fatal("retry replaced first identity")
+	}
+	if _, e = enrollChat(t.Context(), code, "A", first.self.Name); e == nil {
+		t.Fatal("chat connected to itself")
+	}
+	second, e := enrollChat(t.Context(), code, "A", "")
+	must(t, e)
+	info, e = first.meeting(code, "B")
+	must(t, e)
+	if info.Peer != second.self.Name || info.State != "offline" || info.Policy != Free || info.Running {
+		t.Fatal("false online state")
+	}
+	if _, e = enrollChat(t.Context(), code, "A", first.self.Name); e == nil {
+		t.Fatal("changed a meeting slot")
+	}
+	if _, e = enrollChat(t.Context(), "bad", "A", ""); e == nil {
+		t.Fatal("malformed code accepted")
+	}
+	if _, e = enrollChat(t.Context(), code, "C", ""); e == nil {
+		t.Fatal("malformed role accepted")
+	}
+	must(t, first.policy(second.self.Name, Blocked))
+	if _, e = first.meeting(code, "B"); e == nil {
+		t.Fatal("blocked connection ready")
+	}
+}
+func TestSimultaneousConversationJoins(t *testing.T) {
+	useHome(t)
+	code := randomID()
+	var wg sync.WaitGroup
+	for n := 0; n < 8; n++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, e := enrollChat(t.Context(), code, []string{"A", "B"}[n%2], ""); e != nil {
+				t.Error(e)
+			}
+		}()
+	}
+	wg.Wait()
+	dir, e := accountDirectory(false)
+	must(t, e)
+	a, e := loadOwner(dir)
+	must(t, e)
+	if len(a.Local) != 2 || len(a.Chats) != 1 {
+		t.Fatal("duplicate registrations")
+	}
+}
+func TestWaitUsesOwnReceivedMailOnly(t *testing.T) {
+	useHome(t)
+	p := newOwned(t, "planner")
+	y := newOwned(t, "review")
+	outside, e := initProfile(t.TempDir(), "external")
+	must(t, e)
+	must(t, p.add(outside.card()))
+	add := func(from string, when int64) string {
+		id := randomID()
+		must(t, writeJSON(p.file("inbox", id), Entry{Message: Message{ID: id, From: from, To: "planner", Text: "hello"}, State: "received", ReceivedAt: when}))
+		return id
+	}
+	cursor := add("review", 1)
+	add("external", 8)
+	next := add("review", 3)
+	for _, tc := range []struct {
+		peer, after, id string
+		mine            bool
+	}{
+		{"", "", next, true}, {"review", cursor, next, true}, {"review", cursor, next, false},
+	} {
+		v, e := p.awaitMail(t.Context(), tc.peer, tc.mine, tc.after, 1)
+		must(t, e)
+		if len(v.Messages) != 1 || v.Messages[0].ID != tc.id || v.Messages[0].Notice == "" {
+			t.Fatal("bad result")
 		}
 	}
-	expected := errors.New("deliberately interrupted")
-	if err := withTrial(t.Context(), func(context.Context, *Profile, *Profile) error { return expected }); !errors.Is(err, expected) {
-		t.Fatal(err)
+	tctx, stop := context.WithTimeout(t.Context(), 80*time.Millisecond)
+	defer stop()
+	if _, e = p.awaitMail(tctx, y.self.Name, true, next, 10); !errors.Is(e, context.DeadlineExceeded) {
+		t.Fatal("stale answer or uncancellable wait")
 	}
-	checkClean(t, root)
+	h, e := p.awaitMail(t.Context(), "review", true, next, 1)
+	must(t, e)
+	if len(h.Messages) != 0 {
+		t.Fatal("invented answer on timeout")
+	}
+	if _, e = p.awaitMail(t.Context(), "", true, "", 301); e == nil {
+		t.Fatal("unbounded wait")
+	}
 }

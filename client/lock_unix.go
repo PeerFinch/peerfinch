@@ -5,8 +5,16 @@ package main
 import (
 	"golang.org/x/sys/unix"
 	"os"
+	"os/exec"
+	"syscall"
 )
 
 func lockEndpoint(f *os.File) error {
 	return unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB)
 }
+
+func privateAccountDir(s os.FileInfo) bool {
+	stat, ok := s.Sys().(*syscall.Stat_t)
+	return ok && int(stat.Uid) == os.Geteuid() && s.Mode().Perm()&0077 == 0
+}
+func detach(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }

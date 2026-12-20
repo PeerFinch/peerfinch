@@ -281,7 +281,7 @@ func checkIdleCodex(parent context.Context, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	client, err := demoClient(ctx, a)
+	client, err := probeClient(ctx, a)
 	if err != nil {
 		return err
 	}

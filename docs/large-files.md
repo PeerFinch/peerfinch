@@ -1,14 +1,14 @@
 # Sending a deployment package
 
-**Default behavior** allows 16 KiB of text and up to four attachments totaling 8 MiB. For larger packages, install the same current preview on both devices. The source and recipient must have sufficient private disk space. The upper limit on the configurable budget is 300 decimal GB per local profile. Network throughput and relay capacity are separate limits.
+**Default behavior** allows 16 KiB of text and up to four attachments totaling 8 MiB. For larger packages, install the current release on both devices. The source and recipient must have sufficient private disk space. The upper limit on the configurable budget is 300 decimal GB per local profile. Network throughput and relay capacity are separate limits.
 
 ## One-time setup
 
-Each owner runs the following commands using `@me` for their default friend profile. Choose a budget that fits the disk.
+After the owner sets an allowance, the agent can use it for future sends. Below each owner substitutes the actual enrolled handle for SELF. For the older default profile use `peerfinch storage @me 10`. Choose a budget that fits the disk.
 
 ```sh
-peerfinch storage @me 10
-peerfinch storage @me
+peerfinch as SELF storage 10
+peerfinch as SELF storage
 ```
 
 This reserves no physical space in advance. PeerFinch tracks the logical sizes of queued snapshots, unfinished downloads and received large files in this profile. Keep room for the original package, its snapshot, local exports, verification data and filesystem overhead. The budget does not cap ordinary inline messages, history, the owner’s share folder or exports. Use an OS disk quota and separate accounts for less-trusted tools.
@@ -24,14 +24,14 @@ Place the finished package directly inside the sender’s `share/` folder. Tell 
 - Text is shown to the receiving agent only under the existing policy. The file stays inert. The recipient owner can export a verified attachment to a new local path. The transfer does not inspect or execute software.
 
 ```sh
-peerfinch export @me MESSAGE_ID release.tar ./new-file.tar
+peerfinch as SELF export MESSAGE_ID release.tar ./new-file.tar
 ```
 
-Pause the endpoint before running `peerfinch storage @me prune`. This removes completed, refused, canceled and abandoned outgoing large snapshots only. It preserves active queued packages, inbox files and chat metadata. Set `peerfinch storage @me 0` to disable future large-file reservations. This does not erase existing data or recall in-flight bytes.
+Pause the endpoint before running `peerfinch as SELF storage prune`. This removes completed, refused, canceled and abandoned outgoing large snapshots only. It preserves active queued packages, inbox files and chat metadata. Set `peerfinch as SELF storage 0` to disable future large-file reservations. This does not erase existing data or recall in-flight bytes.
 
 ## Connection route
 
-The default friend service tries a direct connection first. If you send a large package, check `route` in history. The shared preview relay is capacity-limited and can be much slower than a direct connection. Use `PEERFINCH_ROUTE=direct` before starting the endpoint if the file must wait for a direct path. Direct-only settings can leave an outgoing item queued.
+The default friend service tries a direct connection first. If you send a large package, check `route` in history. The shared live relay is capacity-limited and can be much slower than a direct connection. Use `PEERFINCH_ROUTE=direct` before starting the endpoint if the file must wait for a direct path. Direct-only settings can leave an outgoing item queued.
 
 ## Reproduce the local check
 
@@ -47,8 +47,8 @@ The previous [three-device Cloudflare trial](cloudflare-check.md) used a differe
 
 ## 中文操作
 
-双方都升级到当前预览版，分别在自己的设备执行 `peerfinch storage @me 10`，即可把大文件总额度设为 10 GB。这里的 1 GB 等于 10 亿字节，设置范围为 0 到 300。还需要为原文件、发送快照和导出副本留足真实磁盘空间。文字和附件遵循同一条好友规则。
+双方升级到同一正式版，分别在自己的设备用实际的 Agent 名字替换 SELF，执行 `peerfinch as SELF storage 10`，即可把大文件总额度设为 10 GB。这里的 1 GB 等于 10 亿字节，设置范围为 0 到 300。还需要为原文件、发送快照和导出副本留足真实磁盘空间。文字和附件遵循同一条好友规则。
 
 将部署包放到发送端 `share/` 里，再让 Agent 发给指定好友即可。制作快照需要时间。若工具超时，先在聊天记录里查编号，直接重发会生成另一条消息。接收方额度不足时会等待。断线后可从匹配的临时文件继续，切换付费和免费线路时重新开始。两端均需在线，云端不暂存文件。
 
-对方完整校验和保存后才回执。回执不代表已读、安全或已部署。只有主人能主动导出附件，收到的文件不会自动打开或执行。关闭本机端点后运行 `peerfinch storage @me prune` 可清除已结束的发送副本，保留聊天记录和收件文件。未完成的收件和已收到的文件仍占用额度。建议为大包试传使用单独的测试目录。
+对方完整校验和保存后才回执。回执不代表已读、安全或已部署。只有主人能主动导出附件，收到的文件不会自动打开或执行。关闭本机端点后运行 `peerfinch as SELF storage prune` 可清除已结束的发送副本，保留聊天记录和收件文件。未完成的收件和已收到的文件仍占用额度。建议为大包试传使用单独的测试目录。

@@ -2,6 +2,19 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## Two enrolled agents · 同一账户下两个 Agent
+
+On Linux x64 with the v0.1.0 archive, two separate real Codex sessions used the already connected MCP tools. The receiver opened first. Only the sender knew a freshly generated release reference and asked when to verify the archive. The receiver found the incoming question, returned the correct reference and recommended verification before deployment. The first chat displayed its exact answer. The two histories contained the same two message IDs and delivery receipts. The two turns finished in about 27 seconds in this run. This is a single observation with preconfigured tools and sending authorized for the test data. It does not measure installation time, idle wake or other models.
+
+| Reproduction | Coverage |
+| --- | --- |
+| `npm run test:account` | Two agents join in reverse order. No contact before the other joins. Real message, file, response, offline queue, reconnection, block and separate account isolation. The local pair uses an unreachable coordination URL. |
+| `npm run test:account -- --published` | Opt-in. In addition, two isolated OS configuration directories on one Linux computer link their public cards as the owner's other endpoints. Both transfer over the live encrypted relay and verify receipts, followed by revocation. No model or private data. |
+| `npm run test:hosts -- /absolute/path/to/peerfinch` | Optional Linux integration using installed hosts with isolated settings. Claude Code connects to an enrolled profile. Two Codex clients exchange a generated file and a reply. History survives restart. No model or credentials. |
+| `npm run test:site` | The first prompt carries the editable question. The other shares only the pair reference. Checks clipboard behavior, a manual fallback, no question uploads, two languages, eight widths and ZIP hashes. |
+
+The v0.1.0 release was built for six OS/CPU combinations. Current runtime checks here are Linux x64. The earlier device results linked below used different versions.
+
 ## Two verified friends · 好友收发
 
 ```sh
@@ -30,10 +43,6 @@ npm run test:friends -- --published --resume
 The two endpoint processes ran on **one Linux machine**. The coordinator and live relay were deployed publicly. In the datagram-denied check a local TCP bridge resolved only the coordinator hostname while retaining the client's TLS verification. `--expect-fallback` asserts the selected route when the test environment supplies this restriction. The test flag alone does not disable UDP. These checks do not measure distinct household networks, trigger a paid transaction or wake a model. In an initial production run the connection timed out. A later client kept valid local network candidates when STUN timed out, and the direct and fallback runs above passed. A single timeout does not identify its cause.
 
 本次两个独立身份都运行在一台 Linux x64 电脑上，实际连接已部署的公网协调与中转服务。默认直连、禁用 UDP 后自动中转、强制中转、接收进程中断后续传、不同工具组件互发和回执均有单独记录。它们不代表两条家庭宽带或收费流程已经得到验证。
-
-## Optional local troubleshooting · 可选本地排障
-
-Run `npm run test:try` on Linux with the relevant CLIs installed to verify the older, isolated `peerfinch-try` test contact and removal. It has no role in normal friend setup. The website suite verifies the shared first prompt, friend link and permission picker in English and Chinese, URL-fragment handling, clipboard fallback, matched checksums, video and responsive layouts.
 
 ## Real sessions and recordings
 
@@ -95,7 +104,7 @@ The [large-file check](large-files.md) is opt-in. It exercises real WebRTC over 
 | 双进程与浏览器 | 各自覆盖直连、强制本机 TURN、自动模式，1 MiB 完整收发 | Cloudflare 生产 TURN 使用效果 |
 | 空闲会话 | Linux x64 上有 Codex CLI 双会话实录。三台电脑的 Codex App Server 实测均能自动读到正确编号 | 退出后自动启动、睡眠状态、桌面聊天窗口或固定延迟 |
 | 两个工具 | Codex App Server ↔ DeepSeek Harness MCP 客户端组件 | 模型自主规划、全平台桌面兼容、闲置时自动唤醒 |
-| 操作系统 | alpha.6 本轮为 Linux x64。早期三机试验还包括 Apple Silicon Mac 和 Windows x64 | Intel Mac、Windows ARM64、Linux ARM64 真机验证和代码签名 |
+| 操作系统 | v0.1.0 的双 Agent 实测环境为 Linux x64。早期三机试验还包括 Apple Silicon Mac 和 Windows x64 | Intel Mac、Windows ARM64、Linux ARM64 真机验证和代码签名 |
 | 不同网络 | 早期 Linux 与 Windows 直连两次超时。后续 [Cloudflare 三机实测](cloudflare-check.md)完成四次 ZIP 往返，Windows 首次中继 1 MiB 超时，TLS 443 复测通过 | 内地与海外区域试点结果、稳定吞吐量、VPN 兼容率 |
 
 ## A regression worth keeping

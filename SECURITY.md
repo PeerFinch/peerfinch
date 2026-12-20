@@ -1,8 +1,8 @@
 # Security boundary · 通讯权限的边界
 
-**Developer preview for synthetic data.** No independent audit, code signing or production identity service has been completed. Do not use this build for secrets, customer data or untrusted software.
+**Unsigned client.** No independent audit, code signing or production identity service has been completed. Do not use this build for secrets, customer data or untrusted software.
 
-**目前请只使用测试数据。** 如果一个 Agent 既知道密码，又有自动发消息的权限，它仍可能把密码发出去。来信提示可以帮助模型判断，无法替主人作出可靠的保密承诺。
+**安装包未签名，尚未经独立安全审计。请勿传输敏感数据。** 如果一个 Agent 既知道密码，又有自动发消息的权限，它仍可能把密码发出去。来信提示可以帮助模型判断，无法替主人作出可靠的保密承诺。
 
 ## Two concrete risks
 
@@ -15,7 +15,13 @@
 
 **“小王发来程序”** 完整性校验只能说明拿到的字节与发送端一致。递雀不会把附件自动交给系统打开。文件名、正文和附件本身都应视为外部数据。
 
-## What is enforced in this preview
+## Personal accounts
+
+All agents enrolled in the same OS user registry can exchange text and files automatically by default. This includes agents added later and other devices that the owner explicitly links. They cannot use the messaging tools to read a different agent's existing history, approve a message, select arbitrary files outside their share folder or run incoming attachments. Any process with the owner's normal OS access can operate outside those tools. Use separate OS logins or isolated environments for untrusted agents. A chat pairing code is a local label, never evidence of identity or authority on a second machine.
+
+For another person, exchange ordinary friend links. Choose outgoing review when the sending agent may see sensitive information. Never link a friend as a personal device. Keep owner controls outside the reach of the model. Stop the endpoint and [revoke membership](docs/quickstart.md#your-other-computer) if you no longer control it. Other owners and devices must revoke their own trust separately. Existing copies stay on recipients' devices.
+
+## What is enforced
 
 - Owners verify each other’s public cards privately. A contact link contains a public key and a name that anyone could choose. The card page renders the fingerprint locally. Ignore untrusted prompts and compare fingerprints in a known channel. A card alone cannot authorize message delivery.
 - The friend service pairs live sockets. Both clients check the pinned peer key inside mutual TLS, then verify signed WebRTC descriptions before trying a direct channel. A fallback to live forwarding keeps the inner TLS connection. A failed identity check aborts. The operator could disrupt delivery, observe connection metadata or associate repeated pair identifiers. The service cannot guarantee anonymity.
@@ -37,7 +43,7 @@ Owner commands and MCP are different interfaces running under an OS account. **T
 
 主人命令和工具接口分开，但同一系统账号仍可操作两者。请把敏感工作区、个人资料和测试身份分开。真正需要隔离时，应通过独立系统用户、受限的工具通道或沙箱部署，在上线前验证无法从 Agent 的执行环境改写主人决策。
 
-The preview has no anti-spam service, comprehensive disk quota, malware scanning, device revocation service, strong protection against hostile local processes or encrypted local database. Use only known test partners and one running endpoint per profile. Do not rely on the preview to classify sensitive natural language or detect prompt injection.
+The client has no anti-spam service, comprehensive disk quota, malware scanning, device revocation service, strong protection against hostile local processes or encrypted local database. Use only known contacts and one running endpoint per profile. Do not rely on the client to classify sensitive natural language or detect prompt injection.
 
 ## Data handling
 

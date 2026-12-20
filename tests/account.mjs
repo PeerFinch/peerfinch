@@ -1,0 +1,112 @@
+// Two real, independent CLIs. No existing profiles, sign-in or model turn.
+// With --published ONLY the two-device section uses the public coordinator.
+import {execFileSync,spawn} from 'node:child_process';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {setTimeout as pause} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import {friendService} from './fixture.mjs';
+
+const base=mkdtempSync(join(tmpdir(),'pf two chats '));
+const bin=process.env.PEERFINCH_BINARY?resolve(process.env.PEERFINCH_BINARY):join(base,process.platform==='win32'?'peerfinch.exe':'peerfinch');
+const homes=[];
+let service;
+function device(name,url='http://127.0.0.1:1'){
+ const home=join(base,name);mkdirSync(home);
+ const env={HOME:home,USERPROFILE:home,APPDATA:home,XDG_CONFIG_HOME:home,PATH:process.env.PATH,
+   SYSTEMROOT:process.env.SYSTEMROOT,PEERFINCH_CONNECT:url,PEERFINCH_ROUTE:'relay'};
+ function cli(...args){
+  const input=typeof args.at(-1)==='object'?JSON.stringify(args.pop()):undefined;
+  return new Promise((accept,reject)=>{
+   const c=spawn(bin,args,{env,cwd:home,timeout:50000});
+   const buffer=[],err=[];
+   c.stdout.on('data',data=>buffer.push(data));
+   c.stderr.on('data',data=>err.push(data));
+   c.on('error',reject);
+   c.once('exit',()=>{});
+   c.once('close',status=>{
+    if(status!==0)return reject(Error(args[0]+': '+Buffer.concat(err).toString().slice(0,125)));
+    try{accept(JSON.parse(Buffer.concat(buffer).toString().trim()||'null'))}catch(e){reject(e)}
+   });
+   c.stdin.on('error',()=>{});c.stdin.end(input);
+  });
+ }
+ homes.push(cli);
+ return cli;
+}
+const text=()=>randomBytes(12).toString('hex');
+try{
+ if(!process.env.PEERFINCH_BINARY)execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
+ const home=device('account'),separate=device('unrelated');
+ assert.deepEqual((await home('agents')).agents,[]);
+ const code=randomBytes(16).toString('hex');
+ const b=await home('meet',code,'B','--online');
+ assert.equal(b.state,'waiting_for_other_agent');assert.equal(b.peer,undefined);
+ assert.equal((await home('agents')).agents.length,1);
+ assert.equal((await home('as',b.self,'contacts')).contacts.length,0);
+ // Even the exact same code cannot link a different OS account.
+ const unrelated=await separate('meet',code,'A','--online');
+ assert.equal(unrelated.state,'waiting_for_other_agent');
+ assert.equal((await home('as',b.self,'contacts')).contacts.length,0);
+ const [a,again]=await Promise.all(['A','B'].map(role=>home('meet',code,role,'--online','--wait','10')));
+ assert.equal(a.state,'ready');assert.equal(again.state,'ready');
+ assert.notEqual(a.self,b.self);assert.equal(again.self,b.self);assert.equal(a.peer,b.self);assert.equal(again.peer,a.self);
+ const am=await home('as',a.self,'me');
+ assert.equal(am.contacts.length,1);
+ assert.equal(am.contacts[0].mine,true);assert.equal(am.contacts[0].policy,'free');
+ assert.deepEqual(am.mcp_args,['as',a.self,'connect']);
+ const bytes=randomBytes(153200),question=text();
+ writeFileSync(join(am.share_directory,'orders.zip'),bytes);
+ const waiting=home('as',b.self,'wait','--mine','12');
+ const sent=await home('as',a.self,'send',b.self,{text:question,files:['orders.zip']});
+ assert.equal(sent.state,'delivered');assert.equal(sent.route,'local');
+ const inbox=(await waiting).messages;
+ assert.equal(inbox.length,1);assert.equal(inbox[0].id,sent.id);assert.equal(inbox[0].text,question);
+ assert(inbox[0].source_notice);
+ const path=join(base,'exported.zip');
+ await home('as',b.self,'export',sent.id,'orders.zip',path);
+ assert(readFileSync(path).equals(bytes));
+ const reply=await home('as',b.self,'send',a.self,{text:inbox[0].text+' received'});
+ assert.equal(reply.state,'delivered');assert.equal(reply.route,'local');
+ assert.equal((await home('as',a.self,'wait',b.self,'1')).messages[0].id,reply.id);
+ await home('as',b.self,'stop');
+ const queued=await home('as',a.self,'send',b.self,{text:text()});
+ assert.equal(queued.state,'queued');
+ assert.equal((await home('as',b.self,'inbox')).messages.length,1);
+ await home('as',b.self,'start');
+ const after=await home('as',b.self,'wait',a.self,'12',sent.id);
+ assert.equal(after.messages[0].id,queued.id);
+ assert.equal((await home('as',a.self,'history',b.self)).messages.length,3);
+ await home('as',a.self,'policy',b.self,'send');
+ assert.equal((await home('as',a.self,'send',b.self,{text:text()})).state,'awaiting_owner');
+ await home('as',b.self,'policy',a.self,'blocked');
+ await assert.rejects(home('meet',code,'B'));
+ assert.equal((await home('as',b.self,'contacts')).contacts.length,0);
+ console.log('✓ Separate agents joined in reverse order, local-only chat, file, reply, offline queue, restart, block and cross-account isolation');
+ service=process.argv.includes('--published')?{url:'https://connect.peerfinch.com',close:async()=>{}}:await friendService();
+ const left=device('device 1',service.url),right=device('device 2',service.url);
+ const [l,r]=await Promise.all([left('join','build','--online'),right('join','review','--online')]);
+ await assert.rejects(left('account','link',r.link,'incorrect-fingerprint'));
+ await left('account','link',r.link,r.fingerprint);
+ assert.equal((await right('as','review','contacts')).contacts.length,0);
+ await right('account','link',l.link,l.fingerprint);
+ const note=text();
+ const job=await left('as','build','send','review',{text:note});
+ assert.equal(job.state,'delivered');assert.equal(job.route,'relay');
+ assert.equal((await right('as','review','wait','--mine','2')).messages[0].text,note);
+ const answer=await right('as','review','send','build',{text:'Got it.'});
+ assert.equal(answer.state,'delivered');assert.equal(answer.route,'relay');
+ await left('account','remove','review',r.fingerprint);
+ await assert.rejects(left('as','build','send','review',{text:text()}));
+ console.log('✓ Two device profiles, mutually confirmed own links, encrypted '+(process.argv.includes('--published')?'public':'worker')+' relay, both receipts and revocation');
+}finally{
+ for(const fn of homes){
+  const {agents}=await fn('agents');
+  for(const a of agents)if(a.on_device)await fn('as',a.name,'stop');
+  await pause(110);
+  assert((await fn('agents')).agents.every(a=>!a.endpoint_running));
+ }
+ await service?.close();rmSync(base,{recursive:true,force:true});
+}

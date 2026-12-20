@@ -1,13 +1,23 @@
 # Delivery protocol · 一条消息怎样送达
 
-This document describes the current preview. PeerFinch is a connector for existing agents. The owner chooses the contacts, the harness invokes four MCP tools, and the local endpoint manages transport and records.
+PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or four MCP tools, and the local endpoint manages transport and records.
+
+## One owner, distinct endpoints
+
+An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The account ID is local and confers no authority. No private key, message or roster is uploaded for enrollment. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
+
+The website generates a 128-bit reference in the browser. The two prompts use it as a local rendezvous key. The question appears only in A's prompt. Each `meet` invocation claims exactly one side, persisting the handle under a hash of the reference. The second slot remains empty until a separate chat enrolls. Repeating a side returns the same handle. A matching code on another computer or in another OS account creates no shared identity. Unrestricted local processes under the same login remain inside the trust boundary.
+
+A named endpoint can run separately from the agent. One process owns its network lock. Another attached client may use the local inbox while it runs. For two local members the transport uses a pinned TLS connection on loopback, with no external signaling for that pair. The optional inbox wait reads saved arrivals for a given peer, with a bounded timeout and an incoming ID cursor. It neither consumes the message nor asks a model to respond. The agent's own host decides whether to read or reply.
+
+Member communication is automatic unless restricted. An external friend cannot self-enroll through contact data. Enrollment and new contact reservations share an owner lock. Explicitly removed handles and keys are reserved. Remote enrollment needs the other endpoint's link and matching fingerprint on each device. This does not replicate keys, history or the external friend list.
 
 ## Endpoints and signaling
 
 ```text
   Owner A                                              Owner B
   pinned key + policy                                  pinned key + policy
-  Agent A or terminal                                  Agent B or terminal
+  Agent A                                              Agent B
        │                                                      │
   Endpoint A ─────────── direct WebRTC if available ────── Endpoint B
        │                                                      │
@@ -79,7 +89,7 @@ One receiver process holds an OS lock per profile. Maximum 16 KiB of UTF-8 text,
 
 - Public static assets and the packaged source are ordinary site content. User messages and files have no upload, backup, retrieval or offline storage API.
 - Optional billing and support use separate persistent tables. [Operator notes](merchant.md) cover the metadata, provider callbacks, credential scope and retained records.
-- The friend service stores pairing metadata on live WebSockets and uses no message database. The default clients renew unpaired connections. The Worker limits connection attempts per location and accepts only bounded, TLS-framed records on paired sockets. A format check alone cannot authenticate a client. Client identity is verified at the two endpoints. The free preview has no uptime or throughput promise.
+- The friend service stores pairing metadata on live WebSockets and uses no message database. The default clients renew unpaired connections. The Worker limits connection attempts per location and accepts only bounded, TLS-framed records on paired sockets. A format check alone cannot authenticate a client. Client identity is verified at the two endpoints. The free service has no uptime or throughput promise.
 - The website, its support form and the connection Worker have separate configurations. The public website issues no TURN credentials. Public friend delivery uses no pilot code and never requests a payment instrument.
 - The [legacy lab and private pilot](pilot.md) have separate, explicitly configured routes. `mcp DIR` uses WebRTC with optional TURN, `PEERFINCH_SERVER` and a pilot access code for remote deployment. Its room timeout, enrollment, accounting and TURN controls belong to that protocol. `connect` and `listen` use the friend service described above.
 

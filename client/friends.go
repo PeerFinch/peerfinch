@@ -97,11 +97,12 @@ func (p *Profile) addFriend(input, policy string) (map[string]string, error) {
 	return map[string]string{"friend": c.Name, "fingerprint": hash(c.Key)[:24], "policy": policy, "your_link": cardPrefix + p.card().encode()}, nil
 }
 
-func (p *Profile) addressBook(trial bool) ContactList {
+func (p *Profile) addressBook() ContactList {
 	out := ContactList{p.self.Name, []FriendView{}}
 	for _, c := range p.contacts() {
-		if c.Policy != Blocked && (!trial || c.Name == trialPeer) {
-			out.Contacts = append(out.Contacts, FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name)})
+		if c.Policy != Blocked {
+			mine, _ := p.relation(c.Card)
+			out.Contacts = append(out.Contacts, FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine})
 		}
 	}
 	return out
@@ -124,6 +125,9 @@ func (p *Profile) online(ctx context.Context, r routeConfig, stdio bool) error {
 			if err == nil {
 				defer lock.Close()
 				p.enableConnections()
+				if p.owner != "" {
+					defer os.Remove(filepath.Join(p.path, ".routes.json"))
+				}
 				if !sent {
 					acquired <- nil
 				}
@@ -181,6 +185,10 @@ func liveCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 	if err != nil {
 		return err
 	}
+	return p.liveProfileCommand(ctx, args, in, out)
+}
+func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	emit := json.NewEncoder(out).Encode
 	switch args[0] {
 	case "setup", "me":
 		if args[0] == "me" && len(args) != 1 {
@@ -215,7 +223,7 @@ func liveCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 		if len(args) != 1 {
 			break
 		}
-		return emit(p.addressBook(false))
+		return emit(p.addressBook())
 	case "history", "inbox":
 		if len(args) > 2 {
 			break
@@ -258,30 +266,53 @@ func liveCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return err
 		}
 		if entry.State == "queued" {
-			wait, cancel := context.WithTimeout(ctx, 30*time.Second)
-			done := make(chan struct{})
-			go func() { defer close(done); _ = p.online(wait, r, false) }()
-			for wait.Err() == nil {
-				var now Entry
-				if readJSON(p.file("sent", entry.Message.ID), &now) == nil && now.Digest == entry.Digest {
-					entry = now
-					if now.State == "delivered" || now.State == "refused" || now.State == "awaiting_peer" {
-						break
+			timeout := 30 * time.Second
+			if c, e := p.get(recipient); e == nil {
+				if mine, local := p.relation(c.Card); mine && local {
+					other := Profile{path: memberPath(p.owner, c.Name)}
+					if !other.running() {
+						timeout = 700 * time.Millisecond
 					}
 				}
-				if p.isCancelled(entry.Message.ID) {
-					entry.State = "cancelled"
-					break
-				}
-				select {
-				case <-wait.Done():
-				case <-time.After(300 * time.Millisecond):
-				}
 			}
+			wait, cancel := context.WithTimeout(ctx, timeout)
+			done := make(chan struct{})
+			go func() { defer close(done); _ = p.online(wait, r, false) }()
+			entry = p.settle(wait, entry)
 			cancel()
 			<-done
 		}
 		return emit(map[string]string{"to": recipient, "id": entry.Message.ID, "state": entry.State, "route": entry.Route})
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
+}
+
+// An acknowledgement may arrive just after queuing. Waiting briefly avoids
+// a second tool call without ever presenting a local write as delivery.
+func (p *Profile) settle(ctx context.Context, entry Entry) Entry {
+	tick := time.NewTicker(120 * time.Millisecond)
+	defer tick.Stop()
+	var previous os.FileInfo
+	for {
+		path := p.file("sent", entry.Message.ID)
+		if info, e := os.Stat(path); e == nil && (previous == nil || !os.SameFile(info, previous) || info.ModTime() != previous.ModTime()) {
+			var now Entry
+			if readJSON(path, &now) == nil && now.Digest == entry.Digest {
+				previous = info
+				entry = now
+				if entry.State == "delivered" || entry.State == "refused" || entry.State == "awaiting_peer" {
+					return entry
+				}
+			}
+		}
+		if p.isCancelled(entry.Message.ID) {
+			entry.State = "cancelled"
+			return entry
+		}
+		select {
+		case <-ctx.Done():
+			return entry
+		case <-tick.C:
+		}
+	}
 }

@@ -338,5 +338,5 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 	stop()
 	p.setConnection(c.Name, "relay")
 	defer p.setConnection(c.Name, "")
-	return runLiveRelay(ctx, tunnel, p, c)
+	return runFramed(ctx, tunnel, p, c, "relay")
 }

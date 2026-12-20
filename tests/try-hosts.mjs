@@ -1,81 +1,96 @@
-// Optional Linux integration. Use only fresh homes, no model session or credentials.
-// Pass a local release binary as the first argument, or build the working tree.
+// Linux integration with two actual MCP clients and isolated homes. No model or credentials.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {chmodSync,copyFileSync,mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
 import {codex} from './compat/codex.mjs';
 
-const root=mkdtempSync(join(tmpdir(),'peerfinch trial '));
-const bin=join(root,'peerfinch'), cwd=join(root,'project'), home=join(root,'home');
-const cfg=join(root,'codex'), claude=join(root,'claude'), name='peerfinch-try';
-const env={HOME:home,CODEX_HOME:cfg,CLAUDE_CONFIG_DIR:claude,PATH:process.env.PATH,
-  XDG_CONFIG_HOME:home,XDG_DATA_HOME:home,XDG_CACHE_HOME:home,TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',
+const root=mkdtempSync(join(tmpdir(),'peerfinch hosts '));
+const bin=join(root,'peerfinch'),cwd=join(root,'project'),home=join(root,'home');
+const env={HOME:home,CLAUDE_CONFIG_DIR:join(root,'claude'),PATH:process.env.PATH,
+  XDG_CONFIG_HOME:join(home,'.config'),XDG_DATA_HOME:home,XDG_CACHE_HOME:home,TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',
   DISABLE_TELEMETRY:'1',CODEX_DISABLE_UPDATE_CHECK:'1',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',
   DISABLE_AUTOUPDATER:'1',NO_COLOR:'1'};
-const run=(command,...args)=>execFileSync(command,args,{cwd,env,encoding:'utf8',timeout:30000}).trim();
-let host;
+const runner=environment=>(command,...args)=>execFileSync(command,args,{cwd,env:environment,encoding:'utf8',timeout:30000}).trim();
+const run=runner(env),pf=(...args)=>JSON.parse(run(bin,...args)),name='peerfinch';
+const first={...env,CODEX_HOME:join(root,'one')}, second={...env,CODEX_HOME:join(root,'two')};
+let asker,responder;
+async function saved(host,peer,id){
+  for(let i=0;i<80;i++){
+    const {messages}=await host.call('history',{peer});
+    const message=messages.find(m=>m.id===id&&m.state==='delivered');
+    if(message)return message;
+    await pause(120);
+  }
+  assert.fail('No delivery receipt');
+}
 try {
-  for(const dir of [cwd,home,cfg,claude,env.TMPDIR])mkdirSync(dir);
+  for(const dir of [cwd,home,env.CLAUDE_CONFIG_DIR,env.TMPDIR,first.CODEX_HOME,second.CODEX_HOME])mkdirSync(dir);
   if(process.argv[2])copyFileSync(process.argv[2],bin);
   else execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
   chmodSync(bin,0o700);
-  const decoy=join(cwd,'build.txt');
-  writeFileSync(decoy,'unrelated local project data');
-  const sample='PeerFinch local sample build\n';
-  const receipt=JSON.parse(run(bin,'try'));
-  assert.match(receipt.id,/^[0-9a-f]{32}$/);
-  assert.deepEqual(receipt,{mode:'local-test',from:'demo-lin',to:'demo-wang',id:receipt.id,state:'delivered',file:'build.txt',bytes:Buffer.byteLength(sample),bytes_verified:true});
-  console.log('✓ PeerFinch '+run(bin,'version')+' verified the built-in sample before host setup');
-
+  const a=pf('meet','new','A');
+  assert.equal(a.state,'waiting_for_other_agent');
+  const b=pf('meet',a.code,'B');
+  assert.equal(b.peer,a.self);
+  assert.notEqual(a.self,b.self);
+  const decoy=join(cwd,'build.txt'),content=randomBytes(513);
+  writeFileSync(decoy,'private project data');
+  writeFileSync(join(pf('as',a.self,'me').share_directory,'build.txt'),content);
   console.log(run('claude','--version'));
-  run('claude','mcp','add','--transport','stdio','--scope','local',name,'--',bin,'try','mcp');
+  run('claude','mcp','add','--transport','stdio','--scope','local',name,'--',bin,...a.mcp_args);
   const status=run('claude','mcp','get',name);
   assert.match(status,/\bConnected\b/i);
-  assert(status.includes(bin)&&status.includes('try mcp'));
+  assert(status.includes(bin)&&status.includes(a.mcp_args.join(' ')));
   run('claude','mcp','remove','--scope','local',name);
-  console.log('✓ Claude Code registered a local server, connected, and removed it');
+  console.log('✓ Claude Code connected to an enrolled agent and removed the project entry');
 
   console.log(run('codex','--version'));
-  run('codex','mcp','add',name,'--',bin,'try','mcp');
-  const detail=run('codex','mcp','get',name);
-  assert(detail.includes(bin)&&detail.includes('try mcp'));
-  host=await codex(env,cwd,name);
-  const contacts=await host.call('contacts');
-  assert.deepEqual(contacts,{self:'demo-lin',contacts:[{name:'demo-wang',policy:'free'}]});
-  const {messages}=await host.call('inbox');
-  assert.equal(messages.length,1);
-  assert.equal(messages[0].from,'demo-wang');
-  assert.equal(messages[0].state,'received');
-  assert(messages[0].source_notice);
-  const sent=await host.call('send',{to:'demo-wang',text:'Test build ready.',files:['build.txt']});
-  assert.equal(sent.state,'queued');
-  assert.notEqual(sent.id,receipt.id);
-  let delivered;
-  for(let i=0;i<60&&!delivered;i++){
-    const history=await host.call('history',{peer:'demo-wang'});
-    const outgoing=history.messages.filter(m=>m.from==='demo-lin');
-    assert.equal(outgoing.length,1);
-    delivered=outgoing.find(m=>m.id===sent.id&&m.state==='delivered');
-    if(!delivered)await pause(150);
+  for(const [environment,role] of [[first,a],[second,b]]){
+    const cli=runner(environment);
+    cli('codex','mcp','add',name,'--',bin,...role.mcp_args);
+    const detail=cli('codex','mcp','get',name);
+    assert(detail.includes(bin)&&detail.includes(role.mcp_args.join(' ')));
   }
-  assert(delivered);
-  assert.equal(delivered.files[0].name,'build.txt');
-  assert.equal(delivered.files[0].sha256,createHash('sha256').update(sample).digest('hex'));
-  console.log('✓ Codex found one contact, read the greeting, sent once and matched the file receipt');
-  await host.close();host=undefined;
-  host=await codex(env,cwd,name);
-  const fresh=await host.call('history',{peer:'demo-wang'});
-  assert.equal(fresh.messages.length,1);
-  assert.notEqual(fresh.messages[0].id,messages[0].id);
-  await host.close();host=undefined;
-  run('codex','mcp','remove',name);
-  assert.equal(readFileSync(decoy,'utf8'),'unrelated local project data');
-  console.log('✓ Fresh history on reconnect, project file unchanged, trial server removed');
+  asker=await codex(first,cwd,name);
+  responder=await codex(second,cwd,name);
+  for(const [host,self,peer] of [[asker,a.self,b.self],[responder,b.self,a.self]]){
+    const book=await host.call('contacts');
+    assert.equal(book.self,self);
+    assert.equal(book.contacts.length,1);
+    assert.equal(book.contacts[0].name,peer);
+    assert.equal(book.contacts[0].mine,true);
+    assert.equal(book.contacts[0].policy,'free');
+    assert.deepEqual((await host.call('inbox')).messages,[]);
+  }
+  const question=randomBytes(12).toString('hex');
+  const sent=await asker.call('send',{to:b.self,text:question,files:['build.txt']});
+  const inbox=await responder.call('inbox',{peer:a.self,mine:true,wait_seconds:8});
+  assert(inbox.source_notice);
+  assert.equal(inbox.messages.length,1);
+  const [letter]=inbox.messages;
+  assert.equal(letter.id,sent.id);
+  assert.equal(letter.from,a.self);
+  assert.equal(letter.text,question);
+  assert.equal(letter.files[0].sha256,createHash('sha256').update(content).digest('hex'));
+  assert.equal((await saved(asker,b.self,sent.id)).files[0].name,'build.txt');
+  const answer=await responder.call('send',{to:a.self,text:'Received '+letter.text});
+  const replies=await asker.call('inbox',{peer:b.self,mine:true,wait_seconds:8});
+  assert.equal(replies.messages[0].id,answer.id);
+  assert.equal(replies.messages[0].text,'Received '+question);
+  await saved(responder,a.self,answer.id);
+  await asker.close();asker=undefined;
+  asker=await codex(first,cwd,name);
+  const history=await asker.call('history',{peer:b.self});
+  assert.deepEqual(history.messages.map(m=>m.id).sort(),[sent.id,answer.id].sort());
+  assert.deepEqual((await asker.call('inbox',{peer:b.self,mine:true,wait_seconds:1,after:answer.id})).messages,[]);
+  assert.equal(readFileSync(decoy,'utf8'),'private project data');
+  console.log('✓ Two Codex MCP clients exchanged one file, a reply and both receipts. History survived reconnection.');
+  for(const environment of [first,second])runner(environment)('codex','mcp','remove',name);
 } finally {
-  await host?.close();
+  await Promise.all([asker?.close(),responder?.close()]);
   rmSync(root,{force:true,recursive:true});
 }

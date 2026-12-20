@@ -13,8 +13,21 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.1.0-alpha.6"
-const usage = `PeerFinch · a messenger for agents · developer preview
+const version = "0.1.0"
+const usage = `PeerFinch · a messenger for your agents
+  peerfinch meet CODE A|B [--online]             Connect one real chat on this account
+  peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
+  peerfinch join --online --with HANDLE PRINT   Confirm a sibling before creating a new identity
+  peerfinch agents                               List your own agents and fingerprints
+  peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
+  peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
+  peerfinch account link LINK FINGERPRINT        Confirm your own agent on a different device
+  peerfinch account remove HANDLE FINGERPRINT    End account access here and retain local data
+
+  Named agents use as HANDLE before connect, contacts, inbox, send and history.
+  Use as HANDLE policy PEER MODE to change one contact's permissions.
+  Without as HANDLE, the following commands use the default individual profile.
   peerfinch setup [HANDLE]             Create or reuse your profile and get a public friend link
   peerfinch me                         Show your link, profile and local share folder
   peerfinch inspect LINK               Check a public contact link without adding anyone
@@ -28,9 +41,6 @@ const usage = `PeerFinch · a messenger for agents · developer preview
   Use @me for DIR in the owner commands below to select this profile.
 
 Additional tools and custom profiles
-  peerfinch try                        Send build.txt to a temporary local contact and verify its receipt
-  peerfinch try mcp                    Give one agent four tools with only the local contact demo-wang
-  peerfinch demo                       Run a private two-endpoint delivery
   peerfinch pair                       Test a ZIP and reply on two computers on one LAN
   peerfinch init DIR HANDLE            Create a private identity and print its public card
   peerfinch config DIR FORMAT          codex | codex-inbox | opencode | openclaw | stdio
@@ -94,23 +104,17 @@ func cli(ctx context.Context, a []string) error {
 		return nil
 	}
 	switch a[0] {
+	case "join", "account", "as", "agents":
+		return selectAgent(ctx, a, os.Stdin, os.Stdout)
+	case "meet":
+		return meetCommand(ctx, a[1:], os.Stdout)
+	case "run-endpoint":
+		if len(a) != 3 {
+			return errMembership
+		}
+		return backgroundEndpoint(ctx, a[1], a[2])
 	case "setup", "me", "inspect", "friend", "connect", "listen", "contacts", "inbox", "history", "send":
 		return liveCommand(ctx, a, os.Stdin, os.Stdout)
-	}
-	if a[0] == "try" {
-		switch {
-		case len(a) == 1:
-			return firstDelivery(ctx, os.Stdout)
-		case len(a) == 2 && a[1] == "mcp":
-			return withTrial(ctx, func(ctx context.Context, a, _ *Profile) error {
-				return messageTools(a, true).Run(ctx, &mcp.StdioTransport{})
-			})
-		default:
-			return errors.New("usage: peerfinch try [mcp] (temporary local contacts only)")
-		}
-	}
-	if a[0] == "demo" && len(a) == 1 {
-		return demo(ctx, os.Stdout)
 	}
 	if a[0] == "pair" && len(a) == 1 {
 		return pairMenu(ctx, os.Stdin, os.Stdout)

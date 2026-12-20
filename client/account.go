@@ -1,0 +1,460 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+)
+
+// The account is the local owner's private registry. An agent is a member
+// only after a local join or an explicit owner operation on a verified key.
+// Neither a contact card nor any network message can set membership.
+type ownerAccount struct {
+	Chats   map[string]chatPair `json:"conversations,omitempty"`
+	ID      string              `json:"id"`
+	Local   []Card              `json:"local"`
+	Remote  []Card              `json:"linked,omitempty"`
+	Removed []Card              `json:"removed,omitempty"`
+}
+
+var errMembership = errors.New("cannot verify this personal account")
+var errNameTaken = errors.New("name or key already used. Use a different handle for a new agent or select an existing one with as HANDLE")
+var errNoAgent = errors.New("unknown agent. Use peerfinch agents to see your local handles")
+var errOtherDevice = errors.New("this agent is not on your personal account here. Check the device or verify and link the other device first. No message sent")
+
+func accountDirectory(create bool) (string, error) {
+	defaultDir, err := defaultPath()
+	if err != nil {
+		return "", err
+	}
+	parent := filepath.Dir(defaultDir)
+	dir := filepath.Join(parent, "agents")
+	for _, d := range []string{parent, dir} {
+		if create {
+			if err = os.MkdirAll(d, 0700); err != nil {
+				return "", err
+			}
+		}
+		s, err := os.Lstat(d)
+		if err != nil {
+			return "", err
+		}
+		if !s.IsDir() || !privateAccountDir(s) {
+			return "", errors.New("use a private PeerFinch account folder without symbolic links")
+		}
+	}
+	return dir, nil
+}
+func memberPath(dir, name string) string { return filepath.Join(dir, "id-"+name) }
+func (a ownerAccount) find(name string) (Card, bool) {
+	for _, c := range a.Local {
+		if c.Name == name {
+			return c, true
+		}
+	}
+	for _, c := range a.Remote {
+		if c.Name == name {
+			return c, false
+		}
+	}
+	return Card{}, false
+}
+func (a ownerAccount) has(c Card) bool {
+	found, _ := a.find(c.Name)
+	return found.Name != "" && found.Key.Equal(c.Key)
+}
+func (a ownerAccount) validate() error {
+	if !validID.MatchString(a.ID) {
+		return errMembership
+	}
+	names, keys := map[string]bool{}, map[string]bool{}
+	for _, group := range [][]Card{a.Local, a.Remote, a.Removed} {
+		for _, c := range group {
+			if _, err := decodeCard(c.encode()); err != nil || names[c.Name] || keys[string(c.Key)] {
+				return errMembership
+			}
+			names[c.Name] = true
+			keys[string(c.Key)] = true
+		}
+	}
+	return nil
+}
+func loadOwner(dir string) (ownerAccount, error) {
+	var account ownerAccount
+	path := filepath.Join(dir, "account.json")
+	info, err := os.Lstat(path)
+	if err != nil {
+		return ownerAccount{}, err
+	}
+	if !info.Mode().IsRegular() || readJSON(path, &account) != nil || account.validate() != nil {
+		return ownerAccount{}, errMembership
+	}
+	return account, nil
+}
+func (a ownerAccount) save(dir string) error {
+	if err := a.validate(); err != nil {
+		return err
+	}
+	return writeJSON(filepath.Join(dir, "account.json"), a)
+}
+func (p *Profile) members() (ownerAccount, error) {
+	if p.owner == "" {
+		return ownerAccount{}, nil
+	}
+	a, err := loadOwner(p.owner)
+	mine, local := a.find(p.self.Name)
+	if err != nil || !local || !mine.Key.Equal(p.card().Key) {
+		return ownerAccount{}, errMembership
+	}
+	return a, nil
+}
+func (p *Profile) relation(c Card) (mine, local bool) {
+	if p.owner == "" {
+		return false, false
+	}
+	a, err := p.members()
+	if err != nil {
+		return false, false
+	}
+	card, onDevice := a.find(c.Name)
+	if card.Name == "" || !card.Key.Equal(c.Key) {
+		return false, false
+	}
+	return true, onDevice
+}
+func namedProfile(name string) (*Profile, error) {
+	name = strings.TrimPrefix(name, "@")
+	if !handle.MatchString(name) {
+		return nil, errNoAgent
+	}
+	dir, err := accountDirectory(false)
+	if err != nil {
+		return nil, errNoAgent
+	}
+	d := memberPath(dir, name)
+	if err := checkMemberPath(d); err != nil {
+		return nil, errNoAgent
+	}
+	p, err := openProfile(d)
+	if err != nil || p.self.Name != name {
+		return nil, errMembership
+	}
+	p.owner = dir
+	if _, err = p.members(); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+func checkMemberPath(d string) error {
+	s, err := os.Lstat(d)
+	if err != nil || !s.IsDir() || !privateAccountDir(s) {
+		return errMembership
+	}
+	f, err := os.Lstat(filepath.Join(d, "identity.json"))
+	if err != nil || !f.Mode().IsRegular() {
+		return errMembership
+	}
+	return nil
+}
+func ownerLock(ctx context.Context, dir string) (*os.File, error) {
+	q := Profile{path: dir}
+	deadline := time.NewTimer(6 * time.Second)
+	defer deadline.Stop()
+	for {
+		f, err := q.profileLock(".members.lock")
+		if !errors.Is(err, errBusy) {
+			return f, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-deadline.C:
+			return nil, errBusy
+		case <-time.After(35 * time.Millisecond):
+		}
+	}
+}
+func (a ownerAccount) available(dir string, c Card) error {
+	for _, group := range [][]Card{a.Local, a.Remote, a.Removed} {
+		for _, old := range group {
+			if old.Name == c.Name || old.Key.Equal(c.Key) {
+				return errNameTaken
+			}
+		}
+	}
+	// A new member must never shadow an existing or blocked friend.
+	for _, m := range a.Local {
+		path := memberPath(dir, m.Name)
+		if err := checkMemberPath(path); err != nil {
+			return err
+		}
+		q := Profile{path: path}
+		if _, err := os.Lstat(q.file("contacts", c.Name)); !os.IsNotExist(err) {
+			return errNameTaken
+		}
+		if len(c.Key) != 0 {
+			for _, existing := range q.contacts() {
+				if existing.Key.Equal(c.Key) {
+					return errNameTaken
+				}
+			}
+		}
+	}
+	return nil
+}
+func joinAgent(ctx context.Context, name, target, fp string) (*Profile, error) {
+	name = strings.TrimPrefix(name, "@")
+	if name == "" {
+		name = "agent-" + randomID()[:8]
+	}
+	if !handle.MatchString(name) || name == "me" {
+		return nil, errors.New("use a unique 1–31 character handle starting with a lowercase letter, excluding me")
+	}
+	dir, err := accountDirectory(true)
+	if err != nil {
+		return nil, err
+	}
+	lock, err := ownerLock(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	defer lock.Close()
+	a, err := loadOwner(dir)
+	if os.IsNotExist(err) {
+		a = ownerAccount{ID: randomID()}
+	} else if err != nil {
+		return nil, err
+	}
+	if target != "" || fp != "" {
+		c, _ := a.find(strings.TrimPrefix(target, "@"))
+		if c.Name == "" || fp != hash(c.Key)[:24] {
+			return nil, errOtherDevice
+		}
+	}
+	p, err := a.addLocal(dir, name)
+	if err != nil {
+		return nil, err
+	}
+	if err = a.save(dir); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
+	if !handle.MatchString(name) || name == "me" {
+		return nil, errNoAgent
+	}
+	if err := a.available(dir, Card{Name: name}); err != nil {
+		return nil, err
+	}
+	path := memberPath(dir, name)
+	if err := os.Mkdir(path, 0700); err != nil {
+		return nil, errNameTaken
+	}
+	p, err := initProfile(path, name)
+	if err != nil {
+		return nil, err
+	}
+	a.Local = append(a.Local, p.card())
+	p.owner = dir
+	return p, nil
+}
+
+type memberInfo struct {
+	Name        string `json:"name"`
+	Fingerprint string `json:"fingerprint"`
+	OnDevice    bool   `json:"on_device"`
+	Online      bool   `json:"endpoint_running,omitempty"`
+}
+
+func accountList(out io.Writer) error {
+	result := struct {
+		ID     string       `json:"account,omitempty"`
+		Agents []memberInfo `json:"agents"`
+	}{Agents: []memberInfo{}}
+	emit := json.NewEncoder(out)
+	dir, err := accountDirectory(false)
+	if os.IsNotExist(err) {
+		return emit.Encode(result)
+	}
+	if err != nil {
+		return err
+	}
+	a, err := loadOwner(dir)
+	if os.IsNotExist(err) {
+		return emit.Encode(result)
+	}
+	if err != nil {
+		return err
+	}
+	result.ID = a.ID
+	for _, group := range [][]Card{a.Local, a.Remote} {
+		for _, c := range group {
+			_, local := a.find(c.Name)
+			m := memberInfo{Name: c.Name, Fingerprint: hash(c.Key)[:24], OnDevice: local}
+			if local && checkMemberPath(memberPath(dir, c.Name)) == nil {
+				q := Profile{path: memberPath(dir, c.Name)}
+				m.Online = q.running()
+			}
+			result.Agents = append(result.Agents, m)
+		}
+	}
+	return emit.Encode(result)
+}
+
+// Optional device linking uses verified public cards only. Each device owner
+// confirms the other key separately. The account ID alone confers no rights.
+func editAccount(ctx context.Context, args []string, out io.Writer) error {
+	if len(args) == 0 || args[0] == "list" && len(args) == 1 {
+		return accountList(out)
+	}
+	if len(args) != 3 || (args[0] != "link" && args[0] != "remove") {
+		return errors.New("use account link OWN_VERIFIED_LINK FINGERPRINT or account remove HANDLE FINGERPRINT")
+	}
+	dir, err := accountDirectory(false)
+	if err != nil {
+		return errNoAgent
+	}
+	lock, err := ownerLock(ctx, dir)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	a, err := loadOwner(dir)
+	if err != nil {
+		return err
+	}
+	fp := strings.ToLower(strings.ReplaceAll(args[2], " ", ""))
+	if args[0] == "link" {
+		c, err := publicCard(args[1])
+		if err != nil || c.Name == "me" || hash(c.Key)[:24] != fp {
+			return errors.New("check the fingerprint on your other device. Do not link another person's card here")
+		}
+		if !a.has(c) {
+			if err = a.available(dir, c); err != nil {
+				return err
+			}
+			a.Remote = append(a.Remote, c)
+			if err = a.save(dir); err != nil {
+				return err
+			}
+		}
+	} else {
+		c, local := a.find(strings.TrimPrefix(args[1], "@"))
+		if c.Name == "" || fp != hash(c.Key)[:24] {
+			return errNoAgent
+		}
+		if local {
+			p, err := namedProfile(c.Name)
+			if err != nil {
+				return err
+			}
+			f, err := p.endpointLock()
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+		}
+		a.Local = slices.DeleteFunc(a.Local, func(x Card) bool { return c.Name == x.Name })
+		a.Remote = slices.DeleteFunc(a.Remote, func(x Card) bool { return c.Name == x.Name })
+		a.Removed = append(a.Removed, c)
+		if err = a.save(dir); err != nil {
+			return err
+		}
+	}
+	return accountList(out)
+}
+func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	switch args[0] {
+	case "agents":
+		if len(args) != 1 {
+			return errors.New("usage: peerfinch agents")
+		}
+		return accountList(out)
+	case "account":
+		return editAccount(ctx, args[1:], out)
+	case "join":
+		var name, target, fp string
+		online := false
+		rest := args[1:]
+		for len(rest) > 0 {
+			v := rest[0]
+			rest = rest[1:]
+			switch {
+			case v == "--online" && !online:
+				online = true
+			case v == "--with" && len(rest) >= 2 && target == "" && rest[0] != "" && rest[1] != "":
+				target, fp = rest[0], rest[1]
+				rest = rest[2:]
+			case v != "" && name == "" && !strings.HasPrefix(v, "-"):
+				name = v
+			default:
+				return errors.New("usage: peerfinch join [HANDLE] [--online] [--with HANDLE FINGERPRINT]")
+			}
+		}
+		p, err := joinAgent(ctx, name, target, fp)
+		if err != nil {
+			return err
+		}
+		if online {
+			if err = p.start(ctx); err != nil {
+				return fmt.Errorf("saved @%s. Could not start its endpoint. Reuse this handle, do not join twice: %w", p.self.Name, err)
+			}
+		}
+		return p.describe(out)
+	case "as":
+		if len(args) < 3 {
+			return errors.New("use as HANDLE COMMAND")
+		}
+		p, err := namedProfile(args[1])
+		if err != nil {
+			return err
+		}
+		cmd := args[2:]
+		switch cmd[0] {
+		case "me":
+			if len(cmd) == 1 {
+				return p.describe(out)
+			}
+		case "start", "stop", "status":
+			if len(cmd) != 1 {
+				return errors.New("expected start, stop or status")
+			}
+			if cmd[0] == "start" {
+				err = p.start(ctx)
+			} else if cmd[0] == "stop" {
+				err = p.stop(ctx)
+			}
+			if err != nil {
+				return err
+			}
+			return p.describe(out)
+		case "wait":
+			return p.waitCommand(ctx, cmd[1:], out)
+		case "listen", "connect", "contacts", "history", "inbox", "send", "friend":
+			return p.liveProfileCommand(ctx, cmd, in, out)
+		case "config", "policy", "pending", "approve", "deny", "cancel", "export", "storage", "wake", "card":
+			return cli(ctx, append([]string{cmd[0], p.path}, cmd[1:]...))
+		}
+	}
+	return errors.New("expected a personal agent command, see peerfinch help")
+}
+func (p *Profile) describe(out io.Writer) error {
+	a, err := p.members()
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(out).Encode(map[string]any{
+		"name": p.self.Name, "fingerprint": hash(p.card().Key)[:24], "link": cardPrefix + p.card().encode(),
+		"account": a.ID, "endpoint_running": p.running(), "share_directory": filepath.Join(p.path, "share"),
+		"contacts": p.addressBook().Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
+		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
+	})
+}

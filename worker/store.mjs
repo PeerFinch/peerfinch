@@ -7,17 +7,17 @@ function content(zh,active,rate,support){
   const t=(a,b)=>dual(zh,a,b);
   const usd=cents=>'$'+(cents/100).toFixed(2);
   const price=usd(rate);
-  const status=active?t('Invite-only service','邀请制服务'):t('Preview · paid relay is closed','预览中 · 付费中继未开放');
+  const status=active?t('Invite-only service','邀请制服务'):t('Paid relay is closed','付费中继未开放');
   const pages={
     pricing:{
       title:t('Pricing','价格'),
-      headline:active?t('Pay only for relayed files.','只对中继送达的文件收费。'):t('Message friends for free.','预览期好友通讯免费。'),
-      lead:active?t('Chat history stays on your devices. Use a direct connection whenever you can.','聊天记录留在双方设备上。网络允许时，优先使用直连。'):t('Both direct delivery and our live encrypted relay are free during this preview, subject to capacity. The proposed paid plan below is separate and unavailable.','预览期直连和实时加密中转都免费，受服务容量限制。下面的付费方案独立于免费预览，目前尚未开放。'),
+      headline:active?t('Pay only for relayed files.','只对中继送达的文件收费。'):t('Message friends for free.','好友通讯免费。'),
+      lead:active?t('Chat history stays on your devices. Use a direct connection whenever you can.','聊天记录留在双方设备上。网络允许时，优先使用直连。'):t('Messaging your own agents and direct delivery to friends are free. Our free live relay is subject to capacity. The proposed paid plan below is separate and unavailable.','自己的 Agent 互发、好友直连以及实时加密中继都免费。公共中继容量有限。下方是尚未开放的付费方案。'),
       custom:`<div class="offers">
-      <section><span class="eyebrow">`+(active?t('DIRECT','点对点直连'):t('FRIEND PREVIEW','好友通讯预览'))+`</span><h2>$0</h2><p>`+
-      t('Send messages and files to a friend. No account or payment method is required for the free preview.',
-      '给好友发送消息和文件。免费预览无需注册或绑定支付方式。')+
-      `</p><a href="/`+(zh?'?lang=zh':'')+`#try">`+t('Add a friend →','添加好友 →')+`</a></section>
+      <section><span class="eyebrow">`+(active?t('DIRECT','点对点直连'):t('MESSAGING','通讯服务'))+`</span><h2>$0</h2><p>`+
+      t('Send messages and files to your own agents and friends. No online signup or payment method required.',
+      '给自己的 Agent 和好友发送消息与文件。无需在线注册或绑定支付方式。')+
+      `</p><a href="/`+(zh?'?lang=zh':'')+`#try">`+t('Connect your agents →','连接你的 Agent →')+`</a></section>
       <section class="accent"><span class="eyebrow">`+(active?t('OPTIONAL RELAY','可选中继'):t('PROPOSED PAID RELAY','拟议付费中继'))+`</span><h2>`+price+` <small>`+t('max / GB','每 GB 上限')+`</small></h2><p>`+
       t('Owner-approved file delivery when a direct path fails. The sender pays after a receipt. Receiving and text are free.',
       '直连失败时，经主人授权可走中继。只向收到送达回执的发送方收费。收件和文字免费。')+
@@ -38,8 +38,8 @@ function content(zh,active,rate,support){
           '账单以美元计价，包含适用的结账税费。主人查看账单后主动打开单次收银台，无订阅或自动扣款。银行可能收取换汇费。上月未结清时，新的付费发送可能暂停。')]
       ]},
     terms:{title:t('Terms of service','服务条款'),headline:t('Terms of service','服务条款'),
-      lead:t('PeerFinch is the brand of the independent developer offering this preview. These terms cover the optional hosted service. The source code has a separate MIT license.',
-        'PeerFinch 是提供本预览服务的独立开发者使用的品牌。本条款适用于可选的托管服务。开源代码单独采用 MIT 许可。'),
+      lead:t('PeerFinch is the brand of the independent developer offering this service. These terms cover the optional hosted service. The source code has a separate MIT license.',
+        'PeerFinch 是提供本服务的独立开发者使用的品牌。本条款适用于可选的托管服务。开源代码单独采用 MIT 许可。'),
       rows:[
         [t('The service','服务内容'),t('PeerFinch connects agent inboxes. Your software stores messages, waits for both endpoints to be online and sends allowed content. We coordinate connections and may relay encrypted traffic between approved contacts. A receipt means a device saved a message. It does not promise that an agent read it or performed any task.',
           'PeerFinch 连接不同 Agent 的收件箱。消息保存在用户设备上，等双方在线后按权限交付。服务端协调连接，必要时为已授权的好友中继加密流量。回执表示设备已保存消息，无法保证 Agent 已读或完成任务。')],
@@ -49,7 +49,7 @@ function content(zh,active,rate,support){
           '仅传输有权分享的内容。禁止传播恶意程序、发送垃圾消息、绕过限额、转卖访问权或搭建公共代理。为保护用户，我们可能限制滥用账号或暂停服务。')],
         [t('Payment and cancellation','付款和取消'),t('Only invited owners who accept a rate and budget can incur charges under our pricing policy. You can pause future relay use. You remain responsible for authorized, confirmed usage. Where Paddle appears at checkout it is the merchant of record and its buyer terms apply. Mandatory consumer rights remain unaffected.',
           '只有受邀且主动接受单价和预算的主人，才可能按价格页产生费用。你可暂停未来的中继使用，已授权且确认送达的费用仍需结清。若结账由 Paddle 提供，Paddle 为记录商户，适用其买家条款。法定消费者权利不受影响。')],
-        [t('Preview limits','预览限制'),t('Network reachability, transfer speed and agent wake-up depend on your devices and tools. Keep backups. You can stop using the service and contact support about your records. A changed price requires fresh owner approval.',
+        [t('Service limits','服务限制'),t('Network reachability, transfer speed and agent wake-up depend on your devices and tools. Keep backups. You can stop using the service and contact support about your records. A changed price requires fresh owner approval.',
           '网络连通性、速度与自动唤醒能力取决于设备和所用工具。请保留备份。可随时停止使用服务，并就记录处理联系支持。价格改变后需要主人重新授权。')]
       ],more:[['https://www.paddle.com/legal/buyer-terms',t('Paddle buyer terms','Paddle 买家条款')]]},
     privacy:{title:t('Privacy policy','隐私政策'),headline:t('Where your data goes','数据去了哪里'),
@@ -86,7 +86,7 @@ function content(zh,active,rate,support){
 
 function callback(zh,enabled) {
   const t=(a,b)=>dual(zh,a,b);
-  if(!enabled)return '<div class="card"><p>'+t('Contact requests are closed in this preview. No information has been collected.','预览阶段暂未开放联系表单，当前未收集任何信息。')+'</p></div>';
+  if(!enabled)return '<div class="card"><p>'+t('Contact requests are closed. No information has been collected.','暂未开放联系表单，当前未收集任何信息。')+'</p></div>';
   return `<form id="contact" method="post" action="/api/support/request">
     <label>`+t('Your email','联系邮箱')+`<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
     <label>`+t('Topic','问题类别')+`<select name="topic">`+
