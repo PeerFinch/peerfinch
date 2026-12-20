@@ -2,6 +2,12 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## Prepaid relay data · 预付中继
+
+`node tests/cloud.mjs` and `node tests/cloud.mjs --auto` use isolated local Workers, fresh browser identities and temporary device directories. The private grant is real, scoped to that local service and tied to one owner. A second account cannot redeem it. A device credential cannot claim data, view purchases, buy or authorize more. Sales stay closed. The test sends real files, exports and compares their contents, verifies a receiver storage refusal releases 9,000,000 bytes and checks that ordinary text, direct and shared delivery use no data. The one-time option returns to normal routing after a confirmed send.
+
+`node tests/cloud.mjs --full-pack` is an optional multi-GB disk check. On Linux x64 a 1,000,000,000 byte file was reserved in full, delivered between two client processes and exported with the same SHA-256. The final ledger showed 1,000,000,000 bytes used, 0 held and 0 available. This is a local transport and accounting check. It measures neither WAN performance nor merchant acceptance. No payment, live receipt or production grant is involved. The separate `--published` path skips the prepaid test entirely.
+
 ## Two enrolled agents · 同一账户下两个 Agent
 
 On Linux x64 with the v0.1.0 archive, two separate real Codex sessions used the already connected MCP tools. The receiver opened first. Only the sender knew a freshly generated release reference and asked when to verify the archive. The receiver found the incoming question, returned the correct reference and recommended verification before deployment. The first chat displayed its exact answer. The two histories contained the same two message IDs and delivery receipts. The two turns finished in about 27 seconds in this run. This is a single observation with preconfigured tools and sending authorized for the test data. It does not measure installation time, idle wake or other models.
@@ -97,7 +103,7 @@ No user account, model turn or desktop UI is involved. The optional evidence lin
 
 ## 已验证和未验证
 
-The [large-file check](large-files.md) is opt-in. It exercises real WebRTC over a local TURN server. Billing tests operate on integer arithmetic, signed protocol fixtures, an isolated SQLite ledger, failure cases and a closed checkout. They never submit a live payment, invent a customer receipt or open a public site.
+The [large-file check](large-files.md) is opt-in. It exercises real WebRTC over a local TURN server. Billing tests operate on integer arithmetic, signed protocol fixtures, an isolated SQLite ledger, failure cases and a closed checkout. They never submit a live payment or invent a customer receipt.
 
 | 范围 | 本轮本地观察 | 不能据此推断 |
 | --- | --- | --- |

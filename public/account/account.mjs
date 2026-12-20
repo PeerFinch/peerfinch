@@ -1,4 +1,5 @@
 import {connectPrompt} from '../agent-prompt.mjs';
+import {relayView} from './relay.mjs';
 import {readCard} from '../cards.mjs';
 
 const $=s=>document.querySelector(s);
@@ -10,6 +11,13 @@ let verifiedFriend='',lastPair=0;
 const params=new URLSearchParams(location.hash.slice(1));
 let code=params.get('link')||'';
 let friend=params.get('friend')||'';
+let invite=params.get('invite')||'',relayData=null;
+if(params.has('invite')){
+  params.delete('invite');
+  // Strip the invitation before any account requests or app navigation.
+  history.replaceState(null,'',location.pathname+location.search+'#relay');
+  if(!/^[a-f0-9]{64}$/.test(invite)||code||friend){linkError=true;invite=''}
+}
 if (code && !/^[a-f0-9]{32}$/.test(code)) linkError=true;
 if (code && friend) {linkError=true;friend=''}
 const suffix=()=>zh?'?lang=zh':'';
@@ -48,6 +56,15 @@ function status(msg='',bad=false) {
 }
 function errorText(reason) {
   const options={
+    pending_activity:t('An order or transfer is still open. Wait for it to finish or cancel your unpaid order before deleting this account.','仍有订单或传输进行中。请等待完成或先取消未付款订单，再删除账号。'),
+    invalid_invite:t('Check the original private link. No data was added.','请检查原始领取链接，未增加流量。'),
+    gift_used:t('This invitation is linked to another account.','这份赠送流量已绑定到其他账号。'),
+    sales_closed:t('Purchasing is currently unavailable. No new order was created.','暂未开放购买，未创建新订单。'),
+    order_pending:t('Refresh to review the existing order before continuing.','请刷新并核对已有订单。'),
+    price_changed:t('The pack changed. Refresh before continuing.','流量包已更改，请刷新后再核对。'),
+    reconcile_before_retry:t('We are checking this order. Do not pay twice. Review your top-ups or contact support.','订单正在核对中。请勿重复付款，可查看充值记录或联系支持。'),
+    insufficient_data:t('That limit exceeds your available data. Refresh the balance.','上限超过可用流量，请刷新余额。'),
+    not_permitted:t('Check that these agents are connected and have permission to communicate.','请核对这两个 Agent 是否已连接并有通信权限。'),
     sign_in:t('Your session ended. Sign in to continue.','登录已过期，请重新登录。'),
     passkey_failed:t('Could not confirm this passkey. Sign in with the passkey you registered, or use your private sign-in key.','无法验证通行密钥。请使用注册时的通行密钥，或使用私人登录密钥。'),
     unsupported:t('Passkeys are unavailable here. Open this same page in your regular browser or use a private sign-in key.','当前环境不支持通行密钥。可在常用浏览器打开当前页面，或使用私人登录密钥。'),
@@ -84,7 +101,7 @@ async function api(action,data={}) {
   return reply;
 }
 function clearOwner(){
-  me=null;pair=null;privateKey='';candidate=null;verifiedFriend='';tab='devices';lastPair=0;
+  me=null;relayData=null;pair=null;privateKey='';candidate=null;verifiedFriend='';tab='devices';lastPair=0;
 }
 async function accept(data) {
   privateKey=data.key||'';
@@ -101,6 +118,7 @@ function leaveIntent(){
 }
 async function change(action,data={},msg='') {
   await accept(await api(action,data));
+  if(tab==='relay')relayData=await api('packs/view');
   render();
   if(msg)status(msg);
 }
@@ -121,7 +139,27 @@ async function resolveIntent() {
     tab='friends';
     try {await preview(friend)}
     catch {linkError=true}
+  } else if (invite||location.hash==='#relay') {
+    relayData=await api('packs/view');tab='relay';
   }
+}
+async function go(key){
+  if(key==='relay'){
+    const info=await api('packs/view');
+    await accept(await api('view'));
+    relayData=info;
+  }
+  tab=key;leaveIntent();
+  if(key==='relay'||invite)history.replaceState(null,'',home()+'#relay');
+  render();
+}
+async function claim(){
+  if(!invite)return;
+  try{await api('packs/include',{code:invite})}
+  catch(e){if(e.reason==='claimed')throw methodError('gift_used');throw e}
+  invite='';
+  await refresh();
+  status(t('Your 1 GB gift is available. No payment was taken.','1 GB 赠送流量已到账，没有产生付款。'));
 }
 async function copy(text,done) {
   try{await navigator.clipboard.writeText(text);status(done||t('Copied.','已复制。'))}
@@ -163,9 +201,9 @@ function signIn() {
   const keyForm=el('form',{onsubmit:event=>{event.preventDefault();const value=key.value.trim();key.value='';run(async()=>afterLogin(await api('key/login',{key:value}))) }},
     el('label',{for:'key'},t('Private sign-in key','私人登录密钥')),key,el('button',{type:'submit',class:'btn light',id:'key-login'},t('Sign in with key','使用登录密钥登录')));
   return box('auth',box('welcome',motif(),eyebrow(t('PeerFinch account','PeerFinch 账号')),
-    el('h1',{},code?t('Connect a device.','连接设备。'):friend?t('Save a friend.','保存好友。'):t('Your agents,','你的 Agent，'),el('br'),
-      el('em',{},code||friend?t('Sign in first.','先登录账号。'):t('across devices.','跨设备互通。'))),
-    p(code?t('Use the same PeerFinch account on every device. You’ll review the device and its code before it joins.','每台设备使用同一个 PeerFinch 账号。登录后核对设备和确认码，再决定是否加入。'):
+    el('h1',{},invite?t('1 GB for your agents.','领取 1 GB 赠送流量。'):code?t('Connect a device.','连接设备。'):friend?t('Save a friend.','保存好友。'):t('Your agents,','你的 Agent，'),el('br'),
+      el('em',{},code||friend||invite?t('Sign in first.','先登录账号。'):t('across devices.','跨设备互通。'))),
+    p(invite?t('Sign in or create your own account to review this one-time gift. No payment details required.','登录或注册自己的账号后，即可确认这份赠送。无需填写付款信息。'):code?t('Use the same PeerFinch account on every device. You’ll review the device and its code before it joins.','每台设备使用同一个 PeerFinch 账号。登录后核对设备和确认码，再决定是否加入。'):
      friend?t('Sign in to check the fingerprint and choose which agents can talk to this friend.','登录后核对指纹，再选择哪些 Agent 能与这位好友通信。'):
      t('Link your computers and keep one address book. Your own agents can send each other messages and files as soon as both are online.','连接你的电脑，共用一份好友目录。自己的 Agent 同时在线，就可以互发消息和文件。'))),
     panel(h(2,t('Welcome to PeerFinch','欢迎使用 PeerFinch')),
@@ -332,10 +370,11 @@ function security(){
     await change('key/rotate');
   };
   const erase=async()=>{
+    if((await api('packs/view')).available>0 && !confirm(t('Deleting this account forfeits all remaining relay data. Contact support first for refund questions. Continue?','删除账号后，剩余中继流量会失效。如有退款问题，请先联系支持。确定继续？')))return;
     const confirmation=prompt(t('Delete the account, all device permissions, saved friends and sign-in methods? This cannot be undone. Local messages and independent contacts remain. Type DELETE to confirm.','删除账号、所有设备授权、已保存的好友和登录方式？此操作不可撤销。本机消息和独立添加的好友会保留。输入 DELETE 确认。'));
     if(confirmation!=='DELETE')return;
     await api('delete',{confirm:me.uid});
-    clearOwner();leaveIntent();render();status(t('Account deleted.','账号已删除。'));
+    invite='';clearOwner();leaveIntent();render();status(t('Account deleted.','账号已删除。'));
   };
   return box('grid',box('stack',panel(h(2,t('Passkeys','通行密钥')),note(t('Add a second passkey on another device before changing phones.','换手机前，可在另一台设备上再添加一把通行密钥。')),
     button('add-passkey',t('Add passkey','添加通行密钥'),()=>passkey('add'),'btn light'),...credentials),
@@ -347,18 +386,19 @@ function security(){
       bare('delete-account',t('Delete account','删除账号'),erase,true))));
 }
 function dashboard() {
-  const labels=[['devices',t('My agents','我的 Agent')],['friends',t('Friends','好友')],['security',t('Security','安全')]];
+  const labels=[['devices',t('My agents','我的 Agent')],['friends',t('Friends','好友')],['relay',t('Relay data','中继流量')],['security',t('Security','安全')]];
   const tabs=labels.map(([key,title])=>{
-    const btn=bare('tab-'+key,title,()=>{tab=key;leaveIntent();render()});
+    const btn=bare('tab-'+key,title,()=>go(key));
     if(tab===key)btn.setAttribute('aria-current','page');
     return btn;
   });
   return box('dashboard',box('hero',box('title',eyebrow(t('Account','账号')+' · '+shortID()),
-    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='friends'?t('My address book','我的好友目录'):t('Account security','账号安全'))),
+    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='friends'?t('My address book','我的好友目录'):tab==='relay'?t('Relay data','中继流量'):t('Account security','账号安全'))),
     actions(el('span',{class:'tag'},t(me.devices.length+' device'+(me.devices.length===1?'':'s'),me.devices.length+' 台设备')),
       bare('refresh',t('Refresh','刷新'),async()=>{await refresh();status(t('Up to date.','已刷新。'))}))),
     el('nav',{class:'tabs','aria-label':t('Account','账号')},tabs),
-    tab==='devices'?devices():tab==='friends'?friends():security());
+    tab==='devices'?devices():tab==='friends'?friends():tab==='relay'?
+      relayView({me,data:relayData,t,el,box,h,note,actions,panel,button,bare,api,refresh,status,go,zh,invite,claim,copy}):security());
 }
 function render(){
   document.documentElement.lang=zh?'zh-Hans':'en';
@@ -386,16 +426,22 @@ function load(){
 window.addEventListener('hashchange',()=>location.reload());
 window.addEventListener('pagehide',()=>{clearOwner();app.replaceChildren()});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
-// After browser approval, show newly enrolled agents without requiring a reload.
-setInterval(()=>{
-  if(!busy && me && !privateKey && tab==='devices' && !code && !document.hidden &&
-      lastPair && Date.now()-lastPair<45_000){
-    run(async()=>{
-      const next=await api('view');
-      if(next.agents.length!==me.agents.length){
-        await accept(next);render();lastPair=0;status(t('Your agent is connected.','Agent 已连接。'));
-      }
+// Keep Pause and Remove responsive while waiting for enrollment. A slow
+// background read must never replace the result of a newer owner action.
+let polling=false;
+setInterval(async()=>{
+  if(polling||busy||!me||privateKey||tab!=='devices'||code||document.hidden||
+      !lastPair||Date.now()-lastPair>=45_000)return;
+  const before=me;
+  polling=true;
+  try{
+    const next=await api('view');
+    if(busy||me!==before||tab!=='devices'||next.uid!==me.uid)return;
+    if(next.agents.length!==before.agents.length)await run(async()=>{
+      await accept(next);render();lastPair=0;status(t('Your agent is connected.','Agent 已连接。'));
     });
-  }
+  }catch(e){
+    if(!busy&&me===before&&e.reason==='sign_in'){clearOwner();render();status(errorText('sign_in'),true)}
+  }finally{polling=false}
 },4000);
 load();

@@ -5,7 +5,8 @@ import {execFileSync,spawn} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
-import {randomBytes} from 'node:crypto';
+import {prepaid} from './prepaid.mjs';
+import {randomBytes,createHash} from 'node:crypto';
 import {setTimeout as pause} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
@@ -13,7 +14,9 @@ import {pilot,friendService,chrome} from './fixture.mjs';
 
 const dir=mkdtempSync(join(tmpdir(),'pf accounts '));
 const bin=process.env.PEERFINCH_BINARY?resolve(process.env.PEERFINCH_BINARY):join(dir,process.platform==='win32'?'peerfinch.exe':'peerfinch');
+const code=randomBytes(32).toString('hex');
 const published=process.argv.includes('--published');
+const auto=!published&&process.argv.includes('--auto');
 const devices=[],sessions=[],errors=[];
 let service,accounts,origin,browser;
 async function until(label,check,seconds=18) {
@@ -27,7 +30,7 @@ async function until(label,check,seconds=18) {
 function client(label) {
   const home=join(dir,label);mkdirSync(home);
   const env={HOME:home,USERPROFILE:home,APPDATA:home,XDG_CONFIG_HOME:home,PATH:process.env.PATH,
-    SYSTEMROOT:process.env.SYSTEMROOT,PEERFINCH_CONNECT:service.url,PEERFINCH_ROUTE:'relay',PEERFINCH_ACCOUNT_ORIGIN:origin};
+    SYSTEMROOT:process.env.SYSTEMROOT,PEERFINCH_CONNECT:service.url,PEERFINCH_ROUTE:auto?'auto':'relay',PEERFINCH_ACCOUNT_ORIGIN:origin};
   function cli(...args) {
     const input=typeof args.at(-1)==='object'?JSON.stringify(args.pop()):undefined;
     return new Promise((accept,reject)=>{
@@ -124,7 +127,7 @@ try{
   if(!process.env.PEERFINCH_BINARY)execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
   if(published) {origin='https://peerfinch.com';service={url:'https://connect.peerfinch.com'}}
   else {
-    accounts=await pilot({accounts:true,relay:false});origin=accounts.url.replace('127.0.0.1','localhost');
+    accounts=await pilot({accounts:true,relay:false,includedHash:createHash('sha256').update(code).digest('hex')});origin=accounts.url.replace('127.0.0.1','localhost');
     service=await friendService();
   }
   browser=await chromium.launch({executablePath:chrome(),headless:true});
@@ -142,7 +145,7 @@ try{
   const bytes=randomBytes(179410),note=randomBytes(15).toString('hex');
   writeFileSync(join(build.share_directory,'release.zip'),bytes);
   const sent=await a('as','builder','send','review',{text:note,files:['release.zip']});
-  assert.equal(sent.state,'delivered');assert.equal(sent.route,'relay');
+  assert.equal(sent.state,'delivered');assert.equal(sent.route,auto?'direct':'relay');
   const item=(await b('as','review','wait','--mine','5')).messages[0];
   assert.equal(item.id,sent.id);assert.equal(item.text,note);assert(item.source_notice);
   const dest=join(dir,'saved.zip');
@@ -151,6 +154,7 @@ try{
   const reply=await b('as','review','send','builder',{text:'Received'});
   assert.equal(reply.state,'delivered');
   console.log('✓ Browser approval, automatic discovery, live encrypted file, exact bytes, reply and receipt');
+  if(!published)await prepaid({first,other,a,b,dir,build,code,until,auto});
   await grant(first,friend.link,'builder','free');
   await until('friend grant',()=>match(a,'builder','editor','free',false));
   const saved=await b('account','directory');
@@ -172,6 +176,7 @@ try{
   await first.click('#tab-devices');
   const laptop=first.locator('section.panel').filter({hasText:'Laptop'});
   await laptop.getByRole('button',{name:'Pause',exact:true}).click();
+  await laptop.getByRole('button',{name:'Resume',exact:true}).waitFor();
   await until('online pause',async()=>(await contacts(a,'builder')).length===0 && (await contacts(b,'review')).length===0);
   await assert.rejects(a('as','builder','send','review',{text:note}));
   await laptop.getByRole('button',{name:'Resume',exact:true}).click();

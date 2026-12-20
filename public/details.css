@@ -45,3 +45,8 @@ footer.wrap{border-top:1px solid var(--line);justify-content:space-between;paddi
 :lang(zh) h1,:lang(zh) h2{letter-spacing:0;line-height:1.28}
 @media(max-width:825px){.top{height:auto;flex-wrap:wrap;padding:20px 0}.top nav{order:3;width:100%}nav{gap:12px 16px;font-size:13px}main.wrap{margin:40px auto 72px}}
 @media(max-width:640px){.row,.offers{grid-template-columns:1fr}.intro{margin:15px 0 32px}.offers section,.card,form{padding:22px}dl{grid-template-columns:1fr 1fr;gap:10px}.row{gap:10px;padding:22px 0}.examples{margin:32px 0}p{font-size:15px}}
+
+.offers .accent a{color:#e4fff1;text-decoration:underline;text-underline-offset:5px}
+.accent .state+a{margin-top:13px}
+.payment a{color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:5px}
+.payment p:last-child{margin-top:18px}

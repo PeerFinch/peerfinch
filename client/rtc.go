@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"runtime"
 	"strings"
@@ -27,7 +26,7 @@ import (
 const protocol = "peerfinch/1"
 
 type readySignal struct {
-	Billing *relayLease        `json:"billing,omitempty"`
+	Billing json.RawMessage    `json:"billing,omitempty"`
 	Type    string             `json:"type"`
 	Mode    string             `json:"mode"`
 	Nonce   string             `json:"nonce"`
@@ -94,20 +93,19 @@ func (s signal) verify(friend Card, room, nonce, expected string) error {
 }
 
 type endpoint struct {
-	via     string
-	billing *meteredLink
-	p       *Profile
-	peer    Contact
-	room    string
-	first   bool
-	pc      *webrtc.PeerConnection
-	dc      *webrtc.DataChannel
-	frames  chan []byte
-	open    chan struct{}
-	done    <-chan struct{}
-	stop    context.CancelFunc
-	ctx     context.Context
-	gather  *iceGather
+	via    string
+	p      *Profile
+	peer   Contact
+	room   string
+	first  bool
+	pc     *webrtc.PeerConnection
+	dc     *webrtc.DataChannel
+	frames chan []byte
+	open   chan struct{}
+	done   <-chan struct{}
+	stop   context.CancelFunc
+	ctx    context.Context
+	gather *iceGather
 }
 
 func newEndpoint(ctx context.Context, p *Profile, c Contact, r routeConfig, iceList []webrtc.ICEServer) (*endpoint, error) {
@@ -249,7 +247,7 @@ func (e *endpoint) send(f frame) error {
 	}
 	return e.dc.Send(b)
 }
-func (e *endpoint) run() error {
+func (e *endpoint) run(prepaid ...bool) error {
 	select {
 	case <-e.done:
 		return e.ctx.Err()
@@ -257,25 +255,15 @@ func (e *endpoint) run() error {
 		return errors.New("WebRTC timeout")
 	case <-e.open:
 	}
-	if e.billing != nil {
-		selected, err := e.selectedRelay()
-		if err != nil {
-			return err
-		}
-		e.billing.relay = selected
-		e.pc.SCTP().Transport().ICETransport().OnSelectedCandidatePairChange(func(pair *webrtc.ICECandidatePair) {
-			next, err := isRelayPair(pair)
-			if err != nil || next != selected {
-				e.stop()
-			}
-		})
-		// A route changed between reading the pair and installing the callback.
-		if again, err := e.selectedRelay(); err != nil || again != selected {
-			return errLease
-		}
-	}
-	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send, billing: e.billing}
+	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send}
 	defer stream.close()
+	var completed <-chan packResult
+	if len(prepaid) > 0 && prepaid[0] {
+		ctx, stop := context.WithCancel(e.ctx)
+		stream.jobs = &packJobs{ctx: ctx, supported: true, done: make(chan packResult, 2)}
+		completed = stream.jobs.done
+		defer func() { stop(); stream.jobs.wg.Wait() }()
+	}
 	tick := time.NewTicker(750 * time.Millisecond)
 	defer tick.Stop()
 	if err := stream.offer(); err != nil {
@@ -298,6 +286,10 @@ func (e *endpoint) run() error {
 		select {
 		case <-e.done:
 			return e.ctx.Err()
+		case result := <-completed:
+			if err := stream.completePack(result); err != nil {
+				return err
+			}
 		case <-wake:
 			wake = nil
 		case <-tick.C:
@@ -359,17 +351,6 @@ func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client
 	if r.pilot != "" {
 		headers.Set("Authorization", "Bearer "+r.pilot)
 	}
-	var device relayDevice
-	if r.mode != "direct" {
-		d, err := p.device(r.origin)
-		if err == nil {
-			device = d
-			headers.Set("X-PeerFinch-Device", device.Token)
-			headers.Set("X-PeerFinch-Contact", hash(friend.Key))
-		} else if !os.IsNotExist(err) && r.mode == "relay" {
-			return err
-		}
-	}
 	dial, stopDial := context.WithTimeout(ctx, 10*time.Second)
 	defer stopDial()
 	ws, resp, err := websocket.Dial(dial, "ws"+strings.TrimPrefix(r.origin, "http")+"/api/match/"+room, &websocket.DialOptions{HTTPHeader: headers, HTTPClient: client})
@@ -395,13 +376,9 @@ func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client
 		return err
 	}
 	defer e.close()
-	if ready.Billing != nil {
-		if device.Token == "" || !validID.MatchString(ready.Billing.Lease) || ready.Billing.Rate < 1 || ready.Billing.Rate > 999 {
-			return errProtocol
-		}
-		e.billing = &meteredLink{ctx: e.ctx, client: client, device: device, lease: ready.Billing.Lease, rate: ready.Billing.Rate}
-	} else if device.Token != "" && hasRelay(ready.ICE) {
-		return errLease
+	// Reject retired postpaid authorizations offered by outdated private pilots.
+	if len(ready.Billing) > 0 && string(ready.Billing) != "null" {
+		return errProtocol
 	}
 	phase, stop := context.WithTimeout(ctx, 35*time.Second)
 	defer stop()

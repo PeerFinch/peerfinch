@@ -30,7 +30,8 @@ func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest 
 type transfer struct {
 	via                string
 	txFile, rxFile     fileTransfer
-	billing            *meteredLink
+	jobs               *packJobs
+	packID             string
 	hold               Message
 	deferred           map[string]time.Time
 	p                  *Profile
@@ -97,7 +98,7 @@ func (t *transfer) state(f frame, s string) error {
 	if err != nil {
 		return err
 	}
-	if e.State == s {
+	if e.State == s && (s != "awaiting_receipt" || e.Route == t.via) {
 		return nil
 	}
 	if e.State == "delivered" || t.p.isCancelled(f.ID) {
@@ -106,15 +107,13 @@ func (t *transfer) state(f frame, s string) error {
 	if s == "delivered" && e.State != "awaiting_receipt" {
 		return errProtocol
 	}
-	if e.State == "awaiting_receipt" && s != "delivered" && s != "refused" {
+	if e.State == "awaiting_receipt" && s != "delivered" && s != "refused" && s != "awaiting_receipt" {
 		return nil
 	}
 	e.State = s
 	if s == "awaiting_receipt" {
 		e.Route = t.via
-	}
-	if s == "awaiting_receipt" {
-		e.RelayReceipt = t.billing != nil && t.billing.relay && originalBytes(e.Message) > 0
+		e.RelayReceipt = t.packID != "" && originalBytes(e.Message) > 0
 	}
 	if err = writeJSON(t.p.file("sent", f.ID), e); err != nil {
 		return err
@@ -125,6 +124,9 @@ func (t *transfer) state(f frame, s string) error {
 	return nil
 }
 func (t *transfer) offer() error {
+	if t.jobs != nil && t.jobs.sending {
+		return nil
+	}
 	if t.outgoing.ID != "" {
 		if time.Now().After(t.deadline) {
 			return errors.New("receipt timeout")
@@ -178,7 +180,6 @@ func (t *transfer) sendPart() error {
 		t.txFile.close()
 		t.outgoing = frame{}
 		if t.hold.ID == f.ID {
-			_ = t.usage("release", t.hold)
 			t.hold = Message{}
 		}
 		return t.send(f.as("abort"))
@@ -208,7 +209,7 @@ func (t *transfer) sendFinish() error {
 	return t.send(f.as("finish"))
 }
 func (t *transfer) receive(f frame) error {
-	if !validID.MatchString(f.ID) || !validHash.MatchString(f.Digest) || (f.Type != "chunk" && f.Type != "binary" && f.Data != nil) || (f.Type != "resume" && f.Offset != 0) {
+	if !validID.MatchString(f.ID) || !validHash.MatchString(f.Digest) || (f.Type != "chunk" && f.Type != "binary" && f.Type != "pack" && f.Data != nil) || (f.Type != "resume" && f.Offset != 0) {
 		return errProtocol
 	}
 	switch f.Type {
@@ -225,7 +226,6 @@ func (t *transfer) receive(f frame) error {
 		if !t.outgoing.same(f) || t.outgoing.Type != "manifest" {
 			return errProtocol
 		}
-		_ = t.usage("release", t.hold)
 		t.hold = Message{}
 		t.outgoing = frame{}
 		if t.deferred == nil {
@@ -233,14 +233,19 @@ func (t *transfer) receive(f frame) error {
 		}
 		t.deferred[f.ID] = time.Now().Add(30 * time.Second)
 		return t.state(f, "awaiting_storage")
+	case "pack":
+		if t.jobs == nil || !t.jobs.supported || !t.incoming.same(f) || t.incoming.Type != "offer" || len(f.Data) != 96 || t.permit(f, "in") != nil {
+			return errProtocol
+		}
+		return t.receivePack(f)
 	case "offer":
-		if t.incoming.ID != "" {
+		if t.incoming.ID != "" || t.jobs != nil && t.jobs.receiving {
 			return errProtocol
 		}
 		if e, _, err := t.load(f, "inbox"); err == nil && e.State == "received" {
 			// A lost receipt is recovered without storing a second copy.
-			if e.RelayReceipt && t.billing != nil && t.billing.relay {
-				if err := t.usage("received", e.Message); err != nil {
+			if e.PackID != "" {
+				if err := t.confirmSaved(e.PackID, e.Message); err != nil {
 					return err
 				}
 			}
@@ -269,19 +274,10 @@ func (t *transfer) receive(f frame) error {
 		if err != nil {
 			return err
 		}
-		if err := t.usage("reserve", e.Message); err != nil {
-			if !errors.Is(err, errNoBudget) {
+		if t.jobs != nil && originalBytes(e.Message) > 0 {
+			if handled, err := t.startPack(f, e.Message, body); handled {
 				return err
 			}
-			if t.deferred == nil {
-				t.deferred = make(map[string]time.Time)
-			}
-			t.deferred[f.ID] = time.Now().Add(10 * time.Second)
-			t.outgoing = frame{}
-			if err = t.state(f, "awaiting_budget"); err != nil {
-				return err
-			}
-			return t.send(f.as("abort"))
 		}
 		t.hold = e.Message
 		t.outgoing = f
@@ -315,12 +311,12 @@ func (t *transfer) receive(f frame) error {
 			return errProtocol
 		}
 		t.p.mu.Lock()
-		isRelay := t.billing != nil && t.billing.relay && originalBytes(m) > 0
+		isRelay := t.packID != "" && originalBytes(m) > 0
 		if _, err := os.Stat(t.p.file("inbox", f.ID)); !os.IsNotExist(err) {
 			t.p.mu.Unlock()
 			return errProtocol
 		}
-		err := writeJSON(t.p.file("inbox", f.ID), Entry{PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
+		err := writeJSON(t.p.file("inbox", f.ID), Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
 		t.p.mu.Unlock()
 		if err != nil {
 			return err
@@ -329,7 +325,7 @@ func (t *transfer) receive(f frame) error {
 		// A local notification never gates the receipt or grants permission.
 		t.p.notifyStored(t.peer, f.ID)
 		if isRelay {
-			if err := t.usage("received", m); err != nil {
+			if err := t.confirmSaved(t.packID, m); err != nil {
 				return err
 			}
 		}

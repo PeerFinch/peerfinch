@@ -1,6 +1,4 @@
-import {readFileSync,mkdtempSync,rmSync,statSync} from 'node:fs';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import {buildSync} from 'esbuild';
 import test from 'node:test';
@@ -8,7 +6,8 @@ import assert from 'node:assert/strict';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import worker from '../worker/index.mjs';
 import {digest} from '../worker/paddle.mjs';
-import {parseCommand,writePermit} from '../scripts/operator.mjs';
+import {PACKS} from '../worker/pricing.mjs';
+import {parseCommand} from '../scripts/operator.mjs';
 
 const origin='https://review.invalid';
 const random=()=>randomBytes(32).toString('hex');
@@ -23,16 +22,18 @@ test('public review has English and Chinese pages, no live gateway, and no publi
     assert.doesNotMatch(en.headers.get('content-security-policy'),/paddle/);
     const body=await en.text();
     assert.doesNotMatch(body,/\p{Script=Han}/u);
+    assert.doesNotMatch(body,/statement|month.end|paid later|billing command/i);
     assert.doesNotMatch(body,/paddle\.js|<form|<script|<iframe|type="email"/i);
     assert.match(body,/<a [^>]*href="\/privacy\/"/);
     if(slug==='pricing')assert.match(body,/\$114\.00/);
     const cn=await (await worker.fetch(new Request(url+'?lang=zh'),{})).text();
+    assert.doesNotMatch(cn,/账单|月末|月结|后付费/);
     if(slug!=='checkout')assert.match(cn,/\p{Script=Han}/u);
     const redirect=await worker.fetch(new Request(url.slice(0,-1)),{});
     assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),url);
   }
   const view=await worker.fetch(new Request(origin+'/api/store'),{});
-  assert.deepEqual(await view.json(),{billing:false,rate:null,support:false});
+  assert.deepEqual(await view.json(),{billing:false,model:'prepaid',packs:PACKS,prepaidRelay:false,rate:null,support:false});
   assert.equal((await worker.fetch(new Request(origin+'/api/support/request',{method:'POST'}),{})).status,503);
   const env={RELAY_BILLING:'review',PILOT_ACCESS:random(),TURN_API_TOKEN:random(),TURN_KEY_ID:'key'};
   const conf=await (await worker.fetch(new Request(origin+'/api/config'),env)).json();
@@ -57,7 +58,7 @@ test('support handles contact requests without accepting chat, files or agent cr
   };
   try{
     const info=await mf.dispatchFetch(origin+'/api/store');
-    assert.deepEqual(await info.json(),{billing:false,rate:null,support:true});
+    assert.deepEqual(await info.json(),{billing:false,model:'prepaid',packs:PACKS,prepaidRelay:false,rate:null,support:true});
     const doc=await (await mf.dispatchFetch(origin+'/support/')).text();
     assert.match(doc,/<form id="contact" method="post" action="\/api\/support\/request">/);
     assert(!doc.includes(token));
@@ -95,18 +96,13 @@ test('the public mail link belongs only to the approved host and never reveals a
   }
 });
 
-test('operator rejects accidental closes and stores owner permits outside source, once',async()=>{
-  for(const cmd of [['close','2026-01','1','500','50'],['close','2026-01','-1','500','50','CLOSE 2026-01'],
-    ['close','2026-02','10','500','50','CLOSE 2026-01'],['verify','paid'],['settle'],['mark-paid'],['enroll','someone']])
+test('the operator can inspect transactions but cannot mint credits or close a month',()=>{
+  for(const cmd of [['close','2026-02','10','500','50','CLOSE 2026-02'],['verify','paid'],['settle'],
+    ['mark-paid'],['enroll',random()],['include'],['summary','2026-13'],['reconcile',random(),'test']])
     assert.throws(()=>parseCommand(cmd));
-  assert.equal(parseCommand(['close','2026-01','100','500','50','CLOSE 2026-01']).body.cost,100);
-  const id=random(),dir=mkdtempSync(join(tmpdir(),'peerfinch-operator-'));
-  try{
-    const {path,owner}=writePermit(origin,id,dir);
-    const permit=JSON.parse(readFileSync(path,'utf8'));
-    if(process.platform!=='win32')assert.equal(statSync(path).mode&0o077,0);
-    assert.equal(permit.origin,origin);
-    assert.equal(await digest(permit.key),owner);
-    assert.throws(()=>writePermit(origin,id,dir));
-  }finally{rmSync(dir,{recursive:true,force:true})}
+  assert.equal(parseCommand(['summary','2026-12']).body.period,'2026-12');
+  const id=random().slice(0,32),tx='txn_'+random().slice(0,26);
+  assert.deepEqual(parseCommand(['reconcile',id,tx]).body,{id,tx});
+  assert.deepEqual(parseCommand(['support']).body,{});
+  assert.deepEqual(parseCommand(['resolve',id]).body,{id});
 });

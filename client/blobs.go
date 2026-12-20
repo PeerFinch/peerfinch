@@ -457,7 +457,7 @@ func (s *fileTransfer) close() {
 }
 func (t *transfer) close()        { t.txFile.close(); t.rxFile.close() }
 func (t *transfer) hasData() bool { return t.body != nil || t.txFile.file != nil }
-func (t *transfer) metered() bool { return t.billing != nil && t.billing.relay }
+func (t *transfer) metered() bool { return t.packID != "" }
 
 func (t *transfer) openPartial(m Message, f frame) (int64, error) {
 	t.p.mu.Lock()
@@ -566,7 +566,7 @@ func (t *transfer) sendBinary() error {
 		s.verified = block[s.offset-first:]
 	}
 	n := min(binaryChunk, len(s.verified))
-	if t.via == "relay" {
+	if t.via == "relay" || t.via == "prepaid" {
 		// Keep the two-byte length prefix inside one TLS plaintext record.
 		n = min(n, binaryChunk-2)
 	}

@@ -58,7 +58,14 @@ type cloudGrant struct {
 	Key    ed25519.PublicKey `json:"key"`
 	Policy string            `json:"policy"`
 }
+type packPermit struct {
+	Once  bool              `json:"once,omitempty"`
+	Agent ed25519.PublicKey `json:"agent"`
+	Key   ed25519.PublicKey `json:"key"`
+	ID    string            `json:"id"`
+}
 type serverDirectory struct {
+	Permits   []packPermit   `json:"permits,omitempty"`
 	UID       string         `json:"uid"`
 	Device    string         `json:"device"`
 	Agents    []onlineMember `json:"agents"`
@@ -70,6 +77,7 @@ type serverDirectory struct {
 // Stored separately from the durable local registry. A directory outage,
 // revocation or logout must never reclassify an online grant as a local pin.
 type cloudDirectory struct {
+	Permits     []packPermit         `json:"permits,omitempty"`
 	Local       string               `json:"local"`
 	UID         string               `json:"uid"`
 	Device      string               `json:"device"`
@@ -144,6 +152,18 @@ func (s deviceSession) request(ctx context.Context, action string, input, output
 		var failure struct{ Error string }
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 2048)).Decode(&failure)
 		switch failure.Error {
+		case "insufficient_data":
+			return errEmptyPack
+		case "permission_limit", "not_permitted":
+			return errPackLimit
+		case "one_shot_used":
+			return errOnceUsed
+		case "relay_retry_limit":
+			return errRetryLimit
+		case "already_reserved":
+			return errHeld
+		case "already_delivered":
+			return errAlreadyUsed
 		case "device_revoked":
 			return errRevoked
 		case "expired":
@@ -321,6 +341,12 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 			continue
 		}
 		d.Grants[name] = append(d.Grants[name], Contact{f, g.Policy})
+	}
+	for _, permit := range remote.Permits {
+		if !validID.MatchString(permit.ID) || local[string(permit.Agent)] == "" || len(permit.Key) != ed25519.PublicKeySize || permit.Key.Equal(permit.Agent) {
+			return empty, errCloudData
+		}
+		d.Permits = append(d.Permits, permit)
 	}
 	if len(pins) != before {
 		if err := writeJSON(pinfile, pins); err != nil {

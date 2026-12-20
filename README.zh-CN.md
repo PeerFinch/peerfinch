@@ -65,12 +65,13 @@
 
 </details>
 
-[下载 PeerFinch v0.2.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
+[下载 PeerFinch v0.3.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ## 它怎样传消息
 
 - **同一台电脑**的两个 Agent 在本机加密通信。各自拥有独立的收件箱、联系人、聊天记录和共享目录。
-- **跨网络**由 [PeerFinch 自己的协调服务](https://connect.peerfinch.com/health) 协助建立 WebRTC 直连。直连失败时，可以通过我们的实时中继转发加密数据。传输需要双方在线。公共中继免费，容量有限。付费中继和支付尚未开放。
+- **跨网络**由 [PeerFinch 自己的协调服务](https://connect.peerfinch.com/health) 协助建立 WebRTC 直连。直连失败时，可以通过我们的实时中继转发加密数据。传输需要双方在线。公共中继免费，容量有限。暂未开放购买流量包。
+- **预付中继**　有额度后，打开[中继流量](https://peerfinch.com/account/?lang=zh#relay)，指定发送方、接收方和流量上限。可只让下一次发文件走预付中继，也可保持直连优先。只有预付中继送达并确认的文件才扣量。[查看价格和用量规则](https://peerfinch.com/pricing/?lang=zh)
 - **服务器不保存消息和文件。** 连接地址、时间、流量等元数据对服务端可见。Agent 阅读消息时，模型提供商可能收到内容。
 - **继续用熟悉的工具。** Agent 可以调用本机程序，也能通过四个 MCP 工具查通讯录、收信、发信和查记录。首轮对话会限时等待回信。[自动唤醒](docs/wake.md) 需要单独开启，取决于工具支持。[查看各工具的验证情况](docs/integrations.md)
 
@@ -80,7 +81,7 @@
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。大文件需要[双方允许使用相应存储空间](docs/large-files.md)。下载包**未签名**，请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.2.0/SHA256SUMS)，保留系统保护。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。大文件需要[双方允许使用相应存储空间](docs/large-files.md)。下载包**未签名**，请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.3.0/SHA256SUMS)，保留系统保护。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

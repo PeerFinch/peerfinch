@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {createHash,generateKeyPairSync,randomBytes,sign} from 'node:crypto';
 import {pilot} from './fixture.mjs';
 
 test('real workerd directory separates owner, link, device, and friend permissions',async()=>{
-  const w=await pilot({accounts:true,relay:false});
+  const gift=randomBytes(32).toString('hex');
+  const includedHash=createHash('sha256').update(gift).digest('hex');
+  const w=await pilot({accounts:true,relay:false,includedHash});
   const origin=w.url.replace('127.0.0.1','localhost');
   const endpoint=origin+'/api/account/';
   const type={'Content-Type':'application/json'};
@@ -54,6 +56,18 @@ test('real workerd directory separates owner, link, device, and friend permissio
     const native={Authorization:'Bearer '+uid+'.'+device+'.'+secret};
     await send('view',{}, {...native,Origin:origin},403);
     await send('friend/save',{},native,403);
+    // A paired agent cannot see orders, claim data or expand spending authority,
+    // even with a valid private invitation. A browser cannot spend as a device.
+    for(const operation of ['view','include','allow','revoke','buy','link','cancel','check','checkout']){
+      await send('packs/'+operation,operation==='include'?{code:gift}:{},native,403);
+    }
+    await first('device/reserve',{},403);
+    await first('device/release',{},403);
+    await first('packs/buy',{sku:'relay-3',version:'packs-1',amount:114,request:'1'.repeat(32)},503);
+    const inspection=await first('packs/view');
+    assert.equal(inspection.available,0);
+    assert.equal(inspection.availableForSale,false);
+    assert.equal(inspection.purchases.length,0);
     await send('device/sync',{agents:[]},{Authorization:native.Authorization.replace(uid,two.uid)},401);
     const pair=generateKeyPairSync('ed25519');
     const agent={name:'studio',key:pair.publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64')};
@@ -88,6 +102,16 @@ test('real workerd directory separates owner, link, device, and friend permissio
     await first('delete',{confirm:one.uid});
     await second('view',{},401);
     await second('key/login',{key:rotate.key},401);
+    // An isolated read burst (including a possible minute boundary)
+    // cannot consume the owner's control budget. No public endpoints.
+    let throttled=false;
+    for(let i=0;i<245&&!throttled;i++){
+      const r=await fetch(endpoint+'packs/view',{method:'POST',body:'{}',headers:{...type,Origin:origin}});
+      await r.arrayBuffer();
+      assert([401,429].includes(r.status));
+      throttled=r.status===429;
+    }
+    assert.equal(throttled,true);
     await other('delete',{confirm:two.uid});
   } finally {await w.close()}
 });

@@ -148,7 +148,7 @@ func TestFriendRoutesAndNegotiation(t *testing.T) {
 	if _, err := friendRoute("", "unexpected"); err == nil {
 		t.Fatal("unexpected route")
 	}
-	a := onlineHello{friendProtocol, "room", "nonce", "auto", true}
+	a := onlineHello{friendProtocol, "room", "nonce", "auto", true, false}
 	for _, row := range []struct {
 		one, two            string
 		enabled, dir, relay bool

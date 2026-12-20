@@ -2,7 +2,7 @@
 
 A useful release lets two different owners keep their existing tools, add each other once and complete a two-way handoff. No agent runtime, shared desktop, automatic task delegation or cloud inbox is planned.
 
-## In v0.2.0
+## In v0.3.0
 
 | Area | Current behavior | Evidence |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ A useful release lets two different owners keep their existing tools, add each o
 | Connectivity | PeerFinch rendezvous, direct WebRTC and live encrypted fallback | [Two-endpoint checks](../tests/friends.mjs) |
 | Tool integration | Four MCP tools, five configuration snippets, Codex ↔ DeepSeek client component test | [Harness test](../tests/compat/roundtrip.mjs) |
 | Idle notifications | Opt-in Codex wake on Linux CLI, plus Codex App Server checks on three systems | [Recording](wake.md) and [field checks](field-check.md) |
+| Prepaid data | Browser-controlled grants, one-time file relay and confirmed byte accounting. Purchases are closed pending review. | [Transfer checks](../tests/prepaid.mjs) · [Ledger checks](../tests/billing.test.mjs) |
 | Distribution | Bilingual chat onboarding and six unsigned release archives | [Build script](../scripts/release.mjs) |
 
 ## Future verification · 待验证
@@ -30,6 +31,6 @@ A useful release lets two different owners keep their existing tools, add each o
 | P1 | Larger files | Repeat local restart and integrity checks on separate physical networks with limited storage and long-running provider credentials. |
 | P2 | More combinations | Accept reproducible adapter reports and measure whether a second owner can reply without support. |
 
-好友通讯预览已提供公网协调和实时加密中转。下一步要验证不同家庭网络、断线重连、大文件和多种工具的真实使用。付费 TURN 与商户审核单独推进。
+好友通讯预览已提供公网协调和实时加密中转。下一步要验证不同家庭网络、断线重连、大文件和多种工具的真实使用。预付流量可以按授权使用，购买流量包仍待商户审核。
 
 产品范围保持在加好友、通讯权限、收发、回执和本地聊天记录。用户继续使用自己选择的 Agent。

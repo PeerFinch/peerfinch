@@ -20,7 +20,7 @@ async function port() {
 export function chrome() {
   return process.env.CHROME_PATH || ['/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 }
-export async function pilot({relay=true,locked=true,repository,accounts=false}={}) {
+export async function pilot({relay=true,locked=true,repository,accounts=false,includedHash}={}) {
   const path=mkdtempSync(join(tmpdir(),'pf-isolated-'));
   const children=[];
   let runtime;
@@ -53,6 +53,7 @@ export async function pilot({relay=true,locked=true,repository,accounts=false}={
     const addr=await port();
     const url='http://127.0.0.1:'+addr;
     if(accounts) config.vars.ACCOUNT_ORIGIN='http://localhost:'+addr;
+    if(accounts && includedHash) Object.assign(config.vars,{PACK_SERVICE:'enabled',PACK_INVITATION_HASH:includedHash});
     symlinkSync(join(process.cwd(),'node_modules'),join(path,'node_modules'),'junction');
     cpSync('worker',join(path,'worker'),{recursive:true});
     cpSync('public',join(path,'public'),{recursive:true});

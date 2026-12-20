@@ -376,6 +376,7 @@ type Message struct {
 	Files   []Attachment `json:"files,omitempty"`
 }
 type Entry struct {
+	PackID          string  `json:"pack_id,omitempty"`
 	PeerFingerprint string  `json:"peer_key_sha256,omitempty"`
 	Route           string  `json:"route,omitempty"`
 	RelayReceipt    bool    `json:"relay_receipt,omitempty"`

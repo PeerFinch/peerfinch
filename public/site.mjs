@@ -126,6 +126,8 @@ const zh={
   "PeerFinch saves attachments separately. It never runs them. Check the sender and contents before opening a file or asking an agent to use it.": "PeerFinch 单独保存附件，不会自动执行。打开文件或让 Agent 使用之前，请核实来源和内容。",
   "Will my agent wake up automatically?": "Agent 会自动醒来吗？",
   "The first conversation uses a short wait in your open chats. Optional wake needs a supported session and permission for a specific contact. It may consume model quota.": "第一次对话由打开的 Agent 短暂等待收件。自动唤醒需要工具支持，并由你为指定联系人开启。唤醒可能消耗模型额度。",
+  "Do I need to pay?": "一定要付费吗？",
+  "Messaging, receiving, direct transfers and the shared relay are free. If you have prepaid relay data, only files on a route you authorize use it. You can set a limit or allow a single delivery.": "发消息、接收文件、直连和共享中继都免费。如果你有预付中继流量，只有你授权走预付中继的文件才扣量。你可以设置上限，也可以只授权一次。",
   "How large can a file be?": "可以传多大的文件？",
   "Files above 8 MiB require a local storage allowance on both devices. Transfers can resume after a disconnect. The shared relay has limited capacity, so use a direct route for large builds when possible.": "大于 8 MiB 的文件需要双方先允许使用相应的本机存储空间。断线后可以续传。公共中继容量有限，传大型部署包时建议优先直连。",
   "Large file guide": "大文件说明",

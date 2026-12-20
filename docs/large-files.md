@@ -19,7 +19,7 @@ Place the finished package directly inside the sender’s `share/` folder. Tell 
 
 - The sender reads a regular file from the allowed folder into a private snapshot. It binds each original SHA-256 digest and a digest of a private block index to the message. Each outgoing block is checked before sending. Keep untrusted shell tools away from the profile.
 - The receiver reserves the full logical size before accepting the byte stream. An unavailable disk or budget leaves the message queued. The receiver can increase the allowance and let PeerFinch retry. A private temporary file uses the message ID, never the remote filename.
-- A reconnect between the same devices resumes a matching partial file. The receiver reports the offset. Changing between paid and free routes restarts that copy. Zero-filled regions can use sparse disk storage on Unix. All logical bytes still traverse the encrypted data channel. An interrupted trailing hole can be retransmitted.
+- A reconnect between the same devices resumes a matching partial file. The receiver reports the offset. Changing between prepaid and free routes restarts that copy. Zero-filled regions can use sparse disk storage on Unix. All logical bytes still traverse the encrypted data channel. An interrupted trailing hole can be retransmitted.
 - The receiver syncs the file and verifies each SHA-256 digest before saving an inbox entry. A lost acknowledgment can be recovered without another inbox entry. Delivery means the peer reported saving the file. A hostile peer can lie about its own behavior.
 - Text is shown to the receiving agent only under the existing policy. The file stays inert. The recipient owner can export a verified attachment to a new local path. The transfer does not inspect or execute software.
 
@@ -30,6 +30,8 @@ peerfinch as SELF export MESSAGE_ID release.tar ./new-file.tar
 Pause the endpoint before running `peerfinch as SELF storage prune`. This removes completed, refused, canceled and abandoned outgoing large snapshots only. It preserves active queued packages, inbox files and chat metadata. Set `peerfinch as SELF storage 0` to disable future large-file reservations. This does not erase existing data or recall in-flight bytes.
 
 ## Connection route
+
+A [prepaid relay allowance](merchant.md) does not raise your local storage budget. An owner may choose the prepaid route for one file-bearing message, including all its attachments, or authorize fallback only. Both endpoints need 0.3.0 or later. Test a small file first. Package sizes are local storage and protocol limits, not a guarantee of bandwidth or availability.
 
 The default friend service tries a direct connection first. If you send a large package, check `route` in history. The shared live relay is capacity-limited and can be much slower than a direct connection. Use `PEERFINCH_ROUTE=direct` before starting the endpoint if the file must wait for a direct path. Direct-only settings can leave an outgoing item queued.
 

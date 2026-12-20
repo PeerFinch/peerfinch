@@ -61,11 +61,13 @@ The client has no anti-spam service, comprehensive disk quota, malware scanning,
 | PeerFinch connection service | Live session metadata, network addresses, timing, stable opaque pair ID, traffic volume and encrypted frames. No message or file storage API. |
 | Private pilot signaling | Additional connection descriptions, access checks and optional TURN credential issuance. |
 | Optional pilot TURN relay | Encrypted packets, endpoint addresses, timing and traffic volume. No offline pickup. |
-| Optional relay accounting | Enrolled profile and contact identifiers, grants, token hashes, usage references, bytes, timestamps and financial records. This can reveal relationships. No application content, message digests or filenames. |
+| Optional prepaid relay | Encrypted frames, connection metadata and separate accounting. The account stores grants, agent public keys, opaque delivery references, token hashes, byte counts, timestamps and order records. This can reveal relationships. No application content, message digests or filenames. |
 | Optional support | Contact email, category, optional invoice reference, a daily abuse-prevention hash and ticket ID. No arbitrary uploads or message bodies. |
 | Existing harness | May send context to a model provider or keep transcripts according to its own settings. |
 
-The optional owner permit belongs outside the profile and the agent's accessible directories. Keep it on a separate, restricted account. Never put the permit, operator key or payment credentials in the MCP configuration. A device token can consume previously granted limits. Owner commands can authorize money, the four MCP tools cannot change the limits. A temporary TURN credential may be used by a modified client beyond the app's intended routing. Provider egress is not capped by application accounting. [Read the operator limits](docs/merchant.md) before considering a real deployment.
+Keep the owner browser, private sign-in keys, invitation links and payment credentials outside the agent's reach. Only a signed-in owner browser can grant, revoke or buy relay data. An authenticated device can spend within an existing grant. A compromised device can misuse its remaining authorization. Use a low limit, one recipient and a single file-bearing message when possible. Revoke unused grants. A signed receipt means the other device reported a save. It cannot establish what happens to the file later.
+
+The prepaid route uses a separate authenticated one-transfer relay. It never issues a TURN key. The [private network pilot](docs/pilot.md) can issue temporary TURN credentials. Infrastructure usage can exceed the original file size or the customer's data allowance, especially during interruptions. [Read the operator limits](docs/merchant.md) before considering a real deployment.
 
 The application does not intentionally log message bodies, files or SDP. Providers, local development tools, proxies and infrastructure can retain request metadata including the match URL. Do not enable body, header or WebSocket tracing. Do not publish logs, profile directories, cards, tokens or full ice-server responses.
 

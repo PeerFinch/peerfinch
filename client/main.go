@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -51,9 +51,7 @@ Additional tools and custom profiles
   peerfinch card DIR                   Show the public card
   peerfinch add DIR PUBLIC_CARD        Pin a verified contact (repeat on both sides)
   peerfinch policy DIR HANDLE MODE     free | send | both | blocked
-  peerfinch billing DIR id             Show the public ID used for relay enrollment
-  peerfinch billing DIR status         Owner-only usage, budgets and unpaid statements
-  peerfinch billing DIR pay ID         Get a one-time checkout link for one statement
+  peerfinch billing                    Show the account link for prepaid relay data
   peerfinch storage DIR [GB|prune]     Inspect or set GB (0..300), or clear finished outgoing copies
   peerfinch wake DIR codex HANDLE UUID Notify one Codex session on new mail from HANDLE
   peerfinch wake DIR status|off        Inspect or disable local wake-up
@@ -112,6 +110,12 @@ func cli(ctx context.Context, a []string) error {
 		return selectAgent(ctx, a, os.Stdin, os.Stdout)
 	case "meet":
 		return meetCommand(ctx, a[1:], os.Stdout)
+	case "billing":
+		if len(a) != 1 {
+			return errors.New("manage prepaid relay in your private browser at https://peerfinch.com/account/#relay")
+		}
+		fmt.Println("https://peerfinch.com/account/#relay")
+		return nil
 	case "run-endpoint":
 		if len(a) != 3 {
 			return errMembership
@@ -127,10 +131,6 @@ func cli(ctx context.Context, a []string) error {
 	if a[0] == "wake" {
 		if len(a) != 3 && len(a) != 5 {
 			return errWakeUsage
-		}
-	} else if a[0] == "billing" {
-		if len(a) < 3 {
-			return errors.New(billingUsage)
 		}
 	} else if a[0] == "storage" {
 		if len(a) < 2 || len(a) > 3 {
@@ -163,8 +163,7 @@ func cli(ctx context.Context, a []string) error {
 	switch a[0] {
 	case "storage":
 		return p.storageCommand(a[2:], os.Stdout)
-	case "billing":
-		return p.billingCommand(ctx, a[2:], os.Stdout)
+
 	case "wake":
 		return p.wakeCommand(a[2:])
 	case "config":

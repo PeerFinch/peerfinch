@@ -12,4 +12,5 @@ run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'
 run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
 for(const suite of ['website','browser','native','friends','account','cloud'])run(process.execPath,['tests/'+suite+'.mjs']);
+run(process.execPath,['tests/cloud.mjs','--auto']);
 console.log('\n✓ Local checks complete. No live deployment.');

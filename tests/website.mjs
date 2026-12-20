@@ -270,7 +270,7 @@ try {
  }
  await p.goto(url+'/checkout/?_ptxn=txn_'+'x'.repeat(26));
  assert.equal(await p.locator('iframe, script[src*="paddle"]').count(),0);
- assert.match(await p.locator('#feedback').innerText(),/closed/);
+ assert.match(await p.locator('#feedback').innerText(),/not open yet/);
  console.log('✓ Bilingual pricing and policy pages, support, closed checkout, no remote payment requests');
  for(const lang of ['en','zh']){
   const response=await p.goto(url+'/?lang='+lang);

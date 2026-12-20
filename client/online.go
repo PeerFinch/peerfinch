@@ -164,6 +164,7 @@ type onlineHello struct {
 	Nonce    string `json:"nonce"`
 	Mode     string `json:"mode"`
 	Relay    bool   `json:"relay"`
+	Packs    bool   `json:"packs,omitempty"`
 }
 
 func chooseRoute(a, b onlineHello) (direct, relay bool) {
@@ -307,7 +308,7 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 	if err != nil {
 		return errors.New("friend authentication failed")
 	}
-	mine := onlineHello{friendProtocol, room, ready.Nonce, r.mode, ready.Relay}
+	mine := onlineHello{friendProtocol, room, ready.Nonce, r.mode, ready.Relay, r.mode != "direct" && ready.Relay}
 	var other onlineHello
 	if err = exchange(tunnel, leader, mine, &other); err != nil {
 		return err
@@ -326,7 +327,7 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 			stop()
 			p.setConnection(c.Name, "direct")
 			defer p.setConnection(c.Name, "")
-			return e.run()
+			return e.run(mine.Packs && other.Packs)
 		}
 	}
 	if !relay {
@@ -338,5 +339,5 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 	stop()
 	p.setConnection(c.Name, "relay")
 	defer p.setConnection(c.Name, "")
-	return runFramed(ctx, tunnel, p, c, "relay")
+	return runFramed(ctx, tunnel, p, c, "relay", other.Packs)
 }

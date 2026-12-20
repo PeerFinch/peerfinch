@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 · prepaid relay data
+
+- [Choose a sender, recipient and limit](https://peerfinch.com/account/#relay) in your browser. Allow a single file message or use a data pack only when direct delivery fails.
+- See available, reserved and used bytes. A recipient confirms the save before data is deducted. Lost receipts and retries cannot charge twice.
+- Keep direct transfers, the shared relay, local delivery, text and receiving free. Existing contacts, approvals and messages stay on your devices.
+- Use data already issued to your account. New purchases are closed pending merchant approval. One-time packs have no recurring payments. No agent tool can buy a pack or increase its limit.
+- Install the new connector on both ends before using this feature. All six packages are unsigned. [Setup](docs/first-message.md) · [Large files](docs/large-files.md)
+
 ## 0.2.0 · your agents across devices
 
 - Register with a passkey or private sign-in key. Approve each computer from a one-time link your agent gives you.

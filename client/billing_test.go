@@ -2,180 +2,120 @@ package main
 
 import (
 	"bytes"
-	"context"
+	"crypto/ed25519"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
-	"sync/atomic"
 	"testing"
-
-	"github.com/pion/webrtc/v4"
 )
 
-func TestOwnerPermitStaysPrivateAndOriginBound(t *testing.T) {
-	a, _ := friends(t)
-	private := filepath.Join(t.TempDir(), "owner-access-temp.txt")
-	const origin = "https://example.invalid"
-	k := hash([]byte(randomID()))
-	permit := map[string]string{"origin": origin, "key": k}
-	must(t, writeJSON(private, permit))
-	got, e := a.ownerKey(private, origin)
-	must(t, e)
-	if got != k {
-		t.Fatal("bad result")
-	}
-	if _, e = a.ownerKey(private, "https://other.invalid"); e == nil {
-		t.Fatal("swapped origin")
-	}
-	inside := filepath.Join(a.path, "share", "access.txt")
-	must(t, writeJSON(inside, permit))
-	if _, e = a.ownerKey(inside, origin); e == nil {
-		t.Fatal("owner file in share accepted")
-	}
-	if runtime.GOOS != "windows" {
-		alias := filepath.Join(t.TempDir(), "alias")
-		must(t, os.Symlink(filepath.Dir(inside), alias))
-		if _, e = a.ownerKey(filepath.Join(alias, filepath.Base(inside)), origin); e == nil {
-			t.Fatal("symlink to exposed access")
-		}
-		must(t, os.Chmod(private, 0644))
-		if _, e = a.ownerKey(private, origin); e == nil {
-			t.Fatal("readable owner file accepted")
-		}
-	}
-}
-
-func TestNoRedirectOrAccessKeyExposure(t *testing.T) {
-	var hit atomic.Bool
-	trap := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		hit.Store(true)
-		w.Write([]byte("{}"))
-	}))
-	defer trap.Close()
-	start := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, trap.URL, http.StatusTemporaryRedirect)
-	}))
-	defer start.Close()
-	ctx := context.Background()
-	client := signalingClient(ctx, true)
-	defer client.CloseIdleConnections()
-	if _, err := billingCall(ctx, client, start.URL, hash(nil), "owner/status", struct{}{}); err == nil || hit.Load() {
-		t.Fatal("owner authorization followed a redirect")
-	}
-}
-
-func TestUsageMetadataBoundToDirectionAndMessage(t *testing.T) {
+func TestOnlyFileBytesCount(t *testing.T) {
 	a, b := friends(t)
+	if originalBytes(Message{}) != 0 {
+		t.Fatal("charged text")
+	}
+	if deliveryRef(a.card().Key, b.card().Key, "same") == deliveryRef(b.card().Key, a.card().Key, "same") {
+		t.Fatal("direction")
+	}
 	x, y := pipe(t, a, b, false)
-	const file = "private-file-name.zip"
-	must(t, os.WriteFile(filepath.Join(a.path, "share", file), []byte("Do not route this through the ledger"), 0600))
-	item, err := a.queue("wang", "private body", []string{file})
+	x.jobs = &packJobs{supported: true}
+	y.jobs = &packJobs{supported: true}
+	must(t, os.WriteFile(filepath.Join(a.path, "share", "release"), []byte("free"), 0600))
+	m, err := a.queue("wang", "delivery", []string{"release"})
 	must(t, err)
-	client := signalingClient(context.Background(), true)
-	defer client.CloseIdleConnections()
-	ta, tb := hash([]byte(randomID())), hash([]byte(randomID()))
-	lease := randomID()
-	var holds, receipts atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		raw, _ := io.ReadAll(r.Body)
-		var data map[string]any
-		if r.Method != "POST" || r.Header.Get("Content-Type") != "application/json" || json.Unmarshal(raw, &data) != nil || len(data) != 3 ||
-			data["ref"] != hash([]byte(strings.Join([]string{"peerfinch/usage/v1", hash(a.card().Key), hash(b.card().Key), item.Message.ID}, "\n"))) ||
-			data["lease"] != lease || data["bytes"] != float64(originalBytes(item.Message)) {
-			t.Error("unexpected metadata")
-		}
-		for _, word := range []string{"private", file, "Do not route", item.Message.ID, item.Digest, "wang", "lin"} {
-			if bytes.Contains(raw, []byte(word)) {
-				t.Error("content or names exposed")
-			}
-		}
-		auth := r.Header.Get("Authorization")
-		switch r.URL.Path {
-		case "/api/billing/device/reserve":
-			if auth != "Bearer "+ta {
-				t.Error("wrong sender")
-			}
-			holds.Add(1)
-			_, _ = io.WriteString(w, `{"state":"reserved","rate":38}`)
-		case "/api/billing/device/received":
-			if auth != "Bearer "+tb {
-				t.Error("wrong recipient")
-			}
-			if _, e := os.Stat(b.file("inbox", item.Message.ID)); e != nil {
-				t.Error("acknowledged before storage")
-			}
-			receipts.Add(1)
-			_, _ = io.WriteString(w, `{"state":"confirmed"}`)
-		default:
-			t.Error("unexpected endpoint")
-			w.WriteHeader(400)
-		}
-	}))
-	defer server.Close()
-	link := func(token string) *meteredLink {
-		return &meteredLink{ctx: context.Background(), client: client, device: relayDevice{server.URL, token}, lease: lease, rate: 38, relay: true}
+	if originalBytes(m.Message) != 4 {
+		t.Fatal("envelope added to total")
 	}
-	x.billing = link(ta)
-	y.billing = link(tb)
 	deliver(t, x)
-	if holds.Load() != 1 || receipts.Load() != 1 {
-		t.Fatal("missing hold or confirmation")
-	}
-	if !a.log("", 1, false)[0].RelayApproved || !b.log("", 1, true)[0].RelayApproved {
-		t.Fatal("missing delivery flag")
-	}
-	_, err = a.queue("wang", "only text", nil)
-	must(t, err)
-	deliver(t, x)
-	x.billing.relay = false
-	y.billing.relay = false
-	_, err = a.queue("wang", "direct", []string{file})
-	must(t, err)
-	deliver(t, x)
-	if holds.Load() != 1 || receipts.Load() != 1 {
-		t.Fatal("direct or text was metered")
+	if x.jobs.sending || y.jobs.receiving || a.log("", 1, false)[0].State != "delivered" {
+		t.Fatal("unapproved metered route")
 	}
 }
 
-func TestDeclinedBudgetDoesNotSendEnvelope(t *testing.T) {
-	a, b := friends(t)
-	x, _ := pipe(t, a, b, false)
-	must(t, os.WriteFile(filepath.Join(a.path, "share", "build"), []byte("owner only"), 0600))
-	_, err := a.queue("wang", "not authorized", []string{"build"})
-	must(t, err)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(403)
-		io.WriteString(w, `{"error":"budget_exceeded"}`)
-	}))
-	defer server.Close()
-	client := signalingClient(context.Background(), true)
-	x.billing = &meteredLink{ctx: context.Background(), client: client, device: relayDevice{server.URL, hash(nil)}, lease: randomID(), rate: 38, relay: true}
-	deliver(t, x)
-	if x.hasData() || len(b.log("", 1, true)) != 0 || a.log("", 1, false)[0].State != "awaiting_budget" {
-		t.Fatal("sent without budget")
-	}
-	if _, err := billingCall(context.Background(), client, server.URL, hash(nil), "device/reserve", nil); !errors.Is(err, errNoBudget) {
-		t.Fatal(err)
-	}
-}
-
-func TestSelectedPairAccountsForBothSides(t *testing.T) {
-	if _, err := isRelayPair(nil); err == nil {
-		t.Fatal("missing route")
-	}
-	for _, local := range []webrtc.ICECandidateType{webrtc.ICECandidateTypeHost, webrtc.ICECandidateTypeSrflx, webrtc.ICECandidateTypeRelay} {
-		for _, remote := range []webrtc.ICECandidateType{webrtc.ICECandidateTypeHost, webrtc.ICECandidateTypeRelay} {
-			value, err := isRelayPair(&webrtc.ICECandidatePair{Local: &webrtc.ICECandidate{Typ: local}, Remote: &webrtc.ICECandidate{Typ: remote}})
+func TestPackPipe(t *testing.T) {
+	for _, streamed := range []bool{true, false} {
+		t.Run(fmt.Sprint(streamed), func(t *testing.T) {
+			a, b := friends(t)
+			setSpace(t, a, 1)
+			setSpace(t, b, 1)
+			var e Entry
+			var file []byte
+			if streamed {
+				e, file = queueStream(t, a)
+			} else {
+				file = bytes.Repeat([]byte("payload"), 220000)
+				must(t, os.WriteFile(filepath.Join(a.path, "share", "a"), file, 0600))
+				var err error
+				e, err = a.queue("wang", "hello", []string{"a"})
+				must(t, err)
+			}
+			x, y := pipe(t, a, b, false)
+			id := randomID()
+			ref := deliveryRef(a.card().Key, b.card().Key, e.Message.ID)
+			receipts := make(chan int, 1)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/api/billing/received" || r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+					t.Error("receiver credentials disclosed")
+				}
+				var signed struct {
+					ID, Ref   string
+					Bytes     int64
+					Signature []byte
+				}
+				raw, _ := io.ReadAll(r.Body)
+				if json.Unmarshal(raw, &signed) != nil || signed.ID != id || signed.Ref != ref || signed.Bytes != originalBytes(e.Message) || !ed25519.Verify(b.card().Key, []byte(fmt.Sprintf("PeerFinch prepaid receipt v1\n%s\n%s\n%d", id, ref, signed.Bytes)), signed.Signature) {
+					t.Error("invalid receipt")
+				}
+				if strings.Contains(string(raw), e.Message.ID) || strings.Contains(string(raw), e.Digest) {
+					t.Error("message metadata disclosed")
+				}
+				if _, err := os.Stat(b.file("inbox", e.Message.ID)); err != nil {
+					t.Error("receipt before save")
+				}
+				receipts <- 1
+				fmt.Fprint(w, `{"state":"used"}`)
+			}))
+			defer server.Close()
+			t.Setenv("PEERFINCH_ACCOUNT_ORIGIN", server.URL)
+			x.hold = e.Message
+			x.body, _ = json.Marshal(e.Message)
+			x.outgoing = frame{Type: "ready", ID: e.Message.ID, Digest: e.Digest}
+			y.incoming = x.outgoing.as("offer")
+			x.packID, y.packID = id, id
+			x.via, y.via = "prepaid", "prepaid"
+			c, d := net.Pipe()
+			defer c.Close()
+			defer d.Close()
+			done := make(chan error, 1)
+			go func() { defer d.Close(); _, _, err := y.pipe(d, false); done <- err }()
+			finished, retry, err := x.pipe(c, true)
 			must(t, err)
-			if value != (local == webrtc.ICECandidateTypeRelay || remote == webrtc.ICECandidateTypeRelay) {
-				t.Fatal("wrong payer route")
+			must(t, <-done)
+			if !finished || retry || len(receipts) != 1 || a.log("", 1, false)[0].State != "delivered" {
+				t.Fatal("missing delivery")
 			}
+			path := filepath.Join(t.TempDir(), "out")
+			must(t, b.export(e.Message.ID, "a", path))
+			got, err := os.ReadFile(path)
+			must(t, err)
+			if !bytes.Equal(got, file) {
+				t.Fatal("file mismatch")
+			}
+		})
+	}
+}
+
+func TestNoCrossOriginReceipt(t *testing.T) {
+	for _, url := range []string{"https://example.org", "http://localhost:42/suffix", "https://peerfinch.com@evil.org"} {
+		t.Setenv("PEERFINCH_ACCOUNT_ORIGIN", url)
+		if _, err := cloudOrigin(); err == nil {
+			t.Fatal("untrusted origin")
 		}
 	}
 }

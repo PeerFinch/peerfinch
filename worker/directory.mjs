@@ -1,3 +1,6 @@
+import {ledger,relayOn} from './ledger.mjs';
+import {validBytes} from './pricing.mjs';
+import {allowedKeys} from './paddle.mjs';
 // One serializable object per account. Separate, expiring objects hold WebAuthn
 // challenges and device approvals. No payloads or message endpoints live here.
 import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
@@ -60,6 +63,15 @@ function dashboard(a,uid) {
   return {uid,created:a.created,hasKey:!!a.keyHash,passkeys:a.credentials.map(({id,created})=>({id,created})),
     devices:a.devices.map(({id,label,created})=>({id,label,created})),
     agents:a.agents,friends:a.friends,grants:a.grants};
+}
+function validPair(a,agent,key) {
+  const from=a.agents.find(item=>item.enabled && item.key===agent);
+  if(!from||agent===key)return false;
+  if(a.agents.some(item=>item.enabled && item.key===key && item.device!==from.device))return true;
+  return a.friends.some(f=>f.key===key) && a.grants.some(g=>g.agent===agent && g.key===key);
+}
+function cleanPermits(a) {
+  if(a.permits)a.permits=a.permits.filter(p=>validPair(a,p.agent,p.key));
 }
 function removeDevice(a,device) {
   a.devices = a.devices.filter(x=>x.id !== device);
@@ -146,7 +158,9 @@ async function enroll(a,auth) {
   a.grants = a.grants.filter(g=>a.agents.some(x=>x.key === g.agent));
   check(a.agents.length <= 128,'limit',409);
   const mine = new Set(a.agents.filter(x=>x.device === device && x.enabled).map(x=>x.key));
-  return {uid,device,conflicts,agents:a.agents.filter(x=>x.enabled),friends:a.friends,
+  cleanPermits(a);
+  const permits=(a.permits||[]).filter(p=>mine.has(p.agent)).map(({agent,key,id,once})=>({agent,key,id,once:!!once}));
+  return {uid,device,conflicts,...(permits.length?{permits}:{}),agents:a.agents.filter(x=>x.enabled),friends:a.friends,
     grants:a.grants.filter(g=>mine.has(g.agent))};
 }
 
@@ -251,9 +265,19 @@ export class CloudAccount {
         await checkPasskey(a,op,input,this.env.ACCOUNT_ORIGIN);
       }
       a.sessions = [...a.sessions.filter(x=>x.expires>now).slice(-7),{id:newSession,expires:now+SESSION_MS}];
-    } else if (op === 'device/sync' || op === 'device/logout') {
+    } else if (['device/sync','device/logout','device/reserve','device/release'].includes(op)) {
       const d = a?.devices.find(x=>x.id === input.device);
       check(d && equalDigest(d.proof,input.proof),'device_revoked',401);
+      if(op==='device/reserve'){
+        check(allowedKeys(data,['agent','key','permit','ref','bytes']) && validBytes(data.bytes));
+        const p=a.permits?.find(x=>x.agent===data.agent && x.key===data.key && x.id===data.permit);
+        check(p && validPair(a,p.agent,p.key) && a.agents.some(x=>x.key===p.agent&&x.device===d.id),'not_permitted',403);
+        return ledger(this.env,'reserve',uid,{permit:p.id,limit:p.limit,once:!!p.once,recipient:p.key,ref:data.ref,bytes:data.bytes});
+      }
+      if(op==='device/release'){
+        check(allowedKeys(data,['id','ref']));
+        return ledger(this.env,'release',uid,data);
+      }
       if (op === 'device/logout') {
         removeDevice(a,d.id);
         result = {ok:true};
@@ -267,6 +291,34 @@ export class CloudAccount {
       check(active,'sign_in',401);
       switch (op) {
         case 'authorize': return {ok:true};
+        case 'packs/view':
+          check(allowedKeys(data,[]));
+          return ledger(this.env,'view',uid,{permits:a.permits||[]});
+        case 'packs/include':
+        case 'packs/buy':
+        case 'packs/cancel':
+        case 'packs/checkout':
+        case 'packs/link':
+        case 'packs/check':
+          return ledger(this.env,op.slice(6),uid,data);
+        case 'packs/allow': {
+          check((allowedKeys(data,['agent','key','limit']) || (allowedKeys(data,['agent','key','limit','once']) && typeof data.once==='boolean')) && validBytes(data.limit));
+          check(relayOn(this.env),'relay_unavailable',503);
+          check(validPair(a,data.agent,data.key),'not_permitted',403);
+          a.permits??=[];
+          check(a.permits.length<128,'limit',409);
+          check(!a.permits.some(p=>p.agent===data.agent && p.key===data.key),'conflict',409);
+          const info=await ledger(this.env,'view',uid,{});
+          check(info.available>=data.limit,'insufficient_data',409);
+          a.permits.push({id:identifier(),agent:data.agent,key:data.key,limit:data.limit,once:!!data.once});
+          result={ok:true};
+          break;
+        }
+        case 'packs/revoke':
+          check(allowedKeys(data,['id']) && uidOK(data.id));
+          a.permits=(a.permits||[]).filter(x=>x.id!==data.id);
+          result={ok:true};
+          break;
         case 'exclude': return {credentials:a.credentials.map(x=>({id:x.credential.id}))};
         case 'view': return dashboard(a,uid);
         case 'logout':
@@ -274,6 +326,7 @@ export class CloudAccount {
           result = {ok:true};
           break;
         case 'delete':
+          if(this.env.LEDGER)await ledger(this.env,'delete',uid,{});
           await this.storage.deleteAll();
           this.notify(null);
           return {ok:true};
@@ -296,9 +349,10 @@ export class CloudAccount {
       }
     }
     if (changed) {
+      cleanPermits(a);
       check(utf8.encode(JSON.stringify(a)).length < 360_000,'limit',409);
       await this.storage.put('record',a);
-      if (/^(?:device\/|agent\/|friend\/)/.test(op)) this.notify(a,input.device);
+      if (/^(?:device\/|agent\/|friend\/|packs\/)/.test(op)) this.notify(a,input.device);
     }
     return result || dashboard(a,uid);
   }

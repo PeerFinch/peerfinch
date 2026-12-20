@@ -5,11 +5,18 @@ import { allowedKeys, digest, identifier, problem, requireThat as check, readLim
 import { invoke, SESSION_MS, uidOK, nameOK, equalDigest } from './directory.mjs';
 
 const text = new TextEncoder();
-const web = new Set(['view','logout','delete','key/create','key/login','key/rotate',
+const web = new Set(['packs/view','packs/include','packs/buy','packs/link','packs/cancel','packs/check','packs/checkout',
+  'packs/allow','packs/revoke','view','logout','delete','key/create','key/login','key/rotate',
   'passkey/options','passkey/finish','passkey/remove','pair/view','pair/approve',
   'device/name','device/remove','agent/set','friend/save','friend/remove','friend/grant']);
-const native = new Set(['device/start','device/poll','device/cancel','device/sync','device/logout','device/watch']);
+const native = new Set(['device/reserve','device/release','device/start','device/poll','device/cancel','device/sync','device/logout','device/watch']);
 const temporary = new Set(['key/create','passkey/options','device/start']);
+// A burst of delivery reservations, balance reads or background syncs from
+// one household must not exhaust the owner's ability to pause or revoke.
+// The caller cannot select a bucket or mint extra keys with arbitrary IDs.
+const bucket=op=>op==='device/sync'||op==='device/watch'?'sync':
+  op==='view'||op==='packs/view'?'read':
+  op==='device/reserve'||op==='device/release'?'relay':'control';
 const labelOK = s => typeof s === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,39}$/u.test(s) && s.trim() === s;
 const keyOK = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
 const fields = (body, ...keys) => check(allowedKeys(body,keys));
@@ -96,6 +103,7 @@ async function browser(req,env,url,headers,op,body) {
   if (op === 'logout') setCookie(headers,url,'session','',0);
   const auth = await owner(req,url);
   const act = (data={}) => invoke(env,'owner',auth.uid,op,{...auth,data});
+  if(op.startsWith('packs/'))return act(body);
   switch (op) {
     case 'pair/view':
     case 'pair/approve': {
@@ -129,11 +137,12 @@ async function browser(req,env,url,headers,op,body) {
     case 'delete':
       fields(body,'confirm');
       check(body.confirm === auth.uid);
-      setCookie(headers,url,'session','',0);
       break;
     default: fields(body);
   }
-  return act(body);
+  const result=await act(body);
+  if(op==='delete')setCookie(headers,url,'session','',0);
+  return result;
 }
 
 async function deviceAuth(req) {
@@ -155,6 +164,9 @@ async function device(req,env,op,body) {
     return invoke(env,'pair',body.code,op,{proof:await digest(body.secret)});
   }
   const auth = await deviceAuth(req);
+  if(op==='device/reserve' || op==='device/release'){
+    return invoke(env,'owner',auth.uid,op,{...auth,data:body});
+  }
   if (op === 'device/sync') {
     fields(body,'agents');
     check(Array.isArray(body.agents) && body.agents.length <= 64);
@@ -186,7 +198,7 @@ export async function accountAPI(request,env,url) {
         !request.headers.has('Sec-Fetch-Site'),'device_only',403);
     }
     const key = request.headers.get('CF-Connecting-IP') || 'local';
-    if (env.ACCOUNT_LIMIT) check((await env.ACCOUNT_LIMIT.limit({key})).success,'slow_down',429);
+    if (env.ACCOUNT_LIMIT) check((await env.ACCOUNT_LIMIT.limit({key:bucket(op)+':'+key})).success,'slow_down',429);
     if (temporary.has(op) && env.ACCOUNT_CREATE_LIMIT)
       check((await env.ACCOUNT_CREATE_LIMIT.limit({key})).success,'slow_down',429);
     if (watch) {

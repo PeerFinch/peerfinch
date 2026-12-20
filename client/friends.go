@@ -300,7 +300,10 @@ func (p *Profile) settle(ctx context.Context, entry Entry) Entry {
 			if readJSON(path, &now) == nil && now.Digest == entry.Digest {
 				previous = info
 				entry = now
-				if entry.State == "delivered" || entry.State == "refused" || entry.State == "awaiting_peer" {
+				// Return actionable states now. The owner can fix a storage
+				// or relay limit while the background endpoint keeps the queue.
+				if entry.State == "delivered" || entry.State == "refused" ||
+					(strings.HasPrefix(entry.State, "awaiting_") && entry.State != "awaiting_receipt") {
 					return entry
 				}
 			}

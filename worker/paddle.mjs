@@ -1,3 +1,4 @@
+import {PRICE_VERSION,findPack,validBytes} from './pricing.mjs';
 // The production adapter has exactly one upstream. No local payment-success
 // callback, card input, sandbox fallback or user-supplied provider URL.
 const encoder = new TextEncoder();
@@ -16,15 +17,21 @@ export function allowedKeys(obj,keys) {
   return !!obj && typeof obj === 'object' && !Array.isArray(obj) &&
     Object.keys(obj).length === keys.length && keys.every(k=>Object.hasOwn(obj,k));
 }
-export function readyForPayments(env) {
-  return env.RELAY_BILLING === 'live' && /^[1-9]\d{0,2}$/.test(env.RELAY_CENTS_PER_GB || '') &&
+// Pausing new sales must not prevent completion, reconciliation or refunds.
+export function providerReady(env) {
+  return !!env.LEDGER && !!env.ACCOUNTS &&
     /^https:\/\/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(env.BILLING_ORIGIN || '') &&
+    env.BILLING_ORIGIN===env.ACCOUNT_ORIGIN &&
     /^pdl_live_apikey_[A-Za-z0-9_-]{30,}$/.test(env.PADDLE_API_KEY || '') &&
-    /^live_[A-Za-z0-9_-]{20,}$/.test(env.PADDLE_CLIENT_TOKEN || '') &&
     /^pro_[a-z0-9]{26}$/.test(env.PADDLE_PRODUCT_ID || '') &&
     (env.PADDLE_WEBHOOK_SECRET || '').length >= 32 && opaque(env.BILLING_ADMIN) &&
-    (env.PILOT_ACCESS || '').length >= 32 && new Set([env.BILLING_ADMIN,env.PILOT_ACCESS,
-      env.PADDLE_WEBHOOK_SECRET,env.PADDLE_API_KEY,env.PADDLE_CLIENT_TOKEN]).size===5;
+    new Set([env.BILLING_ADMIN,env.SUPPORT_ADMIN,env.PADDLE_WEBHOOK_SECRET,
+      env.PADDLE_API_KEY,env.PADDLE_CLIENT_TOKEN]).size===5;
+}
+export function readyForPayments(env) {
+  return env.RELAY_BILLING==='prepaid' && env.PACK_SERVICE==='enabled' &&
+    env.PACK_PRICE_VERSION===PRICE_VERSION && !!env.ROOMS &&
+    /^live_[A-Za-z0-9_-]{20,}$/.test(env.PADDLE_CLIENT_TOKEN || '') && providerReady(env);
 }
 
 // Bound the body even if the client didn't give a content length. Do not turn
@@ -71,25 +78,31 @@ export async function verifyPaddle(raw, header, secret, now=Date.now()) {
 }
 
 export function orderPayload(row, env) {
-  requireThat(invoiceRef(row.id) && Number.isSafeInteger(row.amount) && row.amount>=70);
+  const pack=findPack(row.sku);
+  requireThat(invoiceRef(row.id) && pack && pack.amount===row.amount && row.bytes===pack.bytes &&
+    row.version===PRICE_VERSION, 'pack_mismatch',409);
+  const label='PeerFinch · '+pack.gb+' GB prepaid file relay';
   return {
     collection_mode:'automatic', currency_code:'USD',
     items:[{quantity:1,price:{
       product_id:env.PADDLE_PRODUCT_ID, billing_cycle:null, tax_mode:'internal',
-      name:'PeerFinch delivery · '+row.period, description:'PeerFinch monthly delivery usage',
+      name:label, description:label,quantity:{minimum:1,maximum:1},
       unit_price:{amount:String(row.amount),currency_code:'USD'}
     }}],
-    custom_data:{peerfinch_invoice:row.id},
+    custom_data:{peerfinch_order:row.id,pack:row.sku,version:row.version},
     checkout:{url:env.BILLING_ORIGIN+'/checkout/'}
   };
 }
 
-export async function paddleRequest(env, path, input) {
-  requireThat(readyForPayments(env),'billing_unavailable',503);
-  requireThat(path==='/transactions' || path==='/products/'+env.PADDLE_PRODUCT_ID ||
-    /^\/transactions\/txn_[a-z0-9]{26}$/.test(path),'invalid_provider_path');
-  const res=await fetch('https://api.paddle.com'+path,{
-    method:input?'POST':'GET',redirect:'manual',signal:AbortSignal.timeout(7000),
+export async function paddleRequest(env,path,input) {
+  requireThat(providerReady(env),'billing_unavailable',503);
+  const create=path==='/transactions' && input;
+  const change=transactionId(path.split('/')[2]) && input && allowedKeys(input,['status']) && input.status==='canceled';
+  requireThat((create && readyForPayments(env)) || (!input && path==='/products/'+env.PADDLE_PRODUCT_ID) ||
+    (/^\/transactions\/txn_[a-z0-9]{26}$/.test(path) && (change || !input)),'invalid_provider_path');
+  const include=!input&&path.startsWith('/transactions/')?'?include=adjustments':'';
+  const res=await fetch('https://api.paddle.com'+path+include,{
+    method:create?'POST':change?'PATCH':'GET',redirect:'manual',signal:AbortSignal.timeout(7000),
     headers:{Authorization:'Bearer '+env.PADDLE_API_KEY,'Content-Type':'application/json','Paddle-Version':'1'},
     ...(input?{body:JSON.stringify(input)}:{})
   });
@@ -105,10 +118,12 @@ export function validateTransaction(data,row,env) {
   const items = data?.items;
   const price = items?.[0]?.price;
   requireThat(transactionId(data?.id) && invoiceRef(row.id) &&
-    (!row.tx || data.id===row.tx) && data.custom_data?.peerfinch_invoice===row.id &&
+    (!row.tx || data.id===row.tx) && data.custom_data?.peerfinch_order===row.id &&
+    data.custom_data.pack===row.sku && data.custom_data.version===row.version &&
+    validBytes(row.bytes) && Number.isSafeInteger(row.amount) && row.amount>0 &&
     data.collection_mode==='automatic' && data.currency_code==='USD' && !data.subscription_id &&
     items?.length===1 && items[0].quantity===1 &&
-    price?.product_id===env.PADDLE_PRODUCT_ID && price.billing_cycle===null &&
+    price?.product_id===env.PADDLE_PRODUCT_ID && price.billing_cycle===null && !price.trial_period &&
     price.tax_mode==='internal' && price.unit_price?.currency_code==='USD' &&
     price.unit_price?.amount===String(row.amount) && !data.discount_id,
     'transaction_mismatch',409);
@@ -117,7 +132,8 @@ export function validateTransaction(data,row,env) {
     const captured=(data.payments || []).filter(p=>p.status==='captured');
     requireThat(totals?.total===String(row.amount) && totals?.grand_total===String(row.amount) &&
       totals?.currency_code==='USD' && totals?.discount==='0' &&
-      captured.length===1 && captured[0].amount===String(row.amount) && captured[0].captured_at,
+      captured.length===1 && captured[0].amount===String(row.amount) && captured[0].captured_at &&
+      (!captured[0].currency_code || captured[0].currency_code==='USD'),
       'payment_mismatch',409);
   }
   return data.id;

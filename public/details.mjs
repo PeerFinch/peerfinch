@@ -2,7 +2,7 @@ const el=id=>document.getElementById(id);
 const show=text=>{el('feedback').textContent=text};
 const zh=document.documentElement.lang==='zh-Hans';
 const post=async(path,body)=>{
-  const res=await fetch('/api/'+path,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+  const res=await fetch('/api/'+path,{method:'POST',credentials:path.startsWith('account/')?'same-origin':'omit',cache:'no-store',redirect:'error',
     headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
   if(!res.ok)throw Error('Request unavailable');
   return res.json();
@@ -30,38 +30,39 @@ async function checkout(){
   const tx=params.get('_ptxn');
   if(!tx)return;
   if(params.size!==1 || !/^txn_[a-z0-9]{26}$/.test(tx) || location.hash) {
-    show('Invalid link. Open a fresh link from your billing command.');return;
+    show('Invalid link. Open a fresh link from your account.');return;
   }
   const button=el('retry');
   let final=false;
   const status=async()=>{
-    const invoice=await post('billing/checkout',{tx});
-    if(invoice.currency!=='USD'||!Number.isSafeInteger(invoice.amount)||invoice.amount<70||
-      !/^20\d\d-(0[1-9]|1[0-2])$/.test(invoice.period))throw Error('Invalid invoice');
-    el('amount').textContent='USD '+(invoice.amount/100).toFixed(2);
-    if(invoice.state!=='checkout'){
+    const order=await post('account/packs/checkout',{tx});
+    if(order.currency!=='USD'||!Number.isSafeInteger(order.amount)||order.amount<1||
+      !Number.isSafeInteger(order.bytes)||order.bytes<1||!/^[a-f0-9]{32}$/.test(order.id))throw Error('Invalid order');
+    el('amount').textContent=(order.bytes/1e9)+' GB · USD '+(order.amount/100).toFixed(2);
+    if(order.state!=='checkout'){
       final=true;
       button.hidden=true;
-      show(invoice.state==='paid'?'Payment verified for '+invoice.period+'.':
+      show(order.state==='paid'?'Payment verified. Check your relay data in your account.':
         'This payment is unavailable or under review. Please contact support.');
     }
-    return invoice;
+    return order;
   };
   const checkAgain=async()=>{
-    if(final)return;
+    if(final||button.disabled)return;
     button.disabled=true;
     try{
+      await post('account/packs/check',{id:order.id});
       await status();
       if(!final)show('Payment has not been verified. If you submitted payment, do not pay again. Check back shortly.');
     }catch{show('Verification is unavailable. Check your billing status before trying again.')}
     finally{button.disabled=false}
   };
-  button.onclick=checkAgain;
-  show('Checking your statement…');
-  const invoice=await status();
+  show('Checking the order in your account…');
+  const order=await status();
   if(final)return;
-  if(!/^live_[A-Za-z0-9_-]{20,}$/.test(invoice.clientToken||''))throw Error('No production checkout');
-  show('Confirm this one-time amount for '+invoice.period+' in Paddle Checkout.');
+  if(!/^live_[A-Za-z0-9_-]{20,}$/.test(order.clientToken||''))throw Error('No production checkout');
+  button.onclick=checkAgain;
+  show('Review this one-time data pack in Paddle Checkout before paying.');
   await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='https://cdn.paddle.com/paddle/v2/paddle.js';
@@ -71,7 +72,7 @@ async function checkout(){
   // Paddle opens the transaction referenced in _ptxn once on initialization.
   // A browser callback is only a reason to check the server, never proof of payment.
   let polling=false;
-  window.Paddle.Initialize({token:invoice.clientToken,
+  window.Paddle.Initialize({token:order.clientToken,
     checkout:{settings:{displayMode:'overlay',allowDiscountRemoval:false,showAddDiscounts:false}},
     eventCallback:event=>{
       if(event.name==='checkout.completed' && !polling){
@@ -86,6 +87,6 @@ async function checkout(){
         })();
       }else if(event.name==='checkout.closed' && !final)checkAgain();
     }});
-  button.hidden=false;
+  button.hidden=final;
 }
-if(el('amount'))checkout().catch(()=>show('Checkout could not be verified. Check your statement or contact support.'));
+if(el('amount'))checkout().catch(()=>show('Checkout could not be verified. Sign in to the account that started this order or contact support.'));

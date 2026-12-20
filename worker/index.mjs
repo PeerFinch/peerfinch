@@ -1,6 +1,8 @@
+import {PackChannel,packLink} from './pack-relay.mjs';
+import {PACKS} from './pricing.mjs';
 import { iceServers, isLoopback, modes, readSignal, ROOM_TTL } from './signals.mjs';
-import { billingAPI, pilot } from './ledger.mjs';
-import { digest, opaque, readyForPayments } from './paddle.mjs';
+import { billingAPI,relayOn } from './ledger.mjs';
+import { readyForPayments } from './paddle.mjs';
 import { supportAPI, supportReady } from './support.mjs';
 import { sections,storePage } from './store.mjs';
 import { accountAPI } from './accounts.mjs';
@@ -9,7 +11,7 @@ export { ContactDesk } from './support.mjs';
 export { PilotLedger } from './ledger.mjs';
 
 // Any partial commercial configuration disables unauthenticated relay paths.
-const commercial = env => ['RELAY_BILLING','RELAY_CENTS_PER_GB','PADDLE_API_KEY','PADDLE_CLIENT_TOKEN',
+const commercial = env => ['RELAY_BILLING','PACK_SERVICE','PACK_PRICE_VERSION','RELAY_CENTS_PER_GB','PADDLE_API_KEY','PADDLE_CLIENT_TOKEN',
   'PADDLE_WEBHOOK_SECRET','PADDLE_PRODUCT_ID','BILLING_ADMIN','BILLING_ORIGIN'].some(k=>k in env);
 
 const json = (body, status = 200) => Response.json(body, {
@@ -33,9 +35,10 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if(url.pathname==='/api/store' && request.method==='GET'){
       const enabled=readyForPayments(env) && url.origin===env.BILLING_ORIGIN;
-      return json({billing:enabled,rate:enabled?Number(env.RELAY_CENTS_PER_GB):null,support:supportReady(env,url)});
+      return json({billing:enabled,model:'prepaid',packs:PACKS,prepaidRelay:relayOn(env),rate:null,support:supportReady(env,url)});
     }
     if(url.pathname.startsWith('/api/support/'))return supportAPI(request,env,url);
+    if(url.pathname==='/api/billing/stream')return packLink(request,env,url);
     if (url.pathname.startsWith('/api/billing/')) return billingAPI(request,env,url);
     const local = isLoopback(url);
     const guarded = !!env.PILOT_ACCESS || !local;
@@ -75,14 +78,7 @@ export default {
       if (!modes.includes(mode) || !['sender','receiver'].includes(role)) return fail(400, 'invalid_match');
       if (mode === 'relay' && !turn) return fail(409, 'relay_unavailable');
       const headers={Upgrade:'websocket','X-Role':role,'X-Route':mode,'X-Local':String(local)};
-      if (commercial(env) && mode!=='direct') {
-        const device=request.headers.get('X-PeerFinch-Device');
-        const peer=request.headers.get('X-PeerFinch-Contact');
-        if (readyForPayments(env) && url.origin===env.BILLING_ORIGIN && opaque(device) && opaque(peer)) {
-          headers['X-Authorization-Hash']=await digest(device);
-          headers['X-Peer']=peer;
-        } else if(mode==='relay') return fail(403,'relay_not_authorized');
-      }
+      if (commercial(env) && mode==='relay')return fail(403,'relay_not_authorized');
       const id = env.ROOMS.idFromName('native:' + native[1]);
       return env.ROOMS.get(id).fetch('https://internal/match',{headers});
     }
@@ -106,6 +102,15 @@ export class SignalRoom {
     this.pair = null;
   }
   async fetch(request) {
+    if(new URL(request.url).pathname==='/pack/stop' && request.method==='POST'){
+      this.channel??=new PackChannel();
+      this.channel.end(1000);
+      return new Response(null,{status:204});
+    }
+    if(new URL(request.url).pathname==='/pack'){
+      this.channel??=new PackChannel();
+      return this.channel.join(request);
+    }
     const native = new URL(request.url).pathname === '/match';
     if (!this.pair || (native && this.pair.step === 'closed')) this.pair = new Pair(this.env, native);
     if (this.pair.native !== native) return fail(403, 'wrong_mode');
@@ -119,7 +124,6 @@ class Pair {
     this.native = native;
     this.sockets = new Map();
     this.tickets = new Map();
-    this.parties = new Map();
     this.step = 'new';
   }
 
@@ -155,9 +159,6 @@ class Pair {
     const [client, ws] = Object.values(new WebSocketPair());
     ws.accept();
     this.sockets.set(role, ws);
-    if (this.native && request.headers.has('X-Authorization-Hash')) {
-      this.parties.set(role, {auth:request.headers.get('X-Authorization-Hash'),peer:request.headers.get('X-Peer')});
-    }
     ws.addEventListener('close', () => this.end(1000, 'closed'));
     ws.addEventListener('error', () => this.end(1011, 'socket_error'));
     ws.addEventListener('message', event => this.onSignal(role, event.data));
@@ -173,23 +174,11 @@ class Pair {
 
   async prepare() {
     const peers = [...this.sockets.values()];
-    let billing, iceMode=this.mode;
-    if(commercial(this.env) && iceMode!=='direct'){
-      if(this.native && this.parties.size===2 && readyForPayments(this.env)){
-        const res=await pilot(this.env).fetch('https://ledger/lease',{
-          method:'POST',body:JSON.stringify({left:this.parties.get('sender'),right:this.parties.get('receiver')})
-        });
-        if(res.ok)billing=await res.json();
-      }
-      if(!billing){
-        if(this.mode==='relay')throw Error('unauthorized');
-        iceMode='direct';
-      }
-    }
+    const iceMode=commercial(this.env)?'direct':this.mode;
     const lists = await Promise.all(peers.map(() => iceServers(this.env, this.local, iceMode)));
     if (this.step !== 'connecting') return;
     this.step = 'offer';
-    peers.forEach((ws, i) => ws.send(JSON.stringify({ type:'ready',mode:this.mode,iceServers:lists[i],nonce:this.nonce,billing })));
+    peers.forEach((ws, i) => ws.send(JSON.stringify({ type:'ready',mode:this.mode,iceServers:lists[i],nonce:this.nonce })));
   }
 
   onSignal(role, raw) {
@@ -208,7 +197,6 @@ class Pair {
     this.step = 'closed';
     clearTimeout(this.timer);
     this.tickets.clear();
-    this.parties.clear();
     for (const ws of this.sockets.values()) {
       if (ws.readyState === 1 || ws.readyState === 2) {
         try { ws.close(code, reason); } catch { /* Already closed by the peer. */ }

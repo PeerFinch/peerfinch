@@ -3,42 +3,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createHmac,randomBytes} from 'node:crypto';
+import {createHmac,randomBytes,generateKeyPairSync,sign} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
-import {admits,ceiling,GB,settle} from '../worker/pricing.mjs';
+import {PACKS,findPack,GB,balance,retainedBytes,validBytes} from '../worker/pricing.mjs';
 import {digest,orderPayload,paymentLink,readyForPayments,validateTransaction,verifyPaddle} from '../worker/paddle.mjs';
 import worker from '../worker/index.mjs';
 const random=()=>randomBytes(32).toString('hex');
 
-test('owner ceilings are exact integers across chunk, file and month boundaries',()=>{
-  assert.equal(ceiling(3*GB,38),114);
-  assert.equal(ceiling(300*GB,38),11400);
-  assert.equal(ceiling(GB-1,38),37);
-  assert(admits(3*GB,38,114));
-  assert(!admits(3*GB+1,38,114));
-  assert(!admits(1,38,0));
-  for(const value of [-1,0.1,NaN,Infinity,Number.MAX_SAFE_INTEGER+1]) {
-    assert.throws(()=>ceiling(value,38));
-    assert(!admits(value,38,1000));
+test('pack prices and prorated refunds use integer bytes',()=>{
+  assert.deepEqual(PACKS.map(p=>[p.gb,p.bytes,p.amount]),[[3,3*GB,114],[10,10*GB,380],[100,100*GB,3800],[300,300*GB,11400]]);
+  for(const p of PACKS){
+    assert.equal(findPack(p.sku),p);
+    assert.equal(retainedBytes(p.bytes,p.amount,0),p.bytes);
+    assert.equal(retainedBytes(p.bytes,p.amount,p.amount),0);
+    assert.equal(retainedBytes(p.bytes,p.amount,p.amount/2),p.bytes/2);
+    assert.equal(retainedBytes(p.bytes,p.amount,1),p.bytes-Math.floor(p.bytes/p.amount));
+    assert.throws(()=>retainedBytes(p.bytes,p.amount,p.amount+1));
   }
-  const usage=[{account:'a',bytes:3*GB,rate:38},{account:'b',bytes:300*GB,rate:38},
-    {account:'c',bytes:GB,rate:38}];
-  const loss=settle(usage,20000,500,50);
-  assert.deepEqual(loss.rows.map(r=>r.amount),[114,11400,0]);
-  assert(loss.netAfterCosts<0);
-  const saving=settle(usage,3760,500,50);
-  assert(saving.gross>=saving.floor-115);
-  assert(saving.gross<=saving.floor+303);
-  assert(saving.rows.every(r=>r.amount<=r.cap && (r.amount===0||r.amount>=70)));
-  assert.throws(()=>settle([usage[0],usage[0]],1,1,1));
-  assert.equal(settle([],900,500,50).netAfterCosts,-900);
-  assert.equal(settle([{account:'a',bytes:10,rate:38}],0,0,0).gross,0);
+  for(const x of [-1,0,0.1,NaN,Infinity,Number.MAX_SAFE_INTEGER+1,300*GB+1])assert(!validBytes(x));
+  assert(validBytes(1)&&validBytes(300*GB));
+  assert.equal(findPack('custom'),undefined);
+  assert.equal(balance(400,500,2).available,0);
 });
 
 test('no fallback to unmetered credentials or a public checkout with partial configuration',async()=>{
   const base='https://peerfinch.invalid';
   for(const key of ['PADDLE_CLIENT_TOKEN','PADDLE_API_KEY','BILLING_ADMIN','PADDLE_PRODUCT_ID',
-    'PADDLE_WEBHOOK_SECRET','RELAY_CENTS_PER_GB','BILLING_ORIGIN','RELAY_BILLING']){
+    'PADDLE_WEBHOOK_SECRET','RELAY_CENTS_PER_GB','PACK_SERVICE','PACK_PRICE_VERSION','BILLING_ORIGIN','RELAY_BILLING']){
     const env={PILOT_ACCESS:random(),TURN_API_TOKEN:random(),TURN_KEY_ID:'id',[key]:'incomplete'};
     assert(!readyForPayments(env));
     const res=await worker.fetch(new Request(base+'/api/config'),env);
@@ -48,7 +39,7 @@ test('no fallback to unmetered credentials or a public checkout with partial con
     assert.equal(rooms.status,409);
     for(const op of ['owner/pay','device/reserve','checkout','webhook','admin/close']){
       const r=await worker.fetch(new Request(base+'/api/billing/'+op,{method:'POST'}),env);
-      assert.equal(r.status,503);
+      assert.equal(r.status,op==='webhook'?503:404);
     }
   }
   for(const op of ['mark-paid','lease','demo','success','fake-payment','owner/reset']) {
@@ -68,20 +59,20 @@ test('webhook verification binds exact bytes, time and key before reading JSON',
   ]) await assert.rejects(verifyPaddle(data,sig,token,time*1000),/invalid_signature/);
 });
 
-test('provider schema binds the exact one-time amount, product, currency, invoice and receipt',()=>{
+test('provider schema binds the exact one-time amount, product, currency, order and receipt',()=>{
   const env={BILLING_ORIGIN:'https://peerfinch.invalid',PADDLE_PRODUCT_ID:'pro_'+'a'.repeat(26)};
-  const row={id:random().slice(0,32),period:'2026-01',amount:125,tx:'txn_'+'b'.repeat(26)};
+  const row={...PACKS[0],id:random().slice(0,32),tx:'txn_'+'b'.repeat(26)};
   const payload=orderPayload(row,env);
-  assert.deepEqual(Object.keys(payload.custom_data),['peerfinch_invoice']);
+  assert.deepEqual(Object.keys(payload.custom_data),['peerfinch_order','pack','version']);
   assert.equal(paymentLink(env,row.tx),env.BILLING_ORIGIN+'/checkout/?_ptxn='+row.tx);
   assert.throws(()=>paymentLink(env,'../other'));
   assert.throws(()=>orderPayload({...row,amount:69},env));
   const shape={...payload,id:row.tx,status:'completed',
-    details:{totals:{total:'125',grand_total:'125',currency_code:'USD',discount:'0'}},
-    payments:[{amount:'125',captured_at:'2026-03-20T11:00:00Z',status:'captured'}]};
+    details:{totals:{total:'114',grand_total:'114',currency_code:'USD',discount:'0'}},
+    payments:[{amount:'114',captured_at:'2026-03-20T11:00:00Z',status:'captured'}]};
   assert.equal(validateTransaction(shape,row,env),row.tx);
   for(const change of [
-    s=>s.custom_data.peerfinch_invoice=random(),s=>s.details.totals.grand_total='126',
+    s=>s.custom_data.peerfinch_order=random(),s=>s.custom_data.pack='relay-10',s=>s.custom_data.version='old',s=>s.details.totals.grand_total='126',
     s=>s.items[0].price.product_id='pro_'+'b'.repeat(26),s=>s.items[0].quantity++,
     s=>s.items[0].price.billing_cycle={},s=>s.payments[0].amount='124',s=>s.payments=[],
     s=>s.currency_code='EUR',s=>s.payments[0].status='authorized',s=>s.items[0].price.tax_mode='external',
@@ -92,156 +83,159 @@ test('provider schema binds the exact one-time amount, product, currency, invoic
   }
 });
 
+
 async function withLedger(run){
-  // Workerd and the same SQLite class as deployment. The local fixture can
-  // advance time and deliver internal coordinator messages only. It has no
-  // provider secrets and all external requests fail.
+  // Real workerd SQLite without outbound connectivity or payment keys.
+  // Only this test module can exercise the lazy expiry path with a future clock.
   const config=JSON.parse(readFileSync('wrangler.jsonc','utf8'));
   const external=[];
+  const code=random();
   const mf=new Miniflare(convertV4MiniflareOptions({
     host:'127.0.0.1',cf:false,compatibilityDate:config.compatibility_date,
-    bindings:{RELAY_CENTS_PER_GB:'38'},
+    bindings:{PACK_INVITATION_HASH:await digest(code),PACK_SERVICE:'enabled',ROOMS:'test-binding'},
     durableObjects:{LEDGER:{className:'TestLedger',useSQLite:true}},
     modules:[{type:'ESModule',path:'unit-ledger.mjs',contents:`
-      import {PilotLedger,pilot,failure,reply} from './ledger.mjs';
+      import {PilotLedger,reply} from './ledger.mjs';
+      import {expire} from './capacity.mjs';
       export class TestLedger extends PilotLedger {
         async fetch(req){
-          const {now,body,auth}=await req.clone().json();
-          const op=new URL(req.url).pathname.slice(1);
-          if(!now || op==='owner/pay' || op==='checkout')return super.fetch(req);
-          try{
-            return reply(this.tx(()=>{
-              this.expire(now);
-              if(op==='lease')return this.lease(body,now);
-              const [kind,cmd]=op.split('/');
-              if(kind==='admin')return this.admin(cmd,body,now);
-              const user=this.customer(auth,kind==='owner');
-              return kind==='owner'?this.owner(cmd,user,body,now):this.device(cmd,user,body,now);
-            }));
-          }catch(e){return failure(e)}
+          if(new URL(req.url).pathname==='/advance'){
+            const {body}=await req.json();
+            this.tx(()=>expire(this,Date.now()+body.ms));
+            return reply({ok:true});
+          }
+          return super.fetch(req);
         }
       }
-      export default {fetch(req,env){return pilot(env).fetch(req)}};
-    `},...['ledger','pricing','paddle'].map(name=>({type:'ESModule',path:name+'.mjs',
+      export default {fetch(req,env){return env.LEDGER.get(env.LEDGER.idFromName('isolated')).fetch(req)}};
+    `},...['ledger','pricing','paddle','capacity'].map(name=>({type:'ESModule',path:name+'.mjs',
       contents:readFileSync('worker/'+name+'.mjs','utf8')}))],
     outboundService:async request=>{external.push(request.url);throw Error('Outbound blocked');}
   }));
-  let clock=Date.parse('2026-01-31T23:00:00.000Z');
-  const advance=sec=>{clock+=1000*sec};
-  const post=async(op,body,auth=null,status=200)=>{
-    const res=await mf.dispatchFetch('https://unit.invalid/'+op,{method:'POST',body:JSON.stringify({auth,body,now:clock})});
-    const result=await res.json();assert.equal(res.status,status,op+' '+JSON.stringify(result));
-    return result;
+  const uid=random().slice(0,32);
+  const post=async(op,body={},account=uid,expected=200)=>{
+    const res=await mf.dispatchFetch('https://unit.invalid/'+op,{method:'POST',body:JSON.stringify({uid:account,body})});
+    const data=await res.json();
+    if(expected)assert.equal(res.status,expected,op+' '+(data.error||'unexpected success'));
+    return data;
   };
-  const enroll=async()=>{
-    const user={id:random(),owner:await digest(random()),device:await digest(random())};
-    await post('admin/enroll',{id:user.id,owner:user.owner});
-    await post('owner/connect',{id:user.id,device:user.device},user.owner);
-    return user;
-  };
-  try{
-    const a=await enroll(),b=await enroll();
-    const pair={left:{auth:a.device,peer:b.id},right:{auth:b.device,peer:a.id}};
-    const allow=(budget=114,perSend=114)=>post('owner/grant',{recipient:b.id,budget,perSend,rate:38},a.owner);
-    await run({a,b,pair,post,allow,advance});
-    assert.deepEqual(external,[]);
-  } finally {await mf.dispose()}
+  const pair=generateKeyPairSync('ed25519');
+  const recipient=pair.publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64');
+  const entry={ref:random(),bytes:630000000,limit:GB,once:false,permit:random().slice(0,32),recipient};
+  const open=async(ticket,role,expected=200)=>post('open',{id:ticket.id,role,hash:await digest(ticket[role])},null,expected);
+  const receipt=(id,{ref,bytes},key=pair.privateKey)=>({id,ref,bytes,signature:
+    sign(null,Buffer.from(['PeerFinch prepaid receipt v1',id,ref,bytes].join('\n')),key).toString('base64')});
+  try{await run({code,uid,post,entry,open,receipt});assert.deepEqual(external,[])}
+  finally{await mf.dispose()}
 }
 
-test('SQLite serializes concurrent holds, protects owner authority and counts receiver confirmation once',async()=>{
-  await withLedger(async({a,b,pair,post,allow,advance})=>{
-    await post('lease',pair,null,403);
-    await post('owner/grant',{recipient:b.id,budget:114,perSend:114,rate:38},a.device,403);
-    await post('owner/grant',{recipient:b.id,budget:114,perSend:114,rate:37},a.owner,409);
-    await allow();
-    await post('lease',{...pair,right:{...pair.right,peer:random()}},null,403);
-    const {lease}=await post('lease',pair);
-    const item={lease,ref:random(),bytes:3*GB};
-    await post('device/reserve',{...item,filename:'never stored'},a.device,400);
-    await post('device/reserve',{...item,bytes:3*GB+1},a.device,403);
-    await post('device/reserve',item,b.device,403);
-    await Promise.all([post('device/reserve',item,a.device),post('device/reserve',item,a.device)]);
-    await post('device/reserve',{...item,ref:random()},a.device,403);
-    assert.equal((await post('owner/status',{},a.owner)).heldBytes,3*GB);
-    await post('device/received',item,a.device,409);
-    await post('device/received',{...item,bytes:item.bytes-1},b.device,409);
-    advance(901);
-    await post('device/reserve',item,a.device,409);
-    const retry={...item,lease:(await post('lease',pair)).lease};
-    await post('device/reserve',retry,a.device);
-    await Promise.all([post('device/received',item,b.device),post('device/received',retry,b.device)]);
-    const lostAck={...item,lease:(await post('lease',pair)).lease};
-    await post('device/received',lostAck,b.device);
-    assert.equal((await post('device/release',lostAck,a.device)).state,'confirmed');
-    const state=await post('owner/status',{},a.owner);
-    assert.equal(state.heldBytes,0);assert.equal(state.confirmedBytes,item.bytes);
-    assert.equal(state.ceilingCents,114);
-    assert.equal((await post('owner/status',{},b.owner)).confirmedBytes,0);
-    await post('owner/pause',{},a.owner);
-    await post('lease',pair,null,403);
-    await post('device/reserve',{...lostAck,ref:random()},a.device,403);
+test('a gift can be claimed once across different accounts and never becomes a sale',async()=>{
+  await withLedger(async({code,post,uid,entry})=>{
+    const other=random().slice(0,32);
+    assert.equal((await post('include',{code:random()},uid,403)).error,'invalid_invite');
+    assert.equal((await post('reserve',entry,uid,409)).error,'insufficient_data');
+    await post('include',{code});
+    await post('include',{code});
+    await post('include',{code},other,409);
+    await post('include',{code,bytes:3*GB},uid,404);
+    const overview=await post('view');
+    assert.deepEqual([overview.issued,overview.available,overview.held,overview.spent],[GB,GB,0,0]);
+    assert.equal((await post('view',{},other)).issued,0);
+    assert.equal(overview.purchases.length,1);
+    const gift=overview.purchases[0];
+    assert.equal(gift.paid,null);
+    assert.equal(gift.amount,0);
+    const report=await post('admin/summary',{period:new Date().toISOString().slice(0,7)},null);
+    assert.deepEqual(report.orders,[]);
+    assert(!JSON.stringify(overview).includes(code));
+    const {sku,version,amount}=PACKS[1];
+    assert.equal((await post('buy',{sku,amount,version,request:random().slice(0,32)},uid,503)).error,'sales_closed');
+    assert.equal((await post('view')).purchases.length,1);
+    await post('checkout',{tx:'txn_'+random().slice(0,26)},uid,404);
+    await post('admin/close',{},null,404);
   });
 });
 
-test('UTC close excludes expired reservations, locks ambiguous payments, blocks duplicate bills',async()=>{
-  await withLedger(async({a,b,pair,post,allow,advance})=>{
-    const period='2026-01',close={period,cost:80,feeBps:500,fixed:50,confirm:'CLOSE '+period};
-    await allow(1000);
-    const {lease}=await post('lease',pair);
-    const item={lease,ref:random(),bytes:3*GB};
-    const held={...item,ref:random()};
-    await post('device/reserve',item,a.device);
-    await post('device/received',item,b.device);
-    await post('device/reserve',held,a.device);
-    const declined={...held,ref:random()};
-    await post('device/reserve',declined,a.device);
-    await post('device/release',declined,a.device);
-    await post('device/received',declined,b.device,409);
-    await post('admin/close',close,null,409);
-    advance(7200);
-    await post('admin/close',close,null,409);
-    const reconnect=await post('lease',pair);
-    await post('device/reserve',{...declined,ref:random(),lease:reconnect.lease},a.device,403);
-    advance(48*3600);
-    await post('lease',pair,null,403);
-    const summary=await post('admin/summary',{period});
-    assert.equal(summary.pending,0);
-    assert.equal(summary.bytes,item.bytes);
-    await post('admin/close',{...close,confirm:'typo'},null,409);
-    const closed=await post('admin/close',close);
-    assert.equal(closed.gross,114);
-    assert.equal(closed.invoices,1);
-    await post('admin/close',close,null,409);
-    const [invoice]=(await post('owner/status',{},a.owner)).invoices;
-    assert.equal(invoice.state,'due');
-    const invoiceId={id:invoice.id};
-    await post('owner/pay',invoiceId,b.owner,404);
-    await post('owner/pay',invoiceId,a.owner,502);
-    await post('owner/pay',invoiceId,a.owner,409);
-    const after=await post('owner/status',{},a.owner);
-    assert.equal(after.invoices.length,1);
-    assert.equal(after.invoices[0].state,'review');
-    await post('checkout',{tx:'txn_'+'x'.repeat(26)},null,404);
+test('concurrent reservations cannot overdraw and another account cannot release a hold',async()=>{
+  await withLedger(async({code,post,uid,entry})=>{
+    await post('include',{code});
+    const requests=[entry,{...entry,ref:random(),permit:random().slice(0,32)}];
+    const results=await Promise.all(requests.map(r=>post('reserve',r,uid,0)));
+    const index=results.findIndex(r=>r.id);
+    assert(index>=0);
+    const active=requests[index],id=results[index].id;
+    assert.equal(results[1-index].error,'insufficient_data');
+    const release={id,ref:active.ref};
+    await post('release',release,random().slice(0,32));
+    await post('delete',{},uid,409);
+    assert.equal((await post('reserve',active,uid,409)).error,'already_reserved');
+    const overview=await post('view');
+    assert.equal(overview.available,GB-active.bytes);
+    assert.equal(overview.held,active.bytes);
+    for(const v of [entry.recipient,active.ref,results[index].send,results[index].receive])assert(!JSON.stringify(overview).includes(v));
+    for(let i=0;i<2;i++)await post('release',release);
+    assert.equal((await post('view')).available,GB);
+    const repeat=await post('reserve',active);
+    assert.notEqual(repeat.id,id);
+    await post('release',release);
+    assert.equal((await post('view')).held,active.bytes);
+    await post('advance',{ms:91000});
+    assert.equal((await post('view')).available,GB);
+    await post('delete');
   });
 });
 
-test('a small confirmed balance is waived permanently and cannot be billed again',async()=>{
-  await withLedger(async({a,b,pair,post,allow,advance})=>{
-    await allow(500);
-    const {lease}=await post('lease',pair);
-    const item={ref:random(),bytes:GB,lease};
-    await post('device/reserve',item,a.device);
-    await post('device/received',item,b.device);
-    advance(3*3600);
-    await post('admin/close',{period:'2026-01',confirm:'CLOSE 2026-01',cost:40,feeBps:500,fixed:50});
-    const [entry]=(await post('owner/status',{},a.owner)).invoices;
-    assert.equal(entry.amount,0);assert.equal(entry.state,'waived');
-    await post('owner/pay',{id:entry.id},a.owner,409);
-    advance(121*86400);
-    const lease2=await post('lease',pair);
-    await post('device/reserve',{...item,lease:lease2.lease},a.device,409);
-    await post('owner/connect',{id:a.id,device:random()},a.owner);
-    await post('lease',pair,null,403);
-    assert.deepEqual((await post('owner/status',{},a.owner)).grants,[]);
+test('both pipes must join and only the intended recipient can confirm, once',async()=>{
+  await withLedger(async({code,post,uid,entry,open,receipt})=>{
+    await post('include',{code});
+    const ticket=await post('reserve',entry);
+    const proof=receipt(ticket.id,entry);
+    await post('open',{id:ticket.id,role:'receive',hash:await digest(ticket.send)},null,403);
+    await open(ticket,'send');
+    await open(ticket,'send',403);
+    await post('saved',proof,null,409);
+    await open(ticket,'receive');
+    await post('saved',receipt(ticket.id,entry,generateKeyPairSync('ed25519').privateKey),null,403);
+    await post('saved',{...proof,bytes:1},null,404);
+    await post('saved',{...proof,ref:random()},null,404);
+    await post('saved',{...proof,filename:'private.zip'},null,400);
+    assert.equal((await post('view')).spent,0);
+    const results=await Promise.all([post('saved',proof,null),post('saved',proof,null)]);
+    assert(results.every(r=>r.state==='used'));
+    await post('release',{id:ticket.id,ref:entry.ref});
+    assert.equal((await post('reserve',entry,uid,409)).error,'already_delivered');
+    const overview=await post('view');
+    assert.deepEqual([overview.available,overview.held,overview.spent],[GB-entry.bytes,0,entry.bytes]);
+    await post('advance',{ms:121*86400000});
+    const archived=await post('view');
+    assert.equal(archived.activity.length,0);
+    assert.equal(archived.spent,entry.bytes);
+    assert.equal((await post('reserve',entry,uid,409)).error,'already_delivered');
+    assert.equal((await post('reserve',{...entry,ref:random()},uid,403)).error,'permission_limit');
+  });
+});
+
+test('one-shot grants, expired reservations, tiny files and retry ceilings',async()=>{
+  await withLedger(async({code,post,uid,entry,open,receipt})=>{
+    await post('include',{code});
+    const file={...entry,bytes:1,once:true};
+    const first=await post('reserve',file);
+    assert.equal((await post('reserve',{...file,ref:random()},uid,409)).error,'already_reserved');
+    await open(first,'receive');await open(first,'send');
+    await post('advance',{ms:49*3600000});
+    assert.equal((await post('saved',receipt(first.id,file),null)).state,'expired');
+    assert.equal((await post('view')).available,GB);
+    const next=await post('reserve',file);
+    await open(next,'receive');await open(next,'send');
+    await post('saved',receipt(next.id,file),null);
+    assert.equal((await post('view')).available,GB-1);
+    assert.equal((await post('reserve',{...file,ref:random()},uid,409)).error,'one_shot_used');
+    const repeated={...entry,bytes:GB-1,permit:random().slice(0,32),ref:random()};
+    for(let i=0;i<3;i++){
+      const {id}=await post('reserve',repeated);
+      await post('release',{id,ref:repeated.ref});
+    }
+    assert.equal((await post('reserve',repeated,uid,429)).error,'relay_retry_limit');
+    assert.equal((await post('view')).available,GB-1);
   });
 });

@@ -48,7 +48,7 @@ func (p *Profile) connection(peer string) string {
 const relayWindow = 64
 const relayCredit = 16
 
-func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via string) error {
+func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via string, supportsPacks ...bool) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	incoming := make(chan []byte, 16)
@@ -92,6 +92,13 @@ func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via st
 	}
 	stream := transfer{p: p, peer: c, send: send, via: via}
 	defer stream.close()
+	var completed <-chan packResult
+	if via == "relay" {
+		jobs := &packJobs{ctx: ctx, supported: len(supportsPacks) > 0 && supportsPacks[0], done: make(chan packResult, 2)}
+		stream.jobs = jobs
+		defer func() { stop(); jobs.wg.Wait() }()
+		completed = jobs.done
+	}
 	if err := stream.offer(); err != nil {
 		return err
 	}
@@ -118,6 +125,10 @@ func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via st
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case result := <-completed:
+			if err := stream.completePack(result); err != nil {
+				return err
+			}
 		case <-run:
 		case <-heartbeat.C:
 			if err := write([]byte{2}); err != nil {
