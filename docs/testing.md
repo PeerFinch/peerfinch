@@ -2,6 +2,30 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## In-chat alerts
+
+Use a disposable user environment with the official clients you want to check installed locally. The [host matrix](alerts.md#what-works) lists the tested versions. These opt-in checks do not need a paid model, a production account or another person. They create fresh PeerFinch identities, send actual locally delivered mail and use isolated host configuration. Model requests go to a loopback fixture or stop before inference. Run the commands for the installed hosts only.
+
+```sh
+export PEERFINCH_BINARY=/absolute/path/to/peerfinch
+# Optionally point PEERFINCH_CONNECTOR_BINARY at a verified v0.3.0
+# executable for the Claude Code and Codex upgrade checks.
+# The interactive Unix checks use Python 3 and pexpect.
+python3 tests/compat/claude-alerts.py
+PEERFINCH_TEST_MARKETPLACE=1 python3 tests/compat/claude-alerts.py
+node tests/compat/codex-alerts.mjs
+OPENCODE_BINARY=/absolute/path/to/opencode python3 tests/compat/extension-alerts.py opencode
+PI_BINARY=/absolute/path/to/pi python3 tests/compat/extension-alerts.py pi
+OPENCLAW_BINARY=/absolute/path/to/openclaw.mjs python3 tests/compat/extension-alerts.py openclaw
+npm ci --prefix tests/compat --ignore-scripts
+node tests/compat/deepseek-alerts.mjs
+```
+
+- **Claude Code.** Run the official executable as `claude`. The first model request for “帮我接入 PeerFinch” must include the personal skill or project plugin. The fixture asks the host shell to enable alerts, then two idle turns show the message and file notices. It checks the rendered TUI. This tests availability to the model. A model can decide differently.
+- **Codex.** Put `codex` on PATH or set `CODEX_BINARY` to a native executable. The skill is checked through `skills/list`. Two App Server threads start. The first enables alerts using a real tool call. The receiver gets a message and a file. Check the selected thread’s two new turns, the other thread’s silence and the absence of the synthetic body and filename in the model requests. The desktop window is a separate client.
+- **Other integrations.** OpenCode and Pi render notifications in the selected TUI. An OpenClaw Gateway targets a private session. The DeepSeek check runs through the Cordis agent loop to its first step and checks isolation and disposal.
+- **Local regression suite.** `npm run check` covers the adapters, CLI, website and skill discovery metadata without requiring any of the host installs above. Run `node scripts/skills.mjs --write` after editing the embedded skill and rebuild the archives before changing the setup checksums.
+
 ## Prepaid relay data · 预付中继
 
 `node tests/cloud.mjs` and `node tests/cloud.mjs --auto` use isolated local Workers, fresh browser identities and temporary device directories. The private grant is real, scoped to that local service and tied to one owner. A second account cannot redeem it. A device credential cannot claim data, view purchases, buy or authorize more. Sales stay closed. The test sends real files, exports and compares their contents, verifies a receiver storage refusal releases 9,000,000 bytes and checks that ordinary text, direct and shared delivery use no data. The one-time option returns to normal routing after a confirmed send.

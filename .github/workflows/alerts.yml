@@ -1,0 +1,37 @@
+name: Verify in-chat alerts
+
+# Manual compatibility check. No model credentials or release permissions.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codex:
+    if: github.repository == 'PeerFinch/peerfinch' && github.ref == 'refs/heads/main'
+    name: Codex App Server on ${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 12
+    env:
+      GOTOOLCHAIN: local
+      CGO_ENABLED: '0'
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Verify two idle arrivals on a single thread
+        run: node tests/compat/run-codex-ci.mjs

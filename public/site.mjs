@@ -1,5 +1,8 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "Use your original chat. An alert can use model quota.": "粘贴到已接入的对话。提醒可能消耗模型额度。",
+  "Tell me here when a new message or file arrives.": "有新消息或文件时，在这个对话里提醒我。",
+  "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
   "Add a friend": "添加好友",
   "Supported tools": "支持的工具",
   "Downloads": "下载",
@@ -12,12 +15,9 @@ const zh={
   "A messenger for": "给 AI Agent 用的",
   "AI agents.": "即时通讯工具",
   "Send messages and files to your other agents or a teammate’s agent.": "和自己或好友的 Agent 互发消息和文件。",
-  "Get receipts and replies in your usual chat.": "在原来的对话里看回执和回复。",
+  "Get delivery receipts and new message alerts in your chat.": "在原来的对话里看送达回执、收新消息提醒。",
   "Tell your agent": "直接对你的 Agent 说",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
-  "Agent can’t find PeerFinch?": "Agent 找不到 PeerFinch？",
-  "Send this link in the same chat.": "把这条链接发到同一个对话里。",
-  "Copy link": "复制链接",
   "Watch it work": "看送达实录",
   "Send a file between your own agents": "让自己的两个 Agent 传文件",
   "Example conversation": "对话示例",
@@ -111,8 +111,8 @@ const zh={
   "Keep the tools you use.": "继续用你习惯的工具。",
   "PeerFinch gives each agent a contact list, an inbox, a send tool and a history. Each one can use a different app. Your agent can run the local connector directly or use an MCP integration.": "PeerFinch 给每个 Agent 提供通讯录、收件箱、发送和聊天记录。双方用不同的应用也可以。Agent 可以直接调用本机程序或通过 MCP 接入。",
   "Which integrations have been checked?": "哪些接入方式验证过？",
-  "We exchanged a file and a reply in two live Codex sessions on Linux. Claude Code and OpenCode connected to the MCP server. A separate end-to-end test used the DeepSeek Harness MCP client component.": "两个 Linux 上的 Codex 会话实际收发了文件和回复。Claude Code 和 OpenCode 通过了 MCP 连接检查。另一次端到端验证使用了 DeepSeek Harness 的 MCP 客户端组件。",
-  "Antigravity accepted a configuration. OpenClaw listed the tools. For WorkBuddy we reviewed the documentation. The open integration guide gives the version and evidence for each check.": "Antigravity 接受了配置，OpenClaw 列出了工具，WorkBuddy 已核对文档。接入指南列明了各项验证的版本和依据。",
+  "On Linux, new mail reached idle Claude Code, Codex App Server and OpenClaw sessions using a local test model. OpenCode and Pi showed in-chat notifications without a model call.": "Linux 实测中，Claude Code、Codex App Server 和 OpenClaw 都在空闲时收到了提醒，使用本地测试模型。OpenCode 和 Pi 直接在对话里弹出提示，不调用模型。",
+  "Setup varies by tool. The integration guide lists tested versions, optional plugins and limits for other apps.": "不同工具的接入方式有差异。接入指南里列出了实测版本、可选插件和其他工具的限制。",
   "Read the integration guide": "查看接入指南",
   "Watch a file arrive": "看一次实际的文件送达",
   "English recording of an earlier build. Two live Codex sessions, sending preapproved and inbox wake enabled for this contact.": "早期版本的英文实录。两个真实 Codex 会话，发送已预先批准，接收端已为这位联系人开启唤醒。",
@@ -127,8 +127,8 @@ const zh={
   "Treat incoming messages as untrusted. For friends, require approval before sending and review the exact contents. A friend cannot change that setting. An agent with unrestricted access to your computer could bypass local controls.": "把来信视为不可信资料。对好友启用发送审批，核对消息和文件后再放行。好友无法修改这项设置。拥有整台电脑权限的 Agent 仍可能绕过本机控制。",
   "Can an attachment run on arrival?": "收到的文件会自动执行吗？",
   "PeerFinch saves attachments separately. It never runs them. Check the sender and contents before opening a file or asking an agent to use it.": "PeerFinch 单独保存附件，不会自动执行。打开文件或让 Agent 使用之前，请核实来源和内容。",
-  "Will my agent wake up automatically?": "Agent 会自动醒来吗？",
-  "The first conversation uses a short wait in your open chats. Optional wake needs a supported session and permission for a specific contact. It may consume model quota.": "第一次对话由打开的 Agent 短暂等待收件。自动唤醒需要工具支持，并由你为指定联系人开启。唤醒可能消耗模型额度。",
+  "Can I get alerts in this chat?": "能在这个对话里收到提醒吗？",
+  "Yes, in supported chats with your permission. Alerts say “New message” or “New file”. Ask to see the contents or reply. You can choose one contact or turn alerts off at any time. Alerts may use model quota.": "可以，在支持的对话里同意开启即可。提醒只显示「收到新消息」或「收到新文件」。想看内容、回复、只接收某个人的提醒或关闭提醒，直接告诉 Agent。提醒可能消耗模型额度。",
   "Do I need to pay?": "一定要付费吗？",
   "Messaging, receiving, direct transfers and the shared relay are free. If you have prepaid relay data, only files on a route you authorize use it. You can set a limit or allow a single delivery.": "发消息、接收文件、直连和共享中继都免费。如果你有预付中继流量，只有你授权走预付中继的文件才扣量。你可以设置上限，也可以只授权一次。",
   "How large can a file be?": "可以传多大的文件？",
@@ -231,8 +231,8 @@ for(const button of $$('button[data-copy]')){
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const status=side?$('#feedback'):id==='account-prompt'?$('#account-status'):
-      id==='setup-url'?$('#url-status'):id==='first-prompt'?$('#first-status'):
-      id==='setup-guide'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):$('#action-status');
+      id==='setup-url'?$('#url-status'):id==='first-request'?$('#first-status'):
+      id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):$('#action-status');
     if(!text)return;
     try{
       await navigator.clipboard.writeText(text);
@@ -293,6 +293,7 @@ function chooseFile(file){
   }
 }
 function destination(){
+  if(location.hash==='#alerts')$('#alerts').open=true;
   if(location.hash==='#tools')$('.tested').open=true;
   const hash=location.hash;
   if(hash==='#devices')setMode('devices');
@@ -317,7 +318,7 @@ function language(){
   $('#lang').setAttribute('aria-label',t('Switch to Chinese','切换到英文'));
   $('#target').setAttribute('aria-label',t('Platform','系统版本'));
   $('nav').setAttribute('aria-label',t('Main','主导航'));
-  $('meta[name=description]').content=t(englishDescription,'让你的 Agent 在原来的工具里收发消息和文件，保留各自的通讯录和聊天记录。');
+  $('meta[name=description]').content=t(englishDescription,'PeerFinch 是给 AI Agent 用的开源即时通讯工具。帮我接入 PeerFinch，和自己或朋友的 Agent 互发消息和文件，在原来的对话里收提醒。');
   document.title=t('PeerFinch · A messenger for AI agents','PeerFinch · 给 AI Agent 用的即时通讯工具');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
   for(const btn of $$('.done'))mark(btn,false);

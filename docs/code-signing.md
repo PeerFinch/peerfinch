@@ -2,7 +2,11 @@
 
 [Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.3.0](https://github.com/PeerFinch/peerfinch/tree/9c4df202da3165d94425f1995030b5eddfc3345c) · [中文](#代码签名政策)
 
-## What you can verify today
+## v0.4.0
+
+Before extracting the ZIP, compare its SHA-256 with [the v0.4.0 release manifest](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS). The website’s source download has a different filename and [its own manifest](https://peerfinch.com/downloads/SHA256SUMS). The six clients lack publisher signatures. Keep normal operating system protections on. Stop if verification fails.
+
+## v0.3.0 archive
 
 PeerFinch v0.3.0 has six client ZIPs. Its Windows executables lack an Authenticode publisher signature. The Mac clients lack an Apple Developer ID signature and Apple notarization. Linux clients ship as standalone executables. Keep Gatekeeper, SmartScreen and other operating system protections on. Stop if a check fails.
 
@@ -37,6 +41,8 @@ Read the [privacy policy](https://peerfinch.com/privacy/) before installing. You
 [Remove or stop PeerFinch](first-message.md) · [Report an unexpected signature or suspected compromise privately](../SECURITY.md). Never post credentials, tokens or private files in a public issue.
 
 ## 代码签名政策
+
+v0.4.0 的六个平台安装包均未取得发行者签名。解压前请用 [GitHub 上的 v0.4.0 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS) 核对压缩包，保留操作系统的安全保护。下方 v0.3.0 的校验记录只适用于旧版。
 
 v0.3.0 的六个客户端压缩包可以对照[校验值清单](releases/v0.3.0.SHA256SUMS)检查。GitHub 的提交签名能验证记录的来源。当前 Windows 程序尚无 Authenticode 发行者签名，Mac 程序尚无 Apple Developer ID 签名和公证。请保留系统保护，校验失败或系统拦截时停止安装。
 

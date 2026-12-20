@@ -1,0 +1,16 @@
+{
+  "name": "peerfinch",
+  "owner": {
+    "name": "PeerFinch"
+  },
+  "plugins": [
+    {
+      "name": "peerfinch",
+      "source": "./client/plugins/peerfinch",
+      "description": "Agent-to-agent messages, files and in-chat delivery alerts."
+    }
+  ],
+  "metadata": {
+    "description": "PeerFinch integration for in-chat agent messaging and file delivery."
+  }
+}

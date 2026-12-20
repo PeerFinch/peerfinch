@@ -199,14 +199,17 @@ h1 em{color:var(--green);font-style:normal}
 .quick-start{margin-top:27px;max-width:445px}
 #first-label{font-size:15px;font-weight:600;margin-bottom:9px}
 .say{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 19px;background:#fff;border:1px solid #98cabc;box-shadow:0 5px 15px -7px #11433422;border-radius:18px}
-#first-prompt{font-size:clamp(18px,1.5vw,21px);font-weight:550;letter-spacing:-.02em;line-height:1.4;user-select:all}
+#first-request,#alert-request{min-width:0;white-space:pre-line;user-select:all;line-height:1.38}
+#setup-guide,#alert-request a{font-size:clamp(12px,1.06vw,14px);line-height:1.4;letter-spacing:-.015em;color:#496960;overflow-wrap:anywhere}
+#setup-guide:hover,#alert-request a:hover{color:var(--green);text-decoration:underline}
+#first-prompt{font-size:clamp(18px,1.5vw,21px);font-weight:550;letter-spacing:-.02em;line-height:1.4}
 #get-started{flex:none;min-width:108px;gap:8px;padding:10px 14px}
 #get-started.done{background:#e0f6ea;color:#075b49}
 .find-guide,#first-status{font-size:14px;color:var(--soft);line-height:1.5}
 .find-guide summary{color:inherit;width:fit-content;font-weight:500;padding:10px 0}
-.find-guide>div{display:flex;align-items:center;flex-wrap:wrap;gap:0 13px}
-.find-guide a{font-size:15px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
-.find-guide button{display:flex;align-items:center;gap:5px;min-height:44px}
+.find-guide>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#eaf3ed;border-radius:14px;color:var(--ink)}
+.find-guide>p:last-child{margin:7px 0}
+.find-guide button{flex:none;display:flex;align-items:center;gap:5px;min-height:44px}
 #first-status:not(:empty),#guide-status:not(:empty){margin-top:8px;color:var(--green);font-weight:600}
 .actions{flex-wrap:wrap;gap:0 20px;margin-top:4px}
 .actions button{gap:8px;min-height:48px;font-weight:600;font-size:15px}
@@ -368,6 +371,8 @@ h1 em{color:var(--green);font-style:normal}
 @media(max-width:350px){
  .actions button{font-size:13px;gap:4px}
  #first-prompt{font-size:15px}
+ #setup-guide{font-size:11.5px}
+ .say{padding-left:11px;gap:6px}
  .route{gap:4px}.agent{width:76px}.agent strong{font-size:12px}.packet .icon{display:none}
  .choose a{font-size:13px}.top .brand img{width:25px}
 }

@@ -57,12 +57,30 @@ try {
                       'endpoint_running: true','peerfinch as SELF contacts','mine: true','Never start account login for a simple connection'])
    assert(instructions.includes(step),step);
  const guideURL='https://peerfinch.com/start.md';
+ const alertURL='https://peerfinch.com/alerts.md';
+ for(const path of ['/alerts.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+                     '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
+   const res=await p.request.get(url+path);
+   assert.equal(res.status(),200,path);
+   assert.equal(await res.text(),readFileSync('public'+path,'utf8'),path);
+   if(path.endsWith('.md'))assert.match(res.headers()['content-type'],/^text\/markdown/i);
+   if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
+ }
+ const skill=readFileSync('public/SKILL.md');
+ assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
+              'sha256:'+createHash('sha256').update(skill).digest('hex'));
+ assert(instructions.includes('peerfinch skill install')&&instructions.includes(alertURL));
+ for(const doc of [instructions,readFileSync('public/alerts.md','utf8')]){
+   for(const step of ['peerfinch current','as SELF alerts on','as SELF alerts status','as SELF alerts off',
+                      'active: true','this_chat: true','--from HANDLE','model quota'])
+     assert(doc.includes(step),step);
+ }
  for(const path of ['/llms.txt','/sitemap.xml']){
    const info=await p.request.get(url+path);
    assert.equal(info.status(),200);
    const text=await info.text();
    assert.equal(text,readFileSync('public'+path,'utf8'));
-   assert(text.includes(guideURL));
+   assert(text.includes(guideURL)&&text.includes(alertURL)&&text.includes("https://peerfinch.com/SKILL.md"));
    assert.doesNotMatch(text,/\/account\/|\/add\/|\/api\/|\/checkout\//);
  }
  assert(instructions.includes('peerfinch meet CODE SIDE --online --wait 20'));
@@ -82,31 +100,37 @@ try {
    assert.match(example,lang==='en'?/Maya replied via her agent/:/小王通过他的 Agent 回复/);
    assert(!await p.locator('.hero textarea').count());
    const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
+   const connectRequest=prompt+'\n'+guideURL;
+   const alertRequest=(lang==='en'?'Tell me here when a new message or file arrives.':'有新消息或文件时，在这个对话里提醒我。')+'\n'+alertURL;
+   assert(readme.includes('\n'+connectRequest+'\n')&&readme.includes('\n'+alertRequest+'\n'));
+   assert.equal(await p.locator('#first-request').textContent(),connectRequest);
+   assert.equal(await p.locator('#alert-request').textContent(),alertRequest);
    const firstLine=await p.locator('.hero #first-prompt').innerText();
    assert.equal(firstLine,prompt);
    assert.equal(await p.locator('link[rel=help]').getAttribute('href'),guideURL);
    assert(readme.slice(0,readme.indexOf('<picture>')).includes('\n'+prompt+'\n'));
    assert(readme.includes(guideURL));
    assert(!readme.includes('Ask once about any install')&&!readme.includes('合在一起问我一次'));
-   assert(await p.locator('#setup-guide').isHidden());
+   assert(await p.locator('#setup-guide').isVisible());
+   assert(await p.locator('#alert-request').isHidden());
    assert(await p.locator('#mine').isHidden());
    for(const [width,height] of [[320,568],[390,844],[1280,720]]){
      await p.setViewportSize({width,height});
      const box=await p.locator('#get-started').boundingBox();
      assert(box.y>=0 && box.y+box.height<=height && box.x+box.width<=width);
      await p.click('#get-started');
-     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),connectRequest);
      assert.equal(await p.evaluate(()=>location.hash),'');
      assert(await p.locator('#first-status').isVisible());
      assert(!/connected|已连接/i.test(await p.locator('#first-status').innerText()));
    }
    await p.click('.find-guide summary');
    assert.equal(await p.locator('#setup-guide').getAttribute('href'),guideURL);
-   await p.click('[data-copy="setup-guide"]');
-   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),guideURL);
+   await p.click('[data-copy="alert-request"]');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),alertRequest);
    await p.click('.find-guide summary');
    await p.click('#get-started');
-   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),connectRequest);
    await p.setViewportSize({width:1280,height:830});
    await play(p,lang,false,'#watch-now');
    await p.waitForFunction(()=>document.activeElement.id==='watch-now');
@@ -291,11 +315,11 @@ try {
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#friend-prompt').textContent());
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
- assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.');
+ assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+guideURL);
  await p.click('.find-guide summary');
- await p.click('[data-copy="setup-guide"]');
+ await p.click('[data-copy="alert-request"]');
  await p.waitForFunction(()=>document.getElementById('guide-status').textContent.includes('manually'));
- assert.equal(await p.evaluate(()=>String(getSelection())),guideURL);
+ assert.equal(await p.evaluate(()=>String(getSelection())),'Tell me here when a new message or file arrives.\n'+alertURL);
  console.log('✓ Chat prompts, README parity, guide, friend links, language changes and clipboard fallback');
  for(const slug of ['pricing','privacy','terms','refunds','support','checkout']) {
    for(const lang of ['en','zh']){

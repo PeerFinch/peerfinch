@@ -1,0 +1,289 @@
+// Real Codex App Server and local fixture model. No auth, chat history or
+// user configuration is loaded. The fixture may only invoke a fixed command
+// against a build explicitly selected by the tester.
+import { tmpdir } from 'node:os';
+import { spawn, execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { setTimeout as pause } from 'node:timers/promises';
+import { join, resolve, dirname, delimiter } from 'node:path';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+const windows = process.platform === 'win32';
+const home = mkdtempSync(join(tmpdir(), 'peerfinch-alert-')),
+  cwd = join(home, 'project'),
+  ch = join(home, '.codex');
+for (const path of [cwd, ch, join(home, 'bin'), join(home, 'local'), join(home, 'roaming')])
+  mkdirSync(path);
+const bin = join(home, 'bin', windows ? 'peerfinch.exe' : 'peerfinch');
+copyFileSync(resolve(process.env.PEERFINCH_BINARY), bin);
+const connector = process.env.PEERFINCH_CONNECTOR_BINARY
+  ? resolve(process.env.PEERFINCH_CONNECTOR_BINARY)
+  : bin;
+const cliPath = process.env.CODEX_BINARY;
+const env = {
+  HOME: home,
+  USERPROFILE: home,
+  APPDATA: join(home, 'roaming'),
+  LOCALAPPDATA: join(home, 'local'),
+  PATH: [join(home, 'bin'), ...(cliPath ? [dirname(resolve(cliPath))] : []), process.env.PATH].join(
+    delimiter,
+  ),
+  CODEX_HOME: ch,
+  LANG: 'C.UTF-8',
+  PEERFINCH_CONNECT: 'http://127.0.0.1:1',
+};
+if (windows) {
+  for (const key of [
+    'SYSTEMROOT',
+    'WINDIR',
+    'COMSPEC',
+    'PATHEXT',
+    'TEMP',
+    'TMP',
+    'ProgramFiles',
+    'PSModulePath',
+  ])
+    if (process.env[key]) env[key] = process.env[key];
+} else env.SHELL = '/bin/bash';
+const cli = (args, input, vars = {}) =>
+  JSON.parse(
+    execFileSync(args.some((a) => ['join', 'send', 'stop'].includes(a)) ? connector : bin, args, {
+      input: JSON.stringify(input),
+      cwd,
+      env: { ...env, ...vars },
+      encoding: 'utf8',
+      timeout: 25000,
+    }),
+  );
+const cmd = 'peerfinch as second alerts on --lang zh --from first';
+let n = 0;
+const requests = [];
+const provider = createServer(async (req, res) => {
+  if (!req.url.startsWith('/v1/responses') || req.method !== 'POST') {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
+  const buf = [];
+  for await (const b of req) buf.push(b);
+  let body = Buffer.concat(buf);
+  if (req.headers['content-encoding'] === 'zstd')
+    body = (await import('node:zlib')).zstdDecompressSync(body);
+  const data = JSON.parse(body);
+  const names = data.tools.map((t) => t.name || t.type);
+  requests.push(data.input);
+  ++n;
+  const s = JSON.stringify(data.input.at(-1)),
+    text = s.includes('📬 PeerFinch 收到新文件')
+      ? '📬 PeerFinch 收到新文件。'
+      : s.includes('📬 PeerFinch 收到新消息')
+        ? '📬 PeerFinch 收到新消息。'
+        : 'Receiver is idle.';
+  const id = 'resp_' + randomUUID(),
+    mid = 'msg_' + randomUUID();
+  const useTool = n === 1 && names.includes('exec_command');
+  const message = useTool
+    ? {
+        type: 'function_call',
+        id: 'fc_' + randomUUID(),
+        name: 'exec_command',
+        call_id: 'call_pf',
+        arguments: JSON.stringify({ cmd, login: false, yield_time_ms: 5000 }),
+      }
+    : {
+        id: mid,
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'output_text', text, annotations: [] }],
+      };
+  const response = {
+    id,
+    object: 'response',
+    created_at: Math.floor(Date.now() / 1000),
+    model: data.model,
+    status: 'completed',
+    output: [message],
+    usage: { input_tokens: 15, output_tokens: 4, total_tokens: 19 },
+  };
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  });
+  for (const evt of [
+    { type: 'response.created', response: { ...response, status: 'in_progress', output: [] } },
+    {
+      type: 'response.output_item.added',
+      output_index: 0,
+      item: useTool
+        ? { ...message, status: 'in_progress', arguments: '' }
+        : { ...message, status: 'in_progress', content: [] },
+    },
+    useTool
+      ? {
+          type: 'response.function_call_arguments.delta',
+          item_id: message.id,
+          output_index: 0,
+          delta: message.arguments,
+        }
+      : {
+          type: 'response.output_text.delta',
+          output_index: 0,
+          content_index: 0,
+          item_id: mid,
+          delta: text,
+        },
+    {
+      type: 'response.output_item.done',
+      output_index: 0,
+      item: { ...message, status: 'completed' },
+    },
+    { type: 'response.completed', response },
+  ]) {
+    res.write('event: ' + evt.type + '\ndata: ' + JSON.stringify(evt) + '\n\n');
+  }
+  res.end();
+});
+provider.listen(0, '127.0.0.1');
+await once(provider, 'listening');
+writeFileSync(
+  join(ch, 'config.toml'),
+  'model_provider = "fixture"\nmodel = "gpt-5.5"\n[model_providers.fixture]\nname = "Synthetic alert test"\nbase_url = "http://127.0.0.1:' +
+    provider.address().port +
+    '/v1"\nwire_api = "responses"\nsupports_websockets = false\n',
+);
+const c = spawn(cliPath || 'codex', ['app-server'], { cwd, env, stdio: 'pipe' });
+const reader = createInterface({ input: c.stdout });
+let seq = 0;
+const obs = [],
+  calls = new Map(),
+  turns = [];
+c.stderr.resume();
+reader.on('line', (line) => {
+  const val = JSON.parse(line);
+  if (calls.has(val.id)) {
+    const { resolve, reject } = calls.get(val.id);
+    calls.delete(val.id);
+    if (val.error) reject(new Error(val.error.message));
+    else resolve(val.result);
+    return;
+  }
+  if (val.method === 'turn/completed') {
+    turns.push(val.params);
+  }
+  if (val.method === 'item/completed') {
+    obs.push(val.params);
+  }
+});
+function rpc(method, params, notify = false) {
+  const id = notify ? undefined : ++seq;
+  return new Promise((resolve, reject) => {
+    if (!notify) {
+      calls.set(id, { resolve, reject });
+      setTimeout(() => {
+        if (calls.delete(id)) reject(new Error('RPC timed out ' + method));
+      }, 11000).unref();
+    } else resolve();
+    c.stdin.write(JSON.stringify({ method, params, id, jsonrpc: '2.0' }) + '\n');
+  });
+}
+async function until(cb) {
+  for (let i = 0; i < 300; i++) {
+    if (cb()) return;
+    await pause(100);
+  }
+  throw Error('timed out');
+}
+try {
+  const a = cli(['join', 'first', '--online']);
+  cli(['join', 'second', '--online']);
+  cli(['skill', 'install', 'codex']);
+  const as = ['as', 'second', 'alerts'];
+  await rpc('initialize', {
+    clientInfo: { name: 'pf_test', title: 'PeerFinch test', version: '0.1' },
+    capabilities: {},
+  });
+  await rpc('initialized', {}, true);
+  const skills = await rpc('skills/list', { cwds: [cwd], forceReload: true });
+  assert(
+    skills.data.some((d) =>
+      d.skills.some(
+        (s) =>
+          s.name === 'peerfinch' &&
+          s.description.includes('Connect this chat to PeerFinch') &&
+          s.enabled,
+      ),
+    ),
+    'Codex must discover the local PeerFinch skill',
+  );
+  const { thread } = await rpc('thread/start', {
+    cwd,
+    approvalPolicy: 'never',
+    sandbox: 'danger-full-access',
+  });
+  const other = (await rpc('thread/start', { cwd, approvalPolicy: 'never', sandbox: 'read-only' }))
+    .thread;
+  await rpc('turn/start', {
+    threadId: thread.id,
+    input: [{ type: 'text', text: '帮我接入 PeerFinch' }],
+  });
+  await until(() => turns.length);
+  assert.equal(turns[0].turn.status, 'completed');
+  const status = cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id });
+  assert(
+    status.active && status.this_chat && status.notices === 0,
+    'actual host shell must activate the listener',
+  );
+  assert.equal(status.host, 'codex');
+  assert.equal(status.from, 'first');
+  assert(!cli([...as, 'status'], undefined, { CODEX_THREAD_ID: other.id }).this_chat);
+  assert.equal(cli(['current'], undefined, { CODEX_THREAD_ID: thread.id }).name, 'second');
+  assert.equal(cli(['current'], undefined, { CODEX_THREAD_ID: other.id }).name, undefined);
+  assert.equal(turns.length, 1);
+
+  writeFileSync(join(a.share_directory, 'private-file.txt'), 'SYNTHETIC_PRIVATE_TEST bytes');
+  for (const [i, files] of [[], ['private-file.txt']].entries()) {
+    const start = performance.now();
+    cli(['as', 'first', 'send', 'second'], { text: 'SYNTHETIC_PRIVATE_TEST message', files });
+    await until(() => turns.length === i + 2);
+    assert.equal(turns.at(-1).threadId, thread.id);
+    assert.equal(turns.at(-1).turn.status, 'completed');
+    console.log('in-session after ms', Math.round(performance.now() - start));
+  }
+  assert(!obs.some((x) => x.threadId === other.id));
+  assert(!JSON.stringify(requests).includes('SYNTHETIC_PRIVATE_TEST'));
+  assert(!JSON.stringify(requests).includes('private-file.txt'));
+  assert.deepEqual(
+    obs
+      .filter((x) => x.item.type === 'agentMessage')
+      .slice(-2)
+      .map((x) => x.item.text),
+    ['📬 PeerFinch 收到新消息。', '📬 PeerFinch 收到新文件。'],
+  );
+  assert.equal(cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id }).notices, 2);
+  assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 1);
+  assert.equal(cli([...as, 'off']).active, false);
+  console.log(
+    'PASS Codex App Server · message and file to idle thread · no turn on the other thread',
+  );
+} finally {
+  for (const args of [
+    ['as', 'second', 'alerts', 'off'],
+    ['as', 'first', 'stop'],
+    ['as', 'second', 'stop'],
+  ]) {
+    try {
+      cli(args);
+    } catch {}
+  }
+  const closed = once(c, 'close');
+  c.stdin.end();
+  provider.close();
+  provider.closeAllConnections();
+  await Promise.race([closed, pause(2500, null, { ref: false })]);
+  if (c.exitCode === null) c.kill();
+  rmSync(home, { recursive: true, force: true, maxRetries: 6, retryDelay: 300 });
+}

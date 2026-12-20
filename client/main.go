@@ -13,15 +13,20 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
   peerfinch join --online --with HANDLE PRINT   Confirm a sibling before creating a new identity
   peerfinch agents                               List your own agents and fingerprints
+  peerfinch current                              Check this chat's local binding and alert support
+  peerfinch skill status|install|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
+  peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh]    Notify this chat of new arrivals
+  peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
+  peerfinch as HANDLE alerts stream|next         Print content-free alerts (continuous or one)
   peerfinch account login [DEVICE-NAME]          Get an owner approval link for this installation
   peerfinch account sync [--wait SECONDS]        Enroll named agents and refresh the directory
   peerfinch account status|directory             View device status or the owner's saved contacts
@@ -106,6 +111,18 @@ func cli(ctx context.Context, a []string) error {
 		return nil
 	}
 	switch a[0] {
+	case "current":
+		if len(a) != 1 {
+			return errAlertUsage
+		}
+		return currentChat(os.Stdout)
+	case "skill":
+		return skillCommand(a[1:], os.Stdout)
+	case "run-alerts":
+		if len(a) != 3 || !validID.MatchString(a[2]) {
+			return errAlertUsage
+		}
+		return backgroundAlerts(ctx, a[1], a[2], os.Stdin)
 	case "join", "account", "as", "agents":
 		return selectAgent(ctx, a, os.Stdin, os.Stdout)
 	case "meet":

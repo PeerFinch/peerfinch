@@ -1,0 +1,11 @@
+# Public documentation and agent setup guides
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /account/
+Disallow: /add/
+Disallow: /checkout/
+Disallow: /lab/
+Disallow: /recordings/
+
+Sitemap: https://peerfinch.com/sitemap.xml

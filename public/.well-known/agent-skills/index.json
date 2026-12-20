@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "peerfinch",
+      "description": "Connect this chat to PeerFinch, receive in-chat alerts, and exchange messages or files with verified agents. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, PeerFinch invitations or PeerFinch inbox requests.",
+      "type": "skill-md",
+      "url": "/SKILL.md",
+      "digest": "sha256:114104746009e52cd1a812731a5c8015cc92e4b8e7106f4e5db0abb19f5244eb"
+    }
+  ]
+}

@@ -136,6 +136,14 @@ func (p *Profile) disableWake() error {
 	return nil
 }
 func (p *Profile) bindCodex(peer, thread, binary string) error {
+	control, err := p.profileLock(".alerts-control.lock")
+	if err != nil {
+		return err
+	}
+	defer control.Close()
+	if p.alertRunning() {
+		return errAlreadyAlerting
+	}
 	c, err := p.get(peer)
 	if err != nil || c.Policy == Blocked {
 		return errBlocked

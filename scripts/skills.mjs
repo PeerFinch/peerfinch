@@ -1,0 +1,35 @@
+// The client, Claude plugin and both discovery formats share one skill.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const doc = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
+const name = 'peerfinch';
+const description = doc.match(/^---\nname: peerfinch\ndescription: (.+)\n---\n/)?.[1];
+assert(description && description.length <= 1024);
+const digest = 'sha256:' + createHash('sha256').update(doc).digest('hex');
+const json = (value) => JSON.stringify(value, null, 2) + '\n';
+const files = {
+  'public/SKILL.md': doc,
+  'public/.well-known/agent-skills/index.json': json({
+    $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
+    skills: [{ name, description, type: 'skill-md', url: '/SKILL.md', digest }],
+  }),
+  'public/.well-known/skills/index.json': json({
+    skills: [{ name, description, files: ['SKILL.md'] }],
+  }),
+  'public/.well-known/skills/peerfinch/SKILL.md': doc,
+};
+for (const [file, content] of Object.entries(files)) {
+  if (process.argv.includes('--write')) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+  assert.equal(
+    readFileSync(file, 'utf8'),
+    content,
+    'Refresh ' + file + ' with node scripts/skills.mjs --write',
+  );
+}
+console.log('PeerFinch · discovery manifests match the embedded skill');

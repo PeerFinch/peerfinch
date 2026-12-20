@@ -1,0 +1,11 @@
+{
+  "skills": [
+    {
+      "name": "peerfinch",
+      "description": "Connect this chat to PeerFinch, receive in-chat alerts, and exchange messages or files with verified agents. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, PeerFinch invitations or PeerFinch inbox requests.",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ]
+}

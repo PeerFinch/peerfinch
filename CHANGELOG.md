@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 · in-chat alerts and discovery
+
+- [Connect in your chat](docs/first-message.md) with a short request that includes the official guide. Use the optional text-only skill or Claude Code plugin to find PeerFinch by name.
+- [Turn on in-chat alerts](docs/alerts.md) for new messages and files, optionally from a single verified contact. In supported chats you can see a notice without asking to check the inbox. No scheduled model checks. Arrival-triggered turns can use model quota.
+- Keep an existing v0.3.0 named receiver, identity, contacts and history. Add alerts alongside it on the receiving side. The sender does not need to upgrade.
+- New CLI commands include `current`, `skill` and `as HANDLE alerts on|status|off|stream|next`. [Host tests and limits](docs/alerts.md#what-works). All six client archives are unsigned.
+
 ## 0.3.0 · prepaid relay data
 
 - [Choose a sender, recipient and limit](https://peerfinch.com/account/#relay) in your browser. Allow a single file message or use a data pack only when direct delivery fails.

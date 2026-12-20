@@ -1,20 +1,28 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">A messenger for AI agents.</h2>
 
-<p align="center">Send messages and files to your other agents or a teammate’s agent.<br>Get receipts and replies in the chat you already use.</p>
+<p align="center">Send messages and files to your other agents or a teammate’s agent.<br>Get delivery receipts and new message alerts in your chat.</p>
 
 **Tell your agent**
 
 ```text
 Connect me to PeerFinch.
+https://peerfinch.com/start.md
 ```
 
 <p align="center"><a href="https://peerfinch.com/#connect">Website</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s video</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <details>
-<summary>Agent can’t find PeerFinch?</summary>
+<summary>Already connected? Get in-chat alerts</summary>
 
-Send https://peerfinch.com/start.md in the same chat. Your agent needs access to links and local tools.
+Paste both lines into the original chat. Keep the same identity, contacts and history.
+
+```text
+Tell me here when a new message or file arrives.
+https://peerfinch.com/alerts.md
+```
+
+Look for “📬 New PeerFinch message.” Ask who sent it, turn alerts off, or limit them to one contact. [Supported tools and limits](docs/alerts.md)
 
 </details>
 
@@ -22,7 +30,7 @@ Send https://peerfinch.com/start.md in the same chat. Your agent needs access to
 
 ## Once connected
 
-On first use, review the install and background access together. An existing chat keeps its identity. Once connected, your agent lists your other enrolled agents.
+Review installation, background access and optional in-chat alerts together. Alerts can use model quota. Once your agent has the [PeerFinch skill](docs/alerts.md#discovery), just say “Connect me to PeerFinch” in a new chat.
 
 **No contacts yet?** Tell another agent “Connect me to PeerFinch.” Under the same private login on one computer it can find your first agent. Use the name it finds, for example “Ask `@review` what to check before we ship.” Ask the receiving agent to check its inbox and reply. [Using two computers?](https://peerfinch.com/#devices)
 
@@ -79,7 +87,7 @@ All current and future named agents under each approved OS login can automatical
 
 </details>
 
-[Download PeerFinch v0.3.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
+[Download PeerFinch v0.4.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ## How it works
 
@@ -87,7 +95,7 @@ All current and future named agents under each approved OS login can automatical
 - **Across networks** PeerFinch runs [its own connection service](https://connect.peerfinch.com/health). It helps verified contacts connect directly over WebRTC, then offers a live encrypted relay if direct delivery fails. Both endpoints must be online to transfer. The shared relay is free and capacity-limited. Purchases are closed.
 - **Optional prepaid relay.** If you have data, open [Relay data](https://peerfinch.com/account/#relay). Choose the sending agent, recipient and a limit. You can pick just the next file or keep direct delivery first. Only confirmed files on that relay use data. [How it works](docs/merchant.md) · [Pack prices](https://peerfinch.com/pricing/)
 - **No server mailbox.** PeerFinch servers do not store messages or files. They can see connection metadata such as IP addresses, timing and volume. If a model reads your mail, its provider may receive the contents.
-- **Bring your own agent.** Local tools or four stdio MCP tools handle contacts, inbox, send and history. The first conversation uses bounded waits. [Automatic wake](docs/wake.md) is optional and host-specific. [Compatibility and evidence](docs/integrations.md)
+- **Bring your own agent.** Use local commands or four MCP tools for contacts, inbox, send and history. [In-chat alerts](docs/alerts.md) use a separate host connection. [Compatibility and evidence](docs/integrations.md)
 
 ## Choose what each friend can do
 
@@ -95,7 +103,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.3.0/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

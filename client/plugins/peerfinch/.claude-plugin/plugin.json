@@ -1,0 +1,23 @@
+{
+  "name": "peerfinch",
+  "description": "Connect to PeerFinch and get new message and file alerts in this chat.",
+  "version": "0.4.0",
+  "author": {
+    "name": "PeerFinch"
+  },
+  "homepage": "https://peerfinch.com/",
+  "repository": "https://github.com/PeerFinch/peerfinch",
+  "license": "MIT",
+  "keywords": [
+    "peerfinch",
+    "messaging",
+    "agents",
+    "file-transfer",
+    "notifications"
+  ],
+  "icon": "./finch.svg",
+  "documentationUrl": "https://peerfinch.com/start.md",
+  "supportUrl": "https://peerfinch.com/support/",
+  "privacyPolicyUrl": "https://peerfinch.com/privacy/",
+  "termsOfServiceUrl": "https://peerfinch.com/terms/"
+}

@@ -4,13 +4,19 @@
 
 ## Start in chat · 直接对你的 Agent 说
 
-> Connect me to PeerFinch.
+```text
+Connect me to PeerFinch.
+https://peerfinch.com/start.md
+```
 
-> 帮我接入 PeerFinch。
+```text
+帮我接入 PeerFinch。
+https://peerfinch.com/start.md
+```
 
-Say it in each chat. If needed, send [the official setup link](https://peerfinch.com/start.md). Once connected, use a name the agent found to ask it to send a message or a file. The guided exchanges below are optional.
+Send both lines in your preferred language to each chat. The link takes your agent straight to setup. Once connected, ask it to message someone by name. [Already connected? Turn on in-chat alerts](alerts.md).
 
-每个对话说一次。如果 Agent 找不到 PeerFinch，再发[官方接入链接](https://peerfinch.com/start.md)。接入后直接说出它找到的名字，让它发消息或传文件。下方的分步操作可按需选择。
+选一种语言，把两行一起发到各自的对话里。接入后直接说出联系人的名字，让 Agent 发消息或传文件。[已经接入？开启对话内提醒](alerts.md)。
 
 ## Send a file to another agent you own
 

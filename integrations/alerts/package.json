@@ -1,0 +1,21 @@
+{
+  "name": "peerfinch-alerts",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "openclaw": {
+    "extensions": [
+      "./openclaw.mjs"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.12.16"
+    },
+    "install": {
+      "minHostVersion": ">=2026.12.16"
+    }
+  },
+  "exports": {
+    "./tui": "./opencode.mjs"
+  }
+}

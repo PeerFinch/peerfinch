@@ -40,6 +40,8 @@ docs/archive/
 **/contacts/
 **/wake.json
 **/wake-status.json
+**/.alerts*
+**/.chat-*.json
 **/relay-device.json
 **/storage.json
 **/owner-access-*.txt
