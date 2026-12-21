@@ -1,12 +1,16 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.7.0](https://github.com/PeerFinch/peerfinch/tree/v0.7.0) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.7.0](https://github.com/PeerFinch/peerfinch/tree/859919384fb32a648b5cb42a2e52442d6dacd801) · [中文](#代码签名政策)
 
 ## v0.7.0
 
 The six platform packages do not have verified publisher signatures. Keep OS protections enabled. Compare the ZIP's SHA-256 with the [release manifest](https://github.com/PeerFinch/peerfinch/releases/download/v0.7.0/SHA256SUMS) and the [setup guide](../public/start.md#install) before extraction.
 
 六个平台的安装包均未获得系统认可的发行者签名。请保留系统安全保护，在解压前核对 [GitHub 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.7.0/SHA256SUMS)。
+
+The SHA-256 of the [archived v0.7.0 manifest](releases/v0.7.0.SHA256SUMS) is `3a0b4fbc42be4dd7f487e65bd888e25811baca29254e1390f03daf7b2d10b8fa`. The [verification workflow](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.7.0.yml) rebuilds the six client ZIPs and source ZIP from the pinned commit. All seven digests must match before GitHub can issue [build attestations](https://github.com/PeerFinch/peerfinch/attestations).
+
+[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.7.0.yml)会从固定版本的源码重新构建并核对全部七个压缩包。GitHub 构建证明用于核对来源。Windows 和 macOS 的发行者签名另需平台认可的证书。
 
 ## v0.6.0
 

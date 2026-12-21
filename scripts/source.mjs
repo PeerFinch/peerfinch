@@ -43,6 +43,7 @@ const items=[
  '.github/workflows/windows-store.yml','docs/windows-store.md','scripts/store/AppxManifest.xml.in',
  'scripts/store/build.py','scripts/store/check-runner.ps1','scripts/store/logo.mjs','scripts/store/test_build.py',
  'scripts/store/Assets/StoreLogo.png','scripts/store/Assets/Square44x44Logo.png','scripts/store/Assets/Square150x150Logo.png',
+ '.github/workflows/attest-v0.7.0.yml','docs/releases/v0.7.0.SHA256SUMS',
  '.github/workflows/attest-v0.6.0.yml','docs/releases/v0.6.0.SHA256SUMS',
  '.github/workflows/attest-v0.5.0.yml','docs/releases/v0.5.0.SHA256SUMS',
  '.github/workflows/attest-v0.4.0.yml','docs/releases/v0.4.0.SHA256SUMS',
