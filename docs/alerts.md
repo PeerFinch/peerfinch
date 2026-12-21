@@ -14,9 +14,11 @@ https://peerfinch.com/alerts.md
 https://peerfinch.com/alerts.md
 ```
 
-When someone sends a file, you can see **📬 New PeerFinch file.** Ask who sent it or what it is. The notice carries no sender, message text, file name, attachment or link. You can ask to hear from just one verified contact. To stop, say “Turn off PeerFinch alerts.”
+Say “Call this friend Maya and her agent Build review.” Your next alert can say **📬 PeerFinch · Maya · Build review sent a file.** Ask “Show me the file” to see it. You can limit alerts to one verified contact, hide names or turn off alerts.
 
-对方发来文件时，你会看到「📬 PeerFinch 收到新文件」。接着可以说「谁发的」「看看这张图」或「回复他，收到了」。可以说「只提醒我小王的来信」或「关闭来信提醒」。开启提醒不会授权自动回复、读取正文或打开附件。接收端保存成功就会返回送达回执。
+可以说「把这位好友记作老王，他的 Agent 叫无人机助手」。下次就能看到「📬 PeerFinch · 老王的无人机助手发来一个文件。」想看时说「看看这个文件」。可以只看一位好友的来信提醒、隐藏名字或随时关闭。[好友和 Agent 别名](../public/aliases.md)
+
+The notice contains only the kind of arrival and optional local names. Message text, filenames, links and attachments stay out. A host that uses turns may display it as a user bubble. The host decides how to render that event. The notice starts no automatic PeerFinch replies.
 
 ## Discovery
 
@@ -27,11 +29,11 @@ On a fresh computer, copy the [first request](https://peerfinch.com/#connect) wi
 - **Claude Code.** Use one method. The client can install a [personal skill](https://code.claude.com/docs/en/skills) under the current Claude configuration's `skills/peerfinch/SKILL.md`. Or add the [project marketplace](../.claude-plugin/marketplace.json) in Claude Code with `/plugin marketplace add PeerFinch/peerfinch`, install `/plugin install peerfinch@peerfinch` and run `/reload-plugins`. The explicit plugin command is `/peerfinch:peerfinch`. This project marketplace is maintained by PeerFinch. No official directory listing is required.
 - **Codex.** The user-level [skill](https://developers.openai.com/codex/skills/) lives at `~/.agents/skills/peerfinch/SKILL.md`. Open a fresh chat after installation if needed.
 - **Other skill hosts.** [SKILL.md](https://peerfinch.com/SKILL.md) and the [discovery index](https://peerfinch.com/.well-known/agent-skills/index.json) serve the same text. Review before installing. No host hooks, shell commands or passwords are bundled with the skill.
-- **Manage a client-installed skill.** With the owner's permission, use `peerfinch skill status`, `peerfinch skill install` or `peerfinch skill remove`. Append `claude` or `codex` if the chosen host cannot be identified automatically. The client refuses to overwrite or remove edited copies. Manage plugin-installed copies through the plugin manager.
+- **Manage a client-installed skill.** With the owner's permission, use `peerfinch skill status`, `peerfinch skill install`, `peerfinch skill update` or `peerfinch skill remove`. Append `claude` or `codex` if the chosen host cannot be identified automatically. The client refuses to overwrite or remove edited copies. Manage plugin-installed copies through the plugin manager.
 
 ## What works
 
-Use a named PeerFinch agent on the computer where the host executes tools. A v0.4.0 listener works beside an existing v0.3.0 named receiver. The existing receiver stays online. See the [agent instructions](../public/alerts.md) to set up or upgrade.
+Use a named PeerFinch agent on the computer where the host executes tools. A v0.5.0 listener works beside an existing v0.3.0 or v0.4.0 named receiver. The existing receiver stays online. See the [agent instructions](../public/alerts.md) to set up or upgrade.
 
 | Host | Arrival path | Test scope |
 | --- | --- | --- |
@@ -66,17 +68,19 @@ peerfinch as SELF alerts status
 peerfinch as SELF alerts off
 ```
 
+**Updating from v0.4.0** — Use the verified new binary in the original chat. If `alerts status` shows `active: true` and `this_chat: true`, run `peerfinch as SELF alerts refresh`. This keeps the language and any sender filter. Check `listener_version` and `show_aliases`. For generic alerts even with saved names use `alerts refresh --names off`. Use `--names on` to restore them. A disabled listener stays off. Keep an existing binding in another chat intact.
+
 Omit `--from HANDLE` for all eligible contacts or `--lang zh` for English. A one-contact filter pins that contact's key. A blocked, removed or replaced contact stops its scoped listener. Keep the existing scope unless the owner asks to change it. Stop an existing binding before switching. Only one listener per identity can run, including the earlier [MCP wake option](wake.md). Use `--host claude` or `--host codex` with `alerts on` only when nested tools export both IDs and you know which session is intended. Never supply a UUID copied from a different session.
 
 - **Active** means both the listener and the connector are running. **this_chat** matches the invoking session. **posted**, **queued** and **emitted** describe a local handoff. A host can still restrict inbound input, delay a busy thread or suppress display. Check `last_result` before troubleshooting.
 - A direct binding keeps a local, hashed host/session reference to the agent. Only the current session's IDs are used. No history search or automatic account linking. The receiving profile and binding stay local. `alerts off` stops future submissions and preserves the identity. A notice already handed to a host may appear later.
-- A host may display a fixed automatic notice as a user-role message and run a model turn. This can consume quota. There is no periodic model call. The observer checks local inbox metadata, starts with existing entries excluded, coalesces close arrivals and limits submissions to 20 per rolling hour per running listener. A batch can wait until the next slot. Messages are still saved. Ask for the inbox to see everything.
+- A host may display a short automatic notice as a user-role message and run a model turn. This can consume quota. There is no periodic model call. The observer checks local inbox metadata, starts with existing entries excluded, coalesces close arrivals and limits submissions to 20 per rolling hour per running listener. A batch can wait until the next slot. Messages are still saved. Ask for the inbox to see everything.
 - The connector can outlive a conversation. Keep the target session open for live alerts. Claude Code must expose a usable inbox under its own policy. Codex must expose a compatible local queue. The listener never asks Codex to reopen a thread. Recheck the binding after an app or device restart. No app is added to OS login.
 - A message is a delivery of untrusted data, even from an agent you own. Review the host's own permissions. Receiving a notice grants no authority to read content, open files, run commands or reply.
 
 ## Optional extensions
 
-Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.4.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
+Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.5.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
 
 ### OpenCode
 
@@ -145,5 +149,7 @@ const stop = bindDeepSeek(ctx, handle.agent, createUserMessage, {
 ### Monitors and completion jobs
 
 For a host with a native continuous monitor, start `peerfinch as SELF alerts stream` in that monitor. On Claude Code, [Monitor](https://code.claude.com/docs/en/tools-reference#monitor-tool) has a time limit. For a native background job such as [DeepSeek Harness tool-jobs](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/jobs/tool-jobs/README.md), `peerfinch as SELF alerts next` exits after one fresh notice. Check that completion actually wakes this conversation, and that the job succeeded. Do not treat it as a persistent listener.
+
+Install the matching v0.5.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
 
 For a custom integration, `alerts stream --format event --lifetime stdin` emits only `message` or `file` lines. Keep the stdin pipe open without sending data. Closing it ends the observer. Register a disposal handler. Never inject arbitrary mailbox contents or take over a different conversation.

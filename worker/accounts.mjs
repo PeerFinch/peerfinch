@@ -1,16 +1,18 @@
 // Public HTTP boundary. Only this Worker can reach directory objects directly.
 // Session cookies and device authorizations have disjoint scopes.
+import { signIn } from './signin.mjs';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { allowedKeys, digest, identifier, problem, requireThat as check, readLimited, readObject, token } from './paddle.mjs';
 import { invoke, SESSION_MS, uidOK, nameOK, equalDigest } from './directory.mjs';
 
 const text = new TextEncoder();
-const web = new Set(['packs/view','packs/include','packs/buy','packs/link','packs/cancel','packs/check','packs/checkout',
+const web = new Set(['login/options','login/email','login/verify','login/google','login/finish','login/remove',
+  'packs/view','packs/include','packs/buy','packs/link','packs/cancel','packs/check','packs/checkout',
   'packs/allow','packs/revoke','view','logout','delete','key/create','key/login','key/rotate',
   'passkey/options','passkey/finish','passkey/remove','pair/view','pair/approve',
   'device/name','device/remove','agent/set','friend/save','friend/remove','friend/grant']);
 const native = new Set(['device/reserve','device/release','device/start','device/poll','device/cancel','device/sync','device/logout','device/watch']);
-const temporary = new Set(['key/create','passkey/options','device/start']);
+const temporary = new Set(['key/create','passkey/options','device/start','login/google','login/email']);
 // A burst of delivery reservations, balance reads or background syncs from
 // one household must not exhaust the owner's ability to pause or revoke.
 // The caller cannot select a bucket or mint extra keys with arbitrary IDs.
@@ -90,6 +92,12 @@ async function passkey(req, env, url, headers, op, body) {
 }
 
 async function browser(req,env,url,headers,op,body) {
+  if (op.startsWith('login/')||op==='delete') return signIn({
+    env,url,ip:req.headers.get('CF-Connecting-IP')||'local',
+    owner:()=>owner(req,url),
+    read:name=>readCookie(req,cookieName(url,name)),
+    set:(name,value,seconds)=>setCookie(headers,url,name,value,seconds)
+  },op,body);
   if (op === 'passkey/options' || op === 'passkey/finish') return passkey(req,env,url,headers,op,body);
   if (op === 'key/create' || op === 'key/login') {
     const create = op === 'key/create';
@@ -134,15 +142,9 @@ async function browser(req,env,url,headers,op,body) {
       fields(body,'key','agent','policy');
       check(['free','both','send','off'].includes(body.policy));
       break;
-    case 'delete':
-      fields(body,'confirm');
-      check(body.confirm === auth.uid);
-      break;
     default: fields(body);
   }
-  const result=await act(body);
-  if(op==='delete')setCookie(headers,url,'session','',0);
-  return result;
+  return act(body);
 }
 
 async function deviceAuth(req) {
@@ -209,7 +211,7 @@ export async function accountAPI(request,env,url) {
         Upgrade:'websocket','X-Device':auth.device,'X-Proof':auth.proof
       }});
     }
-    const raw = await readLimited(request,op === 'device/sync' ? 16384 : op === 'passkey/finish' ? 24576 : 2048);
+    const raw = await readLimited(request,op === 'device/sync' ? 16384 : op === 'passkey/finish' ? 24576 : op.startsWith('login/') ? 4096 : 2048);
     const body = readObject(raw);
     const result = web.has(op) ? await browser(request,env,url,headers,op,body) : await device(request,env,op,body);
     return Response.json(result,{headers});

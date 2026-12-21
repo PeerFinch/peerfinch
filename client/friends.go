@@ -98,11 +98,19 @@ func (p *Profile) addFriend(input, policy string) (map[string]string, error) {
 }
 
 func (p *Profile) addressBook() ContactList {
+	return p.contactList(p.localNames())
+}
+
+func (p *Profile) friendView(c Contact, book aliasBook) FriendView {
+	mine, _ := p.relation(c.Card)
+	return FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine, LocalNames: book.lookup(c.Name, hash(c.Key))}
+}
+
+func (p *Profile) contactList(book aliasBook) ContactList {
 	out := ContactList{p.self.Name, []FriendView{}}
 	for _, c := range p.contacts() {
 		if c.Policy != Blocked {
-			mine, _ := p.relation(c.Card)
-			out.Contacts = append(out.Contacts, FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine})
+			out.Contacts = append(out.Contacts, p.friendView(c, book))
 		}
 	}
 	return out
@@ -190,6 +198,8 @@ func liveCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	emit := json.NewEncoder(out).Encode
 	switch args[0] {
+	case "alias":
+		return p.aliasCommand(ctx, args[1:], out)
 	case "setup", "me":
 		if args[0] == "me" && len(args) != 1 {
 			break
@@ -220,6 +230,9 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return p.online(ctx, r, args[0] == "connect")
 	case "contacts":
+		if len(args) == 3 && args[1] == "--friend" {
+			return p.aliasCommand(ctx, []string{"list", args[2]}, out)
+		}
 		if len(args) != 1 {
 			break
 		}
@@ -230,9 +243,10 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		var peer string
 		if len(args) == 2 {
-			peer = strings.TrimPrefix(args[1], "@")
-			if !handle.MatchString(peer) {
-				return errProtocol
+			var err error
+			peer, err = p.resolvePeer(args[1])
+			if err != nil {
+				return err
 			}
 		}
 		return emit(History{Notice, p.log(peer, 20, args[0] == "inbox")})
@@ -244,9 +258,9 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if err != nil {
 			return err
 		}
-		recipient := strings.TrimPrefix(args[1], "@")
-		if !handle.MatchString(recipient) {
-			return errProtocol
+		recipient, pin, err := p.resolveTarget(args[1])
+		if err != nil {
+			return err
 		}
 		data, err := io.ReadAll(io.LimitReader(in, MaxText*6+4097))
 		if err != nil || !utf8.Valid(data) || len(data) > MaxText*6+4096 {
@@ -261,7 +275,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
 			return errors.New("supply a JSON object with text and/or files on standard input")
 		}
-		entry, err := p.queue(recipient, body.Text, body.Files)
+		entry, err := p.queuePinned(recipient, pin, body.Text, body.Files)
 		if err != nil {
 			return err
 		}
@@ -282,7 +296,13 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			cancel()
 			<-done
 		}
-		return emit(map[string]string{"to": recipient, "id": entry.Message.ID, "state": entry.State, "route": entry.Route})
+		return emit(struct {
+			To    string `json:"to"`
+			ID    string `json:"id"`
+			State string `json:"state"`
+			Route string `json:"route"`
+			LocalNames
+		}{recipient, entry.Message.ID, entry.State, entry.Route, p.localNames().lookup(recipient, entry.PeerFingerprint)})
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
 }

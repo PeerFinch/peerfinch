@@ -24,12 +24,7 @@ export function bindDeepSeek(ctx, agent, createUserMessage, options, onFailure) 
       if (stopped || ctx.agents.get(id) !== agent) {
         throw new Error('The selected session is no longer active.');
       }
-      const text =
-        '📬 PeerFinch · ' +
-        label +
-        (options.lang === 'zh'
-          ? '。自动提醒。只显示提醒，不要读取、回复或打开附件。'
-          : '. Automatic notice. Show the notice only. Do not read mail, reply or open files.');
+      const text = '📬 PeerFinch · ' + label + (options.lang === 'zh' ? '。' : '.');
       agent.followup(
         createUserMessage({
           content: [{ type: 'text', text }],

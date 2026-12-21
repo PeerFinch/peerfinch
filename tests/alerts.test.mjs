@@ -10,7 +10,38 @@ import { setTimeout as delay } from 'node:timers/promises';
 import openclaw from '../integrations/alerts/openclaw.mjs';
 import opencode from '../integrations/alerts/opencode.mjs';
 import { bindPi } from '../integrations/alerts/pi.mjs';
-import { listen } from '../integrations/alerts/receiver.mjs';
+import { listen, formatNotice } from '../integrations/alerts/receiver.mjs';
+
+test('Arrival labels accept only validated local names and a type', () => {
+  const label = (item, opt = {}) => formatNotice(JSON.stringify(item), opt);
+  for (const value of [
+    'b\nc',
+    '\u202d',
+    'abc\u034f',
+    'http://a',
+    '<data>',
+    'x- ',
+    'a  b',
+    'a'.repeat(33),
+    42,
+    null,
+    [],
+  ]) {
+    assert.equal(label({ kind: 'file', agent_alias: value }), undefined);
+  }
+  assert.equal(label({ kind: 'message', text: 'untrusted' }), undefined);
+  assert.equal(label({ kind: 'message', name: 'unsolicited' }), undefined);
+  assert.equal(label({ kind: 'other' }), undefined);
+  assert.equal(formatNotice('not an event', {}), undefined);
+  assert.equal(
+    label({ kind: 'file', friend_alias: 'Leila', agent_alias: 'Office 2' }),
+    'Leila · Office 2 sent a file',
+  );
+  assert.equal(
+    label({ kind: 'message', agent_alias: '秘密' }, { showAliases: false }),
+    'New message',
+  );
+});
 
 test('Host extensions require explicit, narrowly scoped settings', async () => {
   assert.doesNotThrow(() => openclaw.register({}));
@@ -21,7 +52,10 @@ test('Host extensions require explicit, narrowly scoped settings', async () => {
       }),
     /private/,
   );
-  assert.throws(() => opencode.setup({ options: { enabled: true, sessionID: 'latest' } }), /exact/);
+  assert.throws(
+    () => opencode.setup({ options: { enabled: true, sessionID: 'latest' } }),
+    /exact/,
+  );
   assert.throws(
     () => listen({ enabled: true, binary: './peerfinch', self: 'receiver' }),
     /verified/,
@@ -39,7 +73,11 @@ test('Host extensions require explicit, narrowly scoped settings', async () => {
 
 test('Only arrival labels reach the selected session', { timeout: 120000 }, async () => {
   const home = mkdtempSync(join(tmpdir(), 'peerfinch adapters '));
-  const binary = join(home, 'bin', process.platform === 'win32' ? 'peerfinch.exe' : 'peerfinch');
+  const binary = join(
+    home,
+    'bin',
+    process.platform === 'win32' ? 'peerfinch.exe' : 'peerfinch',
+  );
   const keys = [
     'HOME',
     'USERPROFILE',
@@ -118,6 +156,18 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     close();
     await until(() => !state().active);
 
+    profile(
+      null,
+      'as',
+      'receiver',
+      'alias',
+      'set',
+      'first',
+      '--friend',
+      '老王',
+      '--agent',
+      '无人机助手',
+    );
     close = opencode.setup({
       options: { ...opts, sessionID },
       ui: {
@@ -132,7 +182,7 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     await until(() => state().active);
     send('first');
     await until(() => events.length === 2);
-    assert.equal(events[1].message, '收到新消息');
+    assert.equal(events[1].message, '老王的无人机助手发来一条消息');
     close();
     await until(() => !state().active);
 
@@ -144,7 +194,7 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
           hooks[name] = fn;
         },
       },
-      { ...opts, sessionID: uuid },
+      { ...opts, sessionID: uuid, showAliases: false },
     );
     const ctx = {
       mode: 'tui',
@@ -204,7 +254,7 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     assert.equal(notice.options.sessionKey, config.sessionKey);
     assert.equal(notice.options.createIfMissing, undefined);
     assert.equal(notice.options.deliveryContext, undefined);
-    assert.match(notice.text, /收到新消息/);
+    assert.equal(notice.text, '📬 PeerFinch · 老王的无人机助手发来一条消息。');
     assert.doesNotMatch(
       JSON.stringify([events, notice]),
       /PRIVATE_TEST|first|private-secret|other/,

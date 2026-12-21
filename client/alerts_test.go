@@ -109,7 +109,7 @@ func TestSkillInstallRemoveAndCollisions(t *testing.T) {
 		}
 		must(t, skillCommand([]string{"install", host}, &out))
 		must(t, os.WriteFile(file, []byte("my own skill"), 0600))
-		for _, op := range []string{"install", "remove"} {
+		for _, op := range []string{"install", "update", "remove"} {
 			if err := skillCommand([]string{op, host}, &out); !errors.Is(err, errSkillExists) {
 				t.Fatal("custom skill changed")
 			}
@@ -152,33 +152,33 @@ func TestAlertsIgnoreHistoryAndInvalidOrRevokedMail(t *testing.T) {
 	if len(ids) != 2 || ids[0] == old || ids[1] == old {
 		t.Fatal("missed arrivals")
 	}
-	if ok, file := b.alertable(opt, id); !ok || !file {
+	if a, ok := b.inspectArrival(opt, id); !ok || !a.file {
 		t.Fatal("attachment signal missing")
 	}
-	if ok, _ := b.alertable(opt, unrelated); ok {
+	if _, ok := b.inspectArrival(opt, unrelated); ok {
 		t.Fatal("wrong peer")
 	}
-	if ok, _ := b.alertable(alertOptions{}, unrelated); !ok {
+	if _, ok := b.inspectArrival(alertOptions{}, unrelated); !ok {
 		t.Fatal("expected other allowed agent")
 	}
-	if ok, _ := b.alertable(alertOptions{}, "../identity"); ok {
+	if _, ok := b.inspectArrival(alertOptions{}, "../identity"); ok {
 		t.Fatal("unsafe id")
 	}
 	var entry Entry
 	must(t, readJSON(b.file("inbox", id), &entry))
 	entry.PeerFingerprint = hash(c.card().Key)
 	must(t, writeJSON(b.file("inbox", id), entry))
-	if ok, _ := b.alertable(alertOptions{}, id); ok {
+	if _, ok := b.inspectArrival(alertOptions{}, id); ok {
 		t.Fatal("wrong pinned key")
 	}
 	entry.PeerFingerprint = opt.Pin
 	entry.State = "pending"
 	must(t, writeJSON(b.file("inbox", id), entry))
-	if ok, _ := b.alertable(opt, id); ok {
+	if _, ok := b.inspectArrival(opt, id); ok {
 		t.Fatal("pending arrival")
 	}
 	must(t, b.policy("first", Blocked))
-	if ok, _ := b.alertable(opt, old); ok {
+	if _, ok := b.inspectArrival(opt, old); ok {
 		t.Fatal("blocked contact")
 	}
 	if _, e = b.parseAlerts([]string{"on", "--from", "first"}); !errors.Is(e, errBlocked) {
@@ -247,7 +247,7 @@ func TestNewAlertLifecycle(t *testing.T) {
 		if _, active := b.alertState(); active {
 			t.Fatal("still active")
 		}
-		expected := alertText("zh", true) + "\n"
+		expected := (LocalNames{}).notice("zh", true) + "\n"
 		if mode == "stream" {
 			expected = "file\n"
 		}
@@ -259,7 +259,7 @@ func TestNewAlertLifecycle(t *testing.T) {
 func TestClaudeLocalPacket(t *testing.T) {
 	var out bytes.Buffer
 	target := chatTarget{Token: "local-auth"}
-	must(t, target.postClaude(&out, alertText("en", false)))
+	must(t, target.postClaude(&out, (LocalNames{}).notice("en", false)))
 	dec := json.NewDecoder(&out)
 	var auth map[string]string
 	var msg struct {
@@ -268,7 +268,7 @@ func TestClaudeLocalPacket(t *testing.T) {
 	}
 	must(t, dec.Decode(&auth))
 	must(t, dec.Decode(&msg))
-	if auth["type"] != "auth" || auth["token"] != target.Token || msg.Type != "user" || msg.Message["content"] != alertText("en", false) || msg.Message["role"] != "user" || dec.Decode(&msg) != io.EOF {
+	if auth["type"] != "auth" || auth["token"] != target.Token || msg.Type != "user" || msg.Message["content"] != (LocalNames{}).notice("en", false) || msg.Message["role"] != "user" || dec.Decode(&msg) != io.EOF {
 		t.Fatal("bad local packet")
 	}
 }

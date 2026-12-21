@@ -41,6 +41,7 @@ docs/archive/
 **/wake.json
 **/wake-status.json
 **/.alerts*
+**/.aliases.json
 **/.chat-*.json
 **/relay-device.json
 **/storage.json

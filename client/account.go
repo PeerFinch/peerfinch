@@ -458,9 +458,13 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.waitCommand(ctx, cmd[1:], out)
 		case "alerts":
 			return p.alertCommand(ctx, cmd[1:], in, out)
-		case "listen", "connect", "contacts", "history", "inbox", "send", "friend":
+		case "pending":
+			if len(cmd) == 1 {
+				return pending(p)
+			}
+		case "listen", "connect", "contacts", "history", "inbox", "send", "friend", "alias":
 			return p.liveProfileCommand(ctx, cmd, in, out)
-		case "config", "policy", "pending", "approve", "deny", "cancel", "export", "storage", "wake", "card":
+		case "config", "policy", "approve", "deny", "cancel", "export", "storage", "wake", "card":
 			return cli(ctx, append([]string{cmd[0], p.path}, cmd[1:]...))
 		}
 	}

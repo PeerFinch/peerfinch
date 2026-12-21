@@ -253,7 +253,7 @@ func (p *Profile) readWake() []View {
 		if !validID.MatchString(id) || readJSON(p.file("inbox", id), &e) != nil || e.State != "received" || e.Message.From != b.Peer || e.Message.To != p.self.Name || e.Message.ID != id {
 			continue
 		}
-		items = append(items, e.view())
+		items = append(items, p.localNames().view(p, e))
 	}
 	s.IDs = nil
 	if len(items) > 0 {

@@ -28,10 +28,7 @@ export default {
         const stop = listen(
           options,
           async (label) => {
-            const suffix =
-              options.lang === 'zh'
-                ? '。这是自动提醒。只显示提醒，不要查收、回复或操作附件。'
-                : '. Automatic notice. Show the notice only. Do not read mail, reply or open files.';
+            const suffix = options.lang === 'zh' ? '。' : '.';
             const receipt = system.enqueueSessionEvent('📬 PeerFinch · ' + label + suffix, {
               agentId,
               sessionKey,

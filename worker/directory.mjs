@@ -1,3 +1,4 @@
+import {identityIndex,signInWindow} from './identity.mjs';
 import {ledger,relayOn} from './ledger.mjs';
 import {validBytes} from './pricing.mjs';
 import {allowedKeys} from './paddle.mjs';
@@ -60,7 +61,8 @@ async function checkPasskey(record,op,input,origin) {
 }
 
 function dashboard(a,uid) {
-  return {uid,created:a.created,hasKey:!!a.keyHash,passkeys:a.credentials.map(({id,created})=>({id,created})),
+  return {uid,created:a.created,hasKey:!!a.keyHash,
+    ...(a.login?{email:a.login.email,google:!!a.login.google}:{}),passkeys:a.credentials.map(({id,created})=>({id,created})),
     devices:a.devices.map(({id,label,created})=>({id,label,created})),
     agents:a.agents,friends:a.friends,grants:a.grants};
 }
@@ -121,7 +123,7 @@ function adjust(a,op,data) {
     }
     case 'passkey/remove':
       lookup(a.credentials,'id',data.id);
-      check(a.keyHash || a.credentials.length > 1,'last_key',409);
+      check(a.keyHash || a.login || a.credentials.length > 1,'last_key',409);
       a.credentials = a.credentials.filter(x=>x.id !== data.id);
       break;
     default: throw problem(404,'not_found');
@@ -177,7 +179,14 @@ export class CloudAccount {
     const data = watch ? null : await req.json();
     return this.ctx.blockConcurrencyWhile(async()=>{
       try {
+        if (kind==='signins') {
+          const owner=(uid,method,value={})=>invoke(this.env,'owner',uid,method,{...value,uid});
+          return Response.json(await identityIndex(this.storage,owner,op,data));
+        }
         const record = await this.storage.get('record');
+        if (kind==='mailbox'||kind==='mailrate') {
+          return Response.json(await signInWindow(this.storage,record,op,data,equalDigest));
+        }
         if (watch) {
           const id=req.headers.get('X-Device');
           const d=record?.devices.find(x=>x.id===id);
@@ -214,13 +223,17 @@ export class CloudAccount {
     const item = await this.storage.get('record');
     if (!item?.expires) return;
     if (item.expires <= Date.now()) await this.storage.deleteAll();
-    else await this.storage.setAlarm(item.expires);
+    else if(item.pending) {
+      item.pending=item.pending.filter(c=>c.expires>Date.now());
+      await this.storage.put('record',item);
+      await this.storage.setAlarm(Math.min(item.expires,...item.pending.map(c=>c.expires)));
+    } else await this.storage.setAlarm(item.expires);
   }
   async temporary(r,kind,op,input) {
     const now = Date.now();
     if ((kind === 'pair' && op === 'start') || (kind === 'challenge' && op === 'issue')) {
       check(!r,'conflict',409);
-      const expires = now + (kind === 'pair' ? 600_000 : 150_000);
+      const expires = now + (kind === 'pair' || input.oauth ? 600_000 : 150_000);
       await this.storage.setAlarm(expires);
       await this.storage.put('record',{...input,expires});
       return {expires};
@@ -251,14 +264,22 @@ export class CloudAccount {
   async account(a,op,input) {
     const {uid,session,newSession,data} = input;
     const now = Date.now();
+    if(op==='identity/state') {
+      // Private recovery path for the index. It cannot return an address.
+      return {login:a?.login?{mail:a.login.mail,google:a.login.google}:null};
+    }
     let changed = true, result;
     if (newSession) {
-      const create = op === 'passkey/create' || op === 'key/create';
+      const create = op === 'passkey/create' || op === 'key/create' || op === 'identity/create';
       if (create) {
         check(!a,'conflict',409);
         a = {created:now,sessions:[],devices:[],credentials:[],agents:[],friends:[],grants:[]};
       }
-      if (op === 'key/create') a.keyHash = input.keyHash;
+      if (op==='identity/login'||op==='identity/create') {
+        check(create || (a?.login && a.login.mail===input.login.mail &&
+          (!a.login.google||a.login.google===input.login.google)),'identity_conflict',409);
+        a.login=input.login;
+      } else if (op === 'key/create') a.keyHash = input.keyHash;
       else if (op === 'key/login') check(equalDigest(a?.keyHash,input.keyHash),'invalid_key',401);
       else {
         check(a,'passkey_failed',401);
@@ -291,6 +312,22 @@ export class CloudAccount {
       check(active,'sign_in',401);
       switch (op) {
         case 'authorize': return {ok:true};
+        case 'identity/check':
+        case 'identity/add':
+        case 'identity/remove': {
+          check(active.expires-now>=SESSION_MS-10*60_000,'reauthenticate',401);
+          if(op==='identity/check')return {ok:true};
+          if(op==='identity/remove') {
+            check(a.keyHash||a.credentials.length,'last_key',409);
+            delete a.login;
+          } else {
+            check(!a.login||(a.login.mail===input.login.mail &&
+              (!a.login.google||a.login.google===input.login.google)),'identity_conflict',409);
+            a.login=input.login;
+          }
+          a.sessions=[active];
+          break;
+        }
         case 'packs/view':
           check(allowedKeys(data,[]));
           return ledger(this.env,'view',uid,{permits:a.permits||[]});

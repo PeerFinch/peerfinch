@@ -29,6 +29,20 @@ function matches(a, b) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Narrowly allow the on-demand Turnstile widget on the account page.
+    // Do not forward OAuth query parameters to asset storage.
+    if (url.pathname==='/account/' && ['GET','HEAD'].includes(request.method)) {
+      const asset=await env.ASSETS.fetch(new Request(url.origin+'/account/',{method:request.method}));
+      const page=new Response(asset.body,asset);
+      page.headers.set('Content-Security-Policy',[
+        "default-src 'self'", "script-src 'self' https://challenges.cloudflare.com",
+        "frame-src https://challenges.cloudflare.com", "connect-src 'self' https://challenges.cloudflare.com",
+        "img-src 'self' data:", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'"
+      ].join('; '));
+      page.headers.set('Cache-Control','no-store, private');
+      page.headers.set('Referrer-Policy','no-referrer');
+      return page;
+    }
     if (url.pathname.startsWith('/api/account/')) return accountAPI(request,env,url);
     const slug=url.pathname.replace(/^\/|\/$/g,'');
     if(sections.includes(slug))return storePage(request,env,url,slug);

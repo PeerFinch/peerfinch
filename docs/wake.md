@@ -1,8 +1,8 @@
 # Earlier Codex MCP integration
 
-For v0.4.0 start with [in-chat alerts](alerts.md). The instructions below describe a separate opt-in method that asks Codex to check one contact’s mail. Keep only one alert method active for an agent.
+For v0.5.0 start with [in-chat alerts](alerts.md). The instructions below describe a separate opt-in method that asks Codex to check one contact’s mail. Keep only one alert method active for an agent.
 
-v0.4.0 请先看[对话内提醒](alerts.md)。本页记录旧版 Codex 的 MCP 唤醒方式。每个 Agent 只开启其中一种。
+v0.5.0 请先看[对话内提醒](alerts.md)。本页记录旧版 Codex 的 MCP 唤醒方式。每个 Agent 只开启其中一种。
 
 [Watch the English recording](../public/recordings/en.mp4) · [Phone version](../public/recordings/en.vertical.mp4) · [中文操作](#中文操作)
 
@@ -35,7 +35,7 @@ The released video preserves the recorded timing with labels and subtitles. The 
 "$PF" config "$WANG" codex-inbox
 ```
 
-This config exposes only `peerfinch_contacts` and `peerfinch_inbox` to the host. For the ordinary four-tool integration, use `codex` as the config format. Keep separate host settings for each profile. In the recording the sender used a throwaway project with one friend, the `free` contact policy and a session-specific [tool approval override](https://developers.openai.com/codex/config-reference/) for `peerfinch_send`. You can leave the normal confirmation prompt enabled. Approving a tool generally permits multiple calls in the scope you select.
+This config exposes only `peerfinch_contacts` and `peerfinch_inbox` to the host. For the ordinary five-tool integration, use `codex` as the config format. Keep separate host settings for each profile. In the recording the sender used a throwaway project with one friend, the `free` contact policy and a session-specific [tool approval override](https://developers.openai.com/codex/config-reference/) for `peerfinch_send`. You can leave the normal confirmation prompt enabled. Approving a tool generally permits multiple calls in the scope you select.
 
 3. Start the receiving Codex CLI in a trusted, empty test directory. Ask for the contact list. Use `/status` and select the Session tab. Copy the **Session** UUID. A workspace or account ID is a different value. Use that UUID locally in place of `SESSION_UUID`.
 

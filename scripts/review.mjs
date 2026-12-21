@@ -57,7 +57,10 @@ config.name=name;
 config.workers_dev=workers;
 config.preview_urls=false;
 config.vars={RELAY_BILLING:'review',SUPPORT_ORIGIN:input,ACCOUNT_ORIGIN:input};
-if(input==='https://peerfinch.com')config.vars.SUPPORT_EMAIL='support@peerfinch.com';
+if(input==='https://peerfinch.com'){
+  config.vars.SUPPORT_EMAIL='support@peerfinch.com';
+  config.send_email=[{name:'LOGIN_EMAIL',allowed_sender_addresses:['code@login.peerfinch.com']}];
+}
 if(repository)config.vars.PUBLIC_REPOSITORY=repository;
 if(!workers)config.routes=[{pattern:address.hostname,custom_domain:true}];
 const file=join(destination,'wrangler.json');

@@ -402,6 +402,7 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
+	LocalNames
 	Route         string     `json:"route,omitempty"`
 	RelayApproved bool       `json:"relay_delivery,omitempty"`
 	ID            string     `json:"id"`
@@ -523,7 +524,11 @@ func (p *Profile) snapshot(files []string) ([]Attachment, error) {
 	return ret, nil
 }
 func (p *Profile) queue(to, text string, files []string) (Entry, error) {
-	return p.queueFrom(to, text, func(id string) ([]Attachment, error) {
+	return p.queuePinned(to, "", text, files)
+}
+
+func (p *Profile) queuePinned(to, pin, text string, files []string) (Entry, error) {
+	return p.queueFrom(to, pin, text, func(id string) ([]Attachment, error) {
 		att, err := p.snapshot(files)
 		if errors.Is(err, errStream) {
 			return p.streamSnapshot(id, files)
@@ -533,11 +538,11 @@ func (p *Profile) queue(to, text string, files []string) (Entry, error) {
 }
 
 // Snapshot the attachments under the same lock as the message.
-func (p *Profile) queueFrom(to, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
+func (p *Profile) queueFrom(to, pin, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	c, err := p.get(to)
-	if err != nil || c.Policy == Blocked {
+	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
 	}
 	if len(names(filepath.Join(p.path, "outbox"))) >= 64 {
@@ -670,6 +675,7 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 }
 func (p *Profile) log(peer string, limit int, inboxOnly bool) []View {
 	entries := []View{}
+	book := p.localNames()
 	for _, d := range []string{"inbox", "sent"} {
 		if d == "sent" && inboxOnly {
 			continue
@@ -688,7 +694,7 @@ func (p *Profile) log(peer string, limit int, inboxOnly bool) []View {
 			if d == "sent" && e.State != "delivered" && p.isCancelled(id) {
 				e.State = "cancelled"
 			}
-			entries = append(entries, e.view())
+			entries = append(entries, book.view(p, e))
 		}
 	}
 	sort.Slice(entries, func(i, j int) bool {

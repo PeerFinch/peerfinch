@@ -58,7 +58,7 @@ try {
    assert(instructions.includes(step),step);
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
- for(const path of ['/alerts.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/alerts.md','/aliases.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -233,10 +233,11 @@ try {
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
    if(lang==='en')await english(p);
-   for(const id of ['ask-inbox','ask-send','ask-file','ask-history']){
+   for(const id of ['ask-inbox','ask-send','ask-file','ask-history','ask-alias']){
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
      assert(!line.includes('@wang')&&!line.includes('orders.zip')&&!line.includes('@maya'));
+     if(id==='ask-alias')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'通讯录':'contacts'));
      if(id==='ask-file')assert.match(line,/Confirm both|跟我核对/);
      if(id==='ask-history')assert.match(line,/Don’t resend|不要重发/);
      if(id==='ask-inbox')assert.match(line,/Don’t open|别打开/);

@@ -13,18 +13,24 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
   peerfinch join --online --with HANDLE PRINT   Confirm a sibling before creating a new identity
   peerfinch agents                               List your own agents and fingerprints
   peerfinch current                              Check this chat's local binding and alert support
-  peerfinch skill status|install|remove [HOST]    Discover PeerFinch by name (claude or codex)
+  peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE alias set PEER --friend NAME --agent NAME   Save one or both local names
+  peerfinch as HANDLE alias list [FRIEND]        List confirmed contacts or a friend's agents
+  peerfinch as HANDLE alias resolve FRIEND/AGENT Check one recipient before sending
+  peerfinch as HANDLE alias clear PEER [friend|agent]   Remove one or both names
+  peerfinch as HANDLE alias rename-friend OLD NEW       Rename a local friend group
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
-  peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh]    Notify this chat of new arrivals
+  peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off]    Notify this chat
+  peerfinch as HANDLE alerts refresh [--names on|off]   Update this chat's existing listener
   peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
   peerfinch as HANDLE alerts stream|next         Print content-free alerts (continuous or one)
   peerfinch account login [DEVICE-NAME]          Get an owner approval link for this installation
@@ -92,7 +98,7 @@ func pending(p *Profile) error {
 			out = append(out, struct {
 				Pending
 				Review View `json:"review"`
-			}{q, e.view()})
+			}{q, p.localNames().view(p, e)})
 		} else {
 			out = append(out, q)
 		}
@@ -138,7 +144,7 @@ func cli(ctx context.Context, a []string) error {
 			return errMembership
 		}
 		return backgroundEndpoint(ctx, a[1], a[2])
-	case "setup", "me", "inspect", "friend", "connect", "listen", "contacts", "inbox", "history", "send":
+	case "setup", "me", "inspect", "friend", "connect", "listen", "contacts", "inbox", "history", "send", "alias":
 		return liveCommand(ctx, a, os.Stdin, os.Stdout)
 	}
 	if a[0] == "pair" && len(a) == 1 {

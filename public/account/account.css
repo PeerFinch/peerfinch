@@ -127,3 +127,33 @@ footer a{font-weight:600;color:var(--green)}
   .pf-stat{display:flex;flex-wrap:wrap;gap:1px 12px;align-items:center;justify-content:space-between}
   .pf-stat small{width:100%;text-align:right}
 }
+
+.login-controls h2{font-size:clamp(24px,2.2vw,28px)}
+.login-controls .btn{width:100%;margin:8px 0 0}
+.login-controls .google{position:relative;background:white;color:#1f1f1f;border:1px solid #747775;font-size:16px;font-weight:500;gap:10px;padding:0 16px}
+.login-controls .google:hover{background:#f7f8f8}
+.login-controls .google img{clip-path:inset(9px);margin:-3px -1px -3px -10px}
+.login-controls .divider{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:13px;margin:16px 0 6px}
+.divider::before,.divider::after{content:"";height:1px;flex:1;background:var(--line)}
+.login-controls .small{overflow-wrap:anywhere}
+.login-controls #login-code{font:600 24px/1.4 ui-monospace,monospace;letter-spacing:.38em;padding-left:calc(13px + .38em);text-align:center}
+.login-controls #login-code::placeholder{color:#bcc5c3}
+.login-controls #login-email{height:47px}
+.login-controls form .btn{margin-top:13px}
+.login-controls .check:not(:empty){margin-top:12px}
+.login-controls .between{margin-top:8px}
+.login-controls .popup-help{font-size:13px;margin:12px 0 0}
+@media(max-width:850px){
+  .auth{display:flex;flex-direction:column;align-items:stretch}
+  .auth .welcome{order:2}
+  .auth .welcome .motif,.auth .welcome .eyebrow{display:none}
+  .auth .welcome h1{font-size:24px}
+  .auth .welcome h1 br{display:none}
+  .auth .welcome h1 em::before{content:" "}
+  .auth .welcome p{font-size:15px}
+}
+@media(max-width:390px){
+  .auth .panel{padding:19px}
+  .login-controls .google{font-size:15px;padding:0 10px}
+  .login-controls .check:not(:empty){margin-inline:-8px}
+}

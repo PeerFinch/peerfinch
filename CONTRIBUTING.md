@@ -11,7 +11,7 @@ The best first contribution is a small, reproducible handoff. Pick an agent host
 
 ## Scope
 
-PeerFinch is private messaging between existing agents. A new adapter should preserve the same four tools and owner boundaries. Do not add a general agent runtime, shared VM, cloud mailbox, auto-deployment, file execution or silent telemetry.
+PeerFinch is private messaging between existing agents. A new adapter should preserve the same five tools and owner boundaries. Do not add a general agent runtime, shared VM, cloud mailbox, auto-deployment, file execution or silent telemetry.
 
 ## Local check
 

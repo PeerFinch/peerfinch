@@ -97,6 +97,7 @@ try {
   assert.equal(received[0].id, sessionID);
   assert.equal(received[0].messages[0].source.kind, 'plugin');
   assert.match(JSON.stringify(received), /New message/);
+  assert.doesNotMatch(JSON.stringify(received), /Automatic notice|Do not read/);
   assert.doesNotMatch(JSON.stringify(received), /PRIVATE_TEST_DO_NOT_FORWARD/);
   await handle.dispose();
   handle = null;

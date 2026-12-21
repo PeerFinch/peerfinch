@@ -4,7 +4,14 @@
 import { tmpdir } from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  mkdtempSync,
+  writeFileSync,
+  mkdirSync,
+  copyFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as pause } from 'node:timers/promises';
 import { join, resolve, dirname, delimiter } from 'node:path';
@@ -28,9 +35,11 @@ const env = {
   USERPROFILE: home,
   APPDATA: join(home, 'roaming'),
   LOCALAPPDATA: join(home, 'local'),
-  PATH: [join(home, 'bin'), ...(cliPath ? [dirname(resolve(cliPath))] : []), process.env.PATH].join(
-    delimiter,
-  ),
+  PATH: [
+    join(home, 'bin'),
+    ...(cliPath ? [dirname(resolve(cliPath))] : []),
+    process.env.PATH,
+  ].join(delimiter),
   CODEX_HOME: ch,
   LANG: 'C.UTF-8',
   PEERFINCH_CONNECT: 'http://127.0.0.1:1',
@@ -50,13 +59,17 @@ if (windows) {
 } else env.SHELL = '/bin/bash';
 const cli = (args, input, vars = {}) =>
   JSON.parse(
-    execFileSync(args.some((a) => ['join', 'send', 'stop'].includes(a)) ? connector : bin, args, {
-      input: JSON.stringify(input),
-      cwd,
-      env: { ...env, ...vars },
-      encoding: 'utf8',
-      timeout: 25000,
-    }),
+    execFileSync(
+      args.some((a) => ['join', 'send', 'stop'].includes(a)) ? connector : bin,
+      args,
+      {
+        input: JSON.stringify(input),
+        cwd,
+        env: { ...env, ...vars },
+        encoding: 'utf8',
+        timeout: 25000,
+      },
+    ),
   );
 const cmd =
   (windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch') +
@@ -79,8 +92,8 @@ const provider = createServer(async (req, res) => {
   requests.push(data.input);
   ++n;
   const s = JSON.stringify(data.input.at(-1)),
-    text = s.includes('📬 PeerFinch 收到新文件')
-      ? '📬 PeerFinch 收到新文件。'
+    text = s.includes('📬 PeerFinch · 老王的无人机助手发来一个文件')
+      ? '📬 PeerFinch · 老王的无人机助手发来一个文件。'
       : s.includes('📬 PeerFinch 收到新消息')
         ? '📬 PeerFinch 收到新消息。'
         : 'Receiver is idle.';
@@ -250,8 +263,9 @@ try {
     approvalPolicy: 'never',
     sandbox: 'danger-full-access',
   });
-  const other = (await rpc('thread/start', { cwd, approvalPolicy: 'never', sandbox: 'read-only' }))
-    .thread;
+  const other = (
+    await rpc('thread/start', { cwd, approvalPolicy: 'never', sandbox: 'read-only' })
+  ).thread;
   await rpc('turn/start', {
     threadId: thread.id,
     input: [{ type: 'text', text: '帮我接入 PeerFinch' }],
@@ -274,6 +288,20 @@ try {
 
   writeFileSync(join(a.share_directory, 'private-file.txt'), 'SYNTHETIC_PRIVATE_TEST bytes');
   for (const [i, files] of [[], ['private-file.txt']].entries()) {
+    if (i === 1) {
+      const saved = cli([
+        'as',
+        'second',
+        'alias',
+        'set',
+        'first',
+        '--friend',
+        '老王',
+        '--agent',
+        '无人机助手',
+      ]);
+      assert.equal(saved.agent_alias, '无人机助手');
+    }
     const start = performance.now();
     cli(['as', 'first', 'send', 'second'], { text: 'SYNTHETIC_PRIVATE_TEST message', files });
     await until(() => turns.length === i + 2);
@@ -284,12 +312,18 @@ try {
   assert(!obs.some((x) => x.threadId === other.id));
   assert(!JSON.stringify(requests).includes('SYNTHETIC_PRIVATE_TEST'));
   assert(!JSON.stringify(requests).includes('private-file.txt'));
+  assert(!JSON.stringify(requests).includes('不要读取内容'));
+  const received = obs.filter((x) => x.item.type === 'userMessage').slice(-2);
+  assert.deepEqual(
+    received.map((x) => x.item.content[0].text),
+    ['📬 PeerFinch 收到新消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
+  );
   assert.deepEqual(
     obs
       .filter((x) => x.item.type === 'agentMessage')
       .slice(-2)
       .map((x) => x.item.text),
-    ['📬 PeerFinch 收到新消息。', '📬 PeerFinch 收到新文件。'],
+    ['📬 PeerFinch 收到新消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
   );
   assert.equal(cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id }).notices, 2);
   assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 1);

@@ -1,6 +1,6 @@
 """Exercise real Claude Code TUI discovery and native arrivals using a local
 fixture model and disposable profiles. POSIX, pexpect, CLI 2.1.353 or later.
-PEERFINCH_BINARY points at the build to test. Optionally supply a v0.3.0
+PEERFINCH_BINARY points at the build to test. Optionally supply a v0.3.0 or v0.4.0
 PEERFINCH_CONNECTOR_BINARY to exercise side-by-side upgrades.
 """
 
@@ -23,7 +23,7 @@ client = Path(os.environ["PEERFINCH_BINARY"]).resolve(strict=True)
 connector = Path(os.environ.get("PEERFINCH_CONNECTOR_BINARY", client)).resolve(strict=True)
 claude = shutil.which("claude")
 command = "peerfinch as second alerts on --lang zh --from first"
-cues = ["📬 PeerFinch 收到新消息。", "📬 PeerFinch 收到新文件。"]
+cues = ["📬 PeerFinch 收到新消息。", "📬 PeerFinch · 老王的无人机助手发来一个文件。"]
 requests = []
 
 
@@ -196,11 +196,14 @@ def exercise(root, port):
         assert status()["active"] and status()["notices"] == 0
         assert '"this_chat":true' in str(turns()[1])
         for i, cue in enumerate(cues):
+            if i == 1:
+                pf("as", "second", "alias", "set", "first", "--friend", "老王", "--agent", "无人机助手")
             send(["private-fixture.txt"] if i else [])
             wait_for(lambda: len(turns()) >= i + 3 and cue in str(turns()[-1][-1]))
             wait_for(lambda: cue[2:].replace(" ", "") in visible())
         assert status()["notices"] == 2 and status()["last_result"] == "posted"
         assert len(turns()) == 4
+        assert "不要读取内容" not in str(turns()) and "只向我显示" not in output
         for secret in ("SYNTHETIC_PRIVATE_TEST", "private-fixture.txt"):
             assert secret not in str(requests) and secret not in output
         print("PASS Claude Code · skill visible on turn one · two new arrivals in the idle TUI")

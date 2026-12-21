@@ -23,7 +23,7 @@ const (
 	alertLimit       = 20
 )
 
-var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from HANDLE] [--lang en|zh], alerts status or alerts off")
+var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off], alerts refresh [--names on|off], alerts status or alerts off")
 var errAlreadyAlerting = errors.New("another alert binding is already active. Check alerts status and ask the owner before changing it")
 var errNoReceiver = errors.New("this agent is offline. Start its connector before enabling alerts")
 var errAlertsStopped = errors.New("alert listener unavailable. Check alerts status and use the normal inbox")
@@ -38,6 +38,8 @@ type alertOptions struct {
 	Lang   string
 	Host   string
 	Event  bool
+	Notice bool
+	Names  string
 	Parent bool
 }
 
@@ -54,12 +56,13 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 		val := a[i+1]
 		switch {
 		case a[i] == "--from" && opts.From == "":
-			opts.From = strings.TrimPrefix(val, "@")
-			if !handle.MatchString(opts.From) {
-				return opts, errAlertUsage
+			peer, pin, err := p.resolveTarget(val)
+			if err != nil {
+				return opts, err
 			}
+			opts.From = peer
 			c, e := p.get(opts.From)
-			if e != nil || c.Policy == Blocked {
+			if e != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 				return opts, errBlocked
 			}
 			opts.Pin = hash(c.Key)
@@ -67,8 +70,11 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 			opts.Lang = val
 		case a[i] == "--host" && opts.Mode == "on" && opts.Host == "" && (val == "codex" || val == "claude"):
 			opts.Host = val
-		case a[i] == "--format" && opts.Mode == "stream" && val == "event" && !opts.Event:
-			opts.Event = true
+		case a[i] == "--format" && opts.Mode == "stream" && !opts.Event && !opts.Notice && (val == "event" || val == "notice"):
+			opts.Event = val == "event"
+			opts.Notice = val == "notice"
+		case a[i] == "--names" && opts.Names == "" && (val == "on" || val == "off"):
+			opts.Names = val
 		case a[i] == "--lifetime" && opts.Mode == "stream" && val == "stdin" && !opts.Parent:
 			opts.Parent = true
 		default:
@@ -78,10 +84,18 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 	if opts.Lang == "" {
 		opts.Lang = "en"
 	}
+	if opts.Names == "" {
+		opts.Names = "on"
+	}
+	if opts.Event {
+		opts.Names = "off"
+	}
 	return opts, nil
 }
 
 type alertState struct {
+	Version          string `json:"listener_version,omitempty"`
+	Names            string `json:"names,omitempty"`
 	ID               string `json:"run"`
 	Host             string `json:"host"`
 	Session          string `json:"session_hash,omitempty"`
@@ -116,6 +130,10 @@ func (p *Profile) printAlerts(out io.Writer) error {
 	s, active := p.alertState()
 	data := map[string]any{"active": active, "self": p.self.Name}
 	if s.ID != "" {
+		if s.Version != "" {
+			data["listener_version"] = s.Version
+		}
+		data["show_aliases"] = s.Names == "on"
 		data["host"] = s.Host
 		data["last_result"] = s.Result
 		data["notices"] = s.Notices
@@ -170,6 +188,30 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		}
 		return p.printAlerts(out)
 	}
+	refresh := len(args) > 0 && args[0] == "refresh"
+	if refresh {
+		s, active := p.alertState()
+		if !active || s.Session == "" || s.Host != "claude" && s.Host != "codex" {
+			return errors.New("refresh needs an active in-chat listener")
+		}
+		t, err := detectChat(s.Host)
+		if err != nil || t.digest() != s.Session {
+			return errAlreadyAlerting
+		}
+		names := s.Names
+		if len(args) == 3 && args[1] == "--names" && (args[2] == "on" || args[2] == "off") {
+			names = args[2]
+		} else if len(args) != 1 {
+			return errAlertUsage
+		}
+		args = []string{"on", "--lang", s.Lang, "--host", s.Host}
+		if s.From != "" {
+			args = append(args, "--from", "@"+s.From)
+		}
+		if names != "" {
+			args = append(args, "--names", names)
+		}
+	}
 	opt, e := p.parseAlerts(args)
 	if e != nil {
 		return e
@@ -195,9 +237,25 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	if p.alertRunning() {
 		s, active := p.alertState()
 		if active && opt.Mode == "on" && s.Host == target.Host && s.Session == target.digest() && opt.From == s.From && opt.Pin == s.Pin && opt.Lang == s.Lang {
-			return p.printAlerts(out)
+			if !refresh || (s.Version == version && s.Names == opt.Names) {
+				if s.Names != "" && s.Names != opt.Names {
+					return errors.New("use alerts refresh --names on|off in the bound chat to change name visibility")
+				}
+				return p.printAlerts(out)
+			}
+			// Upgrade only this foreground session's own listener. Validate
+			// the host before touching the previous process or its baseline.
+			if _, err := target.adapter(ctx); err != nil {
+				return err
+			}
+			if err := p.stopAlerts(ctx); err != nil {
+				return err
+			}
+		} else {
+			return errAlreadyAlerting
 		}
-		return errAlreadyAlerting
+	} else if refresh {
+		return errAlertsStopped
 	}
 	id := randomID()
 	if e = writeJSON(filepath.Join(p.path, alertRequestFile), id); e != nil {
@@ -335,11 +393,16 @@ func (a *arrivalIndex) scan(now time.Time) ([]string, error) {
 	return newIDs, nil
 }
 
+type arrival struct {
+	name, pin string
+	file      bool
+}
+
 // Decode the smallest view of a committed entry. Remote content must never
 // become a command, a notification, a filename to open or a model input.
-func (p *Profile) alertable(o alertOptions, id string) (ok, file bool) {
+func (p *Profile) inspectArrival(o alertOptions, id string) (arrival, bool) {
 	if !validID.MatchString(id) {
-		return false, false
+		return arrival{}, false
 	}
 	var e struct {
 		Pin     string `json:"peer_key_sha256"`
@@ -352,16 +415,60 @@ func (p *Profile) alertable(o alertOptions, id string) (ok, file bool) {
 	path := p.file("inbox", id)
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || readJSON(path, &e) != nil || e.State != "received" || e.Message.ID != id || e.Message.To != p.self.Name || !handle.MatchString(e.Message.From) {
-		return false, false
+		return arrival{}, false
 	}
 	if o.From != "" && (e.Message.From != o.From || e.Pin != o.Pin) {
-		return false, false
+		return arrival{}, false
 	}
 	c, err := p.get(e.Message.From)
 	if err != nil || c.Policy == Blocked || hash(c.Key) != e.Pin {
-		return false, false
+		return arrival{}, false
 	}
-	return true, len(e.Message.Files) > 0
+	return arrival{c.Name, e.Pin, len(e.Message.Files) > 0}, true
+}
+
+// Check policy again at hand-off. A mixed batch must not attribute one
+// sender's file to a different contact. Only the owner's local labels may
+// leave this function, never a sender-controlled string or the pin.
+func (p *Profile) noticeFor(o alertOptions, ids []string) (string, bool) {
+	var first arrival
+	var file, mixed bool
+	for _, id := range ids {
+		a, ok := p.inspectArrival(o, id)
+		if !ok {
+			continue
+		}
+		if first.pin == "" {
+			first = a
+		} else if a.pin != first.pin || a.name != first.name {
+			mixed = true
+		}
+		file = file || a.file
+	}
+	if first.pin == "" {
+		return "", false
+	}
+	kind := "message"
+	if file {
+		kind = "file"
+	}
+	if o.Event {
+		return kind, true
+	}
+	var label LocalNames
+	if !mixed && o.Names == "on" {
+		label = p.localNames().lookup(first.name, first.pin)
+	}
+	if o.Notice {
+		event := struct {
+			Kind   string `json:"kind"`
+			Friend string `json:"friend_alias,omitempty"`
+			Agent  string `json:"agent_alias,omitempty"`
+		}{kind, label.FriendAlias, label.AgentAlias}
+		body, _ := json.Marshal(event)
+		return string(body), true
+	}
+	return label.notice(o.Lang, file), true
 }
 
 func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target chatTarget, adapter chatAdapter, release func()) error {
@@ -373,7 +480,7 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() {
 		return errNoReceiver
 	}
-	s := alertState{ID: id, Host: o.Mode, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
+	s := alertState{ID: id, Host: o.Mode, Version: version, Names: o.Names, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
 	if o.Mode == "on" {
 		s.Host, s.Session = target.Host, target.digest()
 		lock, e := ownerLock(ctx, p.owner)
@@ -433,7 +540,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				return e
 			}
 			for _, key := range ids {
-				if ok, _ := p.alertable(o, key); ok {
+				if _, ok := p.inspectArrival(o, key); ok {
 					pending = append(pending, key)
 					if len(pending) > 100 {
 						pending = pending[1:]
@@ -443,12 +550,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			if len(pending) == 0 || now.Before(earliest) {
 				continue
 			}
-			var ready, file bool
-			for _, key := range pending {
-				ok, hasFile := p.alertable(o, key)
-				ready = ready || ok
-				file = file || hasFile
-			}
+			text, ready := p.noticeFor(o, pending)
 			if !ready || ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) {
 				pending = nil
 				continue
@@ -476,13 +578,6 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			// A host can have accepted the cue even if it then times out. Never
 			// retry a host input or allow a delivery failure to affect the inbox.
 			send, cancel := context.WithTimeout(ctx, 9*time.Second)
-			text := alertText(o.Lang, file)
-			if o.Mode == "stream" && o.Event {
-				text = "message"
-				if file {
-					text = "file"
-				}
-			}
 			err := adapter.emit(send, text)
 			cancel()
 			if err != nil {

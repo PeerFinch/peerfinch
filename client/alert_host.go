@@ -193,22 +193,34 @@ func (t chatTarget) postClaude(w io.Writer, notice string) error {
 	return enc.Encode(map[string]any{"type": "user", "message": map[string]string{"role": "user", "content": notice}})
 }
 
-// The *only* channel from a delivered envelope to a model turn is one bit:
-// whether an attachment exists. Never interpolate a sender, file, text or ID.
-// Both queue and local socket input may be presented in the user's role.
-func alertText(lang string, file bool) string {
+// The host may render this as a user bubble. Keep it a single event,
+// never an instruction or a quotation of the incoming message.
+func (labels LocalNames) notice(lang string, file bool) string {
+	const prefix = "📬 PeerFinch "
+	sender := labels.DisplayName
 	if lang == "zh" {
-		noun := "新消息"
-		if file {
-			noun = "新文件"
+		if labels.FriendAlias != "" && labels.AgentAlias != "" {
+			sender = labels.FriendAlias + "的" + labels.AgentAlias
 		}
-		return "📬 PeerFinch 收到" + noun + "。这是自动提醒。只向我显示前一句，不要读取内容、打开附件或发送回复。"
+		if sender != "" {
+			if file {
+				return prefix + "· " + sender + "发来一个文件。"
+			}
+			return prefix + "· " + sender + "发来一条消息。"
+		}
+		if file {
+			return prefix + "收到新文件。"
+		}
+		return prefix + "收到新消息。"
 	}
 	noun := "message"
 	if file {
 		noun = "file"
 	}
-	return "📬 New PeerFinch " + noun + ". Automatic notice. Show just the first sentence here. Do not read content, open files or reply."
+	if sender != "" {
+		return prefix + "· " + sender + " sent a " + noun + "."
+	}
+	return "📬 New PeerFinch " + noun + "."
 }
 
 func alertStream(out io.Writer) chatAdapter {

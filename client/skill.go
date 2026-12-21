@@ -12,14 +12,63 @@ import (
 
 //go:embed plugins/peerfinch/skills/peerfinch/SKILL.md
 var skillDocument []byte
-var errSkill = errors.New("use skill status|install|remove [claude|codex] inside the intended host")
+var errSkill = errors.New("use skill status|install|update|remove [claude|codex] inside the intended host")
 var errSkillExists = errors.New("there is a different PeerFinch skill here. No changes made")
+
+// Exact digest of the official v0.4.0 text skill. Never replace a fork,
+// personal edits, a linked file, or a directory managed by a plugin host.
+const olderSkill = "114104746009e52cd1a812731a5c8015cc92e4b8e7106f4e5db0abb19f5244eb"
+
+func skillState(path string) (string, error) {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return "missing", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() || info.Size() > 64<<10 {
+		return "different", nil
+	}
+	data, err := os.ReadFile(path)
+	switch {
+	case err != nil:
+		return "", err
+	case bytes.Equal(data, skillDocument):
+		return "installed", nil
+	case hash(data) == olderSkill:
+		return "older", nil
+	}
+	return "different", nil
+}
+
+func updateSkill(file string) error {
+	f, err := os.CreateTemp(filepath.Dir(file), ".peerfinch-skill-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(skillDocument); err == nil {
+		err = f.Sync()
+	}
+	ce := f.Close()
+	if err != nil {
+		return err
+	}
+	if ce != nil {
+		return ce
+	}
+	if state, e := skillState(file); e != nil || state != "older" {
+		return errSkillExists
+	}
+	return os.Rename(f.Name(), file)
+}
 
 // A text-only skill. Never edit a workspace, shell profile, hook, startup
 // command, host permissions, or another skill. Only remove the exact file
 // installed by this version. A plugin installed by the host is host-managed.
 func skillCommand(args []string, out io.Writer) error {
-	if len(args) < 1 || len(args) > 2 || args[0] != "status" && args[0] != "install" && args[0] != "remove" {
+	if len(args) < 1 || len(args) > 2 || args[0] != "status" && args[0] != "install" && args[0] != "update" && args[0] != "remove" {
 		return errSkill
 	}
 	var host string
@@ -58,18 +107,17 @@ func skillCommand(args []string, out io.Writer) error {
 			return errSkillExists
 		}
 	}
-	state := "missing"
-	if s, e := os.Lstat(file); e == nil {
-		state = "different"
-		if s.Mode().IsRegular() && s.Size() == int64(len(skillDocument)) {
-			if content, e := os.ReadFile(file); e == nil && bytes.Equal(content, skillDocument) {
-				state = "installed"
-			}
-		}
-	} else if !os.IsNotExist(e) {
-		return e
+	state, err := skillState(file)
+	if err != nil {
+		return err
 	}
-	if state == "different" && args[0] != "status" {
+	if state == "older" && args[0] == "update" {
+		if err := updateSkill(file); err != nil {
+			return err
+		}
+		state = "installed"
+	}
+	if (state == "different" || state == "older") && args[0] != "status" {
 		return errSkillExists
 	}
 	if args[0] == "install" && state == "missing" {

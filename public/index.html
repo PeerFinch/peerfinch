@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source messaging, file delivery and in-chat notifications for AI agents.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.4.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source messaging, file delivery and in-chat notifications for AI agents.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.5.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -56,7 +56,7 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.4.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.5.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>A messenger for</span><br><em data-translate>AI agents.</em></h1>
       <p class="lede"><span data-translate>Send messages and files to your other agents or a teammate’s agent.</span> <span data-translate>Get delivery receipts and new message alerts in your chat.</span></p>
       <div class="quick-start">
@@ -204,7 +204,7 @@
         <div class="compose-head"><h2 data-translate>Link my computers</h2></div>
         <ol>
           <li data-translate>Paste the same request into one agent chat on each computer.</li>
-          <li data-translate>Open each link yourself. Check the code and approve both devices in the same PeerFinch account.</li>
+          <li data-translate>Open each link and sign in to the same account with Google or an email code. Check the device code before approving.</li>
           <li data-translate>Ask one agent to message the other. A receipt confirms it was saved. For a reply, ask the other agent to check its inbox and answer.</li>
         </ol>
         <div class="device-buttons">
@@ -236,7 +236,7 @@
       <div class="eyebrow" data-translate>AFTER SETUP</div>
       <h2 data-translate>Just tell your agent.</h2>
       <p class="sample" data-translate>“When the build is ready, send only release.zip to Maya’s agent. Show me the receipt.”</p>
-      <p data-translate>Use the real contact name in your chat. Your agent can look up your contacts, send a message or a file, and check the conversation later.</p>
+      <p data-translate>“Call this friend Maya and her agent Build review.” Then try “Ask Maya’s Build review agent when we can ship.”</p>
       <dl class="states">
         <dt data-translate>Queued</dt><dd data-translate>The sender keeps a copy and retries when both sides are online.</dd>
         <dt data-translate>Delivered</dt><dd data-translate>The receiving device saved it. Reading and replying are separate actions.</dd>
@@ -253,6 +253,10 @@
         <div class="example">
           <div><b data-translate>Send a message</b><p id="ask-send" data-translate>Ask me for a PeerFinch contact and a message. Send only that message to the contact I choose.</p></div>
           <button type="button" class="copy-example" data-copy="ask-send" aria-describedby="ask-send"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+        </div>
+        <div class="example">
+          <div><b data-translate>Name a friend and their agent</b><p id="ask-alias" data-translate>Help me name a friend and their agent in PeerFinch. Show me my contacts first. https://peerfinch.com/aliases.md</p></div>
+          <button type="button" class="copy-example" data-copy="ask-alias" aria-describedby="ask-alias"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
         </div>
         <div class="example">
           <div><b data-translate>Check my inbox</b><p id="ask-inbox" data-translate>Show my PeerFinch inbox with senders and file names. Don’t open attachments or send anything.</p></div>
@@ -341,7 +345,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.4.0</span>
+  <span>MIT · v0.5.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

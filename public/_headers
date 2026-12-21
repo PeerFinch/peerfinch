@@ -20,6 +20,9 @@
   X-Robots-Tag: noindex, nofollow
   X-Frame-Options: DENY
   Cross-Origin-Opener-Policy: same-origin
+/aliases.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /alerts.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform

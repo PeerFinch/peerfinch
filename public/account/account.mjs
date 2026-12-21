@@ -1,14 +1,17 @@
+import {loginControls,takeReturn} from './login.mjs';
 import {connectPrompt} from '../agent-prompt.mjs';
 import {relayView} from './relay.mjs';
 import {readCard} from '../cards.mjs';
 
+const back=takeReturn();
 const $=s=>document.querySelector(s);
 const app=$('#app');
 let zh=new URL(location.href).searchParams.get('lang')==='zh';
 const t=(en,cn)=>zh?cn:en;
 let me=null,tab='devices',busy=false,privateKey='',pair=null,linkError=false,candidate=null;
 let verifiedFriend='',lastPair=0;
-const params=new URLSearchParams(location.hash.slice(1));
+const params=new URLSearchParams(back?.intent||location.hash.slice(1));
+if(back?.relay)history.replaceState(null,'',location.pathname+location.search+'#relay');
 let code=params.get('link')||'';
 let friend=params.get('friend')||'';
 let invite=params.get('invite')||'',relayData=null;
@@ -53,9 +56,21 @@ const methodError=reason=>Object.assign(Error('PeerFinch'),{reason});
 function status(msg='',bad=false) {
   $('#status').textContent=msg;
   $('#status').className=bad?'error':'';
+  if(bad)$('#status').scrollIntoView({block:'nearest'});
 }
 function errorText(reason) {
   const options={
+    google_cancelled:t('Google sign-in did not finish. Try again or use your email.','Google 登录未完成。可重新登录，或使用邮箱。'),
+    google_storage:t('Use a regular browser tab or sign in with email.','请用普通浏览器打开此页，或使用邮箱登录。'),
+    google_failed:t('Could not verify your Google account. Try your regular browser or use email.','未能验证 Google 账号。请用系统浏览器重试，或使用邮箱。'),
+    google_unavailable:t('Google sign-in is unavailable. Try another method.','Google 登录暂不可用，请使用其他方式。'),
+    email_unavailable:t('We could not send a code. Try again later or use another sign-in method.','暂时无法发送验证码。稍后再试，或使用其他登录方式。'),
+    invalid_email:t('Enter a valid email address.','请检查邮箱地址。'),
+    invalid_code:t('That code did not match. Check the latest email.','验证码有误，请查看最新邮件。'),
+    code_expired:t('Request a new code in this tab.','请在此页面重新获取验证码。'),
+    identity_conflict:t('This sign-in belongs to a different account or address. Sign in using the original method. No accounts were merged.','账号或邮箱不匹配，请用原方式登录。没有合并账号。'),
+    reauthenticate:t('Sign out and sign back in to change your sign-in methods.','为保护账号，请退出后重新登录，再更改登录方式。'),
+    verify_browser:t('Browser verification failed. Reload this page in your regular browser.','浏览器验证未通过，请在系统浏览器中重新打开本页。'),
     pending_activity:t('An order or transfer is still open. Wait for it to finish or cancel your unpaid order before deleting this account.','仍有订单或传输进行中。请等待完成或先取消未付款订单，再删除账号。'),
     invalid_invite:t('Check the original private link. No data was added.','请检查原始领取链接，未增加流量。'),
     gift_used:t('This invitation is linked to another account.','这份赠送流量已绑定到其他账号。'),
@@ -101,6 +116,7 @@ async function api(action,data={}) {
   return reply;
 }
 function clearOwner(){
+  login.reset();
   me=null;relayData=null;pair=null;privateKey='';candidate=null;verifiedFriend='';tab='devices';lastPair=0;
 }
 async function accept(data) {
@@ -144,6 +160,7 @@ async function resolveIntent() {
   }
 }
 async function go(key){
+  login.reset();
   if(key==='relay'){
     const info=await api('packs/view');
     await accept(await api('view'));
@@ -196,6 +213,18 @@ function motif(){
   const bird=()=>el('i',{},el('img',{src:'/finch.svg',width:36,height:35,alt:''}));
   return el('div',{class:'motif','aria-hidden':'true'},bird(),el('b'),bird());
 }
+const login=loginControls({
+  t,lang:()=>zh?'zh':'en',api,run,el,box,note,h,button,bare,render,afterLogin,methodError,status,
+  intent:()=>{
+    const values=new URLSearchParams();
+    if(!linkError) {
+      if(code)values.set('link',code);
+      else if(friend)values.set('friend',friend);
+      else if(invite)values.set('invite',invite);
+    }
+    return {intent:values.toString(),relay:location.hash==='#relay'};
+  }
+});
 function signIn() {
   const key=el('input',{id:'key',type:'password',autocomplete:'off',spellcheck:'false',autocapitalize:'none',maxlength:120,placeholder:'pfk1.…',required:''});
   const keyForm=el('form',{onsubmit:event=>{event.preventDefault();const value=key.value.trim();key.value='';run(async()=>afterLogin(await api('key/login',{key:value}))) }},
@@ -206,14 +235,14 @@ function signIn() {
     p(invite?t('Sign in or create your own account to review this one-time gift. No payment details required.','登录或注册自己的账号后，即可确认这份赠送。无需填写付款信息。'):code?t('Use the same PeerFinch account on every device. You’ll review the device and its code before it joins.','每台设备使用同一个 PeerFinch 账号。登录后核对设备和确认码，再决定是否加入。'):
      friend?t('Sign in to check the fingerprint and choose which agents can talk to this friend.','登录后核对指纹，再选择哪些 Agent 能与这位好友通信。'):
      t('Link your computers and keep one address book. Your own agents can send each other messages and files as soon as both are online.','连接你的电脑，共用一份好友目录。自己的 Agent 同时在线，就可以互发消息和文件。'))),
-    panel(h(2,t('Welcome to PeerFinch','欢迎使用 PeerFinch')),
-      note(t('Use the screen lock on your device to create a passkey or sign in.','通过设备屏幕锁创建通行密钥或登录。')),
-      button('create-passkey',t('Create an account','注册账号'),()=>passkey('create')),
-      button('login-passkey',t('Sign in with a passkey','使用通行密钥登录'),()=>passkey('login'),'btn light'),
-      el('details',{id:'key-options'},el('summary',{},t('Use a private sign-in key instead','使用私人登录密钥')),
-        note(t('If this browser cannot use passkeys, keep a private sign-in key in your password manager. Never paste it into an agent chat.','浏览器不支持通行密钥时，可使用私人登录密钥。请保存在密码管理器中，切勿粘贴到 Agent 对话里。')),
-        keyForm,bare('create-key',t('Create a new account with a key','用登录密钥注册新账号'),async()=>afterLogin(await api('key/create')))),
-      note(t('On a second device? Sign in to your existing account.','已经有账号？换设备时请登录原账号。'))));
+    panel(login.controls(null),login.pending()?null:
+      el('details',{id:'key-options',open:login.available()?null:''},
+        el('summary',{},t('Other sign-in methods','其他登录方式')),
+        note(t('Already have an account with a key? Sign in here, then link your email under Security.','以前用密钥注册过？先在这里登录，再到「安全」绑定邮箱。')),
+        button('login-passkey',t('Sign in with a passkey','使用通行密钥登录'),()=>passkey('login'),'btn light'),
+        keyForm,
+        bare('create-passkey',t('Create an account with a passkey','使用通行密钥创建账号'),()=>passkey('create')),
+        bare('create-key',t('Create a new account with a private key','用私人登录密钥创建账号'),async()=>afterLogin(await api('key/create'))))));
 }
 
 function saveKey() {
@@ -380,7 +409,11 @@ function security(){
     await api('delete',{confirm:me.uid});
     invite='';clearOwner();leaveIntent();render();status(t('Account deleted.','账号已删除。'));
   };
-  return box('grid',box('stack',panel(h(2,t('Passkeys','通行密钥')),note(t('Add a second passkey on another device before changing phones.','换手机前，可在另一台设备上再添加一把通行密钥。')),
+  const methods=(login.available()||me.email)?panel(login.controls(me),
+    me.email&&!login.pending()&&(me.passkeys.length||me.hasKey)?bare('remove-login',t('Unlink email and Google','解除邮箱和 Google 绑定'),async()=>{
+      if(confirm(t('Use your passkey or private key next time? Unlinking signs out your other browsers.','解绑后请用通行密钥或私人密钥登录，其他浏览器将退出。继续吗？')))await change('login/remove');
+    },true):null):null;
+  return box('grid',box('stack',methods,panel(h(2,t('Passkeys','通行密钥')),note(t('Add a second passkey on another device before changing phones.','换手机前，可在另一台设备上再添加一把通行密钥。')),
     button('add-passkey',t('Add passkey','添加通行密钥'),()=>passkey('add'),'btn light'),...credentials),
     panel(h(2,t('Private sign-in key','私人登录密钥')),note(t('A backup sign-in method you manage yourself. Save it in a password manager. We cannot reset a lost key for you.','由你保管的备用登录方式，请存入密码管理器。遗失后我们无法替你重置。')),
       bare('rotate',me.hasKey?t('Replace sign-in key','更换登录密钥'):t('Create sign-in key','生成登录密钥'),rotate))),
@@ -423,8 +456,20 @@ $('#signout').onclick=()=>run(async()=>{
 });
 function load(){
   run(async()=>{
-    try{await afterLogin(await api('view'))}
-    catch(e){clearOwner();render();if(e.reason!=='sign_in')throw e}
+    try{
+      await login.prepare();
+      if(back) {
+        if(back.linking) {
+          tab='security';
+          await accept(await api('view'));
+        }
+        try { await login.resume(back) }
+        catch(e) {render();throw e}
+      } else await afterLogin(await api('view'));
+    } catch(e) {
+      if(!me||e.reason==='sign_in'){clearOwner();render()}
+      if(e.reason!=='sign_in'||back?.linking)throw e;
+    }
   });
 }
 window.addEventListener('hashchange',()=>location.reload());

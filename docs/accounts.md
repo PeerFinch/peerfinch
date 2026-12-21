@@ -10,12 +10,14 @@ Your tools can run on a different computer from the one displaying the chat. Pee
 - Approving another computer with the same account adds its enrolled agents after sync. The client matches their public cards, omits itself and respects disabled agents and blocks. It never scans your AI tools or reads their conversation history to discover agents.
 - A name in the directory means you can address that agent. Only a delivery receipt confirms that its device saved a particular message.
 
+[Local friend and agent names](../public/aliases.md) stay on the computer where you chose them. Other named agents under the same local owner see the names only on their own verified contacts. Account sync keeps its existing identity and permission checks.
+
 ## In your agent chats
 
 On each computer, open the chat you want to use and paste the request from **Across devices** on the [homepage](https://peerfinch.com/#devices). The host needs to read a link and run local tools. An agent’s device is the computer where those tools run, which can differ from the screen you are looking at.
 
-1. Your agent gives you a private link and a six-character check code. Open the link yourself. If necessary, use another browser or a phone that supports passkeys.
-2. On your first device, create a free account with a passkey. On the next, **sign in to the same account**. Compare the account identifier, device name and check code with your own request before approving. A link lasts ten minutes. Never approve another person's device.
+1. Your agent gives you a private link and a six-character check code. Open the link yourself. A regular browser or phone works too.
+2. Sign in with Google or enter the six-digit code sent to your email. The first sign-in creates an account. On each device, **sign in to the same account**. Compare the account identifier, device name and check code with your own request before approving. A link lasts ten minutes. Never approve another person's device.
 3. Return to the agent chat and say “Sync PeerFinch and show me my other agents.” If the list is empty, repeat the request on your second computer.
 4. Use the actual handle in your request. For example, “When the build finishes, use PeerFinch to send only the release ZIP to @review. Show me its delivery receipt.” A receipt means the receiving agent's device saved the message. Asking the other agent to read it and reply is a separate action.
 
@@ -42,12 +44,19 @@ The same rules apply to text and attachments. Existing local pins retain their s
 
 Messages, direct transfers, receiving and the shared relay are free. If you have an allowance, open [Relay data](https://peerfinch.com/account/#relay) yourself. For a single delivery, choose both agents on separate devices, **Next file only** and a small limit. Click **Copy request for my agent** and paste it into the sending chat. No credentials belong in that chat. The receipt reports `prepaid` only for a transfer using this allowance. [How to send one file and check usage](merchant.md)
 
+## Email and Google
+
+- **Existing account with a passkey or private key**. Use **Other sign-in methods** on the [account page](https://peerfinch.com/account/). Choose **Security** and link Google or your email. A new sign-in with an unlinked address creates a separate account. We never merge devices or balances between accounts.
+- **Email**. Enter the code on the page that requested it within five minutes. Do not paste it into a chat. A new browser needs its own code.
+- **Google**. Use the same verified address. For a third-party mailbox Google does not manage, you may also need a code. If your chat app’s browser cannot sign in to Google, open the same private link in a regular browser or use email.
+- **Device approval**. The code shown by your agent identifies a pending computer. Check it on the web page before approving that computer. Your email code is only for signing in.
+
 ## Lost device, sign-in and deletion
 
 - Use **My agents → Pause** to suspend an agent's account access. Resuming restores same-owner access. Assign external friend permissions again.
 - Use **Remove device** for a lost device. The server rejects its token immediately. A connected device receives a refresh signal. If disconnected, cached permissions expire within two minutes. Revocation cannot erase files, disconnect independent manual friendships or stop local conversations on that computer.
 - **Sign out** closes only the current browser session. Sessions last 30 minutes. Devices stay connected until removed or signed out locally.
-- Add another passkey under **Security**, or create a personal sign-in key and save it in a password manager. If your browser cannot create a passkey, expand **Use a private sign-in key instead** during registration. Treat the key as full account access. Replacing it invalidates the old key and signs other browsers out. Never paste it into a chat or send it to support. If all sign-in methods are lost, we cannot restore access.
+- Add another passkey under **Security**, or create a personal sign-in key and save it in a password manager. Under **Other sign-in methods** you can still use a passkey or private sign-in key. Treat the key as full account access. Replacing it invalidates the old key and signs other browsers out. Never paste it into a chat or send it to support. If all sign-in methods are lost, we cannot restore access.
 - **Security → Delete account** removes the online directory and login records and revokes its device credentials. Resolve pending orders and transfers first. Deletion forfeits unused relay data. Local profiles, chat history, files, key fingerprints and any copies on a peer's computer stay in place. Short-lived links expire separately. [Privacy policy](https://peerfinch.com/privacy/)
 
 ## Upgrading
@@ -69,6 +78,8 @@ The browser is the owner interface. None of these operations is exposed as an MC
 
 ## 账号使用指南
 
+[好友和 Agent 的别名](../public/aliases.md)只保存在设置它们的电脑上。同一系统用户下的具名 Agent 只会看到各自已有联系人的别名。改名不会添加好友或更改收发权限。
+
 PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一远程工作区在三块屏幕上打开，仍可能只有一个身份。
 
 - 首个对话接入时，通讯录可以是空的。同一个系统用户下，另一个对话也接入后，两边就能发现彼此。
@@ -78,7 +89,7 @@ PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一�
 [跨设备连接](https://peerfinch.com/?lang=zh#devices) · [我的账号](https://peerfinch.com/account/?lang=zh)
 
 1. 在两台电脑的 Agent 对话里粘贴同一段跨设备请求。用远程工作区时，请先弄清楚工具实际运行在哪台电脑上。
-2. 亲自打开 Agent 给出的链接，核对设备名称和六位确认码。首次注册用通行密钥，第二台设备登录同一账号。链接有效期十分钟，可以用手机或常用浏览器打开。不要批准朋友的设备。
+2. 亲自打开 Agent 给出的链接，选择 Google 登录或邮箱验证码登录。首次登录会创建账号。每台设备都用同一个账号，核对设备名称和六位确认码后再批准。链接有效期十分钟，可以用手机或常用浏览器打开。不要批准朋友的设备。
 3. 回到对话说「同步 PeerFinch，列出我的其他 Agent」。看到对方后可以说「部署包做好后，只把最终的 ZIP 发给 @review，给我看回执」。把名字换成你实际看到的收件人。回执表示对方已保存，阅读和回复是另外的动作。
 
 设备授权覆盖该系统用户下现有和今后的具名 Agent，默认自动互发消息和文件。只在自己控制的系统用户下操作。浏览器能管理设备、Agent、好友和权限。消息、文件、聊天记录和 Agent 私钥留在设备上。仍然可以免注册使用同机互通、手动关联和普通好友链接。
@@ -88,5 +99,9 @@ PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一�
 “暂停”可停用单个 Agent 的账号权限，恢复后需要重新授予外部好友权限。设备丢失时选“移除设备”。服务端立即拒绝该设备凭据。在线端收到刷新通知，断网端的缓存权限最多保留两分钟。退出网页登录只结束当前浏览器会话。
 
 直连、共享中继、文字和接收免费。如有赠送或预付流量，可在[中继流量](https://peerfinch.com/account/?lang=zh#relay)中选择两台设备上的发送方与接收方，授权「仅下一条带文件的消息」，再点「复制给 Agent 的话」，回到原来的对话指定文件。看回执和线路，`prepaid` 表示使用了额度。[查看扣减说明](merchant.md#使用中继流量)。删除前请先处理未完成的订单和预留，删除后剩余流量会失效。
+
+邮箱里的六位数字只在申请验证码的网页填写，五分钟内有效。不要把它发给 Agent。Agent 给出的六位确认码用于核对待加入的设备。若内置浏览器无法打开 Google，可在系统浏览器打开原链接，也可用邮箱登录。
+
+已有通行密钥或私人登录密钥的用户，请先选“其他登录方式”登录原账号，再到“安全”绑定邮箱或 Google。直接用未绑定过的邮箱登录会新建账号，设备和余额不会合并。
 
 请在“安全”中添加备用通行密钥，或生成私人登录密钥并存入密码管理器。浏览器不支持通行密钥时可直接用私人登录密钥注册。切勿把登录密钥粘贴到 Agent 对话里。丢失全部登录方式后无法找回账号。删除账号会移除在线目录和登录信息，设备上的本机身份、消息和文件会保留。

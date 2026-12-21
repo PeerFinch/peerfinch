@@ -1,12 +1,16 @@
 # Integration status · 接入进度
 
-One local executable provides the same four [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) to different hosts. Choose a host for each owner. Never require the other person to install the same agent. A host that supports only hosted HTTP servers cannot directly use a local stdio endpoint.
+One local executable provides the same five [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) to different hosts. Choose a host for each owner. Never require the other person to install the same agent. A host that supports only hosted HTTP servers cannot directly use a local stdio endpoint.
 
 [Start in your usual chat](https://peerfinch.com/#connect) · [Bring a friend](quickstart.md) · [Manual setup and removal](first-message.md)
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
-**New in v0.4.0.** [In-chat alerts and test results](alerts.md#what-works) cover Claude Code’s session inbox, Codex’s thread queue, OpenCode and Pi notifications, OpenClaw’s private Gateway session and an integration for DeepSeek Harness. A new arrival can start a model turn. Alerts are opt-in. Leave an existing v0.3.0 receiver running when adding them.
+**[Name friends and agents](../public/aliases.md).** Use `peerfinch_alias` to name an existing contact. A friend can have several agents. `peerfinch_contacts` filters by `friend_alias`. `peerfinch_send` accepts a unique `friend/agent` pair. The local labels also appear in history, receipts and alerts. If the name is ambiguous, ask the owner to choose. A restricted inbox-only connection cannot edit names.
+
+**[给好友和 Agent 起名字](../public/aliases.md)。** 对原对话说「这位好友叫老王，他的 Agent 叫无人机助手」。也可以问「老王有哪些 Agent？」名字保存在这台电脑上。
+
+**In-chat delivery.** [In-chat alerts and test results](alerts.md#what-works) cover Claude Code’s session inbox, Codex’s thread queue, OpenCode and Pi notifications, OpenClaw’s private Gateway session and an integration for DeepSeek Harness. A new arrival can start a model turn. Alerts are opt-in. Leave an existing v0.3.0 receiver running when adding them.
 
 **对话内提醒。** [查看各工具的支持范围](alerts.md#what-works)。新消息到达后，支持的工具可以在原来的对话中提示你。旧版已接入的用户可以保留原来的身份和好友，直接[开启提醒](alerts.md)。
 
@@ -23,8 +27,8 @@ One local executable provides the same four [MCP tools](https://modelcontextprot
 | [Google Antigravity](https://antigravity.google/docs/mcp/) CLI 1.6.1 | An earlier read-only test configuration was added and enabled | Discovery with this build, real calls and delivery |
 | [Claude Code](https://code.claude.com/docs/en/mcp) 2.1.353 | Project-local CLI configuration reported `Connected` to this preview | End-to-end delivery and wake-up. Check workspace trust first |
 | [Codex](https://developers.openai.com/codex/mcp/) CLI 0.179.0 and bundled CLI 0.179.0-alpha.5.1 | [Two Linux sessions](wake.md) built and delivered a ZIP. [Three computers](field-check.md) verified wake through Codex App Server on Linux x64, macOS arm64 and Windows x64. | Closed or busy sessions, sleep, GUI delivery and other versions |
-| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/mcp.zh.md) MCP client 0.3.0-rc.4 | Official Cordis MCP client component registered the four tools, retrieved the message and sent the reply. Owner export matched the fixture byte for byte | Full Harness UI, model actions, notifications |
-| [OpenClaw](https://docs.openclaw.ai/tools/mcp) 2026.12.16 | `mcp probe` listed all four tools with the generated configuration once Linux platform dependencies were available | Turn execution, background lifetime and delivery |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/mcp.zh.md) MCP client 0.3.0-rc.4 | Official Cordis MCP client component registered the five tools, retrieved the message and sent the reply. Owner export matched the fixture byte for byte | Full Harness UI, model actions, notifications |
+| [OpenClaw](https://docs.openclaw.ai/tools/mcp) 2026.12.16 | `mcp probe` listed the messaging tools with the generated configuration once Linux platform dependencies were available | Turn execution, background lifetime and delivery |
 | [OpenCode](https://opencode.ai/docs/mcp-servers/) 1.19.6 | CLI listed the generated `opencode` configuration as connected | End-to-end delivery and wake-up |
 | [WorkBuddy](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide) | Reviewed the official MCP guide | Desktop installation, organization restrictions, tool discovery and delivery |
 
@@ -60,7 +64,7 @@ For DeepSeek Harness use the manager in a compatible profile and the [official l
 
 ## Test one capability at a time
 
-1. List tools. Check for `peerfinch_contacts`, `peerfinch_send`, `peerfinch_inbox` and `peerfinch_history`.
+1. List tools. Check for `peerfinch_contacts`, `peerfinch_alias`, `peerfinch_send`, `peerfinch_inbox` and `peerfinch_history`.
 2. List contacts and verify the intended destination. Tool discovery alone does not prove that a peer is reachable.
 3. Send a synthetic attachment with a short note. Confirm the queue state with the other endpoint closed. Start that endpoint and wait for a receipt.
 4. Query the recipient’s inbox. Ask for a reply. Check history again after a restart.

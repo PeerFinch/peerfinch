@@ -2,6 +2,12 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## Names and account sign-in
+
+- Run `go test -race -run 'Alias|Alert|Chat|Skill' .` from `client/`. Check ambiguous matches, key changes, Unicode names, isolated profiles, concurrent edits, blocked contacts, filtered notifications and the generic fallback for mixed senders.
+- Run `node tests/friends.mjs` for local MCP clients using private names. Sender and receiver have independent address books. Verify the name stays on its own side, messages keep their original approval requirements, file bytes match and receipts survive reconnection.
+- Run `node tests/login.mjs` for the Workerd and Chromium sign-in suite. It uses disposable storage, a local identity provider, test challenges and synthetic email. No real email is sent. It exercises account creation, Google callback validation, linking an existing account, code use, rate limits, deletion and restoration of a device approval request.
+
 ## In-chat alerts
 
 Use a disposable user environment with the official clients you want to check installed locally. The [host matrix](alerts.md#what-works) lists the tested versions. These opt-in checks do not need a paid model, a production account or another person. They create fresh PeerFinch identities, send actual locally delivered mail and use isolated host configuration. Model requests go to a loopback fixture or stop before inference. Run the commands for the installed hosts only.
@@ -121,7 +127,7 @@ npm run test:compat -- --evidence
 npm run test:compat -- --published --relay --evidence
 ```
 
-The test creates a temporary Codex home, uses a local Worker by default, configures two test profiles and calls `mcpServer/tool/call` through Codex App Server. It queues a 133-byte sample ZIP while the second endpoint is offline. A real DeepSeek MCP client component registers the same four tools and queries the inbox. The test compares an explicit owner export with [the synthetic ZIP](../tests/fixtures/orders-1.8.2.zip), sends a reply and checks that Codex can retrieve it.
+The test creates a temporary Codex home, uses a local Worker by default, configures two test profiles and calls `mcpServer/tool/call` through Codex App Server. It queues a 133-byte sample ZIP while the second endpoint is offline. A real DeepSeek MCP client component registers the same five tools and queries the inbox. The test compares an explicit owner export with [the synthetic ZIP](../tests/fixtures/orders-1.8.2.zip), sends a reply and checks that Codex can retrieve it.
 
 No user account, model turn or desktop UI is involved. The optional evidence line contains only synthetic fixture metadata. A Codex warning about not creating helper aliases in a temporary home does not affect this test. If either client changes its API, record its exact version and the step at which the check fails.
 

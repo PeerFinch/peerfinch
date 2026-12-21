@@ -1,6 +1,12 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.4.0](https://github.com/PeerFinch/peerfinch/tree/351b5976eb9d810ed1263dc629ac3f5065c1e2d0) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.5.0](https://github.com/PeerFinch/peerfinch/tree/v0.5.0) · [中文](#代码签名政策)
+
+## v0.5.0
+
+All six packages lack a verified platform publisher signature. Keep OS protections enabled. Compare the ZIP's SHA-256 with the [release manifest](https://github.com/PeerFinch/peerfinch/releases/download/v0.5.0/SHA256SUMS) before extraction. The [setup guide](../public/start.md#install) lists the individual archive digests. GitHub build attestations verify build provenance. They do not grant an Apple Developer ID or Windows Authenticode signature.
+
+v0.5.0 的六个安装包均无平台认可的发行者签名。请保留系统保护，在解压前核对 [GitHub 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.5.0/SHA256SUMS)。
 
 ## v0.4.0
 
@@ -26,11 +32,9 @@ Only the PeerFinch client built from this repository is eligible. We do not sign
 
 ### Windows
 
-We are preparing to use the SignPath Foundation open-source program. No current release is signed by the Foundation. The following credit applies only to future releases that carry its verified signature.
+PeerFinch has no Windows publisher certificate. Windows ZIPs contain unsigned executables. Check the release digest before extracting a ZIP and keep SmartScreen enabled. The manual packaging workflow below is reserved for a future signed build.
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-[Windows build](../.github/workflows/windows-signing.yml) · [Artifact restrictions](../scripts/signing/signpath.xml) · [Foundation terms](https://signpath.org/terms)
+[Windows build](../.github/workflows/windows-signing.yml) · [Artifact restrictions](../scripts/signing/signpath.xml)
 
 ### macOS
 
@@ -48,6 +52,6 @@ v0.4.0 的六个平台安装包均未取得发行者签名。解压前请用 [Gi
 
 v0.3.0 的六个客户端压缩包可以对照[校验值清单](releases/v0.3.0.SHA256SUMS)检查。GitHub 的提交签名能验证记录的来源。当前 Windows 程序尚无 Authenticode 发行者签名，Mac 程序尚无 Apple Developer ID 签名和公证。请保留系统保护，校验失败或系统拦截时停止安装。
 
-项目所有者负责提交、审核和逐次批准签名。只有本仓库从源码构建的 PeerFinch 客户端可以申请签名。签名流程不会自动发布，签名后的文件将使用新名称和新校验值。SignPath Foundation 尚未为当前版本签名。好友发来的附件始终按外部文件处理。
+项目所有者负责提交、审核和逐次批准签名。只有本仓库从源码构建的 PeerFinch 客户端可以申请签名。签名流程不会自动发布，签名后的文件将使用新名称和新校验值。Windows 版尚无发行者证书，请保留 SmartScreen 保护。好友发来的附件始终按外部文件处理。
 
 安装前请阅读[隐私政策](https://peerfinch.com/privacy/?lang=zh)。同机使用无需注册。跨设备账号同步公开名片、设备信息和权限，消息和文件保留在设备上。请同时了解所用模型服务商的隐私政策。[安装与移除](first-message.md) · [私下报告异常](../SECURITY.md)

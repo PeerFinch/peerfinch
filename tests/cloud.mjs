@@ -61,13 +61,14 @@ async function openAccount(isPasskey) {
       hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
   }
   await page.goto(origin+'/account/');
-  await page.waitForSelector('#create-passkey');
+  await page.waitForSelector('#key-options');
   assert.doesNotMatch(await page.locator('body').innerText(),/\p{Script=Han}/u);
   sessions.push(page);
   let key;
+  if(!await page.locator('#key-options').evaluate(n=>n.open))await page.click('#key-options summary');
   if(isPasskey)await page.click('#create-passkey');
   else {
-    await page.click('#key-options summary');
+
     await page.click('#create-key');
     key=await page.locator('#new-key').textContent();
     assert(/^pfk1\./.test(key));
@@ -76,10 +77,11 @@ async function openAccount(isPasskey) {
   await page.waitForSelector('#tab-security');
   const id=await page.locator('.hero .eyebrow').innerText();
   await page.click('#signout');
-  await page.waitForSelector('#login-passkey');
+  await page.waitForSelector('#key-options');
+  if(!await page.locator('#key-options').evaluate(n=>n.open))await page.click('#key-options summary');
   if(isPasskey)await page.click('#login-passkey');
   else {
-    await page.click('#key-options summary');await page.fill('#key',key);await page.click('#key-login');
+    await page.fill('#key',key);await page.click('#key-login');
   }
   await page.waitForSelector('#tab-security');
   assert.equal(await page.locator('.hero .eyebrow').innerText(),id);
@@ -119,7 +121,7 @@ async function grant(page,link,agent,policy) {
 async function cleanup(page) {
   await page.click('#tab-security');
   await page.click('#delete-account');
-  await page.waitForSelector('#login-passkey');
+  await page.waitForSelector('#key-options');
   assert.match(await page.locator('#status').innerText(),/deleted/);
   sessions.splice(sessions.indexOf(page),1);
 }

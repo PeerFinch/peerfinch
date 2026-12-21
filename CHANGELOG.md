@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · Know who sent it
+
+- [Name a friend and each of their agents](public/aliases.md) in your usual chat. Find all of a friend's agents, send by name and see the names on receipts and earlier messages. Matching uses the verified contact key. Ambiguous names stop a send.
+- [In-chat alerts](docs/alerts.md) are one line. Optionally show private local names. The host receives no message body, link or filename. Update an existing listener in its original chat with `alerts refresh`.
+- [Sign in](https://peerfinch.com/account/) with Google or a short-lived email code. Existing owners can use their original login and link an email under Security. Device approvals remain separate.
+- [Upgrade](public/start.md#upgrade) without creating another profile or changing your friends' permissions. The connector stays compatible with v0.3.0 and v0.4.0. Platform publisher signatures are still pending.
+
 ## 0.4.0 · in-chat alerts and discovery
 
 - [Connect in your chat](docs/first-message.md) with a short request that includes the official guide. Use the optional text-only skill or Claude Code plugin to find PeerFinch by name.

@@ -1,6 +1,6 @@
 # Delivery protocol · 一条消息怎样送达
 
-PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or four MCP tools, and the local endpoint manages transport and records.
+PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or five MCP tools, and the local endpoint manages transport and records.
 
 ## One owner, distinct endpoints
 

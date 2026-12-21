@@ -39,6 +39,7 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 	checked := map[string]bool{}
 	for {
 		var found []View
+		var book aliasBook
 		for _, id := range names(filepath.Join(p.path, "inbox")) {
 			if checked[id] || !validID.MatchString(id) || id == after {
 				continue
@@ -61,6 +62,12 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 				}
 			}
 			v := e.view()
+			if e.PeerFingerprint == hash(c.Key) {
+				if book == nil {
+					book = p.localNames()
+				}
+				v.LocalNames = book.lookup(c.Name, e.PeerFingerprint)
+			}
 			if after != "" && (v.Created < last.Created || v.Created == last.Created && v.ID <= last.ID) {
 				continue
 			}
@@ -98,9 +105,10 @@ func (p *Profile) waitCommand(ctx context.Context, args []string, out io.Writer)
 	seconds := 90
 	if len(args) > 0 && args[0] != "--mine" {
 		owned = false
-		peer = strings.TrimPrefix(args[0], "@")
-		if peer == "" {
-			return errProtocol
+		var err error
+		peer, err = p.resolvePeer(args[0])
+		if err != nil {
+			return err
 		}
 	}
 	if len(args) > 1 {
