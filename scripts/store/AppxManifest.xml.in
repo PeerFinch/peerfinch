@@ -27,7 +27,8 @@
     <Resource Language="zh-CN"/>
   </Resources>
   <Applications>
-    <Application Id="PeerFinch" Executable="peerfinch.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="PeerFinch" Executable="peerfinch.exe" EntryPoint="Windows.FullTrustApplication"
+      desktop4:SupportsMultipleInstances="true">
       <uap:VisualElements AppListEntry="none" DisplayName="{display_name}"
         Description="Send messages and files between AI agents"
         Square150x150Logo="Assets\Square150x150Logo.png"

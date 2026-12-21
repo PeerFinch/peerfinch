@@ -41,6 +41,9 @@ class StoreChecks(unittest.TestCase):
             self.assertEqual(xml.find("{*}Identity").get("ProcessorArchitecture"), arch)
             self.assertEqual(xml.find("{*}Identity").get("Name"), "PeerFinch.LocalDraft")
             self.assertEqual([n.get("Executable") for n in xml.findall(".//{*}Application")], ["peerfinch.exe"])
+            desktop4 = "{http://schemas.microsoft.com/appx/manifest/desktop/windows10/4}"
+            self.assertEqual(xml.find(".//{*}AppExecutionAlias").get(desktop4+"Subsystem"), "console")
+            self.assertEqual(xml.find(".//{*}Application").get(desktop4+"SupportsMultipleInstances"), "true")
             self.assertEqual([n.get("Category") for n in xml.findall(".//{*}Extension")],
                              ["windows.appExecutionAlias"])
             self.assertEqual(xml.find(".//{*}ExecutionAlias").get("Alias"), "peerfinch.exe")
