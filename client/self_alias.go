@@ -155,8 +155,8 @@ func (p *Profile) saveSelfName(ctx context.Context, op AliasEdit) (AliasResult, 
 }
 
 // A contact's chosen name is data from the other side. Keep its source
-// explicit even if a private note takes precedence for display. Never use it
-// to select a recipient or insert it into a host's synthetic user turn.
+// explicit even if a private note takes precedence. Never route by a remote
+// name. Alerts can use an owner's own agent names, never a friend's claim.
 type PeerNames struct {
 	LocalNames
 	SharedAlias string `json:"shared_alias,omitempty"`
@@ -197,8 +197,11 @@ func (p *Profile) labelsFor(a ownerAccount, c Contact, labels PeerNames) PeerNam
 	if _, local := a.find(name); !local {
 		if synced := a.directory.aliasFor(c.Card); synced.Revision > 0 {
 			// A live, authenticated update can arrive before the next sync.
-			if proof, e := p.lastProof(c.Card); e != nil || proof.Revision <= synced.Revision {
-				labels.SharedAlias = synced.Alias
+			labels.SharedAlias = synced.Alias
+			if proof, e := p.lastProof(c.Card); e == nil && proof.Revision > synced.Revision {
+				// The optional display cache may still contain the previous
+				// value if its write failed, including after a clear.
+				labels.SharedAlias = proof.Alias
 			}
 		}
 	}

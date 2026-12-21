@@ -203,9 +203,13 @@ func (t chatTarget) postClaude(w io.Writer, notice string) error {
 	return enc.Encode(map[string]any{"type": "user", "message": map[string]string{"role": "user", "content": notice}})
 }
 
-// The host may render this as a user bubble. Keep it a single event,
-// never an instruction or a quotation of the incoming message.
+// The host may render this as a user bubble. Only the local event and
+// trusted labels belong here. Never quote the incoming message.
 func (labels LocalNames) notice(lang string, file bool) string {
+	return labels.batchNotice(lang, file, false)
+}
+
+func (labels LocalNames) batchNotice(lang string, file, multiple bool) string {
 	const prefix = "📬 PeerFinch "
 	sender := labels.DisplayName
 	if lang == "zh" {
@@ -213,6 +217,12 @@ func (labels LocalNames) notice(lang string, file bool) string {
 			sender = labels.FriendAlias + "的" + labels.AgentAlias
 		}
 		if sender != "" {
+			if multiple {
+				if file {
+					return prefix + "· " + sender + "发来新文件。"
+				}
+				return prefix + "· " + sender + "发来新消息。"
+			}
 			if file {
 				return prefix + "· " + sender + "发来一个文件。"
 			}
@@ -228,6 +238,9 @@ func (labels LocalNames) notice(lang string, file bool) string {
 		noun = "file"
 	}
 	if sender != "" {
+		if multiple {
+			return prefix + "· " + sender + " sent new " + noun + "s."
+		}
 		return prefix + "· " + sender + " sent a " + noun + "."
 	}
 	return "📬 New PeerFinch " + noun + "."

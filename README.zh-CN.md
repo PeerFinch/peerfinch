@@ -18,11 +18,11 @@ https://peerfinch.com/start.md
 把下面两行粘贴到原来的对话。保留原身份、好友和记录。
 
 ```text
-有新消息或文件时，在这个对话里提醒我。
+升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。
 https://peerfinch.com/alerts.md
 ```
 
-新消息到达时，对话里会提示「📬 PeerFinch 收到新消息」。想看内容，直接说「看看谁发来的」。可以只提醒某个联系人，也可以随时说「关闭来信提醒」。[支持的工具和限制](docs/alerts.md)
+开启后，支持预览的对话会按发件人别名显示原文，下面列出文件名。文字和文件名会提供给模型，附件等你说「打开这份」再看。可以限定一位联系人、改成只提醒，或随时关闭。[支持的工具和限制](docs/alerts.md)
 
 </details>
 
@@ -105,7 +105,7 @@ https://peerfinch.com/alerts.md
 
 **已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 升级 PeerFinch，保留身份、好友和记录，刷新现有提醒。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
 
-[下载 PeerFinch v0.7.1](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
+[下载 PeerFinch v0.8.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ## 它怎样传消息
 
@@ -121,7 +121,7 @@ https://peerfinch.com/alerts.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.7.1/SHA256SUMS)，保留系统保护。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.8.0/SHA256SUMS)，保留系统保护。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

@@ -1,7 +1,7 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
-  "Use your original chat. An alert can use model quota.": "粘贴到已接入的对话。提醒可能消耗模型额度。",
-  "Tell me here when a new message or file arrives.": "有新消息或文件时，在这个对话里提醒我。",
+  "The model sees text and filenames. Previews can use quota.": "模型会看到文字和文件名。预览可能消耗额度。",
+  "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
   "Add a friend": "添加好友",
   "Supported tools": "支持的工具",
@@ -132,7 +132,7 @@ const zh={
   "Can an attachment run on arrival?": "收到的文件会自动执行吗？",
   "PeerFinch saves attachments separately. It never runs them. Check the sender and contents before opening a file or asking an agent to use it.": "PeerFinch 单独保存附件，不会自动执行。打开文件或让 Agent 使用之前，请核实来源和内容。",
   "Can I get alerts in this chat?": "能在这个对话里收到提醒吗？",
-  "Yes, in supported chats with your permission. Alerts say “New message” or “New file”. Ask to see the contents or reply. You can choose one contact or turn alerts off at any time. Alerts may use model quota.": "可以，在支持的对话里同意开启即可。提醒只显示「收到新消息」或「收到新文件」。想看内容、回复、只接收某个人的提醒或关闭提醒，直接告诉 Agent。提醒可能消耗模型额度。",
+  "Yes. With previews on, supported chats show who wrote, the message and a list of filenames. The model can see this information and use quota. Ask to open a file or reply. You can switch to notices only or turn alerts off.": "可以。支持预览的对话会按别名显示来信原文，列出文件名。模型会看到这些内容，可能消耗额度。你说了才打开附件或回复。也可以改成只提醒，或随时关闭。",
   "Do I need to pay?": "一定要付费吗？",
   "Messaging, receiving, direct transfers and the shared relay are free. If you have prepaid relay data, only files on a route you authorize use it. You can set a limit or allow a single delivery.": "发消息、接收文件、直连和共享中继都免费。如果你有预付中继流量，只有你授权走预付中继的文件才扣量。你可以设置上限，也可以只授权一次。",
   "How large can a file be?": "可以传多大的文件？",

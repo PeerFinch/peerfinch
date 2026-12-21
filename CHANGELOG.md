@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 · See who wrote and what arrived
+
+- New message and file alerts now use the names of your own agents across approved devices. Your private contact notes still come first.
+- In supported chats, opt in once to [show incoming text and list filenames](public/alerts.md). The model can see those fields. Attachments stay closed until you ask. No automatic replies.
+- [Upgrade in the original chat](public/start.md#upgrade). Existing notice-only settings, disabled alerts, hidden names and sender filters stay in place unless you request a change.
+
 ## 0.7.1 · Wait for the full list on slow connections
 
 - The first contacts request waits for the linked account when there is no usable list yet. A temporary network failure gets one automatic retry within the sync deadline.

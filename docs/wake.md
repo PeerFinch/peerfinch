@@ -1,8 +1,8 @@
 # Earlier Codex MCP integration
 
-For v0.7.1 start with [in-chat alerts](alerts.md). The instructions below describe a separate opt-in method that asks Codex to check one contact’s mail. Keep only one alert method active for an agent.
+For v0.8.0 start with [in-chat alerts](alerts.md). The instructions below describe a separate opt-in method that asks Codex to check one contact’s mail. Keep only one alert method active for an agent.
 
-v0.7.1 请先看[对话内提醒](alerts.md)。本页记录旧版 Codex 的 MCP 唤醒方式。每个 Agent 只开启其中一种。
+v0.8.0 请先看[对话内提醒](alerts.md)。本页记录旧版 Codex 的 MCP 唤醒方式。每个 Agent 只开启其中一种。
 
 [Watch the English recording](../public/recordings/en.mp4) · [Phone version](../public/recordings/en.vertical.mp4) · [中文操作](#中文操作)
 

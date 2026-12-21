@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import openclaw from '../integrations/alerts/openclaw.mjs';
 import opencode from '../integrations/alerts/opencode.mjs';
 import { bindPi } from '../integrations/alerts/pi.mjs';
-import { listen, formatNotice } from '../integrations/alerts/receiver.mjs';
+import { listen, formatNotice, formatPreview } from '../integrations/alerts/receiver.mjs';
 
 test('Arrival labels accept only validated local names and a type', () => {
   const label = (item, opt = {}) => formatNotice(JSON.stringify(item), opt);
@@ -41,6 +41,19 @@ test('Arrival labels accept only validated local names and a type', () => {
     label({ kind: 'message', agent_alias: '秘密' }, { showAliases: false }),
     'New message',
   );
+});
+
+test('Preview data is confined to local UI adapters', () => {
+  const data = (item) => JSON.stringify({ messages: [item] });
+  const opts = { preview: 'text' };
+  const msg = data({ display_name: '小王', text: '收到\u001b[31m\n', filenames: ['报告.pdf', '图.png'] });
+  assert.equal(formatPreview(msg, {}), undefined);
+  assert.equal(formatPreview(msg, opts), '小王 · 收到 [31m\n• 报告.pdf\n• 图.png');
+  assert.equal(formatPreview(msg, { ...opts, showAliases: false }), '收到 [31m\n• 报告.pdf\n• 图.png');
+  assert.equal(formatPreview(data({ filenames: ['../bad'] }), opts), undefined);
+  assert.equal(formatPreview(data({ text: 'ok', bytes: 'secret' }), opts), undefined);
+  assert.equal(formatNotice(msg, opts), undefined);
+  assert.throws(() => listen({ ...opts, enabled: true }), /display-only/);
 });
 
 test('Host extensions require explicit, narrowly scoped settings', async () => {
@@ -263,6 +276,21 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     await until(() => !state().active);
     assert(notice.options.abortSignal.aborted);
     assert.deepEqual(warnings, []);
+
+    // Explicit UI opt-in. No preview may be redirected to another session.
+    const count = events.length;
+    visible = 'ses_different';
+    await opencode.tui(classic, { ...opts, sessionID, preview: 'text' });
+    await until(() => state().active && state().preview === 'text');
+    send('first', ['private-secret.txt']);
+    await until(() => state().notices === 1);
+    assert.equal(events.length, count);
+    visible = sessionID;
+    await until(() => events.length === count + 1);
+    assert.equal(events.at(-1).message, '老王 · 无人机助手 · PRIVATE_TEST_CONTENT\n• private-secret.txt');
+    assert(!JSON.stringify(events).includes('PRIVATE_TEST_FILE'));
+    close();
+    await until(() => !state().active);
   } finally {
     await close();
     for (const name of started) {

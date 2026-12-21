@@ -243,7 +243,7 @@ func (p *Profile) refresh(ctx context.Context) error {
 		if _, err = target.adapter(ctx); err != nil {
 			return err
 		}
-		opt, err = p.parseAlerts(s.restartArgs(s.Names))
+		opt, err = p.parseAlerts(s.restartArgs())
 		if err != nil || opt.Pin != s.Pin {
 			return errBlocked
 		}

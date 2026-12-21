@@ -182,10 +182,25 @@ try{
   assert.equal((await b('as','review','me')).fingerprint,review.fingerprint);
   const bytes=randomBytes(179410),note=randomBytes(15).toString('hex');
   writeFileSync(join(build.share_directory,'release.zip'),bytes);
+  const preview=b('as','review','alerts','next','--from','builder','--preview','text');
+  // If the listener fails early, surface it in the wait below without an
+  // unhandled rejection during a failed setup or a slow connection.
+  const ready=until('private file preview',async()=> {
+    const state=await b('as','review','alerts','status');
+    return state.active&&state.host==='next'&&state.preview==='text';
+  });
+  await Promise.race([ready,preview]);
   const sent=await a('as','builder','send','review',{text:note,files:['release.zip']});
+  const page=await preview;
+  assert.deepEqual(page.messages,[{display_name:'Build desk',from:'builder',text:note,filenames:['release.zip']}]);
+  assert(!JSON.stringify(page).includes(bytes.toString('base64').slice(0,18)));
+  console.log('✓ New file preview on another device shows the alias, text and filename without attachment data');
   assert.equal(sent.state,'delivered');assert.equal(sent.route,auto?'direct':'relay');
   const item=(await b('as','review','wait','--mine','5')).messages[0];
   assert.equal(item.id,sent.id);assert.equal(item.text,note);assert(item.source_notice);
+  assert.equal(item.from,'builder');
+  assert.equal(item.display_name,'Build desk');
+  assert.equal(item.shared_alias,'Build desk');
   const dest=join(dir,'saved.zip');
   await b('as','review','export',item.id,'release.zip',dest);
   assert(readFileSync(dest).equals(bytes));

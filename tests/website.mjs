@@ -74,9 +74,10 @@ try {
  assert(instructions.includes('peerfinch skill install')&&instructions.includes(alertURL));
  for(const doc of [instructions,readFileSync('public/alerts.md','utf8')]){
    for(const step of ['peerfinch current','as SELF alerts on','as SELF alerts status','as SELF alerts off',
-                      'active: true','this_chat: true','--from HANDLE','model quota'])
+                      'active: true','this_chat: true','--from HANDLE','model quota','peerfinch alerts read','--preview text','(Auto-preview)','filenames','display_name'])
      assert(doc.includes(step),step);
  }
+ assert(readFileSync('public/alerts.md','utf8').includes('（自动预览）'));
  for(const path of ['/llms.txt','/sitemap.xml']){
    const info=await p.request.get(url+path);
    assert.equal(info.status(),200);
@@ -103,7 +104,7 @@ try {
    assert(!await p.locator('.hero textarea').count());
    const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
    const connectRequest=prompt+'\n'+guideURL;
-   const alertRequest=(lang==='en'?'Tell me here when a new message or file arrives.':'有新消息或文件时，在这个对话里提醒我。')+'\n'+alertURL;
+   const alertRequest=(lang==='en'?'Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.':'升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。')+'\n'+alertURL;
    assert(readme.includes('\n'+connectRequest+'\n')&&readme.includes('\n'+alertRequest+'\n'));
    assert.equal(await p.locator('#first-request').textContent(),connectRequest);
    assert.equal(await p.locator('#alert-request').textContent(),alertRequest);
@@ -323,7 +324,7 @@ try {
  await p.click('.find-guide summary');
  await p.click('[data-copy="alert-request"]');
  await p.waitForFunction(()=>document.getElementById('guide-status').textContent.includes('manually'));
- assert.equal(await p.evaluate(()=>String(getSelection())),'Tell me here when a new message or file arrives.\n'+alertURL);
+ assert.equal(await p.evaluate(()=>String(getSelection())),'Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.\n'+alertURL);
  console.log('✓ Chat prompts, README parity, guide, friend links, language changes and clipboard fallback');
  for(const slug of ['pricing','privacy','terms','refunds','support','checkout']) {
    for(const lang of ['en','zh']){

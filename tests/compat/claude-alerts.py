@@ -23,7 +23,12 @@ client = Path(os.environ["PEERFINCH_BINARY"]).resolve(strict=True)
 connector = Path(os.environ.get("PEERFINCH_CONNECTOR_BINARY", client)).resolve(strict=True)
 claude = shutil.which("claude")
 command = "peerfinch as second alerts on --lang zh --from first"
-cues = ["📬 PeerFinch 收到新消息。", "📬 PeerFinch · 老王的无人机助手发来一个文件。"]
+cues = ["📬 PeerFinch 收到新消息。", "📬 PeerFinch · 演示助手发来一个文件。"]
+read_command = "peerfinch alerts read"
+preview = os.environ.get("PEERFINCH_TEST_PREVIEW") == "1"
+if preview:
+    command += " --preview text"
+    cues = [cue + "（自动预览）" for cue in cues]
 requests = []
 
 
@@ -46,6 +51,18 @@ class Fixture(BaseHTTPRequestHandler):
         interactive = len(data.get("tools", [])) > 1
         requests.append((interactive, messages))
         text = next((s for s in cues if s in str(messages[-1])), "Receiver ready.")
+        read = preview and text in cues
+        if preview and isinstance(messages[-1].get("content"), list):
+            for part in messages[-1]["content"]:
+                if part.get("type") != "tool_result":
+                    continue
+                result = part["content"]
+                if isinstance(result, list):
+                    result = "".join(r.get("text", "") for r in result)
+                page = re.search(r'\{"source_notice":.*\}', result)
+                if page:
+                    item = json.loads(page.group())["messages"][0]
+                    text = "\n".join([item["display_name"], item["text"], *item.get("filenames", [])])
         usage = dict(
             input_tokens=15, cache_creation_input_tokens=0, cache_read_input_tokens=0, output_tokens=0
         )
@@ -71,12 +88,12 @@ class Fixture(BaseHTTPRequestHandler):
         block = dict(type="text", text="")
         delta = dict(type="text_delta", text=text)
         reason = "end_turn"
-        if interactive and len(messages) == 1:
-            block = dict(type="tool_use", id="toolu_alert", name="Bash", input={})
+        if interactive and (len(messages) == 1 or read):
+            block = dict(type="tool_use", id=f"toolu_alert{index}", name="Bash", input={})
             delta = dict(
                 type="input_json_delta",
                 partial_json=json.dumps(
-                    {"command": command, "description": "Arm the isolated test inbox"}
+                    {"command": read_command if read else command, "description": "Check the isolated test inbox"}
                 ),
             )
             reason = "tool_use"
@@ -143,7 +160,7 @@ def exercise(root, port):
             "send",
             "second",
             exe=connector,
-            msg={"text": "SYNTHETIC_PRIVATE_TEST", "files": files},
+            msg={"text": ("汇报已更新" if files else "核对时间") if preview else "SYNTHETIC_PRIVATE_TEST", "files": files},
         )
 
     if os.environ.get("PEERFINCH_TEST_MARKETPLACE") == "1":
@@ -164,7 +181,7 @@ def exercise(root, port):
         send()  # An older receipt must not create a notification.
         ui = pexpect.spawn(
             claude,
-            ["--allowedTools", "Bash(" + command + ")", "--", "帮我接入 PeerFinch"],
+            ["--allowedTools", "Bash(" + command + ")", "Bash(" + read_command + ")", "--", "帮我接入 PeerFinch"],
             cwd=str(work),
             env=env,
             dimensions=(45, 138),
@@ -197,16 +214,24 @@ def exercise(root, port):
         assert '"this_chat":true' in str(turns()[1])
         for i, cue in enumerate(cues):
             if i == 1:
-                pf("as", "second", "alias", "set", "first", "--friend", "老王", "--agent", "无人机助手")
+                pf("as", "first", "alias", "self", "演示助手")
             send(["private-fixture.txt"] if i else [])
-            wait_for(lambda: len(turns()) >= i + 3 and cue in str(turns()[-1][-1]))
-            wait_for(lambda: cue[2:].replace(" ", "") in visible())
+            idx = 2 + i * (2 if preview else 1)
+            wait_for(lambda: len(turns()) > idx and cue in str(turns()[idx][-1]))
+            bubble = str(turns()[idx][-1])
+            assert all(s not in bubble for s in ("核对时间", "汇报已更新", "private-fixture.txt"))
+            if preview:
+                expected = "演示助手汇报已更新private-fixture.txt" if i else "@first核对时间"
+                wait_for(lambda: len(turns()) > idx + 1 and expected in visible())
+            else:
+                wait_for(lambda: cue[2:].replace(" ", "") in visible())
         assert status()["notices"] == 2 and status()["last_result"] == "posted"
-        assert len(turns()) == 4
+        assert len(turns()) == (6 if preview else 4)
         assert "不要读取内容" not in str(turns()) and "只向我显示" not in output
-        for secret in ("SYNTHETIC_PRIVATE_TEST", "private-fixture.txt"):
-            assert secret not in str(requests) and secret not in output
-        print("PASS Claude Code · skill visible on turn one · two new arrivals in the idle TUI")
+        assert "SYNTHETIC_PRIVATE_TEST" not in str(requests) and "SYNTHETIC_PRIVATE_TEST" not in output
+        if not preview:
+            assert "private-fixture.txt" not in str(requests) and "private-fixture.txt" not in output
+        print("PASS Claude Code · skill visible on turn one · idle TUI", "previews" if preview else "notices")
     finally:
         if ui:
             ui.close(force=True)

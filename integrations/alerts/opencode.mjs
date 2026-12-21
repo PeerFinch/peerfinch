@@ -1,5 +1,5 @@
 // OpenCode TUI. Stay inside the designated session and do not start a turn.
-import { listen } from './receiver.mjs';
+import { listenUI } from './receiver.mjs';
 
 function start(options, current, show) {
   if (options?.enabled !== true) return () => {};
@@ -17,7 +17,7 @@ function start(options, current, show) {
     pending = message;
     flush();
   }
-  const stop = listen(options, alert, () =>
+  const stop = listenUI(options, alert, () =>
     alert(
       options.lang === 'zh'
         ? '提醒已断开，请检查连接。'

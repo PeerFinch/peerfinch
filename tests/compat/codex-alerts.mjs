@@ -71,9 +71,8 @@ const cli = (args, input, vars = {}) =>
       },
     ),
   );
-const cmd =
-  (windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch') +
-  ' as second alerts on --lang zh --from first';
+const exe = windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch';
+const cmd = exe + ' as second alerts on --lang zh --from first';
 let n = 0;
 const requests = [];
 const provider = createServer(async (req, res) => {
@@ -91,22 +90,33 @@ const provider = createServer(async (req, res) => {
   const names = data.tools.map((t) => t.name || t.type);
   requests.push(data.input);
   ++n;
-  const s = JSON.stringify(data.input.at(-1)),
-    text = s.includes('📬 PeerFinch · 老王的无人机助手发来一个文件')
+  const last = data.input.at(-1);
+  const s = JSON.stringify(last);
+  const read = last.role === 'user' && s.includes('（自动预览）');
+  let text = s.includes('📬 PeerFinch · 老王的无人机助手发来一个文件')
       ? '📬 PeerFinch · 老王的无人机助手发来一个文件。'
-      : s.includes('📬 PeerFinch 收到新消息')
-        ? '📬 PeerFinch 收到新消息。'
+      : s.includes('📬 PeerFinch · 演示助手发来一条消息')
+        ? '📬 PeerFinch · 演示助手发来一条消息。'
         : 'Receiver is idle.';
+  // The fixture follows the installed skill. Mail is only present in a
+  // tool result, never the queued user turn or the shell command.
+  if (last.type === 'function_call_output' && typeof last.output === 'string') {
+    const page = last.output.match(/\{"source_notice":.*\}/u);
+    if (page) {
+      const item = JSON.parse(page[0]).messages[0];
+      text = item ? [item.display_name, item.text, ...item.filenames].join('\n') : 'No new mail';
+    }
+  }
   const id = 'resp_' + randomUUID(),
     mid = 'msg_' + randomUUID();
-  const useTool = n === 1 && names.includes('exec_command');
+  const useTool = (n === 1 || read) && names.includes('exec_command');
   const message = useTool
     ? {
         type: 'function_call',
         id: 'fc_' + randomUUID(),
         name: 'exec_command',
-        call_id: 'call_pf',
-        arguments: JSON.stringify({ cmd, login: false, yield_time_ms: 5000 }),
+        call_id: 'call_pf_' + n,
+        arguments: JSON.stringify({ cmd: read ? exe + ' alerts read' : cmd, login: false, yield_time_ms: 5000 }),
       }
     : {
         id: mid,
@@ -287,6 +297,8 @@ try {
   assert.equal(turns.length, 1);
 
   writeFileSync(join(a.share_directory, 'private-file.txt'), 'SYNTHETIC_PRIVATE_TEST bytes');
+  const named = cli(['as', 'first', 'alias', 'self', '演示助手']);
+  assert.equal(named.self_alias, '演示助手');
   for (const [i, files] of [[], ['private-file.txt']].entries()) {
     if (i === 1) {
       const saved = cli([
@@ -316,21 +328,43 @@ try {
   const received = obs.filter((x) => x.item.type === 'userMessage').slice(-2);
   assert.deepEqual(
     received.map((x) => x.item.content[0].text),
-    ['📬 PeerFinch 收到新消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
+    ['📬 PeerFinch · 演示助手发来一条消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
   );
   assert.deepEqual(
     obs
       .filter((x) => x.item.type === 'agentMessage')
       .slice(-2)
       .map((x) => x.item.text),
-    ['📬 PeerFinch 收到新消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
+    ['📬 PeerFinch · 演示助手发来一条消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
   );
   assert.equal(cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id }).notices, 2);
   assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 1);
+  const here = { CODEX_THREAD_ID: thread.id };
+  const on = cli([...as, 'refresh', '--preview', 'text'], undefined, here);
+  assert(on.active && on.this_chat && on.preview === 'text' && on.from === 'first');
+  assert.equal(on.language, 'zh');
+  cli(['as', 'second', 'alias', 'clear', 'first']);
+  writeFileSync(join(a.share_directory, 'slides.pptx'), 'ATTACHMENT_BYTES_NEVER_PREVIEWED');
+  cli(['as', 'first', 'send', 'second'], {
+    text: '图表已经更新',
+    files: ['private-file.txt', 'slides.pptx'],
+  });
+  await until(() => turns.length === 4);
+  assert.equal(turns.at(-1).turn.status, 'completed');
+  assert.equal(turns.at(-1).threadId, thread.id);
+  const incoming = obs.filter((x) => x.item.type === 'userMessage').at(-1).item.content[0].text;
+  assert.equal(incoming, '📬 PeerFinch · 演示助手发来新文件。（自动预览）');
+  const shown = obs.filter((x) => x.item.type === 'agentMessage').at(-1).item.text;
+  assert.equal(shown, '演示助手\n图表已经更新\nprivate-file.txt\nslides.pptx');
+  assert(!obs.some((x) => x.threadId === other.id));
+  assert(!JSON.stringify(requests).includes('ATTACHMENT_BYTES_NEVER_PREVIEWED'));
+  assert(!JSON.stringify(requests).includes('SYNTHETIC_PRIVATE_TEST'));
+  assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 2);
+  assert.deepEqual(cli(['alerts', 'read'], undefined, here).messages, []);
   assert.equal(cli([...as, 'off']).active, false);
   assert(discovered, 'Codex must discover the local PeerFinch skill');
   console.log(
-    'PASS Codex App Server · message and file to idle thread · no turn on the other thread',
+    'PASS Codex App Server · idle thread · name, text and filenames · no turn on the other thread',
   );
 } finally {
   for (const args of [

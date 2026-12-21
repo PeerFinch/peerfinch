@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -21,9 +22,10 @@ const (
 	alertPoll        = 400 * time.Millisecond
 	alertGap         = 5 * time.Second
 	alertLimit       = 20
+	alertBacklog     = 100
 )
 
-var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off], alerts refresh [--names on|off], alerts status or alerts off")
+var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read, alerts status or alerts off")
 var errAlreadyAlerting = errors.New("another alert binding is already active. Check alerts status and ask the owner before changing it")
 var errNoReceiver = errors.New("this agent is offline. Start its connector before enabling alerts")
 var errAlertsStopped = errors.New("alert listener unavailable. Check alerts status and use the normal inbox")
@@ -32,15 +34,16 @@ var errAlertsStopped = errors.New("alert listener unavailable. Check alerts stat
 // observe an existing v0.3.0 receiver without restarting, replacing or
 // disclosing any of its identity material to the host.
 type alertOptions struct {
-	Mode   string
-	From   string
-	Pin    string
-	Lang   string
-	Host   string
-	Event  bool
-	Notice bool
-	Names  string
-	Parent bool
+	Mode    string
+	From    string
+	Pin     string
+	Lang    string
+	Host    string
+	Event   bool
+	Notice  bool
+	Names   string
+	Preview string
+	Parent  bool
 }
 
 func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
@@ -75,6 +78,8 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 			opts.Notice = val == "notice"
 		case a[i] == "--names" && opts.Names == "" && (val == "on" || val == "off"):
 			opts.Names = val
+		case a[i] == "--preview" && opts.Preview == "" && (val == "off" || val == "text"):
+			opts.Preview = val
 		case a[i] == "--lifetime" && opts.Mode == "stream" && val == "stdin" && !opts.Parent:
 			opts.Parent = true
 		default:
@@ -87,6 +92,12 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 	if opts.Names == "" {
 		opts.Names = "on"
 	}
+	if opts.Preview == "" {
+		opts.Preview = "off"
+	}
+	if opts.Preview == "text" && (opts.Event || opts.Notice) {
+		return opts, errAlertUsage
+	}
 	if opts.Event {
 		opts.Names = "off"
 	}
@@ -94,20 +105,23 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 }
 
 type alertState struct {
-	Version          string `json:"listener_version,omitempty"`
-	Names            string `json:"names,omitempty"`
-	ID               string `json:"run"`
-	Host             string `json:"host"`
-	Session          string `json:"session_hash,omitempty"`
-	From             string `json:"from,omitempty"`
-	Pin              string `json:"pin,omitempty"`
-	Lang             string `json:"lang"`
-	Started          int64  `json:"started"`
-	Result           string `json:"last_result"`
-	Attempts         int    `json:"attempts"`
-	Notices          int    `json:"notices"`
-	LastAttempt      int64  `json:"last_attempt,omitempty"`
-	RateLimitedUntil int64  `json:"rate_limited_until,omitempty"`
+	Preview          string   `json:"preview,omitempty"`
+	Recent           []string `json:"recent,omitempty"`
+	Arrivals         int64    `json:"arrival_count,omitempty"`
+	Version          string   `json:"listener_version,omitempty"`
+	Names            string   `json:"names,omitempty"`
+	ID               string   `json:"run"`
+	Host             string   `json:"host"`
+	Session          string   `json:"session_hash,omitempty"`
+	From             string   `json:"from,omitempty"`
+	Pin              string   `json:"pin,omitempty"`
+	Lang             string   `json:"lang"`
+	Started          int64    `json:"started"`
+	Result           string   `json:"last_result"`
+	Attempts         int      `json:"attempts"`
+	Notices          int      `json:"notices"`
+	LastAttempt      int64    `json:"last_attempt,omitempty"`
+	RateLimitedUntil int64    `json:"rate_limited_until,omitempty"`
 }
 
 func (p *Profile) alertRunning() bool {
@@ -134,6 +148,7 @@ func (p *Profile) printAlerts(out io.Writer) error {
 			data["listener_version"] = s.Version
 		}
 		data["show_aliases"] = s.Names == "on"
+		data["preview"] = s.previewMode()
 		data["host"] = s.Host
 		data["last_result"] = s.Result
 		data["notices"] = s.Notices
@@ -172,13 +187,21 @@ func (p *Profile) stopAlerts(ctx context.Context) error {
 	return nil
 }
 
-func (s alertState) restartArgs(names string) []string {
-	args := []string{"on", "--lang", s.Lang, "--host", s.Host}
+// A pre-preview listener was authorized for notices only.
+func (s alertState) previewMode() string {
+	if s.Preview == "text" {
+		return "text"
+	}
+	return "off"
+}
+
+func (s alertState) restartArgs() []string {
+	args := []string{"on", "--lang", s.Lang, "--host", s.Host, "--preview", s.previewMode()}
 	if s.From != "" {
 		args = append(args, "--from", "@"+s.From)
 	}
-	if names != "" {
-		args = append(args, "--names", names)
+	if s.Names != "" {
+		args = append(args, "--names", s.Names)
 	}
 	return args
 }
@@ -193,6 +216,9 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	}
 	release := sync.OnceFunc(func() { _ = control.Close() })
 	defer release()
+	if len(args) == 1 && args[0] == "read" {
+		return p.readAlerts(out)
+	}
 	if len(args) == 1 && args[0] == "off" {
 		if e = p.stopAlerts(ctx); e != nil {
 			return e
@@ -209,13 +235,22 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		if err != nil || t.digest() != s.Session {
 			return errAlreadyAlerting
 		}
-		names := s.Names
-		if len(args) == 3 && args[1] == "--names" && (args[2] == "on" || args[2] == "off") {
-			names = args[2]
-		} else if len(args) != 1 {
+		if len(args)%2 == 0 {
 			return errAlertUsage
 		}
-		args = s.restartArgs(names)
+		var namesSet, previewSet bool
+		for i := 1; i < len(args); i += 2 {
+			v := args[i+1]
+			switch {
+			case args[i] == "--names" && !namesSet && (v == "on" || v == "off"):
+				s.Names, namesSet = v, true
+			case args[i] == "--preview" && !previewSet && (v == "off" || v == "text"):
+				s.Preview, previewSet = v, true
+			default:
+				return errAlertUsage
+			}
+		}
+		args = s.restartArgs()
 	}
 	opt, e := p.parseAlerts(args)
 	if e != nil {
@@ -242,9 +277,12 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	if p.alertRunning() {
 		s, active := p.alertState()
 		if active && opt.Mode == "on" && s.Host == target.Host && s.Session == target.digest() && opt.From == s.From && opt.Pin == s.Pin && opt.Lang == s.Lang {
-			if !refresh || (s.Version == version && s.Names == opt.Names) {
+			if !refresh || (s.Version == version && s.Names == opt.Names && s.previewMode() == opt.Preview) {
 				if s.Names != "" && s.Names != opt.Names {
 					return errors.New("use alerts refresh --names on|off in the bound chat to change name visibility")
+				}
+				if s.previewMode() != opt.Preview {
+					return errors.New("use alerts refresh --preview text|off in the bound chat to change message previews")
 				}
 				return p.printAlerts(out)
 			}
@@ -399,13 +437,21 @@ func (a *arrivalIndex) scan(now time.Time) ([]string, error) {
 }
 
 type arrival struct {
-	name, pin string
-	file      bool
+	peer  Contact
+	files int
 }
 
-// Decode the smallest view of a committed entry. Remote content must never
-// become a command, a notification, a filename to open or a model input.
 func (p *Profile) inspectArrival(o alertOptions, id string) (arrival, bool) {
+	account, err := p.members()
+	if err != nil {
+		return arrival{}, false
+	}
+	return p.checkArrival(account, o, id)
+}
+
+// Decode only routing metadata and the presence of files. Never use a name
+// from message data, an attachment or the sender's claim about its identity.
+func (p *Profile) checkArrival(account ownerAccount, o alertOptions, id string) (arrival, bool) {
 	if !validID.MatchString(id) {
 		return arrival{}, false
 	}
@@ -422,38 +468,75 @@ func (p *Profile) inspectArrival(o alertOptions, id string) (arrival, bool) {
 	if err != nil || !info.Mode().IsRegular() || readJSON(path, &e) != nil || e.State != "received" || e.Message.ID != id || e.Message.To != p.self.Name || !handle.MatchString(e.Message.From) {
 		return arrival{}, false
 	}
-	if o.From != "" && (e.Message.From != o.From || e.Pin != o.Pin) {
-		return arrival{}, false
-	}
-	c, err := p.get(e.Message.From)
-	if err != nil || c.Policy == Blocked || hash(c.Key) != e.Pin {
-		return arrival{}, false
-	}
-	return arrival{c.Name, e.Pin, len(e.Message.Files) > 0}, true
+	c, ok := p.alertContact(account, o, e.Message.From, e.Pin)
+	return arrival{c, len(e.Message.Files)}, ok
 }
 
-// Check policy again at hand-off. A mixed batch must not attribute one
-// sender's file to a different contact. Only the owner's local labels may
-// leave this function, never a sender-controlled string or the pin.
+func (p *Profile) alertContact(account ownerAccount, o alertOptions, from, pin string) (Contact, bool) {
+	if from == p.self.Name || o.From != "" && (from != o.From || pin != o.Pin) {
+		return Contact{}, false
+	}
+	c, err := p.getFor(account, from)
+	return c, err == nil && c.Policy != Blocked && hash(c.Key) == pin
+}
+
+// A notice can be rendered as a user turn. Use private notes first, then
+// names of the owner's own agents. A friend's self-chosen name belongs in
+// the inbox only, even when signed and stored in the account address book.
+func (p *Profile) alertNames(account ownerAccount, peer Contact) LocalNames {
+	book, err := p.readAliases()
+	if err != nil {
+		return LocalNames{}
+	}
+	local := book.lookup(peer.Name, hash(peer.Key))
+	if local.AgentAlias != "" {
+		return local
+	}
+	own := account.has(peer.Card)
+	if d := account.directory; !own && d != nil {
+		// A pre-existing private pin retains its policy. It can still be
+		// the exact same device the owner approved on another computer.
+		m, _ := d.card(peer.Card)
+		own = m.Enabled && !slices.Contains(d.Conflicts, peer.Name) &&
+			slices.ContainsFunc(d.Scoped, func(c Card) bool {
+				return c.Name == peer.Name && c.Key.Equal(peer.Key)
+			})
+	}
+	if !own {
+		return local
+	}
+	name := p.labelsFor(account, peer, PeerNames{}).SharedAlias
+	return (aliasRecord{Friend: local.FriendAlias, Agent: name}).labels()
+}
+
+// Recheck policy and choose the label from the same membership snapshot.
+// Never attribute one sender's file to another contact in a mixed batch.
 func (p *Profile) noticeFor(o alertOptions, ids []string) (string, bool) {
+	account, err := p.members()
+	if err != nil {
+		return "", false
+	}
 	var first arrival
-	var file, mixed bool
+	var mixed bool
+	var messages, files int
 	for _, id := range ids {
-		a, ok := p.inspectArrival(o, id)
+		a, ok := p.checkArrival(account, o, id)
 		if !ok {
 			continue
 		}
-		if first.pin == "" {
+		if first.peer.Name == "" {
 			first = a
-		} else if a.pin != first.pin || a.name != first.name {
+		} else if a.peer.Name != first.peer.Name || !a.peer.Key.Equal(first.peer.Key) {
 			mixed = true
 		}
-		file = file || a.file
+		messages++
+		files += a.files
 	}
-	if first.pin == "" {
+	if first.peer.Name == "" {
 		return "", false
 	}
 	kind := "message"
+	file := files > 0
 	if file {
 		kind = "file"
 	}
@@ -462,7 +545,7 @@ func (p *Profile) noticeFor(o alertOptions, ids []string) (string, bool) {
 	}
 	var label LocalNames
 	if !mixed && o.Names == "on" {
-		label = p.localNames().lookup(first.name, first.pin)
+		label = p.alertNames(account, first.peer)
 	}
 	if o.Notice {
 		event := struct {
@@ -473,7 +556,7 @@ func (p *Profile) noticeFor(o alertOptions, ids []string) (string, bool) {
 		body, _ := json.Marshal(event)
 		return string(body), true
 	}
-	return label.notice(o.Lang, file), true
+	return label.batchNotice(o.Lang, file, files > 1 || !file && messages > 1), true
 }
 
 func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target chatTarget, adapter chatAdapter, release func()) error {
@@ -485,7 +568,7 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() {
 		return errNoReceiver
 	}
-	s := alertState{ID: id, Host: o.Mode, Version: version, Names: o.Names, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
+	s := alertState{ID: id, Host: o.Mode, Version: version, Names: o.Names, Preview: o.Preview, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
 	if o.Mode == "on" {
 		s.Host, s.Session = target.Host, target.digest()
 		lock, e := ownerLock(ctx, p.owner)
@@ -509,6 +592,12 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	// Serialize startup until the baseline and run ID are both committed.
 	if release != nil {
 		release()
+	}
+	if o.Preview == "text" && o.Mode == "on" {
+		defer func() {
+			s.Recent = nil
+			_ = save()
+		}()
 	}
 	return p.observeArrivals(ctx, id, o, adapter, &s, &index, save)
 }
@@ -547,7 +636,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			for _, key := range ids {
 				if _, ok := p.inspectArrival(o, key); ok {
 					pending = append(pending, key)
-					if len(pending) > 100 {
+					if len(pending) > alertBacklog {
 						pending = pending[1:]
 					}
 				}
@@ -573,6 +662,16 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 					return err
 				}
 				continue
+			}
+			if o.Preview == "text" {
+				text, e = p.preparePreview(o, pending, s, text, save)
+				if e != nil {
+					return e
+				}
+				if text == "" || ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) {
+					pending = nil
+					continue
+				}
 			}
 			pending = nil
 			s.RateLimitedUntil = 0

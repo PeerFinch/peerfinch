@@ -152,7 +152,7 @@ func TestAlertsIgnoreHistoryAndInvalidOrRevokedMail(t *testing.T) {
 	if len(ids) != 2 || ids[0] == old || ids[1] == old {
 		t.Fatal("missed arrivals")
 	}
-	if a, ok := b.inspectArrival(opt, id); !ok || !a.file {
+	if a, ok := b.inspectArrival(opt, id); !ok || a.files != 1 {
 		t.Fatal("attachment signal missing")
 	}
 	if _, ok := b.inspectArrival(opt, unrelated); ok {
@@ -307,5 +307,132 @@ func TestStreamEndsWhenParentPipeCloses(t *testing.T) {
 	}
 	if _, active := b.alertState(); active || !b.running() {
 		t.Fatal("bad teardown")
+	}
+}
+
+func TestAlertUsesMyAgentName(t *testing.T) {
+	useHome(t)
+	a, b, other := newOwned(t, "desktop"), newOwned(t, "slides"), newOwned(t, "editor")
+	ownName(t, b, "Slide Studio 12-22")
+	f := storedAlert(t, a, b, true)
+	m := storedAlert(t, a, b, false)
+	opt, err := a.parseAlerts([]string{"on", "--lang", "zh"})
+	must(t, err)
+	check := func(o alertOptions, want string, ids ...string) {
+		t.Helper()
+		got, ok := a.noticeFor(o, ids)
+		if !ok || got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	check(opt, "📬 PeerFinch · Slide Studio 12-22发来一个文件。", f)
+	check(opt, "📬 PeerFinch · Slide Studio 12-22发来一条消息。", m)
+	check(opt, "📬 PeerFinch · Slide Studio 12-22发来一个文件。", f, m)
+	check(opt, "📬 PeerFinch 收到新文件。", f, storedAlert(t, a, other, false))
+	check(alertOptions{Names: "off", Lang: "zh"}, "📬 PeerFinch 收到新文件。", f)
+	check(alertOptions{Names: "on", Event: true}, "file", f)
+	opt.Lang = "en"
+	check(opt, "📬 PeerFinch · Slide Studio 12-22 sent a file.", f)
+	ownName(t, b, "演示助手")
+	opt.Notice = true
+	check(opt, `{"kind":"message","agent_alias":"演示助手"}`, m)
+	namePeer(t, a, b.self.Name, "小李", "")
+	check(opt, `{"kind":"file","friend_alias":"小李","agent_alias":"演示助手"}`, f)
+	opt.Lang = "zh"
+	opt.Notice = false
+	check(opt, "📬 PeerFinch · 小李的演示助手发来一个文件。", f)
+	namePeer(t, a, b.self.Name, "", "我的备注")
+	check(opt, "📬 PeerFinch · 小李的我的备注发来一个文件。", f)
+	must(t, a.aliasCommand(t.Context(), []string{"clear", "@slides"}, io.Discard))
+	ownName(t, b, "")
+	check(opt, "📬 PeerFinch 收到新文件。", f)
+}
+
+func TestAlertAcrossDevices(t *testing.T) {
+	useHome(t)
+	p := newOwned(t, "desktop")
+	other := newOwned(t, "notes")
+	sender, err := initProfile(t.TempDir(), "deck")
+	must(t, err)
+	// The receiver already had a local contact before approving the device.
+	must(t, p.pin(sender.card(), Both))
+	a, err := loadOwner(p.owner)
+	must(t, err)
+	s := deviceSession{UID: randomID(), Device: randomID(), Local: a.ID}
+	remote := randomID()
+	host := []onlineMember{{p.card(), s.Device, true}, {other.card(), s.Device, true}}
+	m := onlineMember{sender.card(), remote, true}
+	roster := &directoryRoster{Devices: []directoryDevice{{s.Device, "Windows"}, {remote, "Linux"}}, Aliases: []directoryAlias{{sender.card().Key, "Project slides", 1}}}
+	server := serverDirectory{UID: s.UID, Device: s.Device, Agents: append(host, m), Roster: roster}
+	store := func(at time.Time) {
+		t.Helper()
+		d, e := s.snapshot(p.owner, a, server, at)
+		must(t, e)
+		must(t, writeJSON(filepath.Join(p.owner, directoryPath), d))
+	}
+	store(time.Now())
+	id := storedAlert(t, p, sender, true)
+	second := storedAlert(t, other, sender, false)
+	opt := alertOptions{Lang: "zh", Names: "on"}
+	check := func(target *Profile, id, expected string) {
+		t.Helper()
+		s, ok := target.noticeFor(opt, []string{id})
+		if !ok || s != expected {
+			t.Fatalf("got %q, want %q", s, expected)
+		}
+	}
+	check(p, id, "📬 PeerFinch · Project slides发来一个文件。")
+	check(other, second, "📬 PeerFinch · Project slides发来一条消息。")
+	if c, e := p.get("deck"); e != nil || c.Policy != Both {
+		t.Fatal("lost local permission")
+	}
+	// A verified update can be newer than both the last directory sync
+	// and the optional display cache, including when the name was removed.
+	update := func(name string, revision int64) {
+		t.Helper()
+		packet, e := sender.signedName(p.card(), name, revision)
+		must(t, e)
+		proof, e := readSignedName(packet.Data, sender.card(), p.card())
+		must(t, e)
+		p.rememberProof(sender.card(), proof)
+	}
+	update("刚改的名字", 2)
+	check(p, id, "📬 PeerFinch · 刚改的名字发来一个文件。")
+	update("", 3)
+	check(p, id, "📬 PeerFinch 收到新文件。")
+	roster.Aliases[0].Revision = 3
+	roster.Aliases[0].Alias = "季度汇报"
+	roster.Aliases[0].Revision++
+	store(time.Now())
+	check(p, id, "📬 PeerFinch · 季度汇报发来一个文件。")
+	if item := p.log("", 1, true)[0]; item.DisplayName != "季度汇报" || item.From != "deck" {
+		t.Fatal("incorrect sender", item)
+	}
+	roster.Aliases[0].Alias = ""
+	roster.Aliases[0].Revision++
+	store(time.Now())
+	check(p, id, "📬 PeerFinch 收到新文件。")
+	roster.Aliases[0].Alias = "会议记录"
+	roster.Aliases[0].Revision++
+	store(time.Now().Add(-cloudLease))
+	check(p, id, "📬 PeerFinch 收到新文件。")
+	if _, ok := other.noticeFor(opt, []string{second}); ok {
+		t.Fatal("used an expired grant")
+	}
+	m.Enabled = false
+	server.Agents = host
+	roster.Paused = []onlineMember{m}
+	store(time.Now())
+	check(p, id, "📬 PeerFinch 收到新文件。")
+	server.Agents = host
+	roster.Paused = nil
+	server.Friends = []Card{sender.card()}
+	store(time.Now())
+	check(p, id, "📬 PeerFinch 收到新文件。")
+	namePeer(t, p, "deck", "同事", "我的演示助手")
+	check(p, id, "📬 PeerFinch · 同事的我的演示助手发来一个文件。")
+	must(t, p.policy("deck", Blocked))
+	if _, ok := p.noticeFor(opt, []string{id}); ok {
+		t.Fatal("alert after block")
 	}
 }

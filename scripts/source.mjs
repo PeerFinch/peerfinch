@@ -7,6 +7,8 @@ const items=[
  '.claude-plugin/marketplace.json',
  '.github/workflows/alerts.yml',
  'client/alert_host.go',
+ 'client/alert_preview.go',
+ 'client/alert_preview_test.go',
  'client/alert_unix.go',
  'client/alert_windows.go',
  'client/alerts.go',

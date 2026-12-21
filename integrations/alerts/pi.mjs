@@ -1,4 +1,4 @@
-import { listen } from './receiver.mjs';
+import { listenUI } from './receiver.mjs';
 
 // Pi can display notices directly, without impersonating a user or starting
 // inference. A reload or session switch tears down the old listener.
@@ -19,7 +19,7 @@ export function bindPi(pi, options) {
     const selected = () =>
       ctx.mode === 'tui' && ctx.hasUI && ctx.sessionManager.getSessionId() === id;
     if (!selected()) return;
-    stop = listen(
+    stop = listenUI(
       options,
       (label) => {
         if (!selected()) return close();

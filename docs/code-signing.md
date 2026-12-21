@@ -1,6 +1,12 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.7.1](https://github.com/PeerFinch/peerfinch/tree/fa5ce0346c29128bcbebdc5dd81c42f86f747348) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.8.0](https://github.com/PeerFinch/peerfinch/tree/v0.8.0) · [中文](#代码签名政策)
+
+## v0.8.0
+
+The six platform packages do not have verified publisher signatures. Keep OS protections enabled. Compare the ZIP's SHA-256 with the [release manifest](https://github.com/PeerFinch/peerfinch/releases/download/v0.8.0/SHA256SUMS) and the [setup guide](../public/start.md#install) before extraction.
+
+六个平台的安装包均未获得系统认可的发行者签名。请保留系统安全保护，在解压前核对 [GitHub 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.8.0/SHA256SUMS)。
 
 ## v0.7.1
 

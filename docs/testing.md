@@ -18,6 +18,7 @@ export PEERFINCH_BINARY=/absolute/path/to/peerfinch
 # executable for the Claude Code and Codex upgrade checks.
 # The interactive Unix checks use Python 3 and pexpect.
 python3 tests/compat/claude-alerts.py
+PEERFINCH_TEST_PREVIEW=1 python3 tests/compat/claude-alerts.py
 PEERFINCH_TEST_MARKETPLACE=1 python3 tests/compat/claude-alerts.py
 node tests/compat/codex-alerts.mjs
 OPENCODE_BINARY=/absolute/path/to/opencode python3 tests/compat/extension-alerts.py opencode
@@ -27,8 +28,8 @@ npm ci --prefix tests/compat --ignore-scripts
 node tests/compat/deepseek-alerts.mjs
 ```
 
-- **Claude Code.** Run the official executable as `claude`. The first model request for “帮我接入 PeerFinch” must include the personal skill or project plugin. The fixture asks the host shell to enable alerts, then two idle turns show the message and file notices. It checks the rendered TUI. This tests availability to the model. A model can decide differently.
-- **Codex.** Put `codex` on PATH or set `CODEX_BINARY` to a native executable. The skill is checked through `skills/list`. On Windows, Codex queries the OS profile directory. The [manual check](../.github/workflows/alerts.yml) uses a fresh GitHub-hosted Windows account for that step and removes the skill on exit. Local Windows runs use a junction between two temporary directories to avoid touching a personal profile. Two App Server threads start. The first enables alerts using a real tool call. The receiver gets a message and a file. Check the selected thread’s two new turns, the other thread’s silence and the absence of the synthetic body and filename in the model requests. The desktop window is a separate client.
+- **Claude Code.** Run the official executable as `claude`. The first model request for “帮我接入 PeerFinch” must include the personal skill or project plugin. The fixture asks the host shell to enable alerts. Two idle turns show the message and file notices. With `PEERFINCH_TEST_PREVIEW=1` the fixture also requests `alerts read` and checks the alias, body and filename. It checks the rendered TUI. This tests availability to the model. A model can decide differently.
+- **Codex.** Put `codex` on PATH or set `CODEX_BINARY` to a native executable. The skill is checked through `skills/list`. On Windows, Codex queries the OS profile directory. The [manual check](../.github/workflows/alerts.yml) uses a fresh GitHub-hosted Windows account for that step and removes the skill on exit. Local Windows runs use a junction between two temporary directories to avoid touching a personal profile. Two App Server threads start. The first enables alerts using a real tool call. The receiver gets a message and a file. Check that the two notices keep mail out of the model. Then enable text previews in the same thread. Verify the alias, text and two filenames in the tool result, no content in the user bubble, no attachment bytes in model requests and no turn in the other thread. The desktop window is a separate client.
 - **Other integrations.** OpenCode and Pi render notifications in the selected TUI. An OpenClaw Gateway targets a private session. The DeepSeek check runs through the Cordis agent loop to its first step and checks isolation and disposal.
 - **Local regression suite.** `npm run check` covers the adapters, CLI, website and skill discovery metadata without requiring any of the host installs above. Run `node scripts/skills.mjs --write` after editing the embedded skill and rebuild the archives before changing the setup checksums.
 

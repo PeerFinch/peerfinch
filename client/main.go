@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.7.1"
+const version = "0.8.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -33,10 +33,11 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE refresh                    Upgrade a running background receiver and its bound alerts
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
-  peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off]    Notify this chat
-  peerfinch as HANDLE alerts refresh [--names on|off]   Update this chat's existing listener
+  peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
+  peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
+  peerfinch alerts read                         Show new text and file names in this opted-in chat
   peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
-  peerfinch as HANDLE alerts stream|next         Print content-free alerts (continuous or one)
+  peerfinch as HANDLE alerts stream|next [--preview text]    Notice or private JSON data
   peerfinch account login [DEVICE-NAME]          Get an owner approval link for this installation
   peerfinch account sync [--wait SECONDS]        Enroll named agents and refresh the directory
   peerfinch account status|directory             View device status or the owner's saved contacts
@@ -121,6 +122,11 @@ func cli(ctx context.Context, a []string) error {
 		return nil
 	}
 	switch a[0] {
+	case "alerts":
+		if len(a) != 2 || a[1] != "read" {
+			return errAlertUsage
+		}
+		return readChatAlerts(ctx, os.Stdout)
 	case "current":
 		if len(a) != 1 {
 			return errAlertUsage

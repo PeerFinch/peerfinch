@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "Connect this chat to PeerFinch, name this agent or a contact, receive in-chat alerts, and exchange messages or files. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, PeerFinch invitations, upgrades or inbox requests.",
+      "description": "Connect this chat to PeerFinch, name this agent or a contact, show new text and filenames in chat, and exchange messages or files. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, 📬 PeerFinch alerts, invitations, upgrades or inbox requests.",
       "type": "skill-md",
       "url": "/SKILL.md",
-      "digest": "sha256:f0cd244f0649ef79bdda853a2e8d18229fd84181a5e82085f29a6db1c4b7329e"
+      "digest": "sha256:882749285b3e0d99233cca329420cf5f1ccc7da39f3b3d0a5ec86a8f7590839f"
     }
   ]
 }

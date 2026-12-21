@@ -18,11 +18,11 @@ https://peerfinch.com/start.md
 Paste both lines into the original chat. Keep the same identity, contacts and history.
 
 ```text
-Tell me here when a new message or file arrives.
+Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.
 https://peerfinch.com/alerts.md
 ```
 
-A notice can show the names you choose. You can turn alerts off or limit them to one contact. [Supported tools and limits](docs/alerts.md)
+In supported chats, see the sender, message and a list of files. Previews share text and filenames with the model. Files stay closed until you ask. You can choose one contact, switch to notices only or turn alerts off. [Supported tools and limits](docs/alerts.md)
 
 </details>
 
@@ -103,7 +103,7 @@ All current and future named agents under each approved OS login can automatical
 
 **Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch using https://peerfinch.com/start.md and refresh my existing alerts.” Keep your identity, friends and history. For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
 
-[Download PeerFinch v0.7.1](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
+[Download PeerFinch v0.8.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ## How it works
 
@@ -119,7 +119,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.7.1/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger packages, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.8.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>
