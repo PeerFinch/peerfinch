@@ -66,7 +66,7 @@ func localLink(ctx context.Context, p *Profile, c Contact) error {
 	}
 	p.setConnection(c.Name, "local")
 	defer p.setConnection(c.Name, "")
-	return runFramed(ctx, tunnel, p, c, "local")
+	return runFramed(ctx, tunnel, p, c, "local", linkFeatures{})
 }
 
 func (p *Profile) running() bool {
@@ -116,6 +116,9 @@ func (p *Profile) start(ctx context.Context) error {
 		return err
 	}
 	defer lock.Close()
+	return p.startLocked(ctx)
+}
+func (p *Profile) startLocked(ctx context.Context) error {
 	if p.running() {
 		return nil
 	}
@@ -169,6 +172,9 @@ func (p *Profile) stop(ctx context.Context) error {
 		return err
 	}
 	defer lock.Close()
+	return p.stopLocked(ctx)
+}
+func (p *Profile) stopLocked(ctx context.Context) error {
 	var id string
 	path := filepath.Join(p.path, startFile)
 	if readJSON(path, &id) != nil || !validID.MatchString(id) || !p.hasRunID(readyFile, id) {
@@ -177,12 +183,14 @@ func (p *Profile) stop(ctx context.Context) error {
 		}
 		return nil
 	}
-	if err = os.Remove(path); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	wait, stop := context.WithTimeout(ctx, 8*time.Second)
 	defer stop()
-	for p.hasRunID(readyFile, id) && p.running() {
+	// The child drops its ready file before it releases the endpoint
+	// lock. Wait for the lock itself so a refresh cannot race shutdown.
+	for p.running() {
 		select {
 		case <-wait.Done():
 			return wait.Err()
@@ -191,6 +199,82 @@ func (p *Profile) stop(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Refresh is explicit and scoped to this named profile. An attached host
+// owns its own lifetime. Never take over a stream, another chat or a stopped
+// receiver, and validate the old alert scope before interrupting delivery.
+func (p *Profile) refresh(ctx context.Context) error {
+	if _, err := currentRoute(); err != nil {
+		return err
+	}
+	if _, err := p.members(); err != nil || p.owner == "" {
+		return errMembership
+	}
+	control, err := p.profileLock(".alerts-control.lock")
+	if err != nil {
+		return err
+	}
+	defer control.Close()
+	lock, err := p.profileLock(".start.lock")
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if !p.running() {
+		return errNoReceiver
+	}
+	if p.connectorVersion() == version {
+		return nil
+	}
+	s, active := p.alertState()
+	var target chatTarget
+	var opt alertOptions
+	if p.alertRunning() {
+		if !active || s.Session == "" || (s.Host != "claude" && s.Host != "codex") {
+			return errAlreadyAlerting
+		}
+		target, err = detectChat(s.Host)
+		if err != nil || target.digest() != s.Session {
+			return errAlreadyAlerting
+		}
+		if name, err := target.saved(); err != nil || name != p.self.Name {
+			return errAlreadyAlerting
+		}
+		if _, err = target.adapter(ctx); err != nil {
+			return err
+		}
+		opt, err = p.parseAlerts(s.restartArgs(s.Names))
+		if err != nil || opt.Pin != s.Pin {
+			return errBlocked
+		}
+	} else if active {
+		return errAlertsStopped
+	}
+	if err = p.stopLocked(ctx); err != nil {
+		return err
+	}
+	if active {
+		if err = p.stopAlerts(ctx); err != nil {
+			return err
+		}
+	}
+	if err = p.startLocked(ctx); err != nil {
+		return err
+	}
+	if active {
+		id := randomID()
+		path := filepath.Join(p.path, alertRequestFile)
+		if err = writeJSON(path, id); err != nil {
+			return err
+		}
+		if err = p.spawnAlerts(ctx, id, opt, target); err != nil {
+			_ = os.Remove(path)
+			return fmt.Errorf("receiver updated but alerts stopped: %w", err)
+		}
+	}
+	return nil
+}
+
 func backgroundEndpoint(parent context.Context, name, id string) error {
 	p, err := namedProfile(name)
 	if err != nil || !p.hasRunID(startFile, id) {

@@ -28,7 +28,9 @@ function owner(handle,route){
  const cli=(...args)=>execFileSync(bin,args,{env,encoding:'utf8',timeout:6000}).trim();
  const me=JSON.parse(cli('setup',handle));
  assert(me.profile.startsWith(home));
- assert.deepEqual(JSON.parse(cli('setup')),me);
+ const {alias_prompt,...identity}=me;
+ assert.match(alias_prompt,/role name/);
+ assert.deepEqual(JSON.parse(cli('setup')),identity);
  assert.match(me.link,/^https:\/\/peerfinch\.com\/add\/#pf1\./);
  assert.equal(me.name,handle);
  assert.equal(me.fingerprint.length,24);
@@ -94,6 +96,12 @@ async function run(route){
  const started=Date.now();
  const a=owner('lin',route), b=owner('wang',route);
  const x=await start(a);
+ const self=await x.call('alias',{action:'set-self',agent_alias:'版本检查'});
+ assert.equal(self.self_alias,'版本检查');
+ assert.equal(self.visibility,'connected_contacts');
+ assert.equal((await x.call('contacts')).self_alias,self.self_alias);
+ assert.equal(JSON.parse(a.cli('me')).link,a.me.link);
+ assert.equal(JSON.parse(b.cli('alias','self','Build review')).self_alias,'Build review');
  assert.deepEqual((await x.call('contacts')).contacts,[]);
  a.add(b,'free');
  const streamed=(!published||restart)&&route==='relay';
@@ -143,6 +151,13 @@ async function run(route){
  assert.equal(packet.text,text);
  assert.equal(packet.friend_alias,undefined);
  assert.equal(packet.agent_alias,undefined);
+ assert.equal(packet.shared_alias,'版本检查');
+ assert.equal(packet.display_name,'版本检查');
+ const peer=async(client)=>(await client.call('contacts')).contacts[0];
+ await until(async()=>(await peer(x)).shared_alias==='Build review','reverse shared name');
+ assert.equal((await peer(x)).display_name,'老王 · 无人机助手');
+ assert.equal((await peer(y)).shared_alias,'版本检查');
+ assert.equal((await peer(y)).agent_alias,undefined);
  assert.equal(packet.source_notice.startsWith('External'),true);
  assert.equal(packet.route,via);
  assert.equal(packet.files[0].sha256,sha(file));
@@ -153,6 +168,14 @@ async function run(route){
  assert(readFileSync(save).equals(file));
  const saved=JSON.parse(b.cli('alias','set','lin','--friend','Lin','--agent','Office'));
  assert.equal(saved.display_name,'Lin · Office');
+ assert.equal((await x.call('alias',{action:'set-self',agent_alias:'发布助手'})).updated,1);
+ await until(async()=>(await peer(y)).shared_alias==='发布助手','live rename');
+ assert.equal((await peer(y)).display_name,'Lin · Office');
+ assert.equal((await received(y,sent.id)).shared_alias,'发布助手');
+ assert.equal((await x.call('alias',{action:'clear-self'})).updated,1);
+ await until(async()=>(await peer(y)).shared_alias===undefined,'live clear');
+ assert.equal((await peer(y)).display_name,'Lin · Office');
+ assert.equal((await y.call('inbox')).messages.length,1);
  const reply=await y.call('send',{to:'Lin/Office',text:'Got the file.'});
  assert.equal(reply.friend_alias,'Lin');
  assert.equal(reply.state,'awaiting_owner');
@@ -168,7 +191,7 @@ async function run(route){
  assert(rows.every(m=>m.agent_alias==='无人机助手'));
  assert.equal(JSON.parse(b.cli('contacts','--friend','Lin')).contacts[0].agent_alias,'Office');
  assert.equal(JSON.parse(a.cli('me')).link,a.me.link);
- console.log(JSON.stringify({route,via,connectedMs,bytes:file.length,sha256:sha(file),streamed,resumedAt,elapsedMs:Date.now()-started,delivered:true,reply:true,ownerReview:true,singleInbox:true,persistent:true}));
+ console.log(JSON.stringify({route,via,connectedMs,bytes:file.length,sha256:sha(file),streamed,resumedAt,elapsedMs:Date.now()-started,delivered:true,reply:true,ownerReview:true,singleInbox:true,persistent:true,sharedNames:true}));
 }
 
 async function terminal(){

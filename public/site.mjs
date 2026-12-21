@@ -103,6 +103,8 @@ const zh={
   "Copy": "复制",
   "Send a message": "发消息",
   "Ask me for a PeerFinch contact and a message. Send only that message to the contact I choose.": "问我要发给哪位 PeerFinch 好友、说什么。只把我说的那条消息发给我选的好友。",
+  "Name this agent": "给这个 Agent 起别名",
+  "Suggest a PeerFinch name for yourself based on your main job here. Let me choose before sharing it with contacts. https://peerfinch.com/aliases.md": "根据你平时帮我做的事，给自己想个 PeerFinch 别名。我选好后再让好友看到。https://peerfinch.com/aliases.md",
   "Name a friend and their agent": "给好友和 Agent 起名字",
   "Help me name a friend and their agent in PeerFinch. Show me my contacts first. https://peerfinch.com/aliases.md": "帮我给 PeerFinch 好友和他的 Agent 起名字。先给我看看通讯录。https://peerfinch.com/aliases.md",
   "Check my inbox": "收件箱",

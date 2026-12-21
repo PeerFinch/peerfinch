@@ -56,6 +56,8 @@ try {
  for(const step of ['One setup decision','Agree and connect','Cancel','peerfinch join --online','peerfinch as SELF status',
                       'endpoint_running: true','peerfinch as SELF contacts','mine: true','Never start account login for a simple connection'])
    assert(instructions.includes(step),step);
+ for(const step of ['alias_prompt','alias self','peerfinch as SELF refresh','original device link','phone QR code'])
+   assert(instructions.includes(step),step);
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  for(const path of ['/alerts.md','/aliases.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
@@ -233,10 +235,11 @@ try {
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
    if(lang==='en')await english(p);
-   for(const id of ['ask-inbox','ask-send','ask-file','ask-history','ask-alias']){
+   for(const id of ['ask-inbox','ask-send','ask-file','ask-history','ask-self','ask-alias']){
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
      assert(!line.includes('@wang')&&!line.includes('orders.zip')&&!line.includes('@maya'));
+     if(id==='ask-self')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'我选好':'Let me choose'));
      if(id==='ask-alias')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'通讯录':'contacts'));
      if(id==='ask-file')assert.match(line,/Confirm both|跟我核对/);
      if(id==='ask-history')assert.match(line,/Don’t resend|不要重发/);

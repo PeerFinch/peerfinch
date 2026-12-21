@@ -93,19 +93,20 @@ func (s signal) verify(friend Card, room, nonce, expected string) error {
 }
 
 type endpoint struct {
-	via    string
-	p      *Profile
-	peer   Contact
-	room   string
-	first  bool
-	pc     *webrtc.PeerConnection
-	dc     *webrtc.DataChannel
-	frames chan []byte
-	open   chan struct{}
-	done   <-chan struct{}
-	stop   context.CancelFunc
-	ctx    context.Context
-	gather *iceGather
+	features linkFeatures
+	via      string
+	p        *Profile
+	peer     Contact
+	room     string
+	first    bool
+	pc       *webrtc.PeerConnection
+	dc       *webrtc.DataChannel
+	frames   chan []byte
+	open     chan struct{}
+	done     <-chan struct{}
+	stop     context.CancelFunc
+	ctx      context.Context
+	gather   *iceGather
 }
 
 func newEndpoint(ctx context.Context, p *Profile, c Contact, r routeConfig, iceList []webrtc.ICEServer) (*endpoint, error) {
@@ -247,7 +248,7 @@ func (e *endpoint) send(f frame) error {
 	}
 	return e.dc.Send(b)
 }
-func (e *endpoint) run(prepaid ...bool) error {
+func (e *endpoint) run() error {
 	select {
 	case <-e.done:
 		return e.ctx.Err()
@@ -255,10 +256,10 @@ func (e *endpoint) run(prepaid ...bool) error {
 		return errors.New("WebRTC timeout")
 	case <-e.open:
 	}
-	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send}
+	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send, names: nameExchange{enabled: e.features.names}}
 	defer stream.close()
 	var completed <-chan packResult
-	if len(prepaid) > 0 && prepaid[0] {
+	if e.features.packs {
 		ctx, stop := context.WithCancel(e.ctx)
 		stream.jobs = &packJobs{ctx: ctx, supported: true, done: make(chan packResult, 2)}
 		completed = stream.jobs.done

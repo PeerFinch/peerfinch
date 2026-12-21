@@ -28,6 +28,7 @@ func (f frame) as(t string) frame { return frame{Type: t, ID: f.ID, Digest: f.Di
 func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest }
 
 type transfer struct {
+	names              nameExchange
 	via                string
 	txFile, rxFile     fileTransfer
 	jobs               *packJobs
@@ -124,6 +125,9 @@ func (t *transfer) state(f frame, s string) error {
 	return nil
 }
 func (t *transfer) offer() error {
+	if err := t.shareName(); err != nil {
+		return err
+	}
 	if t.jobs != nil && t.jobs.sending {
 		return nil
 	}
@@ -209,6 +213,9 @@ func (t *transfer) sendFinish() error {
 	return t.send(f.as("finish"))
 }
 func (t *transfer) receive(f frame) error {
+	if f.Type == "profile" {
+		return t.receiveName(f)
+	}
 	if !validID.MatchString(f.ID) || !validHash.MatchString(f.Digest) || (f.Type != "chunk" && f.Type != "binary" && f.Type != "pack" && f.Data != nil) || (f.Type != "resume" && f.Offset != 0) {
 		return errProtocol
 	}

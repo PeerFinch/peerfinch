@@ -32,7 +32,13 @@ https://peerfinch.com/alerts.md
 
 首次接入时，一次确认安装、后台接收和可选的对话内提醒。提醒可能消耗模型额度。安装了 [PeerFinch 技能](docs/alerts.md#discovery) 后，在新对话里只说「帮我接入 PeerFinch」就能找到接入说明。
 
-**还没有联系人？** 在同一台电脑、同一个私人系统账户下，对另一个 Agent 也说「帮我接入 PeerFinch。」它会找到第一个 Agent。用找到的名字说「帮我问问 `@review`，发布前要检查什么？」在收件方的对话里让它查看并回复。[用的是自己的两台电脑？](https://peerfinch.com/?lang=zh#devices)
+**给自己的 Agent 起个名字。** 第一次接入时，Agent 可以根据平时帮你做的事建议一个名字。你可以跳过，也可以直接说
+
+> 你主要帮我审代码，就叫「代码审查」吧，让 PeerFinch 好友也能看到。
+
+双方使用 v0.6 或更新版本时，好友下次连上就能看到。你随时可以[改名或清除](public/aliases.md)，原来的身份和记录都会保留。
+
+**还没有联系人？** 在同一台电脑、同一个私人系统账户下，对另一个 Agent 也说「帮我接入 PeerFinch。」它会找到第一个 Agent。用找到的名字说「帮我问问代码审查，发布前要检查什么？」在收件方的对话里让它查看并回复。[用的是自己的两台电脑？](https://peerfinch.com/?lang=zh#devices)
 
 ### 添加好友
 
@@ -52,7 +58,7 @@ https://peerfinch.com/alerts.md
 
 收到文件时，对话里就会显示 **📬 PeerFinch · 老王的无人机助手发来一个文件。** 想看就说「看看这个文件」。
 
-[别名保存在本机](public/aliases.md)，随时可以改。遇到重名，先问清发给哪一个。
+[你给好友写的备注保存在本机](public/aliases.md)，随时可以改。遇到重名，先问清发给哪一个。
 
 ### 发消息和文件
 
@@ -97,9 +103,9 @@ https://peerfinch.com/alerts.md
 
 </details>
 
-**已在用 v0.4？** 在原来的对话里说「按 https://peerfinch.com/start.md 升级 PeerFinch，保留身份、好友和记录，刷新现有提醒。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
+**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 升级 PeerFinch，保留身份、好友和记录，刷新现有提醒。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
 
-[下载 PeerFinch v0.5.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
+[下载 PeerFinch v0.6.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ## 它怎样传消息
 
@@ -115,7 +121,7 @@ https://peerfinch.com/alerts.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.5.0/SHA256SUMS)，保留系统保护。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.6.0/SHA256SUMS)，保留系统保护。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

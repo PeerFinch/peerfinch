@@ -172,6 +172,17 @@ func (p *Profile) stopAlerts(ctx context.Context) error {
 	return nil
 }
 
+func (s alertState) restartArgs(names string) []string {
+	args := []string{"on", "--lang", s.Lang, "--host", s.Host}
+	if s.From != "" {
+		args = append(args, "--from", "@"+s.From)
+	}
+	if names != "" {
+		args = append(args, "--names", names)
+	}
+	return args
+}
+
 func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 1 && args[0] == "status" {
 		return p.printAlerts(out)
@@ -204,13 +215,7 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		} else if len(args) != 1 {
 			return errAlertUsage
 		}
-		args = []string{"on", "--lang", s.Lang, "--host", s.Host}
-		if s.From != "" {
-			args = append(args, "--from", "@"+s.From)
-		}
-		if names != "" {
-			args = append(args, "--names", names)
-		}
+		args = s.restartArgs(names)
 	}
 	opt, e := p.parseAlerts(args)
 	if e != nil {

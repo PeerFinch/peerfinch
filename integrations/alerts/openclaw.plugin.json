@@ -2,7 +2,7 @@
   "id": "peerfinch-alerts",
   "name": "PeerFinch alerts",
   "description": "Surface content-free local PeerFinch arrival notices in one private OpenClaw session.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "activation": { "onStartup": true },
   "configSchema": {
     "type": "object",

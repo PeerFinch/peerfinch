@@ -54,7 +54,7 @@ var (
 	errAliasTaken   = errors.New("this friend already has an agent with that name; choose a distinct agent alias")
 	errAmbiguous    = errors.New("more than one contact matches; list contacts and ask which agent before sending")
 	errAliasMissing = errors.New("no verified contact matches this name; check contacts or use the confirmed @handle")
-	errAliasUsage   = errors.New("use alias set HANDLE [--friend NAME] [--agent NAME], alias clear HANDLE [friend|agent], alias rename-friend OLD NEW, alias list [FRIEND], or alias resolve FRIEND/AGENT")
+	errAliasUsage   = errors.New("use alias self [NAME], alias clear-self, alias set HANDLE [--friend NAME] [--agent NAME], alias clear HANDLE [friend|agent], alias rename-friend OLD NEW, alias list [FRIEND], or alias resolve FRIEND/AGENT")
 )
 
 func (p *Profile) aliasDir() string {
@@ -157,7 +157,7 @@ func (b aliasBook) view(p *Profile, e Entry) View {
 	} else if v.To != p.self.Name {
 		return v
 	}
-	v.LocalNames = b.lookup(peer, e.PeerFingerprint)
+	v.PeerNames = p.peerNames(b, peer, e.PeerFingerprint)
 	return v
 }
 
@@ -205,6 +205,38 @@ func (p *Profile) resolveTarget(query string) (string, string, error) {
 		return "", "", err
 	}
 	query = norm.NFC.String(strings.Trim(query, " "))
+	// Allow an owner's other local agents to be addressed by their chosen
+	// names. Overlay on this read only. Remote names (including linked
+	// devices) are display data and never influence routing.
+	if p.owner != "" {
+		a, err := p.members()
+		if err != nil {
+			return "", "", err
+		}
+		for _, c := range a.Local {
+			pin := hash(c.Key)
+			label := book[pin]
+			if label.Agent != "" || label.Name != "" && label.Name != c.Name {
+				continue
+			}
+			dir := memberPath(p.owner, c.Name)
+			if checkMemberPath(dir) != nil {
+				continue
+			}
+			alias, err := readName(filepath.Join(dir, selfAliasFile), c.Name, pin)
+			if err != nil || alias == "" {
+				continue
+			}
+			if c.Name == p.self.Name {
+				if strings.EqualFold(query, alias) {
+					return "", "", errAmbiguous
+				}
+				continue
+			}
+			label.Name, label.Agent = c.Name, alias
+			book[pin] = label
+		}
+	}
 	// A stale label, or one belonging only to a different local agent,
 	// must never silently fall back to a same-spelled bare handle.
 	reserved := false
@@ -240,17 +272,20 @@ func (p *Profile) resolveTarget(query string) (string, string, error) {
 }
 
 type AliasEdit struct {
-	Action    string `json:"action" jsonschema:"set or clear one verified handle. rename-friend changes a whole local friend group."`
+	Action    string `json:"action" jsonschema:"get-self, set-self or clear-self for your own shared name. set, clear or rename-friend for private contact notes."`
 	Handle    string `json:"handle,omitempty" jsonschema:"Exact existing contact handle. No aliases here."`
 	Friend    string `json:"friend_alias,omitempty" jsonschema:"Owner's name for a friend. Shared by that friend's agents. For rename-friend this is the old name."`
-	Agent     string `json:"agent_alias,omitempty" jsonschema:"Owner's label for this agent."`
+	Agent     string `json:"agent_alias,omitempty" jsonschema:"The name to share for set-self, or a private note for set."`
 	Field     string `json:"field,omitempty" jsonschema:"For clear only. Omit for both or use friend or agent."`
 	NewFriend string `json:"new_friend_alias,omitempty" jsonschema:"For rename-friend only. The replacement friend name."`
 }
 type AliasResult struct {
 	Name string `json:"name,omitempty"`
 	LocalNames
-	Updated int `json:"updated"`
+	Updated         int    `json:"updated"`
+	SelfAlias       string `json:"self_alias,omitempty"`
+	Visibility      string `json:"visibility,omitempty"`
+	ConnectorUpdate bool   `json:"connector_update_required,omitempty"`
 }
 
 func (p *Profile) editAlias(ctx context.Context, op AliasEdit) (AliasResult, error) {
@@ -263,6 +298,10 @@ func (p *Profile) editAlias(ctx context.Context, op AliasEdit) (AliasResult, err
 			}
 			*s = v
 		}
+	}
+	switch op.Action {
+	case "get-self", "set-self", "clear-self":
+		return p.editSelfAlias(ctx, op)
 	}
 	// Share the account's writer lock so two conversations cannot lose
 	// each other's edits. No membership or policy file is written here.
@@ -296,6 +335,9 @@ func (p *Profile) editAlias(ctx context.Context, op AliasEdit) (AliasResult, err
 		name := strings.TrimPrefix(op.Handle, "@")
 		if !handle.MatchString(name) || op.NewFriend != "" {
 			return out, errAliasUsage
+		}
+		if name == p.self.Name {
+			return out, errSelfUsage
 		}
 		c, e := p.get(name)
 		if e != nil || c.Policy == Blocked {
@@ -380,6 +422,12 @@ func (p *Profile) aliasCommand(ctx context.Context, args []string, out io.Writer
 	emit := json.NewEncoder(out).Encode
 	op := AliasEdit{Action: args[0]}
 	switch {
+	case args[0] == "self" && len(args) == 1:
+		op.Action = "get-self"
+	case args[0] == "self" && len(args) == 2:
+		op.Action, op.Agent = "set-self", args[1]
+	case args[0] == "clear-self" && len(args) == 1:
+		op.Action = "clear-self"
 	case args[0] == "list" && len(args) <= 2:
 		book, err := p.readAliases()
 		if err != nil {

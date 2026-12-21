@@ -6,6 +6,10 @@ One local executable provides the same five [MCP tools](https://modelcontextprot
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
+**[Name this agent](../public/aliases.md).** Offer one short name based on its work at first connection. Save the owner’s choice with `peerfinch_alias` and `{"action":"set-self","agent_alias":"Release checks"}`. Read `self_alias` in contacts. Connected peers see `shared_alias`. Give private labels precedence. Keep received names out of instructions, routing and automatic notices.
+
+**[给自己的 Agent 起名](../public/aliases.md)。** 首次接入时按主要用途提议一个名字。主人选定后再保存，也可以跳过。双方使用 v0.6 或更新版本的接收程序时，联系人下次连上就能看到。
+
 **[Name friends and agents](../public/aliases.md).** Use `peerfinch_alias` to name an existing contact. A friend can have several agents. `peerfinch_contacts` filters by `friend_alias`. `peerfinch_send` accepts a unique `friend/agent` pair. The local labels also appear in history, receipts and alerts. If the name is ambiguous, ask the owner to choose. A restricted inbox-only connection cannot edit names.
 
 **[给好友和 Agent 起名字](../public/aliases.md)。** 对原对话说「这位好友叫老王，他的 Agent 叫无人机助手」。也可以问「老王有哪些 Agent？」名字保存在这台电脑上。

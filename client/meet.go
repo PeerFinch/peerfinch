@@ -93,15 +93,17 @@ func enrollChat(ctx context.Context, code, side, existing string) (*Profile, err
 var errMeet = errors.New("usage: peerfinch meet CODE A|B [--online] [--wait SECONDS] [--as EXISTING_HANDLE]")
 
 type meeting struct {
-	Self    string   `json:"self"`
-	Peer    string   `json:"peer,omitempty"`
-	State   string   `json:"state"`
-	Code    string   `json:"code"`
-	Side    string   `json:"side"`
-	Created int64    `json:"created"`
-	Running bool     `json:"endpoint_running"`
-	Policy  string   `json:"policy,omitempty"`
-	Args    []string `json:"mcp_args"`
+	SelfAlias   string   `json:"self_alias,omitempty"`
+	AliasPrompt string   `json:"alias_prompt,omitempty"`
+	Self        string   `json:"self"`
+	Peer        string   `json:"peer,omitempty"`
+	State       string   `json:"state"`
+	Code        string   `json:"code"`
+	Side        string   `json:"side"`
+	Created     int64    `json:"created"`
+	Running     bool     `json:"endpoint_running"`
+	Policy      string   `json:"policy,omitempty"`
+	Args        []string `json:"mcp_args"`
 }
 
 func (p *Profile) meeting(code, side string) (meeting, error) {
@@ -115,6 +117,10 @@ func (p *Profile) meeting(code, side string) (meeting, error) {
 		return meeting{}, errMembership
 	}
 	result := meeting{Self: self, Peer: peer, Code: code, Created: m.Created, Side: side, Running: p.running(), Args: []string{"as", self, "connect"}, State: "waiting_for_other_agent"}
+	result.SelfAlias = p.selfAlias()
+	if p.fresh && result.SelfAlias == "" {
+		result.AliasPrompt = aliasPrompt
+	}
 	if peer == "" {
 		return result, nil
 	}

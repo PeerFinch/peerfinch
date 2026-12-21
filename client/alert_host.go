@@ -62,30 +62,37 @@ type chatOwner struct {
 	Pin  string `json:"pin"`
 }
 
-func (t chatTarget) saved() (string, error) {
+func (t chatTarget) boundProfile() (*Profile, error) {
 	if t.digest() == "" {
-		return "", nil
+		return nil, nil
 	}
 	dir, err := accountDirectory(false)
 	if os.IsNotExist(err) {
-		return "", nil
+		return nil, nil
 	}
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	var c chatOwner
 	err = readJSON(filepath.Join(dir, ".chat-"+t.digest()+".json"), &c)
 	if os.IsNotExist(err) {
-		return "", nil
+		return nil, nil
 	}
 	if err != nil || !handle.MatchString(c.Name) {
-		return "", errMembership
+		return nil, errMembership
 	}
 	p, err := namedProfile(c.Name)
 	if err != nil || hash(p.card().Key) != c.Pin {
-		return "", errMembership
+		return nil, errMembership
 	}
-	return c.Name, nil
+	return p, nil
+}
+func (t chatTarget) saved() (string, error) {
+	p, err := t.boundProfile()
+	if err != nil || p == nil {
+		return "", err
+	}
+	return p.self.Name, nil
 }
 func (t chatTarget) remember(p *Profile) error {
 	if t.digest() == "" || p.owner == "" {
@@ -107,12 +114,15 @@ func currentChat(out io.Writer) error {
 	t, e := detectChat("")
 	result := map[string]any{"host": t.Host, "in_chat_alerts": false}
 	if e == nil {
-		name, err := t.saved()
+		p, err := t.boundProfile()
 		if err != nil {
 			return err
 		}
-		if name != "" {
-			result["name"] = name
+		if p != nil {
+			result["name"] = p.self.Name
+			if v := p.selfAlias(); v != "" {
+				result["self_alias"] = v
+			}
 		}
 		_, e = t.adapter(context.Background())
 	}

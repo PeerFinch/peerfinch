@@ -214,7 +214,7 @@ function motif(){
   return el('div',{class:'motif','aria-hidden':'true'},bird(),el('b'),bird());
 }
 const login=loginControls({
-  t,lang:()=>zh?'zh':'en',api,run,el,box,note,h,button,bare,render,afterLogin,methodError,status,
+  t,lang:()=>zh?'zh':'en',api,run,el,box,note,h,button,bare,render,afterLogin,methodError,status,copy,
   intent:()=>{
     const values=new URLSearchParams();
     if(!linkError) {

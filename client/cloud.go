@@ -670,6 +670,9 @@ func cloudReport(dir string, list, showURL bool, out io.Writer) error {
 		info := map[string]any{"status": "waiting_for_owner", "expires": s.Expires}
 		if showURL {
 			info["approval_url"] = s.Origin + "/account/#link=" + s.Code
+			if os.Getenv("SSH_CONNECTION") != "" || os.Getenv("ORCA_WORKTREE_ID") != "" {
+				info["approval_hint"] = "Open the original link in your system browser for Google. In an embedded browser use email or scan privately with your phone. Verify the device and code before approval."
+			}
 			info["check"] = strings.ToUpper(s.Code[len(s.Code)-6:])
 		}
 		return emit.Encode(info)

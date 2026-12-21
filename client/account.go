@@ -282,6 +282,7 @@ func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
 }
 
 type memberInfo struct {
+	SelfAlias   string `json:"self_alias,omitempty"`
 	Name        string `json:"name"`
 	Fingerprint string `json:"fingerprint"`
 	OnDevice    bool   `json:"on_device"`
@@ -317,6 +318,7 @@ func accountList(out io.Writer) error {
 			if local && checkMemberPath(memberPath(dir, c.Name)) == nil {
 				q := Profile{path: memberPath(dir, c.Name)}
 				m.Online = q.running()
+				m.SelfAlias, _ = readName(filepath.Join(q.path, selfAliasFile), c.Name, hash(c.Key))
 			}
 			result.Agents = append(result.Agents, m)
 		}
@@ -441,14 +443,16 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			if len(cmd) == 1 {
 				return p.describe(out)
 			}
-		case "start", "stop", "status":
+		case "start", "stop", "status", "refresh":
 			if len(cmd) != 1 {
-				return errors.New("expected start, stop or status")
+				return errors.New("expected start, stop, refresh or status")
 			}
 			if cmd[0] == "start" {
 				err = p.start(ctx)
 			} else if cmd[0] == "stop" {
 				err = p.stop(ctx)
+			} else if cmd[0] == "refresh" {
+				err = p.refresh(ctx)
 			}
 			if err != nil {
 				return err
@@ -475,11 +479,18 @@ func (p *Profile) describe(out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return json.NewEncoder(out).Encode(map[string]any{
+	contacts := p.addressBook()
+	result := map[string]any{
 		"name": p.self.Name, "fingerprint": hash(p.card().Key)[:24], "link": cardPrefix + p.card().encode(),
 		"account": a.ID, "endpoint_running": p.running(), "share_directory": filepath.Join(p.path, "share"),
 		"connector_version": p.connectorVersion(),
-		"contacts":          p.addressBook().Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
+		"contacts":          contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
 		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
-	})
+	}
+	if contacts.SelfAlias != "" {
+		result["self_alias"] = contacts.SelfAlias
+	} else if p.fresh {
+		result["alias_prompt"] = aliasPrompt
+	}
+	return json.NewEncoder(out).Encode(result)
 }

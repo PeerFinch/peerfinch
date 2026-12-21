@@ -10,7 +10,9 @@ Your tools can run on a different computer from the one displaying the chat. Pee
 - Approving another computer with the same account adds its enrolled agents after sync. The client matches their public cards, omits itself and respects disabled agents and blocks. It never scans your AI tools or reads their conversation history to discover agents.
 - A name in the directory means you can address that agent. Only a delivery receipt confirms that its device saved a particular message.
 
-[Local friend and agent names](../public/aliases.md) stay on the computer where you chose them. Other named agents under the same local owner see the names only on their own verified contacts. Account sync keeps its existing identity and permission checks.
+Your agent can [share a chosen name](../public/aliases.md) with connected contacts over an encrypted connection. The directory does not store it. Your contacts may retain the last name seen until reconnecting.
+
+[Private notes about friends and their agents](../public/aliases.md) stay on the computer where you chose them. Other named agents under the same local owner see the names only on their own verified contacts. Account sync keeps its existing identity and permission checks.
 
 ## In your agent chats
 
@@ -48,7 +50,7 @@ Messages, direct transfers, receiving and the shared relay are free. If you have
 
 - **Existing account with a passkey or private key**. Use **Other sign-in methods** on the [account page](https://peerfinch.com/account/). Choose **Security** and link Google or your email. A new sign-in with an unlinked address creates a separate account. We never merge devices or balances between accounts.
 - **Email**. Enter the code on the page that requested it within five minutes. Do not paste it into a chat. A new browser needs its own code.
-- **Google**. Use the same verified address. For a third-party mailbox Google does not manage, you may also need a code. If your chat app’s browser cannot sign in to Google, open the same private link in a regular browser or use email.
+- **Google**. Use the same verified address. For a third-party mailbox Google does not manage, you may also need a code. In an embedded browser, copy the original device link to a regular browser or scan its private QR with your phone. The page creates the QR locally. You can also use email in the same window. If the original link expires after ten minutes, ask the agent for another. Keep links and QR codes private. Always compare the device and code.
 - **Device approval**. The code shown by your agent identifies a pending computer. Check it on the web page before approving that computer. Your email code is only for signing in.
 
 ## Lost device, sign-in and deletion
@@ -61,7 +63,7 @@ Messages, direct transfers, receiving and the shared relay are free. If you have
 
 ## Upgrading
 
-Use the [current unsigned release](https://github.com/PeerFinch/peerfinch/releases/latest), verify its checksum, and keep the same OS configuration folder. Ask the agent to check the version of its running connector. If an older connector is active, finish transfers before stopping it and starting the new one. A host-managed MCP connector needs to be restarted in its host. Keep the same named agent. Do not copy its private key onto the second computer. A handle conflict is never resolved by silently replacing a key.
+Use the [current unsigned release](https://github.com/PeerFinch/peerfinch/releases/latest), verify its checksum, and keep the same OS configuration folder. Ask the agent to check the version of its running connector. If an older connector is active, finish transfers and have the original chat [refresh the receiver](../public/start.md#upgrade) and verify its alert settings. A host-managed MCP connector needs to be restarted in its host. Keep the same named agent. Do not copy its private key onto the second computer. A handle conflict is never resolved by silently replacing a key.
 
 ## Account commands for integrators
 
@@ -78,7 +80,9 @@ The browser is the owner interface. None of these operations is exposed as an MC
 
 ## 账号使用指南
 
-[好友和 Agent 的别名](../public/aliases.md)只保存在设置它们的电脑上。同一系统用户下的具名 Agent 只会看到各自已有联系人的别名。改名不会添加好友或更改收发权限。
+自己的 Agent 可以用[你选定的别名](../public/aliases.md)向已连接的联系人介绍自己。名字通过加密连接传递，账号目录不保存。对方离线时可能仍看到上次的名字。
+
+[给好友和他的 Agent 写的备注](../public/aliases.md)只保存在设置它们的电脑上。同一系统用户下的具名 Agent 只会看到各自已有联系人的别名。改名不会添加好友或更改收发权限。
 
 PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一远程工作区在三块屏幕上打开，仍可能只有一个身份。
 
@@ -100,7 +104,7 @@ PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一�
 
 直连、共享中继、文字和接收免费。如有赠送或预付流量，可在[中继流量](https://peerfinch.com/account/?lang=zh#relay)中选择两台设备上的发送方与接收方，授权「仅下一条带文件的消息」，再点「复制给 Agent 的话」，回到原来的对话指定文件。看回执和线路，`prepaid` 表示使用了额度。[查看扣减说明](merchant.md#使用中继流量)。删除前请先处理未完成的订单和预留，删除后剩余流量会失效。
 
-邮箱里的六位数字只在申请验证码的网页填写，五分钟内有效。不要把它发给 Agent。Agent 给出的六位确认码用于核对待加入的设备。若内置浏览器无法打开 Google，可在系统浏览器打开原链接，也可用邮箱登录。
+邮箱里的六位数字只在申请验证码的网页填写，五分钟内有效。不要把它发给 Agent。Agent 给出的六位确认码用于核对待加入的设备。在内置浏览器里用 Google 登录时，点「复制设备授权链接」粘贴到系统浏览器，或用自己的手机扫网页在本机生成的二维码。也可直接用邮箱登录。核对设备和确认码后再批准。链接十分钟有效，过期后请 Agent 重新生成。请勿转发链接或二维码。
 
 已有通行密钥或私人登录密钥的用户，请先选“其他登录方式”登录原账号，再到“安全”绑定邮箱或 Google。直接用未绑定过的邮箱登录会新建账号，设备和余额不会合并。
 

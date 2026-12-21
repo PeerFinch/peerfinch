@@ -48,7 +48,7 @@ func (p *Profile) connection(peer string) string {
 const relayWindow = 64
 const relayCredit = 16
 
-func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via string, supportsPacks ...bool) error {
+func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via string, features linkFeatures) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	incoming := make(chan []byte, 16)
@@ -90,11 +90,11 @@ func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via st
 		}
 		return write(raw)
 	}
-	stream := transfer{p: p, peer: c, send: send, via: via}
+	stream := transfer{p: p, peer: c, send: send, via: via, names: nameExchange{enabled: features.names}}
 	defer stream.close()
 	var completed <-chan packResult
 	if via == "relay" {
-		jobs := &packJobs{ctx: ctx, supported: len(supportsPacks) > 0 && supportsPacks[0], done: make(chan packResult, 2)}
+		jobs := &packJobs{ctx: ctx, supported: features.packs, done: make(chan packResult, 2)}
 		stream.jobs = jobs
 		defer func() { stop(); jobs.wg.Wait() }()
 		completed = jobs.done

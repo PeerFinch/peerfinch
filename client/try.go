@@ -66,7 +66,7 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 				if book == nil {
 					book = p.localNames()
 				}
-				v.LocalNames = book.lookup(c.Name, e.PeerFingerprint)
+				v.PeerNames = p.peerNames(book, c.Name, e.PeerFingerprint)
 			}
 			if after != "" && (v.Created < last.Created || v.Created == last.Created && v.ID <= last.ID) {
 				continue

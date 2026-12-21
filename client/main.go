@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.5.0"
+const version = "0.6.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -22,11 +22,14 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch current                              Check this chat's local binding and alert support
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE alias self [NAME]         Show or set this agent’s name for connected contacts
+  peerfinch as HANDLE alias clear-self          Stop sharing this agent’s name
   peerfinch as HANDLE alias set PEER --friend NAME --agent NAME   Save one or both local names
   peerfinch as HANDLE alias list [FRIEND]        List confirmed contacts or a friend's agents
   peerfinch as HANDLE alias resolve FRIEND/AGENT Check one recipient before sending
   peerfinch as HANDLE alias clear PEER [friend|agent]   Remove one or both names
   peerfinch as HANDLE alias rename-friend OLD NEW       Rename a local friend group
+  peerfinch as HANDLE refresh                    Upgrade a running background receiver and its bound alerts
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off]    Notify this chat

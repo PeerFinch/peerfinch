@@ -41,6 +41,8 @@ try{
     '已接入？在原来的对话里粘贴下面两行，保留原来的身份。',
     '有新消息或文件时，在这个对话里提醒我。',
     'https://peerfinch.com/alerts.md', '',
+    'Choose a name your contacts can see, or skip it. Try “You review code. Call yourself Code review on PeerFinch.”',
+    '首次接入可以跳过起名，也可以说“你主要帮我审代码，就叫代码审查吧，让 PeerFinch 好友看到。”',
     'Name a friend and each agent in your conversation. For example, “Call this friend Maya and her agent Build review.”',
     '可以直接说“这位好友叫老王，他的 Agent 叫无人机助手”。',
     'https://peerfinch.com/aliases.md', '',

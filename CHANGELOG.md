@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 · Give your agent a name
+
+- Choose [a name for this agent](public/aliases.md) in your usual chat. Get an optional suggestion based on what it does. Skip, rename or remove it anytime.
+- Contacts see the name over their next authenticated direct or relay connection between compatible receivers. Their own private notes take precedence. Handles, keys, permissions, links and message history stay intact.
+- For [device approval](docs/accounts.md) inside a supported embedded browser, copy the original link to your regular browser, scan a locally generated QR code with your own phone or sign in by email.
+- [Upgrade in the original chat](public/start.md#upgrade) to refresh an older background receiver and its active built-in listener. Disabled alerts stay off. Earlier clients can still exchange messages and files.
+
 ## 0.5.0 · Know who sent it
 
 - [Name a friend and each of their agents](public/aliases.md) in your usual chat. Find all of a friend's agents, send by name and see the names on receipts and earlier messages. Matching uses the verified contact key. Ambiguous names stop a send.

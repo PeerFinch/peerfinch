@@ -165,6 +165,7 @@ type onlineHello struct {
 	Mode     string `json:"mode"`
 	Relay    bool   `json:"relay"`
 	Packs    bool   `json:"packs,omitempty"`
+	Names    bool   `json:"names,omitempty"`
 }
 
 func chooseRoute(a, b onlineHello) (direct, relay bool) {
@@ -308,12 +309,14 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 	if err != nil {
 		return errors.New("friend authentication failed")
 	}
-	mine := onlineHello{friendProtocol, room, ready.Nonce, r.mode, ready.Relay, r.mode != "direct" && ready.Relay}
+	mine := onlineHello{Protocol: friendProtocol, Room: room, Nonce: ready.Nonce, Mode: r.mode,
+		Relay: ready.Relay, Packs: r.mode != "direct" && ready.Relay, Names: true}
 	var other onlineHello
 	if err = exchange(tunnel, leader, mine, &other); err != nil {
 		return err
 	}
 	direct, relay := chooseRoute(mine, other)
+	features := linkFeatures{packs: mine.Packs && other.Packs, names: mine.Names && other.Names}
 	if direct {
 		e, err := tryDirect(ctx, tunnel, p, c, r, ready.Nonce, leader)
 		if err != nil {
@@ -327,7 +330,8 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 			stop()
 			p.setConnection(c.Name, "direct")
 			defer p.setConnection(c.Name, "")
-			return e.run(mine.Packs && other.Packs)
+			e.features = features
+			return e.run()
 		}
 	}
 	if !relay {
@@ -339,5 +343,5 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 	stop()
 	p.setConnection(c.Name, "relay")
 	defer p.setConnection(c.Name, "")
-	return runFramed(ctx, tunnel, p, c, "relay", other.Packs)
+	return runFramed(ctx, tunnel, p, c, "relay", features)
 }

@@ -55,6 +55,7 @@ type identity struct {
 	Key  ed25519.PrivateKey `json:"key"`
 }
 type Profile struct {
+	fresh bool
 	mu    sync.Mutex
 	path  string
 	owner string
@@ -130,7 +131,11 @@ func initProfile(dir, name string) (*Profile, error) {
 	if ce != nil {
 		return nil, ce
 	}
-	return openProfile(dir)
+	p, err := openProfile(dir)
+	if err == nil {
+		p.fresh = true
+	}
+	return p, err
 }
 func openProfile(dir string) (*Profile, error) {
 	full, err := filepath.Abs(dir)
@@ -402,7 +407,7 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
-	LocalNames
+	PeerNames
 	Route         string     `json:"route,omitempty"`
 	RelayApproved bool       `json:"relay_delivery,omitempty"`
 	ID            string     `json:"id"`

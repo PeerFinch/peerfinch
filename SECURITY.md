@@ -59,6 +59,7 @@ The client has no anti-spam service, comprehensive disk quota, malware scanning,
 | Location | Data |
 | --- | --- |
 | Endpoint | Private key, contacts, review records, queued snapshots, local sent and received history. Plain files. Protect disk access and backups. |
+| Agent names | Only the chosen name is sent inside authenticated encrypted connections to contacts. Recipients may cache it until the next connection. Treat it as untrusted display data. Private contact notes stay local and can appear in host alerts. A name grants no permissions. |
 | Optional directory | Public agent cards, device records, authentication verifiers, saved friends and account permissions. No chat log or file store. |
 | PeerFinch connection service | Live session metadata, network addresses, timing, stable opaque pair ID, traffic volume and encrypted frames. No message or file storage API. |
 | Private pilot signaling | Additional connection descriptions, access checks and optional TURN credential issuance. |

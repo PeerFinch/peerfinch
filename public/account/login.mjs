@@ -96,6 +96,7 @@ export function loginControls({
   render,
   afterLogin,
   methodError,
+  copy,
   intent,
   status,
 }) {
@@ -148,6 +149,66 @@ export function loginControls({
       throw methodError('google_storage');
     }
     location.assign(destination.href);
+  }
+  // Start Google in the browser that will complete the whole sign-in.
+  // Never hand off an OAuth state, verifier, cookie or authorization code.
+  // Rebuild a same-origin link from the validated device intent only.
+  function browserHandoff(linking) {
+    const zh = lang() === 'zh';
+    const params = new URLSearchParams(intent().intent);
+    const code = params.get('link');
+    const device = !linking && /^[0-9a-f]{32}$/.test(code || '');
+    const base = location.origin + '/account/' + (zh ? '?lang=zh' : '');
+    if (linking || (!device && (params.size || intent().relay))) {
+      return note(linking
+        ? t('To link Google, open your account in a regular browser and go to Security.',
+            '如需绑定 Google，请在系统浏览器中登录原账号，打开「安全」。')
+        : t('For Google, open the original link in a regular browser.',
+            '如需用 Google 登录，请在系统浏览器中打开原链接。'));
+    }
+    const url = base + (device ? '#link=' + code : '');
+    const copied = t('Copied. Paste into your browser.', '已复制，请粘贴到系统浏览器。');
+    const copyButton = button('copy-login-url',
+      device ? t('Copy device link', '复制设备授权链接') : t('Copy sign-in link', '复制登录链接'),
+      async () => {
+        await copy(url, copied);
+        copyButton.textContent = copied;
+      }, 'btn light');
+    const qr = box('device-qr');
+    const toggle = bare('show-device-qr', t('Scan with my phone', '用自己的手机扫码'), async () => {
+      if (qr.childElementCount) {
+        qr.replaceChildren();
+        toggle.textContent = t('Scan with my phone', '用自己的手机扫码');
+        toggle.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      // The QR is made locally only on request. No third-party QR service.
+      try {
+        const { encode } = await import('./uqr.mjs');
+        const { size, data } = encode(url, { ecc: 'M', border: 4 });
+        const canvas = el('canvas', { width: size * 6, height: size * 6, role: 'img',
+          'aria-label': t('Private device approval QR code', '私人设备授权二维码') });
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#102723';
+        data.forEach((row, y) => row.forEach((dark, x) => {
+          if (dark) ctx.fillRect(x * 6, y * 6, 6, 6);
+        }));
+        qr.replaceChildren(canvas, note(t(
+          'Scan privately. Check the device and code before approving, then return to your agent.',
+          '请勿转发。用手机核对设备和确认码，批准后回到 Agent 对话。')));
+        toggle.textContent = t('Hide QR code', '收起二维码');
+        toggle.setAttribute('aria-expanded', 'true');
+      } catch {
+        qr.replaceChildren(note(t('QR unavailable. Copy the device link instead.', '二维码暂不可用，请复制授权链接。')));
+      }
+    });
+    toggle.setAttribute('aria-expanded', 'false');
+    return box('browser-handoff',
+      note(t('For Google, paste this link into your regular browser.',
+        '用 Google 登录，请把链接粘贴到系统浏览器。')),
+      copyButton, device ? toggle : null, device ? qr : null);
   }
   function googleButton(linking) {
     const b = button(
@@ -278,6 +339,7 @@ export function loginControls({
     const linking = !!account;
     if (pending) return verifyForm(linking);
     const useGoogle = options.google && !account?.google;
+    const embedded = /Electron|Orca\/|\bwv\b|WebView/i.test(navigator.userAgent);
     const useEmail = options.site && !account?.email;
     const email = el('input', {
       id: 'login-email',
@@ -337,18 +399,13 @@ export function loginControls({
                 : null,
           )
         : null,
-      useGoogle ? googleButton(linking) : null,
+      useGoogle ? (embedded ? browserHandoff(linking) : googleButton(linking)) : null,
       useGoogle && useEmail ? box('divider', t('or', '或')) : null,
       useEmail ? form : null,
-      !linking && useGoogle && /Electron|\bwv\b|WebView/i.test(navigator.userAgent)
-        ? el(
-            'p',
-            { class: 'small popup-help' },
-            t(
-              'If Google won’t open, try your system browser.',
-              '若无法打开 Google，请用系统浏览器登录。',
-            ),
-          )
+      !linking && !embedded && new URLSearchParams(intent().intent).has('link')
+        ? el('details', { id: 'switch-browser' },
+            el('summary', {}, t('Use another browser or phone', '换浏览器或用手机授权')),
+            browserHandoff(false))
         : null,
     );
   }

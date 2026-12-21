@@ -3,7 +3,7 @@
 // Nothing in the public Worker accepts a testing origin, code or signing key.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { buildSync } from 'esbuild';
@@ -359,8 +359,58 @@ async function ui() {
     assert.equal(await page.textContent('.hero .eyebrow'), id);
     await page.click('#signout');
     await to('#login-google');
+    // A desktop webview must hand off the original device link before
+    // starting OAuth. Reproduce a remote tab with no route to Google.
     const device = await client()('device/start', { label: 'My laptop' });
-    await page.goto(origin + '/account/?lang=zh#link=' + device.code);
+    const embedded = await browser.newPage({
+      viewport: { width: 375, height: 830 },
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0) Electron/45.6.1 Safari/537.36',
+    });
+    embedded.on('pageerror', (error) => faults.push(error));
+    const requests = [];
+    await embedded.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      requests.push(url.href);
+      if (url.origin === origin) return route.continue();
+      if (url.hostname === 'challenges.cloudflare.com')
+        return route.fulfill({contentType: 'application/javascript',
+          body: 'window.turnstile={render(n,o){o.callback("verified");return 1},remove(){}};'});
+      bypassed++;
+      return route.abort();
+    });
+    await embedded.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+      value: {writeText: async (s) => { window.copied = s; }},
+    }));
+    const link = origin + '/account/?lang=zh#link=' + device.code;
+    await embedded.goto(link + '&next=https%3A%2F%2Fexample.org');
+    await embedded.click('#copy-login-url');
+    const handoff = await embedded.evaluate(() => window.copied);
+    assert.equal(handoff, link);
+    assert.equal(await embedded.locator('#login-google').count(), 0);
+    await embedded.click('#show-device-qr');
+    await embedded.waitForSelector('.device-qr canvas');
+    assert(!requests.some(url => url.includes(device.code) || url.includes('login/google')));
+    assert(!(await embedded.evaluate(() => localStorage.length || sessionStorage.length)));
+    assert(await embedded.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.PEERFINCH_LOGIN_SCREENSHOTS) {
+      const dir = process.env.PEERFINCH_LOGIN_SCREENSHOTS;
+      await embedded.screenshot({path: dir+'/device-mobile.png',fullPage:true});
+      await embedded.locator('.device-qr canvas').screenshot({path:dir+'/device-qr.png'});
+      writeFileSync(dir+'/qr-target',link);
+      await embedded.setViewportSize({width: 960, height: 800});
+      await embedded.screenshot({path:dir+'/device-orca.png',fullPage:true});
+    }
+    await embedded.click('#show-device-qr');
+    assert.equal(await embedded.locator('.device-qr canvas').count(), 0);
+    await embedded.fill('#login-email', 'embedded@example.org');
+    await embedded.click('#send-code');
+    await embedded.waitForSelector('#login-code');
+    await embedded.fill('#login-code', mail.get('embedded@example.org'));
+    await embedded.waitForSelector('.pair');
+    assert.equal(await embedded.innerText('#check'),device.code.slice(-6).toUpperCase());
+    await embedded.close();
+    console.log('✓ Embedded browser email and private handoff without a Google redirect');
+    await page.goto(handoff);
     await page.click('#login-google');
     await to('.pair');
     assert((await page.innerText('#app')).includes('My laptop'));

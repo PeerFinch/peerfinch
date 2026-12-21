@@ -103,11 +103,11 @@ func (p *Profile) addressBook() ContactList {
 
 func (p *Profile) friendView(c Contact, book aliasBook) FriendView {
 	mine, _ := p.relation(c.Card)
-	return FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine, LocalNames: book.lookup(c.Name, hash(c.Key))}
+	return FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine, PeerNames: p.peerNames(book, c.Name, hash(c.Key))}
 }
 
 func (p *Profile) contactList(book aliasBook) ContactList {
-	out := ContactList{p.self.Name, []FriendView{}}
+	out := ContactList{Self: p.self.Name, SelfAlias: p.selfAlias(), Contacts: []FriendView{}}
 	for _, c := range p.contacts() {
 		if c.Policy != Blocked {
 			out.Contacts = append(out.Contacts, p.friendView(c, book))
@@ -207,6 +207,11 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		info := cardInfo(p.card())
 		info["share_directory"] = filepath.Join(p.path, "share")
 		info["profile"] = p.path
+		if s := p.selfAlias(); s != "" {
+			info["self_alias"] = s
+		} else if p.fresh {
+			info["alias_prompt"] = aliasPrompt
+		}
 		return emit(info)
 	case "friend":
 		if len(args) != 3 {
@@ -301,8 +306,8 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			ID    string `json:"id"`
 			State string `json:"state"`
 			Route string `json:"route"`
-			LocalNames
-		}{recipient, entry.Message.ID, entry.State, entry.Route, p.localNames().lookup(recipient, entry.PeerFingerprint)})
+			PeerNames
+		}{recipient, entry.Message.ID, entry.State, entry.Route, p.peerNames(p.localNames(), recipient, entry.PeerFingerprint)})
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
 }
