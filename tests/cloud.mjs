@@ -60,7 +60,10 @@ async function openAccount(isPasskey) {
     await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'internal',
       hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
   }
-  await page.goto(origin+'/account/');
+  const accountPage=await page.goto(origin+'/account/');
+  assert(accountPage.ok());
+  const cache=accountPage.headers()['cache-control'].split(',').map(value=>value.trim());
+  for(const directive of ['no-store','private','no-transform']) assert(cache.includes(directive),directive);
   await page.waitForSelector('#key-options');
   assert.doesNotMatch(await page.locator('body').innerText(),/\p{Script=Han}/u);
   sessions.push(page);

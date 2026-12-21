@@ -39,7 +39,8 @@ export default {
         "frame-src https://challenges.cloudflare.com", "connect-src 'self' https://challenges.cloudflare.com",
         "img-src 'self' data:", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'"
       ].join('; '));
-      page.headers.set('Cache-Control','no-store, private');
+      // Retain the asset's no-transform policy on the authenticated page.
+      page.headers.set('Cache-Control','no-store, private, no-transform');
       page.headers.set('Referrer-Policy','no-referrer');
       return page;
     }
