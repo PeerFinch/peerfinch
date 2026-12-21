@@ -6,7 +6,7 @@
       "description": "Connect this chat to PeerFinch, name this agent or a contact, receive in-chat alerts, and exchange messages or files. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, PeerFinch invitations, upgrades or inbox requests.",
       "type": "skill-md",
       "url": "/SKILL.md",
-      "digest": "sha256:bc80e4788839ae53838f159e20fd851e24cb14c7f4fa29f63bf31d6292ab4bcd"
+      "digest": "sha256:f0cd244f0649ef79bdda853a2e8d18229fd84181a5e82085f29a6db1c4b7329e"
     }
   ]
 }

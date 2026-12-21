@@ -30,6 +30,7 @@ const credentialPath = "device-session.json"
 const directoryPath = "directory.json"
 
 var errCloud = errors.New("could not reach the PeerFinch account service. Your messages stay on this device")
+var errSyncUnavailable = errors.New("the account service could not refresh your directory. Try again in a moment")
 var errCloudData = errors.New("could not verify this account directory")
 var errRevoked = errors.New("device access ended. Use account login to reconnect if the owner wants to")
 var errExpired = errors.New("this approval link expired. Use account login to get a new link")
@@ -153,6 +154,9 @@ func (s deviceSession) request(ctx context.Context, action string, input, output
 	defer client.CloseIdleConnections()
 	resp, err := client.Do(req)
 	if err != nil {
+		if action == "device/sync" {
+			return errSyncUnavailable
+		}
 		return errCloud
 	}
 	defer resp.Body.Close()
@@ -184,6 +188,12 @@ func (s deviceSession) request(ctx context.Context, action string, input, output
 			return errCloudData
 		case "limit":
 			return errors.New("account directory full. Review devices in your PeerFinch account")
+		}
+		if action == "device/sync" && failure.Error == "" && resp.Header.Get("Retry-After") == "" {
+			switch resp.StatusCode {
+			case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+				return errSyncUnavailable
+			}
 		}
 		return errCloud
 	}
@@ -221,7 +231,22 @@ func (s deviceSession) enroll(ctx context.Context, dir string, a ownerAccount) (
 		}
 		agents = append(agents, p.enrollCard(s))
 	}
-	err := s.request(ctx, "device/sync", map[string]any{"agents": agents, "profiles": s.friendNames(dir, a), "roster": true}, &server)
+	// A directory refresh is idempotent. Reuse this exact enrollment on a
+	// transient failure, within the original twelve-second request budget.
+	// Never replay pairing, friend edits, transfers or billing operations.
+	body := map[string]any{"agents": agents, "profiles": s.friendNames(dir, a), "roster": true}
+	window, stop := context.WithTimeout(ctx, 12*time.Second)
+	defer stop()
+	first, cancel := context.WithTimeout(window, 8*time.Second)
+	err := s.request(first, "device/sync", body, &server)
+	cancel()
+	if errors.Is(err, errSyncUnavailable) && window.Err() == nil {
+		select {
+		case <-window.Done():
+		case <-time.After(180 * time.Millisecond):
+			err = s.request(window, "device/sync", body, &server)
+		}
+	}
 	return server, err
 }
 
@@ -527,6 +552,10 @@ func disconnect(ctx context.Context, dir string) error {
 }
 
 func syncDirectory(ctx context.Context, dir string, force bool) (bool, error) {
+	return refreshDirectory(ctx, dir, force, nil)
+}
+
+func refreshDirectory(ctx context.Context, dir string, force bool, expected *deviceSession) (bool, error) {
 	release, err := deviceLock(ctx, dir, force)
 	if err != nil {
 		return false, err
@@ -538,6 +567,11 @@ func syncDirectory(ctx context.Context, dir string, force bool) (bool, error) {
 	}
 	if err != nil {
 		return false, err
+	}
+	// A list request may have waited for the receiver to finish refreshing.
+	// Do not follow it into a pending link or a different account.
+	if expected != nil && (s.UID == "" || s != *expected) {
+		return false, errRevoked
 	}
 	if s.Code != "" {
 		var approved struct {
@@ -563,10 +597,14 @@ func syncDirectory(ctx context.Context, dir string, force bool) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if !force {
+	if !force || expected != nil {
 		d := cachedDirectory(dir, a.ID)
+		ttl := refreshInterval
+		if expected != nil {
+			ttl = rosterFreshness
+		}
 		if d.Device == s.Device && d.UID == s.UID && d.Roster != nil && d.NameToken == nameRefresh(dir) && d.LocalDigest == localDigest(a) &&
-			time.Since(time.UnixMilli(d.Synced)) < refreshInterval {
+			time.Since(time.UnixMilli(d.Synced)) < ttl {
 			return true, nil
 		}
 	}

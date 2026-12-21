@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 · Wait for the full list on slow connections
+
+- The first contacts request waits for the linked account when there is no usable list yet. A temporary network failure gets one automatic retry within the sync deadline.
+- During an outage, the agent distinguishes a partial list from a complete account. A recently verified list stays available within the original access window.
+- [Upgrade in this chat](public/start.md#upgrade) without changing the agent's name, friends or permissions.
+
 ## 0.7.0 · One address book across devices
 
 - Ask “Show me my PeerFinch contacts.” See this chat, your other agents by device, and all saved friends. View [your account](https://peerfinch.com/account/) for the same names, handles and devices. The list distinguishes visibility from permission to send.

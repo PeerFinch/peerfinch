@@ -2,9 +2,14 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -198,5 +203,186 @@ func TestRosterSameFriendSavedLocallyAndOnline(t *testing.T) {
 	}
 	if pin, e := p.get(c.Name); e != nil || pin.Policy != Both {
 		t.Fatal("lost independently pinned contact")
+	}
+}
+
+// Use a real local account endpoint, with an already approved device. Only
+// the name/roster exchange is permitted during a contacts request.
+func rosterServer(t *testing.T, before func(http.ResponseWriter, *http.Request, int32) bool) (*Profile, *atomic.Int32) {
+	t.Helper()
+	useHome(t)
+	p := newOwned(t, "deck")
+	a, err := loadOwner(p.owner)
+	must(t, err)
+	other := cloudCard(t, "desk")
+	s := deviceSession{UID: randomID(), Device: randomID(), Local: a.ID, Secret: randomID() + randomID()}
+	remote := randomID()
+	reply := serverDirectory{UID: s.UID, Device: s.Device, Agents: []onlineMember{{p.card(), s.Device, true}, {other, remote, true}},
+		Roster: &directoryRoster{Devices: []directoryDevice{{s.Device, "Linux"}, {remote, "Windows"}},
+			Aliases: []directoryAlias{{other.Key, "Research", 1}}}}
+	var count atomic.Int32
+	h := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := count.Add(1)
+		if r.Method != "POST" || r.URL.Path != "/api/account/device/sync" {
+			t.Error("a list request triggered another action")
+			w.WriteHeader(400)
+			return
+		}
+		if before != nil && !before(w, r, n) {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(reply); err != nil && r.Context().Err() == nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(h.Close)
+	t.Setenv("PEERFINCH_ACCOUNT_ORIGIN", h.URL)
+	s.Origin = h.URL
+	must(t, writeJSON(filepath.Join(p.owner, credentialPath), s))
+	return p, &count
+}
+
+func TestRosterColdReadWaitsForRemote(t *testing.T) {
+	if testing.Short() {
+		t.Skip("cold-start timing check")
+	}
+	p, calls := rosterServer(t, func(_ http.ResponseWriter, r *http.Request, _ int32) bool {
+		select {
+		case <-time.After(4300 * time.Millisecond):
+			return true
+		case <-r.Context().Done():
+			return false
+		}
+	})
+	list := p.listedContacts(t.Context(), nil)
+	if calls.Load() != 1 || list.AccountStatus != "synced" || list.AccountNotice != "" ||
+		list.AccountCounts == nil || list.AccountCounts.Agents != 2 || len(list.Contacts) != 1 ||
+		list.Contacts[0].Device != "Windows" || list.Contacts[0].DisplayName != "Research" {
+		t.Fatal("cold read did not wait for the complete account")
+	}
+}
+
+func TestRosterOneTransientRetry(t *testing.T) {
+	var first []byte
+	p, calls := rosterServer(t, func(w http.ResponseWriter, r *http.Request, n int32) bool {
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		if n == 1 {
+			first = b
+			w.WriteHeader(503)
+			return false
+		}
+		if n != 2 || !bytes.Equal(b, first) {
+			t.Error("retried a different enrollment")
+		}
+		return true
+	})
+	list := p.listedContacts(t.Context(), nil)
+	if list.AccountStatus != "synced" || list.AccountNotice != "" || len(list.Contacts) != 1 || calls.Load() != 2 {
+		t.Fatal("single retry did not recover")
+	}
+	for range 3 {
+		_ = p.listedContacts(t.Context(), nil)
+	}
+	if calls.Load() != 2 {
+		t.Fatal("duplicate refresh on a fresh snapshot")
+	}
+}
+
+func TestRosterIncompleteReadIsNotAnEmptyAccount(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		status   int
+		after    string
+		attempts int32
+	}{
+		{"rate limited", 429, "", 1}, {"server backoff", 503, "30", 1}, {"account rejected", 403, "", 1}, {"outage", 502, "", 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			p, calls := rosterServer(t, func(w http.ResponseWriter, _ *http.Request, _ int32) bool {
+				if test.after != "" {
+					w.Header().Set("Retry-After", test.after)
+				}
+				w.WriteHeader(test.status)
+				return false
+			})
+			list := p.listedContacts(t.Context(), nil)
+			if calls.Load() != test.attempts || list.AccountNotice == "" || list.AccountStatus != "sync_required" || list.AccountCounts != nil {
+				t.Fatal("partial directory looked complete or disregarded backoff")
+			}
+		})
+	}
+}
+
+func TestRosterRespectsChangedLoginAndCancellation(t *testing.T) {
+	p, calls := rosterServer(t, nil)
+	prev, err := readSession(p.owner)
+	must(t, err)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	list := p.listedContacts(ctx, nil)
+	if list.AccountStatus != "sync_required" || calls.Load() != 0 {
+		t.Fatal("cancelled refresh contacted the service")
+	}
+	next := prev
+	next.UID, next.Device, next.Code = "", "", randomID()
+	next.Expires = time.Now().Add(time.Minute).UnixMilli()
+	must(t, writeJSON(filepath.Join(p.owner, credentialPath), next))
+	if ok, e := refreshDirectory(t.Context(), p.owner, true, &prev); ok || e == nil || calls.Load() != 0 {
+		t.Fatal("a delayed refresh polled a different login")
+	}
+	s, err := readSession(p.owner)
+	must(t, err)
+	if s != next {
+		t.Fatal("changed login was removed")
+	}
+}
+
+func TestRosterShowsCacheAgeWithoutExtendingAccess(t *testing.T) {
+	p, calls := rosterServer(t, func(w http.ResponseWriter, r *http.Request, n int32) bool {
+		if n == 1 {
+			return true
+		}
+		w.WriteHeader(http.StatusTooManyRequests)
+		return false
+	})
+	initial := p.listedContacts(t.Context(), nil)
+	if initial.AccountStatus != "synced" || len(initial.Contacts) != 1 {
+		t.Fatal("missing initial account")
+	}
+	file := filepath.Join(p.owner, directoryPath)
+	var d cloudDirectory
+	must(t, readJSON(file, &d))
+	d.Synced = time.Now().Add(-3 * time.Second).UnixMilli()
+	must(t, writeJSON(file, d))
+	cached := p.listedContacts(t.Context(), nil)
+	if cached.AccountStatus != "cached" || cached.AccountNotice == "" || len(cached.Contacts) != 1 || cached.Contacts[0].DisplayName != "Research" {
+		t.Fatal("verified list unavailable during a transient outage")
+	}
+	var after cloudDirectory
+	must(t, readJSON(file, &after))
+	if after.Synced != d.Synced {
+		t.Fatal("refresh failure extended a lease")
+	}
+	d.Synced = time.Now().Add(-cloudLease - time.Second).UnixMilli()
+	must(t, writeJSON(file, d))
+	expired := p.listedContacts(t.Context(), nil)
+	if calls.Load() != 3 || expired.AccountNotice == "" || expired.AccountStatus != "sync_required" || expired.AccountCounts != nil || len(expired.Contacts) != 0 {
+		t.Fatal("expired account rights survived a failed refresh")
+	}
+}
+
+func TestRosterReusesConcurrentRefresh(t *testing.T) {
+	p, calls := rosterServer(t, nil)
+	session, err := readSession(p.owner)
+	must(t, err)
+	if ok, err := syncDirectory(t.Context(), p.owner, true); err != nil || !ok {
+		t.Fatal("refresh failed")
+	}
+	if ok, err := refreshDirectory(t.Context(), p.owner, true, &session); err != nil || !ok || calls.Load() != 1 {
+		t.Fatal("a second foreground read ignored the receiver's successful refresh")
 	}
 }

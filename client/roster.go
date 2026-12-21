@@ -126,6 +126,21 @@ func (d *cloudDirectory) members() []onlineMember {
 	return slices.Concat(d.Roster.Active, d.Roster.Paused)
 }
 
+const rosterFreshness = 2 * time.Second
+
+func rosterNotice(state string) string {
+	switch state {
+	case "sync_required":
+		return "Account sync is incomplete. These contacts may only cover this device. Try again before reporting account totals."
+	case "cached":
+		return "Showing the last verified account list. Recent changes may be missing."
+	case "waiting_for_owner", "paused", "not_enrolled":
+		return "This chat has no active account access. Only local contacts are shown."
+	default:
+		return ""
+	}
+}
+
 // Explicit people-list requests are allowed a bounded refresh even if the
 // receiving process is stopped or belongs to an older installation. Never
 // create an account, poll a pending pairing or imply an empty, fresh list
@@ -147,12 +162,24 @@ func readRoster(ctx context.Context, dir string) (cloudDirectory, string) {
 	}
 	valid := func(d cloudDirectory) bool { return d.UID == s.UID && d.Device == s.Device && d.Roster != nil }
 	d := cachedDirectory(dir, s.Local)
-	if valid(d) && d.NameToken == nameRefresh(dir) && time.Since(time.UnixMilli(d.Synced)) < 2*time.Second {
+	usable := valid(d) && d.NameToken == nameRefresh(dir)
+	if usable {
+		a, err := loadOwner(dir)
+		usable = err == nil && d.LocalDigest == localDigest(a)
+	}
+	if usable && time.Since(time.UnixMilli(d.Synced)) < rosterFreshness {
 		return d, "synced"
 	}
-	call, cancel := context.WithTimeout(ctx, 4*time.Second)
+	// At startup or after a v0.6 receiver wrote its legacy snapshot we have
+	// no account-wide fallback. Allow a full sync, including time waiting
+	// for the receiver's lock. A warm read retains the shorter timeout.
+	budget := 4 * time.Second
+	if !usable {
+		budget = 14 * time.Second
+	}
+	call, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
-	ok, e := syncDirectory(call, dir, true)
+	ok, e := refreshDirectory(call, dir, true, &s)
 	d = cachedDirectory(dir, s.Local)
 	if !valid(d) {
 		return empty, "sync_required"
@@ -163,13 +190,14 @@ func readRoster(ctx context.Context, dir string) (cloudDirectory, string) {
 	return d, "synced"
 }
 
-func (p *Profile) listedContacts(ctx context.Context, book aliasBook) ContactList {
+func (p *Profile) listedContacts(ctx context.Context, book aliasBook) (list ContactList) {
+	defer func() { list.AccountNotice = rosterNotice(list.AccountStatus) }()
 	d, state := readRoster(ctx, p.owner)
 	a, err := p.members()
 	if err != nil {
 		return ContactList{Self: p.self.Name, Contacts: []FriendView{}, AccountStatus: "sync_required"}
 	}
-	list := p.contactListFor(a, book)
+	list = p.contactListFor(a, book)
 	list.AccountStatus = state
 	if d.Roster == nil {
 		return list

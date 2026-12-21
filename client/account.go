@@ -321,6 +321,7 @@ type memberInfo struct {
 func accountList(ctx context.Context, refresh bool, out io.Writer) error {
 	result := struct {
 		AccountStatus string       `json:"account_status,omitempty"`
+		AccountNotice string       `json:"account_notice,omitempty"`
 		ID            string       `json:"account,omitempty"`
 		Agents        []memberInfo `json:"agents"`
 	}{Agents: []memberInfo{}}
@@ -334,6 +335,7 @@ func accountList(ctx context.Context, refresh bool, out io.Writer) error {
 	}
 	if refresh {
 		_, result.AccountStatus = readRoster(ctx, dir)
+		result.AccountNotice = rosterNotice(result.AccountStatus)
 	}
 	a, err := loadOwner(dir)
 	if os.IsNotExist(err) {
