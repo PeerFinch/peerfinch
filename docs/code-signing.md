@@ -36,7 +36,7 @@ Only the PeerFinch client built from this repository is eligible. We do not sign
 
 ### Windows
 
-PeerFinch has no Windows publisher certificate. Windows ZIPs contain unsigned executables. Check the release digest before extracting a ZIP and keep SmartScreen enabled. The manual packaging workflow below is reserved for a future signed build.
+PeerFinch has no Windows publisher certificate. Windows ZIPs contain unsigned executables. Check the release digest before extracting a ZIP and keep SmartScreen enabled. The manual signing workflow is reserved for a future signed build. The separate [Microsoft Store packaging check](windows-store.md) uses a disposable test identity. It cannot publish packages or sign a public download.
 
 [Windows build](../.github/workflows/windows-signing.yml) · [Artifact restrictions](../scripts/signing/signpath.xml)
 
