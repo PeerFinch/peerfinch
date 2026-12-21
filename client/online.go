@@ -159,13 +159,14 @@ func exchange(conn io.ReadWriter, leader bool, mine, other any) error {
 }
 
 type onlineHello struct {
-	Protocol string `json:"protocol"`
-	Room     string `json:"room"`
-	Nonce    string `json:"nonce"`
-	Mode     string `json:"mode"`
-	Relay    bool   `json:"relay"`
-	Packs    bool   `json:"packs,omitempty"`
-	Names    bool   `json:"names,omitempty"`
+	Protocol    string `json:"protocol"`
+	Room        string `json:"room"`
+	Nonce       string `json:"nonce"`
+	Mode        string `json:"mode"`
+	Relay       bool   `json:"relay"`
+	Packs       bool   `json:"packs,omitempty"`
+	Names       bool   `json:"names,omitempty"`
+	SignedNames bool   `json:"signed_names,omitempty"`
 }
 
 func chooseRoute(a, b onlineHello) (direct, relay bool) {
@@ -310,13 +311,13 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 		return errors.New("friend authentication failed")
 	}
 	mine := onlineHello{Protocol: friendProtocol, Room: room, Nonce: ready.Nonce, Mode: r.mode,
-		Relay: ready.Relay, Packs: r.mode != "direct" && ready.Relay, Names: true}
+		Relay: ready.Relay, Packs: r.mode != "direct" && ready.Relay, Names: true, SignedNames: true}
 	var other onlineHello
 	if err = exchange(tunnel, leader, mine, &other); err != nil {
 		return err
 	}
 	direct, relay := chooseRoute(mine, other)
-	features := linkFeatures{packs: mine.Packs && other.Packs, names: mine.Names && other.Names}
+	features := linkFeatures{packs: mine.Packs && other.Packs, names: mine.Names && other.Names, signedNames: mine.SignedNames && other.SignedNames}
 	if direct {
 		e, err := tryDirect(ctx, tunnel, p, c, r, ready.Nonce, leader)
 		if err != nil {

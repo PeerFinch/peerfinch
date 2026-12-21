@@ -54,7 +54,7 @@ var (
 	errAliasTaken   = errors.New("this friend already has an agent with that name; choose a distinct agent alias")
 	errAmbiguous    = errors.New("more than one contact matches; list contacts and ask which agent before sending")
 	errAliasMissing = errors.New("no verified contact matches this name; check contacts or use the confirmed @handle")
-	errAliasUsage   = errors.New("use alias self [NAME], alias clear-self, alias set HANDLE [--friend NAME] [--agent NAME], alias clear HANDLE [friend|agent], alias rename-friend OLD NEW, alias list [FRIEND], or alias resolve FRIEND/AGENT")
+	errAliasUsage   = errors.New("use alias self [NAME], alias sync, alias clear-self, alias set HANDLE [--friend NAME] [--agent NAME], alias clear HANDLE [friend|agent], alias rename-friend OLD NEW, alias list [FRIEND], or alias resolve FRIEND/AGENT")
 )
 
 func (p *Profile) aliasDir() string {
@@ -272,7 +272,7 @@ func (p *Profile) resolveTarget(query string) (string, string, error) {
 }
 
 type AliasEdit struct {
-	Action    string `json:"action" jsonschema:"get-self, set-self or clear-self for your own shared name. set, clear or rename-friend for private contact notes."`
+	Action    string `json:"action" jsonschema:"get-self, set-self, sync-self or clear-self for your own shared name. set, clear or rename-friend for private contact notes."`
 	Handle    string `json:"handle,omitempty" jsonschema:"Exact existing contact handle. No aliases here."`
 	Friend    string `json:"friend_alias,omitempty" jsonschema:"Owner's name for a friend. Shared by that friend's agents. For rename-friend this is the old name."`
 	Agent     string `json:"agent_alias,omitempty" jsonschema:"The name to share for set-self, or a private note for set."`
@@ -285,6 +285,8 @@ type AliasResult struct {
 	Updated         int    `json:"updated"`
 	SelfAlias       string `json:"self_alias,omitempty"`
 	Visibility      string `json:"visibility,omitempty"`
+	DirectoryName   bool   `json:"directory_name,omitempty"`
+	AccountSync     string `json:"account_sync,omitempty"`
 	ConnectorUpdate bool   `json:"connector_update_required,omitempty"`
 }
 
@@ -300,7 +302,7 @@ func (p *Profile) editAlias(ctx context.Context, op AliasEdit) (AliasResult, err
 		}
 	}
 	switch op.Action {
-	case "get-self", "set-self", "clear-self":
+	case "get-self", "set-self", "clear-self", "sync-self":
 		return p.editSelfAlias(ctx, op)
 	}
 	// Share the account's writer lock so two conversations cannot lose
@@ -318,7 +320,7 @@ func (p *Profile) editAlias(ctx context.Context, op AliasEdit) (AliasResult, err
 		if op.Friend == "" || op.NewFriend == "" || op.Agent != "" || op.Handle != "" || op.Field != "" {
 			return out, errAliasUsage
 		}
-		if _, e := p.contactsForFriend(book, op.Friend); e != nil {
+		if _, e := p.contactsForFriend(ctx, book, op.Friend); e != nil {
 			return out, e
 		}
 		for pin, r := range book {
@@ -402,12 +404,12 @@ func (p *Profile) editAlias(ctx context.Context, op AliasEdit) (AliasResult, err
 	return out, nil
 }
 
-func (p *Profile) contactsForFriend(book aliasBook, friend string) (ContactList, error) {
+func (p *Profile) contactsForFriend(ctx context.Context, book aliasBook, friend string) (ContactList, error) {
 	name, err := cleanAlias(friend)
 	if err != nil {
 		return ContactList{}, err
 	}
-	list := p.contactList(book)
+	list := p.listedContacts(ctx, book)
 	list.Contacts = slices.DeleteFunc(list.Contacts, func(v FriendView) bool { return !strings.EqualFold(v.FriendAlias, name) })
 	if len(list.Contacts) == 0 {
 		return ContactList{}, errAliasMissing
@@ -426,6 +428,8 @@ func (p *Profile) aliasCommand(ctx context.Context, args []string, out io.Writer
 		op.Action = "get-self"
 	case args[0] == "self" && len(args) == 2:
 		op.Action, op.Agent = "set-self", args[1]
+	case args[0] == "sync" && len(args) == 1:
+		op.Action = "sync-self"
 	case args[0] == "clear-self" && len(args) == 1:
 		op.Action = "clear-self"
 	case args[0] == "list" && len(args) <= 2:
@@ -434,9 +438,9 @@ func (p *Profile) aliasCommand(ctx context.Context, args []string, out io.Writer
 			return err
 		}
 		if len(args) == 1 {
-			return emit(p.contactList(book))
+			return emit(p.listedContacts(ctx, book))
 		}
-		list, err := p.contactsForFriend(book, args[1])
+		list, err := p.contactsForFriend(ctx, book, args[1])
 		if err != nil {
 			return err
 		}

@@ -11,6 +11,13 @@ export const SESSION_MS = 30 * 60_000;
 const utf8 = new TextEncoder();
 export const uidOK = x => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
 export const nameOK = x => typeof x === 'string' && x !== 'me' && /^[a-z][a-z0-9_-]{0,30}$/.test(x);
+// Match the client's cleanAlias. The empty string is a signed removal.
+export function aliasOK(s,revision) {
+  return typeof s==='string' && Number.isSafeInteger(revision) && revision>0 &&
+    (s==='' || ([...s].length<=32 && s.normalize('NFC')===s &&
+      !/[\u034f\u115f\u1160\u3164\uffa0\p{Variation_Selector}]/u.test(s) &&
+      /^[\p{L}\p{Nd}][\p{L}\p{Nd}\p{Mn}\p{Mc}]*(?:[ _·-][\p{L}\p{Nd}][\p{L}\p{Nd}\p{Mn}\p{Mc}]*)*$/u.test(s)));
+}
 export const equalDigest = (a,b) => typeof a === 'string' && typeof b === 'string' &&
   a.length === 64 && b.length === 64 && crypto.subtle.timingSafeEqual(utf8.encode(a),utf8.encode(b));
 const card = ({name,key}) => ({name,key});
@@ -60,11 +67,14 @@ async function checkPasskey(record,op,input,origin) {
   check(record.credentials.length <= 8,'limit',409);
 }
 
+// Public cards and links stay unchanged. A chosen name is a separate,
+// account-scoped display field, never an authorization or a routing key.
+const displayCard=({revision,...rest})=>rest;
 function dashboard(a,uid) {
   return {uid,created:a.created,hasKey:!!a.keyHash,
     ...(a.login?{email:a.login.email,google:!!a.login.google}:{}),passkeys:a.credentials.map(({id,created})=>({id,created})),
     devices:a.devices.map(({id,label,created})=>({id,label,created})),
-    agents:a.agents,friends:a.friends,grants:a.grants};
+    agents:a.agents.map(displayCard),friends:a.friends.map(displayCard),grants:a.grants};
 }
 function validPair(a,agent,key) {
   const from=a.agents.find(item=>item.enabled && item.key===agent);
@@ -130,6 +140,29 @@ function adjust(a,op,data) {
   }
 }
 
+async function signed(raw,signature,fields) {
+  try {
+    const key=await crypto.subtle.importKey('raw',raw,'Ed25519',false,['verify']);
+    return await crypto.subtle.verify('Ed25519',key,decode(signature,64),utf8.encode(fields.join('\n')));
+  } catch {return false}
+}
+
+// A saved friend can introduce its name to an authorized agent during
+// their encrypted connection. Accept only a statement signed by that friend
+// for this particular recipient. A stale grant never blocks device sync.
+async function collectNames(a,device,profiles) {
+  for (const p of profiles) {
+    const to=a.agents.find(x=>x.device===device && x.enabled && x.key===p.agent);
+    const from=a.friends.find(x=>x.key===p.key);
+    if(!to || !from || (from.revision||0)>=p.revision ||
+       !a.grants.some(g=>g.agent===to.key && g.key===from.key)) continue;
+    if(!await signed(validateCard(from),p.signature,
+      ['PeerFinch contact name v1',from.name,from.key,to.name,to.key,p.revision,p.alias])) continue;
+    from.alias=p.alias;
+    from.revision=p.revision;
+  }
+}
+
 // Verify possession before giving a card same-owner privileges. Signatures
 // are scoped to the account AND approved device and are never stored.
 async function enroll(a,auth) {
@@ -140,19 +173,20 @@ async function enroll(a,auth) {
     check(!names.has(c.name) && !keys.has(c.key),'duplicate');
     names.add(c.name);
     keys.add(c.key);
-    if (a.agents.some(x=>x.key === c.key && x.name === c.name && x.device === device)) continue;
-    if ([...a.agents,...a.friends].some(x=>x.name === c.name || x.key === c.key)) {
+    const current=a.agents.find(x=>x.key===c.key && x.name===c.name && x.device===device);
+    // v1 clients never modify names, including on a mixed-version device.
+    const named=Object.hasOwn(c,'alias');
+    if(current && (!named || (current.revision||0)>=c.revision)) continue;
+    if (!current && [...a.agents,...a.friends].some(x=>x.name === c.name || x.key === c.key)) {
       conflicts.push(c.name);
       continue;
     }
-    let verified = false;
-    try {
-      const key = await crypto.subtle.importKey('raw',raw,'Ed25519',false,['verify']);
-      const message = ['PeerFinch enrollment v1',uid,device,c.name,c.key].join('\n');
-      verified = await crypto.subtle.verify('Ed25519',key,decode(c.signature,64),utf8.encode(message));
-    } catch {}
-    check(verified,'bad_proof',403);
-    a.agents.push({...card(c),device,enabled:true});
+    const statement=named?['PeerFinch enrollment v2',uid,device,c.name,c.key,c.revision,c.alias]:
+      ['PeerFinch enrollment v1',uid,device,c.name,c.key];
+    check(await signed(raw,c.signature,statement),'bad_proof',403);
+    const member=current||{...card(c),device,enabled:true};
+    if(named){member.alias=c.alias;member.revision=c.revision}
+    if(!current)a.agents.push(member);
   }
   // Only an authenticated device can withdraw its own agents. Keep owner
   // suspensions even if that device stops advertising a suspended identity.
@@ -160,9 +194,18 @@ async function enroll(a,auth) {
   a.grants = a.grants.filter(g=>a.agents.some(x=>x.key === g.agent));
   check(a.agents.length <= 128,'limit',409);
   const mine = new Set(a.agents.filter(x=>x.device === device && x.enabled).map(x=>x.key));
+  await collectNames(a,device,auth.profiles||[]);
+  const enabled=a.agents.filter(x=>x.enabled);
+  const aliases=[...a.agents,...a.friends].filter(x=>x.revision)
+    .map(({key,alias,revision})=>({key,alias,revision}));
   cleanPermits(a);
   const permits=(a.permits||[]).filter(p=>mine.has(p.agent)).map(({agent,key,id,once})=>({agent,key,id,once:!!once}));
-  return {uid,device,conflicts,...(permits.length?{permits}:{}),agents:a.agents.filter(x=>x.enabled),friends:a.friends,
+  return {uid,device,conflicts,...(permits.length?{permits}:{}),
+    agents:enabled.map(({name,key,device,enabled})=>({name,key,device,enabled})),friends:a.friends.map(card),
+    // The read-only roster also includes paused identities. Legacy clients
+    // receive only enabled agents on the original authorization path.
+    ...(auth.roster?{roster:{devices:a.devices.map(({id,label})=>({id,label})),
+      paused:a.agents.filter(x=>!x.enabled).map(({name,key,device})=>({name,key,device})),aliases}}:{}),
     grants:a.grants.filter(g=>mine.has(g.agent))};
 }
 
@@ -303,9 +346,9 @@ export class CloudAccount {
         removeDevice(a,d.id);
         result = {ok:true};
       } else {
-        const before = JSON.stringify(a.agents);
+        const before = JSON.stringify([a.agents,a.friends]);
         result = await enroll(a,input);
-        changed = before !== JSON.stringify(a.agents);
+        changed = before !== JSON.stringify([a.agents,a.friends]);
       }
     } else {
       const active = a?.sessions.find(x=>x.expires > now && equalDigest(x.id,session));

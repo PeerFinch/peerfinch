@@ -338,12 +338,16 @@ func names(dir string) []string {
 	return out
 }
 func (p *Profile) contacts() []Contact {
-	list := []Contact{}
-	ns := names(filepath.Join(p.path, "contacts"))
 	a, err := p.members()
 	if err != nil {
-		return list
+		return []Contact{}
 	}
+	return p.contactsFor(a)
+}
+
+func (p *Profile) contactsFor(a ownerAccount) []Contact {
+	list := []Contact{}
+	ns := names(filepath.Join(p.path, "contacts"))
 	if p.owner != "" {
 		for _, c := range a.cloudFriends {
 			ns = append(ns, c.Name)

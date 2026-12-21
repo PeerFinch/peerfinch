@@ -90,7 +90,7 @@ func runFramed(ctx context.Context, conn net.Conn, p *Profile, c Contact, via st
 		}
 		return write(raw)
 	}
-	stream := transfer{p: p, peer: c, send: send, via: via, names: nameExchange{enabled: features.names}}
+	stream := transfer{p: p, peer: c, send: send, via: via, names: nameExchange{enabled: features.names, signed: features.signedNames}}
 	defer stream.close()
 	var completed <-chan packResult
 	if via == "relay" {

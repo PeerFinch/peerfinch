@@ -256,7 +256,7 @@ func (e *endpoint) run() error {
 		return errors.New("WebRTC timeout")
 	case <-e.open:
 	}
-	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send, names: nameExchange{enabled: e.features.names}}
+	stream := transfer{via: e.via, p: e.p, peer: e.peer, send: e.send, names: nameExchange{enabled: e.features.names, signed: e.features.signedNames}}
 	defer stream.close()
 	var completed <-chan packResult
 	if e.features.packs {

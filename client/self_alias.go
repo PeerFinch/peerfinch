@@ -12,7 +12,7 @@ import (
 
 // A first-connection hint for hosts that consume the CLI directly. It belongs
 // to the creation result only. No role, conversation or proposed name is saved.
-const aliasPrompt = "Offer one optional name now. Suggest a short role name from this chat, or ask what this agent does. Say connected contacts can see the name. Allow skip. Save only the owner's chosen name with alias self NAME."
+const aliasPrompt = "Offer one optional name now. Suggest a short role name from this chat, or ask what this agent does. Say your linked account and connected contacts' address books can show it. Allow skip. Save only the owner's chosen name with alias self NAME."
 
 const selfAliasFile = ".self-alias.json"
 
@@ -72,6 +72,30 @@ func (p *Profile) editSelfAlias(ctx context.Context, op AliasEdit) (AliasResult,
 		(op.Action == "set-self") != (op.Agent != "") {
 		return result, errSelfUsage
 	}
+	result, err := p.saveSelfName(ctx, op)
+	if err != nil {
+		return AliasResult{}, err
+	}
+	// Never hold the name lock over I/O. Do not claim a pending login.
+	if result.DirectoryName && op.Action != "get-self" && p.owner != "" {
+		if s, e := readSession(p.owner); e == nil && s.UID != "" {
+			result.AccountSync = "pending"
+			call, cancel := context.WithTimeout(ctx, 4*time.Second)
+			defer cancel()
+			if ok, e := syncDirectory(call, p.owner, true); e == nil && ok {
+				d := cachedDirectory(p.owner, s.Local)
+				n := d.aliasFor(p.card())
+				if d.UID == s.UID && d.Device == s.Device && n.Revision > 0 && n.Alias == result.SelfAlias && n.Revision == p.revisionFor(result.SelfAlias) {
+					result.AccountSync = "synced"
+				}
+			}
+		}
+	}
+	return result, nil
+}
+
+func (p *Profile) saveSelfName(ctx context.Context, op AliasEdit) (AliasResult, error) {
+	var result AliasResult
 	lock, err := ownerLock(ctx, p.aliasDir())
 	if err != nil {
 		return result, err
@@ -81,10 +105,19 @@ func (p *Profile) editSelfAlias(ctx context.Context, op AliasEdit) (AliasResult,
 	if err != nil {
 		return result, err
 	}
+	if op.Action != "get-self" {
+		if _, e := p.nameConsent(); e != nil {
+			return result, e
+		}
+	}
 	result.Name = p.self.Name
 	path := filepath.Join(p.path, selfAliasFile)
 	switch op.Action {
 	case "get-self":
+	case "sync-self":
+		if current == "" {
+			return result, errNoSelfName
+		}
 	case "set-self", "clear-self":
 		if op.Agent != current {
 			if op.Agent == "" {
@@ -101,9 +134,22 @@ func (p *Profile) editSelfAlias(ctx context.Context, op AliasEdit) (AliasResult,
 	default:
 		return AliasResult{}, errSelfUsage
 	}
+	if op.Action != "get-self" {
+		changed, e := p.rememberName(current)
+		if e != nil {
+			return result, e
+		}
+		if changed {
+			result.Updated = 1
+		}
+	}
+	result.DirectoryName = p.revisionFor(current) > 0
 	result.SelfAlias = current
 	result.DisplayName = current
 	result.Visibility = "connected_contacts"
+	if result.DirectoryName {
+		result.Visibility = "account_and_connected_contacts"
+	}
 	result.ConnectorUpdate = p.owner != "" && p.running() && p.connectorVersion() == ""
 	return result, nil
 }
@@ -133,6 +179,12 @@ func (p *Profile) peerNames(book aliasBook, name, pin string) PeerNames {
 	if err != nil || c.Policy == Blocked || hash(c.Key) != pin {
 		return labels
 	}
+	return p.labelsFor(a, c, labels)
+}
+
+// Use the same verified membership snapshot for every row of one list.
+func (p *Profile) labelsFor(a ownerAccount, c Contact, labels PeerNames) PeerNames {
+	name, pin := c.Name, hash(c.Key)
 	path := p.cachePath(pin)
 	if own, local := a.find(name); local && own.Key.Equal(c.Key) {
 		dir := memberPath(p.owner, name)
@@ -142,25 +194,35 @@ func (p *Profile) peerNames(book aliasBook, name, pin string) PeerNames {
 		path = filepath.Join(dir, selfAliasFile)
 	}
 	labels.SharedAlias, _ = readName(path, name, pin)
-	if labels.AgentAlias == "" && labels.SharedAlias != "" {
-		labels.DisplayName = (aliasRecord{Friend: labels.FriendAlias, Agent: labels.SharedAlias}).labels().DisplayName
+	if _, local := a.find(name); !local {
+		if synced := a.directory.aliasFor(c.Card); synced.Revision > 0 {
+			// A live, authenticated update can arrive before the next sync.
+			if proof, e := p.lastProof(c.Card); e != nil || proof.Revision <= synced.Revision {
+				labels.SharedAlias = synced.Alias
+			}
+		}
 	}
+	labels.preferLocal()
 	return labels
 }
 
 // The feature bit is negotiated inside the mutually authenticated tunnel.
 // Only then can an encrypted direct or relay stream carry a profile update.
-// No public card, message bytes, account directory or signaling format changes.
+// The public card, message bytes and signaling format stay unchanged.
 type linkFeatures struct {
-	packs bool
-	names bool
+	packs       bool
+	names       bool
+	signedNames bool
 }
 
 type nameExchange struct {
 	enabled   bool
+	signed    bool
 	sent      bool
 	last      string
+	revision  int64
 	pending   string
+	proof     *contactName
 	dirty     bool
 	nextWrite time.Time
 }
@@ -181,30 +243,50 @@ func (t *transfer) shareName() error {
 	}
 	t.flushName()
 	v, err := t.p.readSelfAlias()
-	if err != nil || t.names.sent && t.names.last == v {
+	var rev int64
+	if t.names.signed && err == nil {
+		rev = t.p.revisionFor(v)
+	}
+	if err != nil || t.names.sent && t.names.last == v && t.names.revision == rev {
 		return nil
 	}
-	if err = t.send(frame{Type: "profile", Data: []byte(v)}); err != nil {
+	f := frame{Type: "profile", Data: []byte(v)}
+	if rev > 0 {
+		f, err = t.p.signedName(t.peer.Card, v, rev)
+		if err != nil {
+			return err
+		}
+	}
+	if err = t.send(f); err != nil {
 		return err
 	}
-	t.names.last, t.names.sent = v, true
+	t.names.last, t.names.sent, t.names.revision = v, true, rev
 	return nil
 }
 
 func (t *transfer) receiveName(f frame) error {
-	if !t.names.enabled || f.ID != "" || f.Digest != "" || f.Offset != 0 || len(f.Data) > 128 {
+	if !t.names.enabled || f.ID != "" || f.Digest != "" || f.Offset != 0 {
 		return errProtocol
 	}
+	var proof *contactName
 	v := string(f.Data)
-	if v != "" {
-		if clean, e := cleanAlias(v); e != nil || clean != v {
+	if f.Type == "profile-signed" {
+		if !t.names.signed {
 			return errProtocol
 		}
+		received, e := readSignedName(f.Data, t.peer.Card, t.p.card())
+		if e != nil {
+			return errProtocol
+		}
+		proof = &received
+		v = received.Alias
+	} else if f.Type != "profile" || len(f.Data) > 128 || !validDisplayName(v) {
+		return errProtocol
 	}
 	if !t.canExchangeNames() {
 		return errBlocked
 	}
-	t.names.pending, t.names.dirty = v, true
+	t.names.pending, t.names.dirty, t.names.proof = v, true, proof
 	t.flushName()
 	return nil
 }
@@ -217,6 +299,13 @@ func (t *transfer) flushName() {
 	}
 	t.names.nextWrite = time.Now().Add(time.Second)
 	t.names.dirty = false
+	if t.names.proof != nil {
+		if latest, e := t.p.lastProof(t.peer.Card); e == nil && (latest.Revision > t.names.proof.Revision ||
+			latest.Revision == t.names.proof.Revision && latest.Alias != t.names.proof.Alias) {
+			return
+		}
+		t.p.rememberProof(t.peer.Card, *t.names.proof)
+	}
 	pin := hash(t.peer.Key)
 	path := t.p.cachePath(pin)
 	old, err := readName(path, t.peer.Name, pin)

@@ -23,7 +23,7 @@ func newOwned(t *testing.T, name string) *Profile {
 func TestAccountStartsEmptyAndJoinsExactlyOne(t *testing.T) {
 	useHome(t)
 	var out bytes.Buffer
-	must(t, accountList(&out))
+	must(t, accountList(t.Context(), true, &out))
 	if out.String() != "{\"agents\":[]}\n" {
 		t.Fatal("expected no starter contacts")
 	}

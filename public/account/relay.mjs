@@ -9,7 +9,7 @@ function asBytes(value) {
   return Number(gb)*GB+Number(fraction.padEnd(9,'0'));
 }
 
-export function relayView({me,data,t,el,box,h,note,actions,panel,button,bare,api,refresh,status,go,zh,invite,claim,copy}) {
+export function relayView({me,data,caption,t,el,box,h,note,actions,panel,button,bare,api,refresh,status,go,zh,invite,claim,copy}) {
   const bytes=n=>n.toLocaleString(zh?'zh-CN':'en-US')+t(' bytes',' 字节');
   const when=n=>new Date(n).toLocaleString(zh?'zh-CN':'en-US',{dateStyle:'medium',timeStyle:'short'});
   const link=(key,label)=>el('a',{href:'/'+key+'/'+(zh?'?lang=zh':'')},label);
@@ -30,9 +30,11 @@ export function relayView({me,data,t,el,box,h,note,actions,panel,button,bare,api
   const eligible=me.agents.filter(x=>x.enabled);
   const recipients=a=>[...eligible.filter(b=>b.device!==a.device),...me.friends.filter(b=>
     me.grants.some(g=>g.agent===a.key&&g.key===b.key))].filter(b=>!data.permits.some(g=>g.agent===a.key&&g.key===b.key));
-  const name=k=>[...me.agents,...me.friends].find(c=>c.key===k)?.name;
-  const label=c=>'@'+c.name+' · '+(c.device?me.devices.find(d=>d.id===c.device)?.label||t('My agent','我的 Agent'):t('Friend','好友'));
-  const pair=(a,b)=>'@'+name(a)+' → @'+name(b);
+  const card=k=>[...me.agents,...me.friends].find(c=>c.key===k);
+  const name=k=>card(k)?.name;
+  const display=k=>card(k)?caption(card(k)):t('Removed','已移除');
+  const label=c=>caption(c)+' · '+(c.device?me.devices.find(d=>d.id===c.device)?.label||t('My agent','我的 Agent'):t('Friend','好友'));
+  const pair=(a,b)=>display(a)+' → '+display(b);
   const sample=(a,b)=>t('As @'+name(a)+', use PeerFinch to sync my contacts, then send a small file I choose to @'+name(b)+'. Ask me which file. Show me the delivery receipt and the route used.',
     '以 @'+name(a)+' 的身份使用 PeerFinch，先同步账号通讯录，再把我指定的一个小文件发给 @'+name(b)+'。先问我要发哪个文件。发送后告诉我送达回执和实际使用的线路。');
   function grantList() {

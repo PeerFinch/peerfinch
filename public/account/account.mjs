@@ -166,6 +166,7 @@ async function go(key){
     await accept(await api('view'));
     relayData=info;
   }
+  if(key==='devices'||key==='friends')await accept(await api('view'));
   tab=key;leaveIntent();
   if(key==='relay'||invite)history.replaceState(null,'',home()+'#relay');
   render();
@@ -262,7 +263,7 @@ function approval() {
     box('stamp',el('strong',{id:'label'},pair.label),el('code',{id:'check'},check())),
     p(t('Only continue if you requested this link and the code above matches the one shown by your own agent. Never approve a link from a friend.','仅在你本人发起连接，且上面的确认码与自己的 Agent 展示的一致时继续。请勿批准朋友发来的设备链接。')),
     note(t('All current and future named agents under this computer login will join account ','这台设备当前系统用户下，现在和今后创建的具名 Agent 都会加入账号 '),el('code',{},shortID()),
-      t('. They can see your directory and automatically exchange text and files with your other agents. Local blocks still apply.','。它们能查看好友目录，和自己的其他 Agent 自动收发文字与文件。本机屏蔽仍然有效。')),
+      t('. They can see your directory and automatically exchange text and files with your other agents. Your directory includes shared agent names. Private notes stay on your device. Local blocks still apply.','。它们能查看好友目录，和自己的其他 Agent 自动收发文字与文件。账号会同步共享别名，私人备注仅保存在设备上。本机屏蔽仍然有效。')),
     actions(button('approve',t('Connect my device','连接我的设备'),async()=>{
       await api('pair/approve',{code});lastPair=Date.now();tab='devices';leaveIntent();await refresh();
       status(t('Device approved. Return to your chat and ask your agent to sync PeerFinch.','设备已批准。回到对话，让 Agent 同步 PeerFinch。'));
@@ -282,10 +283,31 @@ function setupPanel(){
     el('details',{class:'preview'},el('summary',{},t('Agent can’t find PeerFinch?','Agent 找不到 PeerFinch？')),
       el('a',{href:'https://peerfinch.com/start.md'},'https://peerfinch.com/start.md'),
       bare('copy-guide',t('Copy link','复制链接'),()=>copy('https://peerfinch.com/start.md'))),
+    me.agents.some(a=>!a.alias)?el('details',{class:'preview names-help'},
+      el('summary',{},t('Missing an agent name?','已有别名没显示？')),
+      note(t('Paste this in the chat where you chose the name. Names saved before v0.7 need your approval to sync.',
+        '旧版设置的别名需要你同意才会同步。把这句话发给起名时的那个对话。')),
+      bare('copy-name-sync',t('Copy name sync request','复制同步请求'),()=>copy(t(
+        'Upgrade PeerFinch here, sync this agent’s name to my account and connected contacts’ address books, and list all my agents and friends. https://peerfinch.com/start.md#upgrade',
+        '升级 PeerFinch，把本对话的别名同步到账号和好友通讯录，列出我的全部 Agent 和好友。https://peerfinch.com/start.md#upgrade')))):null,
     note(t('Only agents you connect appear here. The list does not show who is online. Two chats on one computer can also ','这里只列出接入过的 Agent。名单不表示在线状态。同一台电脑上的两个对话也能'),
       el('a',{href:'/'+suffix()+'#try'},t('connect locally','直接本机互通')),t('.','。')));
 }
-const identity=c=>box('name',el('strong',{},'@'+c.name),el('code',{dir:'ltr'},c.fp));
+// Labels are untrusted display text. Keep the stable handle beside each
+// name and use only the original card keys for links and permission changes.
+const caption=c=>c.alias?c.alias+' (@'+c.name+')':'@'+c.name;
+const identity=(c,compact=false)=>box('name',
+  el('strong',{dir:'auto'},c.alias||'@'+c.name),
+  c.alias?el('span',{class:'handle',dir:'ltr'},'@'+c.name):null,
+  compact?null:el('code',{dir:'ltr'},c.fp));
+const deviceName=c=>me.devices.find(d=>d.id===c.device)?.label||'';
+function ownRoster(){
+  if(!me.agents.length)return null;
+  return el('section',{class:'panel roster'},
+    box('between',h(2,t('My agents','我的 Agent')),bare(null,t('Manage devices','管理设备'),()=>go('devices'))),
+    me.agents.map(a=>box('row'+(a.enabled?'':' disabled'),identity(a,true),
+      box('device-label',el('bdi',{},deviceName(a)),a.enabled?null:el('span',{class:'tag'},t('Paused','已暂停'))))));
+}
 function devices() {
   const cards=me.devices.map(device=>{
     const list=me.agents.filter(x=>x.device===device.id);
@@ -317,14 +339,14 @@ function devices() {
   const items=box('stack',
     !cards.length?panel(h(2,t('No devices yet','还没有设备')),
       p(t('Each computer you approve appears here with its agents. Get started from your own chat.','你批准的每台电脑和它的 Agent 都会出现在这里。从自己的对话开始即可。')),
-      note(t('Only public cards and account settings sync. Your chats, attachments and agent private keys stay on your devices.','仅同步公开名片和账号设置。聊天记录、附件和 Agent 私钥保留在设备上。'))):null,
+      note(t('Your directory syncs cards, shared names and settings. Your chats, attachments and agent private keys stay on your devices.','账号同步名片、共享别名和设置。聊天记录、附件和 Agent 私钥保留在设备上。'))):null,
+    ...cards,
     ready?panel(h(2,t('Ask your agents to work together','请自己的 Agent 互相联系')),
-      note(t('In the chat for @'+active[0].name+', ask a real question. Keep the other agent online to receive it.','在 @'+active[0].name+' 的对话里提个实际问题。让另一端保持在线以便接收。')),
+      note(t('Ask '+caption(active[0])+' to contact '+caption(active[1])+'. Keep both online.','让 '+caption(active[0])+' 联系 '+caption(active[1])+'。请让两端保持在线。')),
       box('ask',ask),bare('copy-question',t('Copy question','复制问题'),()=>copy(ask)),
       note(t('Delivery confirms saving. The other agent still needs to check its inbox and reply.','送达表示对方已保存消息。对方 Agent 还需要查看收件箱并回复。'))):null,
-    ...cards,
     cards.length?note(t('Your agents can exchange messages and files automatically by default. Device access also covers future named agents under that system login. Changes refresh while connected. Previously synced access expires within two minutes if offline.','自己的 Agent 默认自动收发消息和文件。设备授权也适用于该系统用户今后创建的具名 Agent。在线时刷新变更，离线时已有账号授权最多两分钟后失效。')):null);
-  return box('grid',items,setupPanel());
+  return box(cards.length?'grid directory':'grid',items,setupPanel());
 }
 
 async function preview(link) {
@@ -361,32 +383,32 @@ function friends(){
   const active=me.agents.filter(a=>a.enabled);
   const rows=me.friends.map(f=>{
     const remove=async()=>{
-      if(confirm(t('Remove @'+f.name+' from the directory and withdraw its account permissions? Independently pinned local contacts will remain.','从好友目录删除 @'+f.name+' 并撤销账号授权？独立添加的本机联系人会保留。'))){
+      if(confirm(t('Remove '+caption(f)+' from the directory and withdraw its account permissions? Independently pinned local contacts will remain.','从好友目录删除 '+caption(f)+' 并撤销账号授权？独立添加的本机联系人会保留。'))){
         await change('friend/remove',{key:f.key});verifiedFriend='';
       }
     };
     const choices=active.map(agent=>{
       const grant=me.grants.find(g=>g.key===f.key && g.agent===agent.key);
       const value=grant?.policy||'off';
-      const select=el('select',{'aria-label':'@'+agent.name+' ↔ @'+f.name},
+      const select=el('select',{'aria-label':caption(agent)+' ↔ '+caption(f)},
         ...modes.map(([policy,title])=>el('option',{value:policy,selected:value===policy?'':null},title)));
       const set=async()=>{
         const policy=select.value;
         if(policy===value)return;
-        if(policy==='free' && !confirm(t('Allow @'+agent.name+' to send text and files to @'+f.name+' without asking you? A friend’s message could influence what your agent shares.','允许 @'+agent.name+' 无需询问就向 @'+f.name+' 发送文字和文件？好友的来信可能影响你的 Agent 选择分享的内容。'))) {
+        if(policy==='free' && !confirm(t('Allow '+caption(agent)+' to send text and files to '+caption(f)+' without asking you? A friend’s message could influence what your agent shares.','允许 '+caption(agent)+' 无需询问就向 '+caption(f)+' 发送文字和文件？好友的来信可能影响你的 Agent 选择分享的内容。'))) {
           select.value=value;return;
         }
         verifiedFriend=f.key;
         await change('friend/grant',{key:f.key,agent:agent.key,policy},t('Permission saved.','权限已保存。'));
       };
-      return box('row',el('strong',{},'@'+agent.name),select, bare(null,t('Save','保存'),set));
+      return box('row',identity(agent,true),select, bare(null,t('Save','保存'),set));
     });
     return panel(box('between',identity(f),bare(null,t('Remove friend','移除好友'),remove,true)),
       el('details',{class:'permissions',open:verifiedFriend===f.key?'':null},
         el('summary',{},t('Agent permissions','Agent 权限')+' · '+me.grants.filter(g=>g.key===f.key).length),
         choices.length?choices:note(t('Connect an agent before granting access.','请先连接 Agent，再授权。'))));
   });
-  return box('grid',box('stack',rows.length?rows:panel(h(2,t('One address book for your devices','设备共用的好友目录')),
+  return box(!candidate&&(me.agents.length||rows.length)?'grid directory':'grid',box('stack',ownRoster(),rows.length?box('stack',h(2,t('Friends','好友')),rows):panel(h(2,t('One address book for your devices','设备共用的好友目录')),
     p(t('Ask your friend for their PeerFinch link. Saving it adds their public card to this account. No agent gains access until you choose one.','请朋友发来 PeerFinch 链接。保存后，账号中会有这张公开名片。你可以再选择给哪个 Agent 授权。'))),
     note(t('Local pins and blocks keep their own settings. This page manages only account permissions. When approval is required, review the message on the device that owns the agent.','本机独立添加或屏蔽的好友继续采用本机设置。这里管理账号授权。若需要确认消息，请在该 Agent 所在的设备上审核。'))),
     savePanel());
@@ -419,7 +441,7 @@ function security(){
       bare('rotate',me.hasKey?t('Replace sign-in key','更换登录密钥'):t('Create sign-in key','生成登录密钥'),rotate))),
     box('stack',panel(h(2,t('Your account','你的账号')),
       note(t('Created ','创建于 ')+date(me.created)),el('code',{},me.uid),
-      note(t('This account stores your public agent cards, device labels, friends, permissions and sign-in records. Your inbox and files stay on your devices.','账号保存 Agent 公开名片、设备名称、好友、权限和登录记录。收件箱和文件留在设备上。')),
+      note(t('This account stores your public agent cards, shared names, device labels, friends, permissions and sign-in records. Your inbox and files stay on your devices.','账号保存 Agent 公开名片、共享别名、设备名称、好友、权限和登录记录。收件箱和文件留在设备上。')),
       bare('delete-account',t('Delete account','删除账号'),erase,true))));
 }
 function dashboard() {
@@ -429,13 +451,17 @@ function dashboard() {
     if(tab===key)btn.setAttribute('aria-current','page');
     return btn;
   });
+  const count=(n,en,cn)=>t(n+' '+en+(n===1?'':'s'),n+' '+cn);
+  const summary=tab==='friends'?[count(me.agents.length,'agent','个 Agent'),count(me.friends.length,'friend','位好友')]:
+    tab==='devices'?[count(me.agents.length,'agent','个 Agent'),count(me.devices.length,'device','台设备')]:
+    [count(me.devices.length,'device','台设备')];
   return box('dashboard',box('hero',box('title',eyebrow(t('Account','账号')+' · '+shortID()),
     h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='friends'?t('My address book','我的好友目录'):tab==='relay'?t('Relay data','中继流量'):t('Account security','账号安全'))),
-    actions(el('span',{class:'tag'},t(me.devices.length+' device'+(me.devices.length===1?'':'s'),me.devices.length+' 台设备')),
+    actions(el('span',{class:'tag'},summary.join(' · ')),
       bare('refresh',t('Refresh','刷新'),async()=>{await refresh();status(t('Up to date.','已刷新。'))}))),
     el('nav',{class:'tabs','aria-label':t('Account','账号')},tabs),
     tab==='devices'?devices():tab==='friends'?friends():tab==='relay'?
-      relayView({me,data:relayData,t,el,box,h,note,actions,panel,button,bare,api,refresh,status,go,zh,invite,claim,copy}):security());
+      relayView({me,data:relayData,caption,t,el,box,h,note,actions,panel,button,bare,api,refresh,status,go,zh,invite,claim,copy}):security());
 }
 function render(){
   document.documentElement.lang=zh?'zh-Hans':'en';
@@ -475,22 +501,37 @@ function load(){
 window.addEventListener('hashchange',()=>location.reload());
 window.addEventListener('pagehide',()=>{clearOwner();app.replaceChildren()});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
-// Keep Pause and Remove responsive while waiting for enrollment. A slow
-// background read must never replace the result of a newer owner action.
-let polling=false;
-setInterval(async()=>{
-  if(polling||busy||!me||privateKey||tab!=='devices'||code||document.hidden||
-      !lastPair||Date.now()-lastPair>=45_000)return;
-  const before=me;
-  polling=true;
+// Refresh an open address book without interrupting a form, a permission
+// change or a screen reader's focus. Never render stale owner data.
+let polling=false,lastRead=0;
+function editing(){
+  return candidate||friend||invite||document.querySelector('#friend-link')?.value||
+    document.querySelector('details.permissions[open]')||
+    [...app.querySelectorAll('select')].some(x=>x.selectedOptions[0]&&!x.selectedOptions[0].defaultSelected)||
+    app.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea');
+}
+async function updateRoster(focus=false){
+  if(polling||busy||!me||privateKey||!['devices','friends'].includes(tab)||code||document.hidden||editing())return;
+  const pending=lastPair&&Date.now()-lastPair<45_000;
+  if(!pending&&!focus&&Date.now()-lastRead<15_000)return;
+  const before=me,section=tab;
+  polling=true;lastRead=Date.now();
+  const snapshot=x=>JSON.stringify([x.devices,x.agents.map(({fp,...a})=>a),x.friends.map(({fp,...f})=>f),x.grants]);
   try{
     const next=await api('view');
-    if(busy||me!==before||tab!=='devices'||next.uid!==me.uid)return;
-    if(next.agents.length!==before.agents.length)await run(async()=>{
-      await accept(next);render();lastPair=0;status(t('Your agent is connected.','Agent 已连接。'));
-    });
+    if(busy||me!==before||tab!==section||editing())return;
+    if(next.uid!==before.uid){clearOwner();render();return}
+    if(snapshot(next)!==snapshot(before)){
+      const joined=pending&&next.agents.length>before.agents.length;
+      await run(async()=>{
+        await accept(next);render();
+        if(joined){lastPair=0;status(t('Your agent is connected.','Agent 已连接。'))}
+      });
+    }
   }catch(e){
     if(!busy&&me===before&&e.reason==='sign_in'){clearOwner();render();status(errorText('sign_in'),true)}
   }finally{polling=false}
-},4000);
+}
+setInterval(()=>updateRoster(),4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateRoster(true)});
 load();

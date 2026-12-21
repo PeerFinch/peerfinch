@@ -3,7 +3,7 @@
 import { signIn } from './signin.mjs';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { allowedKeys, digest, identifier, problem, requireThat as check, readLimited, readObject, token } from './paddle.mjs';
-import { invoke, SESSION_MS, uidOK, nameOK, equalDigest } from './directory.mjs';
+import { invoke, SESSION_MS, uidOK, nameOK, aliasOK, equalDigest } from './directory.mjs';
 
 const text = new TextEncoder();
 const web = new Set(['login/options','login/email','login/verify','login/google','login/finish','login/remove',
@@ -170,10 +170,26 @@ async function device(req,env,op,body) {
     return invoke(env,'owner',auth.uid,op,{...auth,data:body});
   }
   if (op === 'device/sync') {
-    fields(body,'agents');
+    const checkProof=p=>check(aliasOK(p.alias,p.revision) &&
+      typeof p.signature==='string' && p.signature.length===88);
+    if(Object.hasOwn(body,'roster')) {
+      fields(body,'agents','profiles','roster');
+      check(body.roster===true);
+      auth.roster=true;
+      check(Array.isArray(body.profiles)&&body.profiles.length<=16);
+      for(const p of body.profiles) {
+        fields(p,'agent','key','alias','revision','signature');
+        check(typeof p.agent==='string' && p.agent.length===44 && typeof p.key==='string' && p.key.length===44);
+        checkProof(p);
+      }
+      auth.profiles=body.profiles;
+    } else fields(body,'agents');
     check(Array.isArray(body.agents) && body.agents.length <= 64);
     for (const c of body.agents) {
-      fields(c,'name','key','signature');
+      if(c && Object.hasOwn(c,'alias')) {
+        fields(c,'name','key','alias','revision','signature');
+        checkProof(c);
+      } else fields(c,'name','key','signature');
       check(nameOK(c.name) && typeof c.key === 'string' && typeof c.signature === 'string' && c.signature.length === 88);
     }
     auth.agents = body.agents;
@@ -211,7 +227,8 @@ export async function accountAPI(request,env,url) {
         Upgrade:'websocket','X-Device':auth.device,'X-Proof':auth.proof
       }});
     }
-    const raw = await readLimited(request,op === 'device/sync' ? 16384 : op === 'passkey/finish' ? 24576 : op.startsWith('login/') ? 4096 : 2048);
+    // Up to 64 signed cards with 32 Unicode characters and 16 contact proofs.
+    const raw = await readLimited(request,op === 'device/sync' ? 40960 : op === 'passkey/finish' ? 24576 : op.startsWith('login/') ? 4096 : 2048);
     const body = readObject(raw);
     const result = web.has(op) ? await browser(request,env,url,headers,op,body) : await device(request,env,op,body);
     return Response.json(result,{headers});

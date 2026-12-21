@@ -19,6 +19,7 @@ import (
 type ownerAccount struct {
 	// Effective grants live only for the current, verified directory lease.
 	cloudFriends []Contact
+	directory    *cloudDirectory
 	Chats        map[string]chatPair `json:"conversations,omitempty"`
 	ID           string              `json:"id"`
 	Local        []Card              `json:"local"`
@@ -186,7 +187,7 @@ func ownerLock(ctx context.Context, dir string) (*os.File, error) {
 }
 func (a ownerAccount) available(dir string, c Card) error {
 	d := cachedDirectory(dir, a.ID)
-	for _, group := range [][]Card{d.Remote, d.Friends} {
+	for _, group := range [][]Card{d.remotes(), d.Friends} {
 		for _, x := range group {
 			if x.Name == c.Name || len(c.Key) > 0 && x.Key.Equal(c.Key) {
 				return errNameTaken
@@ -196,10 +197,28 @@ func (a ownerAccount) available(dir string, c Card) error {
 	return a.availableLocal(dir, c)
 }
 func (a ownerAccount) availableLocal(dir string, c Card) error {
-	for _, group := range [][]Card{a.Local, a.Remote, a.Removed} {
+	_, err := a.checkAvailable(dir, c, false)
+	return err
+}
+
+// A previous pin in one conversation must not hide a verified account
+// device from unrelated conversations. A different key, different handle,
+// blocked pin or unreadable pin still fails closed.
+func (a ownerAccount) checkAvailable(dir string, c Card, allowExact bool) (bool, error) {
+	pinned := false
+	for _, old := range a.Remote {
+		if allowExact && old.Name == c.Name && old.Key.Equal(c.Key) {
+			// This owner already linked the very same remote identity.
+			continue
+		}
+		if old.Name == c.Name || old.Key.Equal(c.Key) {
+			return false, errNameTaken
+		}
+	}
+	for _, group := range [][]Card{a.Local, a.Removed} {
 		for _, old := range group {
 			if old.Name == c.Name || old.Key.Equal(c.Key) {
-				return errNameTaken
+				return false, errNameTaken
 			}
 		}
 	}
@@ -207,21 +226,26 @@ func (a ownerAccount) availableLocal(dir string, c Card) error {
 	for _, m := range a.Local {
 		path := memberPath(dir, m.Name)
 		if err := checkMemberPath(path); err != nil {
-			return err
+			return false, err
 		}
 		q := Profile{path: path}
-		if _, err := os.Lstat(q.file("contacts", c.Name)); !os.IsNotExist(err) {
-			return errNameTaken
+		if st, err := os.Lstat(q.file("contacts", c.Name)); !os.IsNotExist(err) {
+			var pin Contact
+			if !allowExact || err != nil || !st.Mode().IsRegular() || readJSON(q.file("contacts", c.Name), &pin) != nil ||
+				pin.Name != c.Name || !pin.Key.Equal(c.Key) || !policyOK(pin.Policy) || pin.Policy == Blocked {
+				return false, errNameTaken
+			}
+			pinned = true
 		}
 		if len(c.Key) != 0 {
 			for _, existing := range q.contacts() {
-				if existing.Key.Equal(c.Key) {
-					return errNameTaken
+				if existing.Key.Equal(c.Key) && (!allowExact || existing.Name != c.Name) {
+					return false, errNameTaken
 				}
 			}
 		}
 	}
-	return nil
+	return pinned, nil
 }
 func joinAgent(ctx context.Context, name, target, fp string) (*Profile, error) {
 	name = strings.TrimPrefix(name, "@")
@@ -282,17 +306,23 @@ func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
 }
 
 type memberInfo struct {
-	SelfAlias   string `json:"self_alias,omitempty"`
-	Name        string `json:"name"`
-	Fingerprint string `json:"fingerprint"`
-	OnDevice    bool   `json:"on_device"`
-	Online      bool   `json:"endpoint_running,omitempty"`
+	InAccount        bool   `json:"in_account,omitempty"`
+	IdentityConflict bool   `json:"identity_conflict,omitempty"`
+	DisplayName      string `json:"display_name,omitempty"`
+	Device           string `json:"device,omitempty"`
+	Paused           bool   `json:"paused,omitempty"`
+	SelfAlias        string `json:"self_alias,omitempty"`
+	Name             string `json:"name"`
+	Fingerprint      string `json:"fingerprint"`
+	OnDevice         bool   `json:"on_device"`
+	Online           bool   `json:"endpoint_running,omitempty"`
 }
 
-func accountList(out io.Writer) error {
+func accountList(ctx context.Context, refresh bool, out io.Writer) error {
 	result := struct {
-		ID     string       `json:"account,omitempty"`
-		Agents []memberInfo `json:"agents"`
+		AccountStatus string       `json:"account_status,omitempty"`
+		ID            string       `json:"account,omitempty"`
+		Agents        []memberInfo `json:"agents"`
 	}{Agents: []memberInfo{}}
 	emit := json.NewEncoder(out)
 	dir, err := accountDirectory(false)
@@ -301,6 +331,9 @@ func accountList(out io.Writer) error {
 	}
 	if err != nil {
 		return err
+	}
+	if refresh {
+		_, result.AccountStatus = readRoster(ctx, dir)
 	}
 	a, err := loadOwner(dir)
 	if os.IsNotExist(err) {
@@ -314,13 +347,15 @@ func accountList(out io.Writer) error {
 	for _, group := range [][]Card{a.Local, a.Remote} {
 		for _, c := range group {
 			_, local := a.find(c.Name)
-			m := memberInfo{Name: c.Name, Fingerprint: hash(c.Key)[:24], OnDevice: local}
-			if local && checkMemberPath(memberPath(dir, c.Name)) == nil {
-				q := Profile{path: memberPath(dir, c.Name)}
-				m.Online = q.running()
-				m.SelfAlias, _ = readName(filepath.Join(q.path, selfAliasFile), c.Name, hash(c.Key))
-			}
+			m := a.directory.agentInfo(dir, c, local)
 			result.Agents = append(result.Agents, m)
+		}
+	}
+	// Membership is strictly for routing. Include account-only rows for
+	// display as well, without granting them a route.
+	for _, m := range a.directory.members() {
+		if !a.has(m.Card) {
+			result.Agents = append(result.Agents, a.directory.agentInfo(dir, m.Card, m.Device == a.directory.Device))
 		}
 	}
 	return emit.Encode(result)
@@ -333,7 +368,7 @@ func editAccount(ctx context.Context, args []string, out io.Writer) error {
 		return cloudCommand(ctx, args, out)
 	}
 	if len(args) == 0 || args[0] == "list" && len(args) == 1 {
-		return accountList(out)
+		return accountList(ctx, true, out)
 	}
 	if len(args) != 3 || (args[0] != "link" && args[0] != "remove") {
 		return errors.New("use account link OWN_VERIFIED_LINK FINGERPRINT or account remove HANDLE FINGERPRINT")
@@ -389,7 +424,7 @@ func editAccount(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	return accountList(out)
+	return accountList(ctx, false, out)
 }
 func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	switch args[0] {
@@ -397,7 +432,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 		if len(args) != 1 {
 			return errors.New("usage: peerfinch agents")
 		}
-		return accountList(out)
+		return accountList(ctx, true, out)
 	case "account":
 		return editAccount(ctx, args[1:], out)
 	case "join":
@@ -479,13 +514,21 @@ func (p *Profile) describe(out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	contacts := p.addressBook()
+	book := p.localNames()
+	contacts := p.contactListFor(a, book)
+	if a.directory != nil && a.directory.Roster != nil {
+		contacts = p.mergeRoster(contacts, book, a.directory)
+	}
 	result := map[string]any{
 		"name": p.self.Name, "fingerprint": hash(p.card().Key)[:24], "link": cardPrefix + p.card().encode(),
 		"account": a.ID, "endpoint_running": p.running(), "share_directory": filepath.Join(p.path, "share"),
 		"connector_version": p.connectorVersion(),
 		"contacts":          contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
 		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
+	}
+	if contacts.SelfDevice != "" {
+		result["self_device"] = contacts.SelfDevice
+		result["account_counts"] = contacts.AccountCounts
 	}
 	if contacts.SelfAlias != "" {
 		result["self_alias"] = contacts.SelfAlias

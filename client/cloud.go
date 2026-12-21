@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,7 +45,9 @@ type deviceSession struct {
 }
 type enrollment struct {
 	Card
-	Signature []byte `json:"signature"`
+	Signature []byte  `json:"signature"`
+	Alias     *string `json:"alias,omitempty"`
+	Revision  int64   `json:"revision,omitempty"`
 }
 type onlineMember struct {
 	Card
@@ -65,18 +66,25 @@ type packPermit struct {
 	ID    string            `json:"id"`
 }
 type serverDirectory struct {
-	Permits   []packPermit   `json:"permits,omitempty"`
-	UID       string         `json:"uid"`
-	Device    string         `json:"device"`
-	Agents    []onlineMember `json:"agents"`
-	Friends   []Card         `json:"friends"`
-	Grants    []cloudGrant   `json:"grants"`
-	Conflicts []string       `json:"conflicts"`
+	Roster    *directoryRoster `json:"roster,omitempty"`
+	Permits   []packPermit     `json:"permits,omitempty"`
+	UID       string           `json:"uid"`
+	Device    string           `json:"device"`
+	Agents    []onlineMember   `json:"agents"`
+	Friends   []Card           `json:"friends"`
+	Grants    []cloudGrant     `json:"grants"`
+	Conflicts []string         `json:"conflicts"`
 }
 
 // Stored separately from the durable local registry. A directory outage,
 // revocation or logout must never reclassify an online grant as a local pin.
 type cloudDirectory struct {
+	Roster    *directoryRoster `json:"roster,omitempty"`
+	NameToken string           `json:"name_token,omitempty"`
+	// NamePins contains display-only overlaps with a private contact.
+	// Never add these as grants, even on a previous client.
+	NamePins    map[string][]Card    `json:"name_pins,omitempty"`
+	Scoped      []Card               `json:"scoped,omitempty"`
 	Permits     []packPermit         `json:"permits,omitempty"`
 	Local       string               `json:"local"`
 	UID         string               `json:"uid"`
@@ -211,10 +219,9 @@ func (s deviceSession) enroll(ctx context.Context, dir string, a ownerAccount) (
 		if err != nil || p.self.Name != card.Name || !p.card().Key.Equal(card.Key) {
 			return server, errMembership
 		}
-		statement := strings.Join([]string{"PeerFinch enrollment v1", s.UID, s.Device, card.Name, base64.StdEncoding.EncodeToString(card.Key)}, "\n")
-		agents = append(agents, enrollment{card, ed25519.Sign(p.self.Key, []byte(statement))})
+		agents = append(agents, p.enrollCard(s))
 	}
-	err := s.request(ctx, "device/sync", map[string]any{"agents": agents}, &server)
+	err := s.request(ctx, "device/sync", map[string]any{"agents": agents, "profiles": s.friendNames(dir, a), "roster": true}, &server)
 	return server, err
 }
 
@@ -250,9 +257,16 @@ func (a *ownerAccount) includeDirectory(dir, agent string) {
 		}
 		a.cloudFriends = d.Grants[agent]
 	}
-	for _, m := range d.Remote {
+	a.directory = &d
+	for _, m := range d.remotes() {
 		if _, err := decodeCard(m.encode()); err != nil {
 			continue
+		}
+		// Keep an existing local friendship independent, with all its policies.
+		if agent != "" {
+			if _, err := os.Lstat((&Profile{path: memberPath(dir, agent)}).file("contacts", m.Name)); !os.IsNotExist(err) {
+				continue
+			}
 		}
 		if x, _ := a.find(m.Name); x.Name != "" {
 			continue
@@ -316,11 +330,18 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 		if a.has(m.Card) {
 			continue
 		}
-		if a.availableLocal(dir, m.Card) != nil || !continuity(m.Card, "owner") {
+		pinned, e := a.checkAvailable(dir, m.Card, true)
+		if e != nil || !continuity(m.Card, "owner") {
 			d.Conflicts = append(d.Conflicts, m.Name)
 			continue
 		}
-		d.Remote = append(d.Remote, m.Card)
+		if pinned {
+			// New clients can represent a per-conversation overlap. A v0.6
+			// reader must not shadow its existing local pin.
+			d.Scoped = append(d.Scoped, m.Card)
+		} else {
+			d.Remote = append(d.Remote, m.Card)
+		}
 	}
 	byKey := map[string]Card{}
 	for _, f := range remote.Friends {
@@ -336,6 +357,19 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 		if name == "" || f.Name == "" || !policyOK(g.Policy) || g.Policy == Blocked {
 			return empty, errCloudData
 		}
+		// The directory can authorize a friend that this conversation
+		// already pinned privately. Keep the original policy. A verified
+		// signed name can still sync to that same saved card.
+		q := Profile{path: memberPath(dir, name)}
+		if st, e := os.Lstat(q.file("contacts", f.Name)); e == nil && st.Mode().IsRegular() {
+			if pin, err := q.get(f.Name); err == nil && pin.Key.Equal(f.Key) && pin.Policy != Blocked && continuity(f, "friend") {
+				if d.NamePins == nil {
+					d.NamePins = map[string][]Card{}
+				}
+				d.NamePins[name] = append(d.NamePins[name], f)
+				continue
+			}
+		}
 		if !a.canGrant(dir, name, f) || !continuity(f, "friend") {
 			d.Conflicts = append(d.Conflicts, f.Name)
 			continue
@@ -347,6 +381,14 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 			return empty, errCloudData
 		}
 		d.Permits = append(d.Permits, permit)
+	}
+	if remote.Roster != nil {
+		if !remote.Roster.valid(remote, check) {
+			return empty, errCloudData
+		}
+		roster := *remote.Roster
+		roster.Active = remote.Agents
+		d.Roster = &roster
 	}
 	if len(pins) != before {
 		if err := writeJSON(pinfile, pins); err != nil {
@@ -523,12 +565,13 @@ func syncDirectory(ctx context.Context, dir string, force bool) (bool, error) {
 	}
 	if !force {
 		d := cachedDirectory(dir, a.ID)
-		if d.Device == s.Device && d.UID == s.UID && d.LocalDigest == localDigest(a) &&
+		if d.Device == s.Device && d.UID == s.UID && d.Roster != nil && d.NameToken == nameRefresh(dir) && d.LocalDigest == localDigest(a) &&
 			time.Since(time.UnixMilli(d.Synced)) < refreshInterval {
 			return true, nil
 		}
 	}
 	started := time.Now()
+	token := nameRefresh(dir)
 	remote, err := s.enroll(ctx, dir, a)
 	if errors.Is(err, errRevoked) {
 		_ = forgetDevice(dir)
@@ -549,6 +592,7 @@ func syncDirectory(ctx context.Context, dir string, force bool) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	d.NameToken = token
 	return true, writeJSON(filepath.Join(dir, directoryPath), d)
 }
 
@@ -608,7 +652,7 @@ func maintainCloud(ctx context.Context, dir string) {
 	// At most one refresh loop for all named agents of this OS user. A second
 	// endpoint takes over when the first one stops.
 	q := Profile{path: dir}
-	var leader *os.File
+	var leader, supplement *os.File
 	var watching string
 	var stop func()
 	events := make(chan struct{}, 1)
@@ -620,6 +664,9 @@ func maintainCloud(ctx context.Context, dir string) {
 		if leader != nil {
 			leader.Close()
 		}
+		if supplement != nil {
+			supplement.Close()
+		}
 	}()
 	for ctx.Err() == nil {
 		delay := 3 * time.Second
@@ -627,7 +674,25 @@ func maintainCloud(ctx context.Context, dir string) {
 			if leader == nil {
 				leader, _ = q.profileLock(".refresh.lock")
 			}
-			if leader != nil {
+			// During a rolling upgrade a pre-roster connector can still own
+			// the watch. Only one new endpoint repairs an incomplete snapshot
+			// or a new name. Never start a second watch or poll a pending login.
+			repair := false
+			if leader == nil {
+				if supplement == nil {
+					supplement, _ = q.profileLock(".roster.lock")
+				}
+				if supplement != nil {
+					if s, e := readSession(dir); e == nil && s.UID != "" {
+						d := cachedDirectory(dir, s.Local)
+						repair = d.UID == s.UID && d.Device == s.Device && (d.Roster == nil || d.NameToken != nameRefresh(dir))
+					}
+				}
+			} else if supplement != nil {
+				supplement.Close()
+				supplement = nil
+			}
+			if leader != nil || repair {
 				if _, err = syncDirectory(ctx, dir, force); err != nil && !errors.Is(err, errBusy) {
 					delay = 15 * time.Second
 				}
@@ -689,17 +754,40 @@ func cloudReport(dir string, list, showURL bool, out io.Writer) error {
 		}
 		info["enrolled"] = handles
 		others := []string{}
-		for _, c := range d.Remote {
+		for _, c := range d.remotes() {
 			others = append(others, c.Name)
 		}
 		info["other_agents"] = others
 		if len(d.Conflicts) > 0 {
 			info["conflicts"] = d.Conflicts
 		}
+		if d.Roster != nil {
+			agents := []memberInfo{}
+			for _, c := range d.members() {
+				agents = append(agents, d.agentInfo(dir, c.Card, c.Device == d.Device))
+			}
+			info["agents"] = agents
+		}
 		if list {
+			book := (&Profile{path: dir}).localNames()
 			cards := []map[string]string{}
 			for _, f := range d.Friends {
-				cards = append(cards, cardInfo(f))
+				item := cardInfo(f)
+				labels := PeerNames{LocalNames: book.lookup(f.Name, hash(f.Key)), SharedAlias: d.aliasFor(f).Alias}
+				labels.preferLocal()
+				if labels.SharedAlias != "" {
+					item["shared_alias"] = labels.SharedAlias
+				}
+				if labels.DisplayName != "" {
+					item["display_name"] = labels.DisplayName
+				}
+				if labels.FriendAlias != "" {
+					item["friend_alias"] = labels.FriendAlias
+				}
+				if labels.AgentAlias != "" {
+					item["agent_alias"] = labels.AgentAlias
+				}
+				cards = append(cards, item)
 			}
 			info["friends"] = cards
 		}

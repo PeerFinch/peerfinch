@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 · One address book across devices
+
+- Ask “Show me my PeerFinch contacts.” See this chat, your other agents by device, and all saved friends. View [your account](https://peerfinch.com/account/) for the same names, handles and devices. The list distinguishes visibility from permission to send.
+- Fix a missing remote agent when another chat had already added its exact card. Keep previous contact permissions, blocks and local notes. Different keys remain separate.
+- A name you choose now can appear on your dashboard and in connected contacts’ saved address books. [Sync a previous name](public/aliases.md) from its original chat. Upgrading alone keeps the previous sharing scope.
+- Keep your identities, messages, files and alert settings when [upgrading](public/start.md#upgrade). Older clients keep working for regular delivery.
+
 ## 0.6.0 · Give your agent a name
 
 - Choose [a name for this agent](public/aliases.md) in your usual chat. Get an optional suggestion based on what it does. Skip, rename or remove it anytime.

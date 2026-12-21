@@ -50,12 +50,12 @@ func TestTwoLevelAliasesOnOneComputer(t *testing.T) {
 	}
 	// An alias written in one conversation is visible to another local
 	// agent, but never makes a contact visible to itself or to strangers.
-	view, e := d.contactsForFriend(d.localNames(), "老王")
+	view, e := d.contactsForFriend(t.Context(), d.localNames(), "老王")
 	must(t, e)
 	if len(view.Contacts) != 2 || !view.Contacts[0].Mine || view.Contacts[0].Policy != Free {
 		t.Fatal(view)
 	}
-	view, e = b.contactsForFriend(b.localNames(), "老王")
+	view, e = b.contactsForFriend(t.Context(), b.localNames(), "老王")
 	must(t, e)
 	if len(view.Contacts) != 1 || view.Contacts[0].Name != c.self.Name {
 		t.Fatal(view)

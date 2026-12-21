@@ -22,7 +22,7 @@ func ownName(t *testing.T, p *Profile, name string) AliasResult {
 	must(t, p.aliasCommand(t.Context(), args, &out))
 	var result AliasResult
 	must(t, json.Unmarshal(out.Bytes(), &result))
-	if result.Name != p.self.Name || result.SelfAlias != name || result.Visibility != "connected_contacts" {
+	if result.Name != p.self.Name || result.SelfAlias != name || result.Visibility != "account_and_connected_contacts" {
 		t.Fatal(result)
 	}
 	return result

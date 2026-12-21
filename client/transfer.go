@@ -213,7 +213,7 @@ func (t *transfer) sendFinish() error {
 	return t.send(f.as("finish"))
 }
 func (t *transfer) receive(f frame) error {
-	if f.Type == "profile" {
+	if f.Type == "profile" || f.Type == "profile-signed" {
 		return t.receiveName(f)
 	}
 	if !validID.MatchString(f.ID) || !validHash.MatchString(f.Digest) || (f.Type != "chunk" && f.Type != "binary" && f.Type != "pack" && f.Data != nil) || (f.Type != "resume" && f.Offset != 0) {

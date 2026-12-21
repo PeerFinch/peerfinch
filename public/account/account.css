@@ -68,6 +68,13 @@ form .btn{margin-top:12px}
 .row:last-child{border-bottom:0;padding-bottom:0}
 .row .actions{gap:7px 15px}.row .name{min-width:0;flex:1 1 195px}
 .row .name code{color:var(--soft);display:block;margin-top:4px;font-size:13px}
+.name{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.name strong{display:block;font-size:16px;font-weight:660;unicode-bidi:isolate}
+.name .handle{display:block;unicode-bidi:isolate;font-size:13px;color:var(--soft);margin-top:2px}
+.roster .device-label{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px;overflow-wrap:anywhere;min-width:0}
+.roster .row{padding:12px 0}
+.roster .row:last-child{padding-bottom:0}
+.names-help .small{margin:10px 0 6px}
 .row strong,h3{overflow-wrap:anywhere}
 .row select{max-width:100%;font-size:14px;padding:9px 10px;flex:1 1 182px}
 .row.disabled strong,.muted{color:var(--soft)}
@@ -81,7 +88,7 @@ small{font-size:13px;color:var(--soft);line-height:1.5}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft);padding:22px 0 32px;flex-wrap:wrap}
 footer div{gap:22px}
 footer a{font-weight:600;color:var(--green)}
-@media(max-width:850px){.auth,.grid{grid-template-columns:1fr;gap:24px;padding:0}.wrap{max-width:630px}.motif{margin-bottom:21px;transform:scale(.84);transform-origin:left center;height:55px}.hero{align-items:flex-start;flex-wrap:wrap}.auth .panel{padding:28px}.grid .aside{grid-row:1}.welcome>p{margin-top:13px;font-size:16px}.tabs{margin:14px 0 20px}main.wrap{padding-top:19px}.tag{font-size:12px}}
+@media(max-width:850px){.auth,.grid{grid-template-columns:1fr;gap:24px;padding:0}.wrap{max-width:630px}.motif{margin-bottom:21px;transform:scale(.84);transform-origin:left center;height:55px}.hero{align-items:flex-start;flex-wrap:wrap}.auth .panel{padding:28px}.grid:not(.directory) .aside{grid-row:1}.welcome>p{margin-top:13px;font-size:16px}.tabs{margin:14px 0 20px}main.wrap{padding-top:19px}.tag{font-size:12px}}
 @media(max-width:470px){.auth .panel{padding:22px}.head-tools{gap:12px}.tabs button{font-size:14px}.tab-label{font-size:12px}.btn{font-size:14px}.row .actions{width:100%}.actions{gap:9px 14px}.stamp,.well,.ask,.copy-block{padding:15px}.stamp code{font-size:19px}.pair .actions .btn{width:100%}.grid .panel,.pair{padding:20px}.tabs{justify-content:space-between;gap:7px}footer{gap:16px}.row .name code{font-size:12px}}
 .preview,.permissions{margin-top:18px}.permissions summary{padding:4px 0}
 .fallback-copy{display:block;margin:0 0 16px;width:100%;font-size:15px;padding:12px;border:1px solid var(--line);border-radius:12px}

@@ -102,16 +102,30 @@ func (p *Profile) addressBook() ContactList {
 }
 
 func (p *Profile) friendView(c Contact, book aliasBook) FriendView {
-	mine, _ := p.relation(c.Card)
-	return FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine, PeerNames: p.peerNames(book, c.Name, hash(c.Key))}
+	mine, local := p.relation(c.Card)
+	pin := hash(c.Key)
+	return FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name), Mine: mine, OnDevice: local, CanMessage: c.Policy != Blocked, Fingerprint: pin[:24], pin: pin, PeerNames: p.peerNames(book, c.Name, pin)}
 }
 
 func (p *Profile) contactList(book aliasBook) ContactList {
+	a, err := p.members()
+	if err != nil {
+		return ContactList{Self: p.self.Name, SelfAlias: p.selfAlias(), Contacts: []FriendView{}}
+	}
+	return p.contactListFor(a, book)
+}
+
+func (p *Profile) contactListFor(a ownerAccount, book aliasBook) ContactList {
 	out := ContactList{Self: p.self.Name, SelfAlias: p.selfAlias(), Contacts: []FriendView{}}
-	for _, c := range p.contacts() {
-		if c.Policy != Blocked {
-			out.Contacts = append(out.Contacts, p.friendView(c, book))
+	for _, c := range p.contactsFor(a) {
+		if c.Policy == Blocked {
+			continue
 		}
+		m, local := a.find(c.Name)
+		pin := hash(c.Key)
+		labels := p.labelsFor(a, c, PeerNames{LocalNames: book.lookup(c.Name, pin)})
+		out.Contacts = append(out.Contacts, FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name),
+			Mine: m.Name != "" && m.Key.Equal(c.Key), OnDevice: local, CanMessage: true, Fingerprint: pin[:24], pin: pin, PeerNames: labels})
 	}
 	return out
 }
@@ -241,7 +255,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if len(args) != 1 {
 			break
 		}
-		return emit(p.addressBook())
+		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
 		if len(args) > 2 {
 			break

@@ -98,7 +98,7 @@ async function run(route){
  const x=await start(a);
  const self=await x.call('alias',{action:'set-self',agent_alias:'版本检查'});
  assert.equal(self.self_alias,'版本检查');
- assert.equal(self.visibility,'connected_contacts');
+ assert.equal(self.visibility,'account_and_connected_contacts');
  assert.equal((await x.call('contacts')).self_alias,self.self_alias);
  assert.equal(JSON.parse(a.cli('me')).link,a.me.link);
  assert.equal(JSON.parse(b.cli('alias','self','Build review')).self_alias,'Build review');

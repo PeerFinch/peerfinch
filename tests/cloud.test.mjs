@@ -76,19 +76,64 @@ test('real workerd directory separates owner, link, device, and friend permissio
     await enroll(proof('otherdevice',agent),403);
     assert.deepEqual((await first('view')).agents,[]);
     await enroll(proof(device,agent));
+    // Names travel separately from permissions. A v1 poll must preserve
+    // a newer, device-scoped update and return the original card shape.
+    const named=(alias,revision,forDevice=device)=>({...agent,alias,revision,signature:sign(null,Buffer.from([
+      'PeerFinch enrollment v2',uid,forDevice,agent.name,agent.key,revision,alias
+    ].join('\n')),pair.privateKey).toString('base64')});
+    const query=(item,profiles=[],status=200)=>send('device/sync',{agents:[item],profiles,roster:true},native,status);
+    const studio=named('素材整理',101);
+    await query({...studio,alias:'Wrong name'},[],403);
+    await query(named('Device',100,'otherdevice'),[],403);
+    await query({...studio,friend_alias:'Private'},[],400);
+    for(const bad of ['<img>','Untrusted\ntext','x'.repeat(33),'X\u202eY','x\ufe0f','a  b',' Test']){
+      await query(named(bad,100),[],400);
+    }
+    const initial=(await query(studio)).body;
+    assert.deepEqual(initial.roster.devices,[{id:device,label:'Main laptop'}]);
+    assert.deepEqual(initial.roster.aliases,[{key:agent.key,alias:studio.alias,revision:101}]);
+    await query(named('Old',100));
+    const legacy=(await enroll(proof(device,agent))).body;
+    assert.equal(legacy.roster,undefined);
+    assert.deepEqual(legacy.agents,[{...agent,device,enabled:true}]);
+    const stored=(await first('view')).agents[0];
+    assert.equal(stored.alias,studio.alias);
+    assert.equal(stored.revision,undefined);
+    assert.equal(stored.signature,undefined);
+    assert.deepEqual((await other('view')).agents,[]);
     await first('friend/save',agent,409);
     await first('agent/set',{key:agent.key,enabled:false});
     assert.deepEqual((await enroll(proof(device,agent))).body.agents,[]);
+    assert.deepEqual((await query(studio)).body.roster.paused,[{...agent,device}]);
     await first('agent/set',{key:agent.key,enabled:true});
-    const friend={name:'editor',key:generateKeyPairSync('ed25519').publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64')};
+    const external=generateKeyPairSync('ed25519');
+    const friend={name:'editor',key:external.publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64')};
     await first('friend/save',{...friend,message:'private'},400);
     const saved=await first('friend/save',friend);
     assert(!JSON.stringify(saved).includes(secret));
     assert.deepEqual(saved.grants,[]);
     assert.deepEqual((await other('view')).friends,[]);
     const grant={agent:agent.key,key:friend.key,policy:'both'};
+    const shared=(alias,revision,to=agent)=>({agent:agent.key,key:friend.key,alias,revision,signature:sign(null,Buffer.from([
+      'PeerFinch contact name v1',friend.name,friend.key,to.name,to.key,revision,alias
+    ].join('\n')),external.privateKey).toString('base64')});
+    const display=shared('Book review',8);
+    await query(studio,[display]);
+    assert.equal((await first('view')).friends[0].alias,undefined);
     await first('friend/grant',grant);
-    assert.deepEqual((await enroll(proof(device,agent))).body.grants,[grant]);
+    await query(studio,[{...display,alias:'Fake'}, shared('Wrong',9,friend)]);
+    assert.equal((await first('view')).friends[0].alias,undefined);
+    await query(studio,[display]);
+    await query(studio,[shared('Stale',7)]);
+    assert.equal((await first('view')).friends[0].alias,display.alias);
+    const oldClient=(await enroll(proof(device,agent))).body;
+    assert.deepEqual(oldClient.grants,[grant]);
+    assert.deepEqual(oldClient.friends,[friend]);
+    await query(named('',102),[shared('',10)]);
+    await query(studio,[display]);
+    const erased=await first('view');
+    assert.equal(erased.agents[0].alias,'');
+    assert.equal(erased.friends[0].alias,'');
     assert.deepEqual((await first('friend/remove',{key:friend.key})).grants,[]);
     const rotate=await first('key/rotate');
     assert.notEqual(rotate.key,one.key);

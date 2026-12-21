@@ -42,6 +42,11 @@ docs/archive/
 **/wake-status.json
 **/.alerts*
 **/.aliases.json
+**/.directory-alias*.json
+**/.self-alias.json
+**/.peer-alias-*.json
+**/.peer-name-*.json
+**/.roster.lock
 **/.chat-*.json
 **/relay-device.json
 **/storage.json

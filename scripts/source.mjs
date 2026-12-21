@@ -52,6 +52,7 @@ const items=[
  'scripts/signing/README.md','tests/signing.py',
  'package.json','package-lock.json','wrangler.jsonc',
  'wrangler.friends.jsonc','scripts/connect.mjs','worker/friends.mjs','worker/friend-wire.mjs',
+ 'client/roster.go','client/roster_test.go','client/directory_names.go',
  'client/account.go','client/cloud.go','client/cloud_test.go','client/meet.go','client/agents.go','client/online.go','client/friends.go','client/aliases.go','client/self_alias.go','client/self_alias_test.go','client/aliases_test.go','client/friends_test.go','client/relay.go',
  'tests/account.mjs','tests/friends.mjs','tests/friends.test.mjs','public/add/index.html','public/add/card.css','public/add/card.mjs',
  'tests/cloud.mjs','tests/login.mjs','tests/prepaid.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','public/cards.mjs','public/agent-prompt.mjs',
