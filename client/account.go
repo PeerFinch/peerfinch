@@ -503,7 +503,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			if len(cmd) == 1 {
 				return pending(p)
 			}
-		case "listen", "connect", "contacts", "history", "inbox", "send", "friend", "alias":
+		case "listen", "connect", "contacts", "history", "inbox", "send", "friend", "alias", "group":
 			return p.liveProfileCommand(ctx, cmd, in, out)
 		case "config", "policy", "approve", "deny", "cancel", "export", "storage", "wake", "card":
 			return cli(ctx, append([]string{cmd[0], p.path}, cmd[1:]...))

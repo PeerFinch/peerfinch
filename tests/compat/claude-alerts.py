@@ -26,8 +26,12 @@ command = "peerfinch as second alerts on --lang zh --from first"
 cues = ["📬 PeerFinch 收到新消息。", "📬 PeerFinch · 演示助手发来一个文件。"]
 read_command = "peerfinch alerts read"
 preview = os.environ.get("PEERFINCH_TEST_PREVIEW") == "1"
+group_preview = preview and connector == client  # Legacy connectors predate group chat.
+group_name = "审稿组"
 if preview:
     command += " --preview text"
+    if group_preview:
+        cues.append("📬 PeerFinch · 演示助手发来一条消息。")
     cues = [cue + "（自动预览）" for cue in cues]
 requests = []
 
@@ -62,7 +66,8 @@ class Fixture(BaseHTTPRequestHandler):
                 page = re.search(r'\{"source_notice":.*\}', result)
                 if page:
                     item = json.loads(page.group())["messages"][0]
-                    text = "\n".join([item["display_name"], item["text"], *item.get("filenames", [])])
+                    heading = [item["group"]["name"]] if item.get("group") else []
+                    text = "\n".join([*heading, item["display_name"], item["text"], *item.get("filenames", [])])
         usage = dict(
             input_tokens=15, cache_creation_input_tokens=0, cache_read_input_tokens=0, output_tokens=0
         )
@@ -172,12 +177,16 @@ def exercise(root, port):
     ui = None
     started = []
     try:
-        for name in ("first", "second"):
+        names = ("first", "second", "third") if group_preview else ("first", "second")
+        for name in names:
             result = pf("join", name, "--online", exe=connector)
             started.append(name)
             if name == "first":
                 path = Path(result["share_directory"]) / "private-fixture.txt"
                 path.write_text("SYNTHETIC_PRIVATE_TEST")
+        if group_preview:
+            group = pf("as", "first", "group", "create", group_name, "second", "third")
+            assert pf("as", "second", "group", "show", group["id"])["status"] == "active"
         send()  # An older receipt must not create a notification.
         ui = pexpect.spawn(
             claude,
@@ -215,23 +224,33 @@ def exercise(root, port):
         for i, cue in enumerate(cues):
             if i == 1:
                 pf("as", "first", "alias", "self", "演示助手")
-            send(["private-fixture.txt"] if i else [])
+            if i == 2:
+                post = pf("as", "first", "group", "send", group["id"], msg={"text": "请核对第三页"})
+                assert {d["to"] for d in post["deliveries"]} == {"second", "third"}
+            else:
+                send(["private-fixture.txt"] if i else [])
             idx = 2 + i * (2 if preview else 1)
             wait_for(lambda: len(turns()) > idx and cue in str(turns()[idx][-1]))
             bubble = str(turns()[idx][-1])
-            assert all(s not in bubble for s in ("核对时间", "汇报已更新", "private-fixture.txt"))
+            assert all(s not in bubble for s in ("核对时间", "汇报已更新", "private-fixture.txt", "请核对第三页"))
             if preview:
-                expected = "演示助手汇报已更新private-fixture.txt" if i else "@first核对时间"
+                expected = ["@first核对时间", "演示助手汇报已更新private-fixture.txt", group_name + "演示助手请核对第三页"][i]
                 wait_for(lambda: len(turns()) > idx + 1 and expected in visible())
+                if i == 2:
+                    result = str(turns()[idx + 1][-1])
+                    assert group["id"] in result and post["post_id"] in result
+                    assert all(m["fingerprint"] not in result for m in group["members"])
             else:
                 wait_for(lambda: cue[2:].replace(" ", "") in visible())
-        assert status()["notices"] == 2 and status()["last_result"] == "posted"
-        assert len(turns()) == (6 if preview else 4)
+        assert status()["notices"] == len(cues) and status()["last_result"] == "posted"
+        assert len(turns()) == 2 + len(cues) * (2 if preview else 1)
         assert "不要读取内容" not in str(turns()) and "只向我显示" not in output
         assert "SYNTHETIC_PRIVATE_TEST" not in str(requests) and "SYNTHETIC_PRIVATE_TEST" not in output
         if not preview:
             assert "private-fixture.txt" not in str(requests) and "private-fixture.txt" not in output
         print("PASS Claude Code · skill visible on turn one · idle TUI", "previews" if preview else "notices")
+        if group_preview:
+            print("PASS Claude Code · group name, sender alias and message in the idle conversation")
     finally:
         if ui:
             ui.close(force=True)

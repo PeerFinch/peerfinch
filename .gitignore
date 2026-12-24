@@ -32,6 +32,9 @@ docs/archive/
 **/directory-pins.json
 **/inbox/
 **/outbox/
+**/groups/
+**/.groups.lock
+**/.outbox.lock
 **/decisions/
 **/cancelled/
 **/share/

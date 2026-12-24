@@ -1,7 +1,7 @@
 {
   "name": "peerfinch",
   "description": "Connect to PeerFinch and get new message and file alerts in this chat.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "author": {
     "name": "PeerFinch"
   },

@@ -1,0 +1,379 @@
+// Four real agents under two isolated OS profiles. Both the coordinator and
+// encrypted relay run on loopback. There is deliberately no published mode.
+import assert from 'node:assert/strict';
+import {execFileSync,spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {setTimeout as pause} from 'node:timers/promises';
+import {friendService} from './fixture.mjs';
+
+const base=mkdtempSync(join(tmpdir(),'pf groups '));
+const bin=process.env.PEERFINCH_BINARY?resolve(process.env.PEERFINCH_BINARY):join(base,process.platform==='win32'?'peerfinch.exe':'peerfinch');
+const devices=[];
+let service;
+class CommandError extends Error {}
+
+// Wrangler may exit directly on a signal. Removing the ephemeral profiles also
+// removes the run markers watched by the connectors, even on that exit path.
+process.once('exit',()=>rmSync(base,{recursive:true,force:true}));
+function device(label,timezone){
+ const home=join(base,label);
+ mkdirSync(home);
+ const env={HOME:home,USERPROFILE:home,APPDATA:home,XDG_CONFIG_HOME:home,PATH:process.env.PATH,
+  SYSTEMROOT:process.env.SYSTEMROOT,TZ:timezone,PEERFINCH_CONNECT:service.url,PEERFINCH_ROUTE:'relay'};
+ function cli(...args){
+  const input=typeof args.at(-1)==='object'?JSON.stringify(args.pop()):undefined;
+  return new Promise((accept,reject)=>{
+   const c=spawn(bin,args,{env,cwd:home,timeout:50000});
+   const out=[],err=[];
+   c.stdout.on('data',data=>out.push(data));
+   c.stderr.on('data',data=>err.push(data));
+   c.on('error',reject);
+   c.once('close',(status,signal)=>{
+    const command=args.slice(0,args[2]==='group'?4:3).join(' ');
+    if(signal)return reject(Error(command+' terminated by '+signal));
+    if(status!==0){
+     const failure=command+': '+Buffer.concat(err).toString().slice(0,220);
+     return reject(status===1?new CommandError(failure):Error(failure));
+    }
+    try{accept(JSON.parse(Buffer.concat(out).toString().trim()||'null'))}catch(e){reject(e)}
+   });
+   c.stdin.on('error',()=>{});
+   c.stdin.end(input);
+  });
+ }
+ devices.push(cli);
+ return cli;
+}
+async function stopDevices(){
+ const stopped=await Promise.allSettled(devices.map(async cli=>{
+  const local=(await cli('agents')).agents.filter(a=>a.on_device);
+  const results=await Promise.allSettled(local.map(a=>cli('as',a.name,'stop')));
+  await until('endpoint shutdown',async()=>(await cli('agents')).agents.every(a=>!a.endpoint_running));
+  for(const result of results)if(result.status==='rejected')throw result.reason;
+ }));
+ for(const result of stopped)if(result.status==='rejected')throw result.reason;
+}
+async function agent(cli,name,alias){
+ const me=await cli('join',name,'--online');
+ const run=(...args)=>cli('as',name,...args);
+ await run('alias','self',alias);
+ return {name,alias,link:me.link,share:me.share_directory,run,group:(...args)=>run('group',...args)};
+}
+async function until(label,check){
+ const end=Date.now()+20000;
+ do{
+  const result=await check();
+  if(result)return result;
+  await pause(120);
+ }while(Date.now()<end);
+ throw Error('Timeout waiting for '+label);
+}
+async function connect(a,b){
+ await Promise.all([a.run('friend',b.link,'free'),b.run('friend',a.link,'free')]);
+ await until(a.name+' ↔ '+b.name,async()=>{
+  const item=(await a.run('contacts')).contacts.find(c=>c.name===b.name);
+  return item?.connection==='relay'&&item.display_name===b.alias;
+ });
+}
+const names=members=>members.map(m=>m.name).sort();
+const lookup=(items,peer)=>items.find(c=>c.name===peer.name);
+const delivery=(post,peer)=>post?.deliveries?.find(d=>d.to===peer.name);
+const postBy=(history,post)=>history.messages.find(m=>m.post_id===post.post_id);
+function checkRecipients(post,peers){
+ assert(post.post_id);
+ assert.deepEqual(post.deliveries.map(d=>d.to).sort(),names(peers));
+ assert(post.deliveries.every(d=>d.id&&d.state));
+ assert.equal(new Set(post.deliveries.map(d=>d.id)).size,peers.length);
+}
+async function waitGroup(peer,group,status='active'){
+ const next=await until(peer.name+' '+status+' '+group.name,async()=>{
+  const item=(await peer.group('list')).groups.find(g=>g.id===group.id);
+  return item?.status===status&&item.revision>=group.revision&&item;
+ });
+ assert.equal(next.name,group.name);
+ assert.equal(next.owner,group.owner);
+ assert.deepEqual(names(next.members),names(group.members));
+ return next;
+}
+async function history(peer,group,posts){
+ const ids=posts.map(p=>p.post_id).sort();
+ const result=await until(peer.name+' history '+ids.join(', '),async()=>{
+  const view=await peer.group('history',group.id);
+  return view.messages.length>=posts.length&&view;
+ });
+ // No duplicate copies from fan-out, control packets or private conversations.
+ assert.deepEqual(result.messages.map(m=>m.post_id).sort(),ids);
+ return result;
+}
+async function delivered(peer,group,post,recipients){
+ const copy=await until(peer.name+' receipts for '+post.post_id,async()=>{
+  const item=postBy(await peer.group('history',group.id),post);
+  return recipients.every(r=>delivery(item,r)?.state==='delivered')&&item;
+ });
+ checkRecipients(copy,recipients);
+ return copy;
+}
+
+try{
+ if(!process.env.PEERFINCH_BINARY)execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
+ // The Worker fixture belongs to this run too, including on interruption.
+ const oldTemp=process.env.TMPDIR;
+ process.env.TMPDIR=base;
+ try{service=await friendService()}finally{
+  if(oldTemp===undefined)delete process.env.TMPDIR;
+  else process.env.TMPDIR=oldTemp;
+ }
+ const home=device('home','America/Los_Angeles'),office=device('office','Pacific/Auckland');
+ const a=await agent(home,'writer','主笔'),b=await agent(home,'review','校对');
+ const c=await agent(office,'designer','设计师'),d=await agent(office,'editor','编辑');
+ await Promise.all([connect(a,c),connect(b,d)]);
+ await Promise.all([connect(a,d),connect(b,c)]);
+ const note=await a.run('alias','set','@designer','--friend','同事','--agent','美术');
+ assert.equal(note.display_name,'同事 · 美术');
+ const title='十二月简报',groupName='联合编辑部';
+ const members=[a,b,c],posts=[];
+ await assert.rejects(a.group('create',groupName,b.name,'unknown'),CommandError);
+ assert.deepEqual((await a.group('list')).groups,[]);
+ const group=await a.group('create',groupName,'@review','同事/美术');
+ assert(group.id&&group.revision>0);
+ assert.equal(group.name,groupName);
+ assert.equal(group.status,'active');
+ assert.equal(group.owner,a.name);
+ assert.deepEqual(names(group.members),names(members));
+ await Promise.all(members.map(peer=>waitGroup(peer,group)));
+ const ownerView=await a.group('show',groupName);
+ assert.equal(ownerView.id,group.id);
+ assert.equal(lookup(ownerView.members,c).display_name,note.display_name);
+ // Private notes are shared by agents of this OS user only.
+ assert.equal(lookup((await b.group('show',group.id)).members,c).display_name,note.display_name);
+ const otherView=await c.group('show',group.id);
+ assert.equal(lookup(otherView.members,c).display_name,c.alias);
+ assert(!JSON.stringify(otherView).includes('美术'));
+ assert.deepEqual((await d.group('list')).groups,[]);
+ await assert.rejects(d.group('show',group.id),CommandError);
+ await assert.rejects(d.group('send',group.id,{text:'外部消息'}),CommandError);
+ await assert.rejects(b.group('rename',group.id,'更名'),CommandError);
+ await assert.rejects(b.group('close',group.id),CommandError);
+ await assert.rejects(a.group('leave',group.id),CommandError);
+ await assert.rejects(a.group('add',group.id,c.name),CommandError);
+ await assert.rejects(a.group('create',groupName,b.name),CommandError);
+ await assert.rejects(c.group('add',group.id,d.name),CommandError);
+ await assert.rejects(b.group('remove',group.id,c.name),CommandError);
+ await assert.rejects(a.group('send',group.id,{}),CommandError);
+ await assert.rejects(a.group('send',group.id,{files:['../outside.txt']}),CommandError);
+ writeFileSync(join(a.share,'oversize.bin'),Buffer.alloc(8*1024*1024+1));
+ await assert.rejects(a.group('send',group.id,{files:['oversize.bin']}),CommandError);
+ await Promise.all(members.map(peer=>history(peer,group,posts)));
+ console.log('✓ Group identity, private and shared aliases, owner actions and outsider isolation');
+
+ const files=['说明.md','images.zip'],bytes=[Buffer.from('供编辑部讨论'),randomBytes(181830)];
+ files.forEach((name,i)=>writeFileSync(join(a.share,name),bytes[i]));
+ const preview=c.run('alerts','next','--from',a.name,'--preview','text');
+ await Promise.race([preview,until('in-chat preview',async()=>{
+  const state=await c.run('alerts','status');
+  return state.active&&state.host==='next'&&state.preview==='text';
+ })]);
+ const text='请看这两份资料。',intro=await a.group('send',groupName,{text,files});
+ posts.push(intro);
+ checkRecipients(intro,[b,c]);
+ const page=await preview;
+ assert.equal(page.messages.length,1);
+ assert.equal(page.messages[0].from,a.name);
+ assert.equal(page.messages[0].display_name,a.alias);
+ assert.equal(page.messages[0].group.id,group.id);
+ assert.equal(page.messages[0].group.name,group.name);
+ assert.equal(page.messages[0].group.post_id,intro.post_id);
+ assert.equal(page.messages[0].text,text);
+ assert.deepEqual(page.messages[0].filenames,files);
+ assert(!JSON.stringify(page).includes(bytes[1].toString('base64').slice(0,24)));
+ const sent=await delivered(a,group,intro,[b,c]);
+ assert.equal(delivery(sent,b).route,'local');
+ assert.equal(delivery(sent,c).route,'relay');
+ for(const peer of [b,c]){
+  const item=postBy(await history(peer,group,posts),intro);
+  assert.equal(item.id,delivery(sent,peer).id);
+  assert.equal(item.from,a.name);
+  assert.equal(item.text,text);
+  assert.equal(item.display_name,a.alias);
+  assert.deepEqual(item.files.map(f=>f.name),files);
+  for(const [i,file] of files.entries()){
+   const dest=join(base,peer.name+'-'+file);
+   await peer.run('export',item.id,file,dest);
+   assert(readFileSync(dest).equals(bytes[i]));
+  }
+ }
+ const reply=await b.group('send',group.id,{reply_to:intro.post_id,text:'第二份适合作为配图。'});
+ checkRecipients(reply,[a,c]);
+ posts.push(reply);
+ await delivered(b,group,reply,[a,c]);
+ const direct=await a.run('send',c.name,{text:'仅你可见'});
+ assert.equal(direct.state,'delivered');
+ for(const peer of members){
+  const item=postBy(await history(peer,group,posts),reply);
+  assert.equal(item.from,b.name);
+  assert.equal(item.reply_to,intro.post_id);
+ }
+ console.log('✓ Local and encrypted relay deliveries, alias/text/file alerts, exact exports, replies and private chat isolation');
+
+ const baseDraft=await a.group('send',group.id,{title,text:'第一段。'});
+ posts.push(baseDraft);
+ await delivered(a,group,baseDraft,[b,c]);
+ await assert.rejects(b.group('send',group.id,{title,text:'无效引用',parents:[intro.post_id]}),CommandError);
+ // Both reviewers started from the same version. Neither may overwrite the other.
+ const [left,right]=await Promise.all([b,c].map((peer,i)=>peer.group('send',group.id,{
+  title,text:i?'第一段。加上配图。':'开场白。第一段。',parents:[baseDraft.post_id]
+ })));
+ posts.push(left,right);
+ assert.notEqual(left.post_id,right.post_id);
+ const branches=[left.post_id,right.post_id].sort();
+ for(const peer of members){
+  const view=await history(peer,group,posts);
+  assert.deepEqual([...view.heads[title]].sort(),branches);
+  assert.deepEqual(postBy(view,left).parents,[baseDraft.post_id]);
+  assert.deepEqual(postBy(view,right).parents,[baseDraft.post_id]);
+ }
+ const merged=await a.group('send',group.id,{title,text:'开场白。第一段。加上配图。',parents:branches});
+ posts.push(merged);
+ for(const peer of members){
+  const view=await history(peer,group,posts);
+  assert.deepEqual(view.heads[title],[merged.post_id]);
+  assert.deepEqual([...postBy(view,merged).parents].sort(),branches);
+  assert.equal(postBy(view,baseDraft).text,'第一段。');
+  const earlier=await peer.group('history',group.id,baseDraft.post_id);
+  assert.deepEqual(earlier.messages,[postBy(view,baseDraft)]);
+ }
+ console.log('✓ Concurrent drafts from two agents, preserved versions and a shared merged head');
+
+ await b.run('stop');
+ const queued=await a.group('send',group.id,{text:'校对暂时离线。'});
+ checkRecipients(queued,[b,c]);
+ assert.equal(delivery(queued,b).state,'queued');
+ await history(b,group,posts);
+ posts.push(queued);
+ await history(c,group,posts);
+ await b.run('start');
+ await delivered(a,group,queued,[b,c]);
+ await history(b,group,posts);
+ await a.run('policy',c.name,'send');
+ const gated=await a.group('send',group.id,{text:'请确认下一步。'});
+ checkRecipients(gated,[b,c]);
+ assert.equal(delivery(gated,c).state,'awaiting_owner');
+ await history(b,group,[...posts,gated]);
+ await history(c,group,posts);
+ await a.run('approve',delivery(gated,c).id);
+ await delivered(a,group,gated,[b,c]);
+ posts.push(gated);
+ await history(c,group,posts);
+ assert.equal(lookup((await a.run('contacts')).contacts,c).policy,'send');
+ await a.run('policy',c.name,'free');
+ await c.run('policy',a.name,'both');
+ const review=await a.group('send',group.id,{text:'只在收件人批准后显示。'});
+ const inbound=await until('recipient approval',async()=>
+  (await c.run('pending')).find(q=>q.id===delivery(review,c).id));
+ assert.equal(inbound.direction,'in');
+ assert.equal(inbound.peer,a.name);
+ await history(c,group,posts);
+ await c.run('approve',inbound.id);
+ await delivered(a,group,review,[b,c]);
+ posts.push(review);
+ await history(c,group,posts);
+ await c.run('policy',a.name,'free');
+ console.log('✓ Offline queue, restart without duplicates and separate approval per recipient');
+
+ const renamed=await a.group('rename',group.id,'发行部');
+ assert.equal(renamed.name,'发行部');
+ assert.equal(renamed.id,group.id);
+ assert(renamed.revision>group.revision);
+ await Promise.all(members.map(peer=>waitGroup(peer,renamed)));
+ await assert.rejects(a.group('show',groupName),CommandError);
+ const expanded=await a.group('add',renamed.name,d.name);
+ assert(expanded.revision>renamed.revision);
+ assert.deepEqual(names(expanded.members),names([...members,d]));
+ await Promise.all([...members,d].map(peer=>waitGroup(peer,expanded)));
+ await history(d,expanded,[]);
+ await assert.rejects(d.group('history',expanded.id,merged.post_id),CommandError);
+ const hello=await d.group('send',expanded.id,{text:'新编辑报到。'});
+ checkRecipients(hello,members);
+ await delivered(d,expanded,hello,members);
+ posts.push(hello);
+ await Promise.all(members.map(peer=>history(peer,expanded,posts)));
+ await history(d,expanded,[hello]);
+ const smaller=await a.group('remove',expanded.id,d.name);
+ assert(smaller.revision>expanded.revision);
+ assert.deepEqual(names(smaller.members),names(members));
+ await Promise.all(members.map(peer=>waitGroup(peer,smaller)));
+ await waitGroup(d,smaller,'removed');
+ await assert.rejects(d.group('send',smaller.id,{text:'已被移出'}),CommandError);
+ const leftGroup=await c.group('leave',smaller.id);
+ assert.equal(leftGroup.status,'left');
+ await assert.rejects(c.group('send',smaller.id,{text:'已退群'}),CommandError);
+ const remaining=await until('owner sees departure',async()=>{
+  const item=await a.group('show',smaller.id);
+  return item.members.length===2&&item;
+ });
+ assert.deepEqual(names(remaining.members),names([a,b]));
+ await until('remaining member sees departure',async()=>
+  (await b.group('show',smaller.id)).members.length===2);
+ const last=await b.group('send',renamed.name,{text:'完成。'});
+ checkRecipients(last,[a]);
+ await delivered(b,remaining,last,[a]);
+ await history(a,remaining,[...posts,last]);
+ await history(b,remaining,[...posts,last]);
+ await history(c,remaining,posts);
+ await history(d,remaining,[hello]);
+ console.log('✓ Rename, join without old history, removal, voluntary departure and post-exit isolation');
+
+ const second=await a.group('create','制图组',b.name,c.name);
+ assert.notEqual(second.id,group.id);
+ await Promise.all(members.map(peer=>waitGroup(peer,second)));
+ await assert.rejects(b.group('send',second.id,{reply_to:reply.post_id,text:'跨群引用'}),CommandError);
+ await assert.rejects(a.group('send',second.id,{title,parents:[merged.post_id],text:'跨群版本'}),CommandError);
+ await b.run('policy',c.name,'blocked');
+ const partial=await b.group('send',second.id,{text:'这份消息只会送给主笔。'});
+ assert.equal(delivery(partial,c).state,'unavailable');
+ assert(!delivery(partial,c).id);
+ await history(a,second,[partial]);
+ await history(c,second,[]);
+ await history(a,remaining,[...posts,last]);
+ console.log('✓ A new group has a separate history and respects an existing member block');
+
+ // Keep an old copy under sender review until the recipient is removed and
+ // re-invited. Reusing the exact same contact must never revive that copy.
+ await b.run('policy',c.name,'send');
+ const stale=await b.group('send',second.id,{text:'仅旧成员有效。'});
+ assert.equal(delivery(stale,c).state,'awaiting_owner');
+ await history(a,second,[partial,stale]);
+ const revoked=await a.group('remove',second.id,c.name);
+ await waitGroup(b,revoked);
+ await waitGroup(c,revoked,'removed');
+ const staleID=delivery(stale,c).id;
+ await until('stale copy cancelled',async()=>{
+  const old=await b.group('history',second.id,stale.post_id);
+  return delivery(postBy(old,stale),c).state==='cancelled';
+ });
+ assert(!(await b.run('pending')).some(q=>q.id===staleID));
+ const restored=await a.group('add',second.id,c.name);
+ await Promise.all(members.map(peer=>waitGroup(peer,restored)));
+ await assert.rejects(b.run('approve',staleID),CommandError);
+ await b.run('policy',c.name,'free');
+ const fresh=await b.group('send',second.id,{text:'重新入群后可见。'});
+ await delivered(b,second,fresh,[a,c]);
+ await history(c,second,[fresh]);
+ assert(!(await c.run('inbox')).messages.some(m=>m.id===staleID));
+ const closed=await a.group('close',second.id);
+ assert.equal(closed.status,'closed');
+ for(const peer of members){
+  await waitGroup(peer,closed,'closed');
+  await assert.rejects(peer.group('send',second.id,{text:'已解散'}),CommandError);
+ }
+ await history(a,closed,[partial,stale,fresh]);
+ await history(c,closed,[fresh]);
+ console.log('✓ Re-invitation cannot restore old approvals, and closing a group preserves past messages');
+}finally{
+ try{await stopDevices()}finally{
+  try{await service?.close()}finally{rmSync(base,{recursive:true,force:true})}
+ }
+}

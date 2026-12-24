@@ -1,0 +1,400 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+type groupBody struct {
+	Text    string   `json:"text,omitempty"`
+	Files   []string `json:"files,omitempty"`
+	ReplyTo string   `json:"reply_to,omitempty"`
+	Title   string   `json:"title,omitempty"`
+	Parents []string `json:"parents,omitempty"`
+}
+type GroupInput struct {
+	Action  string   `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history or send."`
+	Group   string   `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
+	Name    string   `json:"name,omitempty" jsonschema:"For create and rename."`
+	Members []string `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
+	Before  string   `json:"before,omitempty" jsonschema:"History only. Pass the next_before cursor for older posts."`
+	PostID  string   `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
+	Text    string   `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
+	Files   []string `json:"files,omitempty" jsonschema:"Up to four filenames from share, at most 8 MiB total."`
+	ReplyTo string   `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
+	Title   string   `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
+	Parents []string `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
+}
+type GroupMemberView struct {
+	Name        string `json:"name"`
+	DisplayName string `json:"display_name,omitempty"`
+	Fingerprint string `json:"fingerprint"`
+	Self        bool   `json:"self,omitempty"`
+	CanMessage  bool   `json:"can_message"`
+	RosterState string `json:"roster_state,omitempty"`
+	Policy      string `json:"policy,omitempty"`
+}
+type GroupInfo struct {
+	ID       string            `json:"id"`
+	Name     string            `json:"name"`
+	Status   string            `json:"status"`
+	Owner    string            `json:"owner"`
+	Revision int               `json:"revision"`
+	Members  []GroupMemberView `json:"members"`
+}
+type GroupList struct {
+	Groups []GroupInfo `json:"groups"`
+}
+type GroupChange struct {
+	GroupInfo
+	PostID     string          `json:"post_id,omitempty"`
+	Deliveries []GroupDelivery `json:"deliveries"`
+}
+
+var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID], or send GROUP with JSON on stdin")
+var errGroupName = errors.New("use a unique group name of 1–32 letters or digits with optional spaces, hyphens, underscores or middle dots")
+var errGroupMember = errors.New("choose 1–15 distinct verified contacts other than yourself")
+var errGroupActive = errors.New("only a current member can post or change this group")
+var errGroupOwner = errors.New("only the group owner can manage the roster, rename or close this group")
+
+func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	if len(args) == 0 {
+		return errGroupUsage
+	}
+	cmd := GroupInput{Action: args[0]}
+	if len(args) >= 2 {
+		cmd.Group = args[1]
+	}
+	switch {
+	case cmd.Action == "list" && len(args) == 1:
+	case (cmd.Action == "show" || cmd.Action == "sync" || cmd.Action == "leave" || cmd.Action == "close") && len(args) == 2:
+	case cmd.Action == "history" && len(args) == 4 && args[2] == "--before":
+		cmd.Before = args[3]
+		if !validID.MatchString(cmd.Before) {
+			return errGroupUsage
+		}
+	case cmd.Action == "history" && (len(args) == 2 || len(args) == 3):
+		if len(args) == 3 {
+			cmd.PostID = args[2]
+		}
+	case cmd.Action == "rename" && len(args) == 3:
+		cmd.Name = args[2]
+	case cmd.Action == "create" && len(args) >= 3:
+		cmd.Group = ""
+		cmd.Name = args[1]
+		cmd.Members = args[2:]
+	case (cmd.Action == "add" || cmd.Action == "remove") && len(args) >= 3:
+		cmd.Members = args[2:]
+	case cmd.Action == "send" && len(args) == 2:
+		data, err := io.ReadAll(io.LimitReader(in, MaxText*6+4097))
+		if err != nil || len(data) > MaxText*6+4096 || !utf8.Valid(data) {
+			return errGroupUsage
+		}
+		var body groupBody
+		reader := json.NewDecoder(bytes.NewReader(data))
+		reader.DisallowUnknownFields()
+		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
+			return errGroupUsage
+		}
+		cmd.Text, cmd.Files, cmd.ReplyTo, cmd.Title, cmd.Parents = body.Text, body.Files, body.ReplyTo, body.Title, body.Parents
+	default:
+		return errGroupUsage
+	}
+	value, err := p.groupAction(ctx, cmd)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(out).Encode(value)
+}
+
+func (p *Profile) groupInfo(g *groupState) GroupInfo {
+	h := g.latest.Header
+	info := GroupInfo{ID: h.ID, Name: h.Name, Status: g.status, Owner: h.Members[0].Name, Revision: h.Revision}
+	a, err := p.members()
+	book := p.localNames()
+	for _, m := range g.active {
+		v := GroupMemberView{Name: m.Name, Fingerprint: m.Pin[:24], RosterState: p.rosterState(g.latest, m.Name)}
+		if m.Name == p.self.Name && m.Pin == hash(p.card().Key) {
+			v.Self = true
+			v.DisplayName = p.selfAlias()
+		} else if err == nil {
+			if c, e := p.getFor(a, m.Name); e == nil && hash(c.Key) == m.Pin && c.Policy != Blocked {
+				v.CanMessage = g.status == "active" && !groupDeliveryFailed(v.RosterState)
+				v.Policy = c.Policy
+				v.DisplayName = p.labelsFor(a, c, PeerNames{LocalNames: book.lookup(m.Name, m.Pin)}).DisplayName
+			}
+		}
+		info.Members = append(info.Members, v)
+	}
+	return info
+}
+
+func (p *Profile) groupStates() ([]*groupState, error) {
+	dirs, err := os.ReadDir(filepath.Join(p.path, "groups"))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errGroupState
+	}
+	var states []*groupState
+	for _, d := range dirs {
+		if !d.IsDir() || !validID.MatchString(d.Name()) {
+			continue
+		}
+		g, err := p.loadGroup(d.Name())
+		if err != nil {
+			return nil, err
+		}
+		if g != nil {
+			states = append(states, g)
+		}
+	}
+	return states, nil
+}
+func (p *Profile) findGroup(query string) (*groupState, error) {
+	if validID.MatchString(query) {
+		if g, err := p.loadGroup(query); err == nil && g != nil {
+			return g, nil
+		}
+		return nil, errGroupState
+	}
+	states, err := p.groupStates()
+	if err != nil {
+		return nil, err
+	}
+	var match *groupState
+	for _, g := range states {
+		if strings.EqualFold(g.latest.Header.Name, query) {
+			if match != nil {
+				return nil, errors.New("several groups match. Check the owner and use the exact group ID")
+			}
+			match = g
+		}
+	}
+	if match == nil {
+		return nil, errGroupState
+	}
+	return match, nil
+}
+func (p *Profile) uniqueGroupName(name, exclude string) error {
+	if !groupLabel(name) {
+		return errGroupName
+	}
+	states, err := p.groupStates()
+	if err != nil {
+		return err
+	}
+	for _, g := range states {
+		if g.latest.Header.ID != exclude && strings.EqualFold(g.latest.Header.Name, name) {
+			return errGroupName
+		}
+	}
+	return nil
+}
+
+func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
+	if (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
+		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
+		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
+		in.Before != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(in.Before)) || in.Action != "history" && in.PostID != "" || in.PostID != "" && !validID.MatchString(in.PostID) ||
+		in.Action != "send" && (in.Text != "" || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
+		return nil, errGroupUsage
+	}
+	if in.Action == "list" {
+		groups, err := p.groupStates()
+		if err != nil {
+			return nil, err
+		}
+		out := GroupList{Groups: []GroupInfo{}}
+		for _, g := range groups {
+			out.Groups = append(out.Groups, p.groupInfo(g))
+		}
+		return out, nil
+	}
+	if in.Action == "show" || in.Action == "history" {
+		g, err := p.findGroup(in.Group)
+		if err != nil {
+			return nil, err
+		}
+		if in.Action == "show" {
+			return p.groupInfo(g), nil
+		}
+		return p.groupPage(g, in.PostID, in.Before)
+	}
+	// A v0.8 receiver treats group events as ordinary messages and cannot
+	// enforce membership changes for queued posts. Never send through it.
+	if p.owner != "" && p.running() && p.connectorVersion() == "" {
+		return nil, errors.New("refresh this agent's existing receiver to the current version before using groups")
+	}
+	lock, err := p.profileLock(".groups.lock")
+	if err != nil {
+		return nil, err
+	}
+	result, err := p.changeGroup(in)
+	lock.Close()
+	if err != nil {
+		return nil, err
+	}
+	if len(result.Deliveries) > 0 {
+		// Match direct CLI sends when the local receiver is stopped. Use
+		// a foreground connection only for this request and leave it stopped.
+		if !p.running() && slices.ContainsFunc(result.Deliveries, func(d GroupDelivery) bool { return d.State == "queued" }) {
+			if route, e := currentRoute(); e == nil {
+				life, stop := context.WithCancel(ctx)
+				done := make(chan struct{})
+				go func() { defer close(done); _ = p.online(life, route, false) }()
+				defer func() { stop(); <-done }()
+			}
+		}
+		result.Deliveries = p.settleGroup(ctx, result.Deliveries)
+		if result.PostID == "" {
+			if g, e := p.loadGroup(result.ID); e == nil && g != nil {
+				result.GroupInfo = p.groupInfo(g)
+			}
+		}
+	}
+	return result, nil
+}
+
+func (p *Profile) editGroupMembers(list []groupMember, in GroupInput, rev int) ([]groupMember, error) {
+	if len(in.Members) > maxGroupMembers-1 {
+		return nil, errGroupMember
+	}
+	for _, query := range in.Members {
+		name, pin, err := p.resolveTarget(query)
+		if err != nil || name == p.self.Name {
+			return nil, errGroupMember
+		}
+		idx := slices.IndexFunc(list, func(m groupMember) bool { return m.Name == name })
+		if in.Action == "remove" {
+			if idx < 1 || pin != "" && pin != list[idx].Pin {
+				return nil, errGroupMember
+			}
+			list = slices.Delete(list, idx, idx+1)
+			continue
+		}
+		c, err := p.get(name)
+		if err != nil || c.Policy == Blocked || idx >= 0 || len(list) >= maxGroupMembers ||
+			pin != "" && hash(c.Key) != pin {
+			return nil, errGroupMember
+		}
+		list = append(list, groupMember{name, hash(c.Key), rev})
+	}
+	return list, nil
+}
+func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
+	var out GroupChange
+	self := groupMember{p.self.Name, hash(p.card().Key), 1}
+	var g *groupState
+	var err error
+	var targets []groupMember
+	h := groupHeader{Kind: "roster", Name: in.Name, Nonce: randomID(), Revision: 1, Members: []groupMember{self}}
+	if in.Name != "" {
+		if err = p.uniqueGroupName(in.Name, in.Group); err != nil {
+			return out, err
+		}
+	}
+	if in.Action == "create" {
+		h.ID = groupID(self.Pin, h.Nonce)
+	} else {
+		g, err = p.findGroup(in.Group)
+		if err != nil {
+			return out, err
+		}
+		if g.status != "active" {
+			return out, errGroupActive
+		}
+		h = g.latest.Header
+		h.Members = slices.Clone(g.active)
+		targets = g.active
+		if in.Action != "send" && in.Action != "leave" && h.Members[0] != self {
+			return out, errGroupOwner
+		}
+		h.Revision++
+	}
+	switch in.Action {
+	case "add", "remove", "create":
+		h.Members, err = p.editGroupMembers(h.Members, in, h.Revision)
+		if err != nil {
+			return out, err
+		}
+		if in.Action != "remove" {
+			targets = h.Members
+		}
+	case "rename":
+		h.Name = in.Name
+	case "sync":
+		// Reissue the current roster under a new revision. Never resend a post,
+		// replay old membership or change contact approvals.
+	case "leave":
+		me, ok := memberAt(g.active, self.Name, self.Pin)
+		if !ok || me == h.Members[0] {
+			return out, errors.New("the owner must close the group instead of leaving")
+		}
+		h = groupHeader{ID: h.ID, Kind: "leave", Revision: h.Revision - 1, Since: me.Since, Nonce: randomID()}
+	case "close":
+		h.Kind = "close"
+	case "send":
+		if len(targets) < 2 {
+			return out, errors.New("add another member before posting")
+		}
+		h = groupHeader{ID: h.ID, Kind: "post", Revision: h.Revision - 1, Nonce: randomID(), ReplyTo: in.ReplyTo, Title: in.Title, Parents: in.Parents}
+		if err = p.checkReferences(g, h); err != nil {
+			return out, err
+		}
+	default:
+		return out, errGroupUsage
+	}
+	if !h.valid(self.Name, self.Pin, in.Text, len(in.Files)) || len(h.encode(in.Text)) > MaxText {
+		return out, errors.New("check group membership, text, title, parents and the 16 KiB encoded post limit")
+	}
+	var recipients []groupTarget
+	for _, m := range targets {
+		if m.Name != self.Name {
+			pin := m.Pin
+			if h.Kind == "post" && groupDeliveryFailed(p.rosterState(g.latest, m.Name)) {
+				// queueGroup treats absent verified keys as unavailable.
+				pin = ""
+			}
+			recipients = append(recipients, groupTarget{Name: m.Name, Pin: pin})
+		}
+	}
+	event := groupEvent{Header: h, At: time.Now().UnixMilli(), Author: self.Name, Pin: self.Pin}
+	event.Deliveries, err = p.queueGroup(recipients, h.encode(in.Text), in.Files)
+	if err != nil {
+		return out, err
+	}
+	if h.Kind == "post" {
+		if !slices.ContainsFunc(event.Deliveries, func(d GroupDelivery) bool { return d.ID != "" }) {
+			return out, errors.New("no available group recipients. Check permissions and roster_state. The owner can sync a missing roster")
+		}
+		out.PostID = event.postID()
+	}
+	if err = p.indexGroup(event); err != nil {
+		for _, d := range event.Deliveries {
+			if d.ID != "" {
+				_ = p.cancel(d.ID)
+			}
+		}
+		return out, errors.New("could not save group event")
+	}
+	out.Deliveries = event.Deliveries
+	if h.Kind != "post" {
+		g, err = p.loadGroup(h.ID)
+		if err != nil || g == nil {
+			return out, errGroupState
+		}
+	}
+	out.GroupInfo = p.groupInfo(g)
+	return out, nil
+}

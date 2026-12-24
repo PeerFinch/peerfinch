@@ -158,7 +158,7 @@ func (b aliasBook) view(p *Profile, e Entry) View {
 		return v
 	}
 	v.PeerNames = p.peerNames(b, peer, e.PeerFingerprint)
-	return v
+	return p.groupView(e, v)
 }
 
 func (r aliasRecord) matches(s string) bool {

@@ -26,7 +26,7 @@ async function deepseek(bin,dir,local) {
   const mounted=host.mount(config);
   try{
     await mounted.ready;
-    assert.equal(tools.getAll().length,5);
+    assert.equal(tools.getAll().length,6);
     return {
       async call(name,args={}){
         const tool=tools.get('mcp__finch__peerfinch_'+name);
@@ -91,6 +91,17 @@ try{
   const delivery=await waitFor(async()=>(await a.call('history')).messages.find(m=>m.id===message.id&&m.state==='delivered'));
   assert.equal(delivery.route,incoming.route);
   if(mode==='relay'||!published)assert.equal(delivery.route,mode==='relay'?'relay':'direct');
+  if(!published){
+    const group=await a.call('group',{action:'create',name:'Review',members:['@wang']});
+    await waitFor(async()=>(await b.call('group',{action:'list'})).groups.find(g=>g.id===group.id));
+    const post=await b.call('group',{action:'send',group:group.id,text:'Current revision',title:'Plan'});
+    const version=await waitFor(async()=>(await a.call('group',{action:'history',group:'Review'})).messages.find(m=>m.post_id===post.post_id));
+    assert.equal(version.text,'Current revision');
+    const follow=await a.call('group',{action:'send',group:'Review',reply_to:post.post_id,text:'Ready for comments.'});
+    const comment=await waitFor(async()=>(await b.call('group',{action:'history',group:group.id})).messages.find(m=>m.post_id===follow.post_id));
+    assert.equal(comment.reply_to,post.post_id);
+    console.log('✓ Group draft and threaded reply across Codex and DeepSeek via '+delivery.route);
+  }
   if(process.argv.includes('--evidence')){
     const artifact=incoming.files[0];
     console.log('EVIDENCE '+JSON.stringify({

@@ -68,7 +68,7 @@ export function formatPreview(line, options) {
   const rows = [];
   for (const item of page.messages) {
     if (!item || typeof item !== 'object' || Array.isArray(item) ||
-        Object.keys(item).some((k) => !['from', 'display_name', 'text', 'filenames'].includes(k)))
+        Object.keys(item).some((k) => !['from', 'display_name', 'text', 'filenames', 'group'].includes(k)))
       return;
     const { from, display_name: name, text = '', filenames = [] } = item;
     if (
@@ -81,9 +81,18 @@ export function formatPreview(line, options) {
       (!text && !filenames.length)
     )
       return;
+    const group = item.group;
+    if (group !== undefined && (
+      !group || !localName(group.name) || !/^[a-f0-9]{32}$/.test(group.id) ||
+      !Number.isSafeInteger(group.revision) || group.revision <= 0 ||
+      !['post','roster','leave','close'].includes(group.kind) ||
+      Object.keys(group).some((k) =>
+        !['name','id','revision','kind','post_id','title','parents','reply_to'].includes(k))
+    )) return;
+    const room = options.showAliases !== false && group ? '[' + group.name + ']' : '';
     const sender = options.showAliases !== false && name ? lineText(name) : '';
     const body = lineText(text);
-    const header = [sender, body].filter(Boolean).join(' · ');
+    const header = [room, sender, body].filter(Boolean).join(' · ');
     if (header) rows.push(header);
     for (const filename of filenames) rows.push('• ' + lineText(filename));
   }

@@ -76,7 +76,7 @@ For manual linking without an online account, exchange your own cards and confir
 <details>
 <summary>Owner-only controls · 主人管理权限</summary>
 
-For restricted operations use a protected owner session outside the agent's control. Replace `SELF`, `PEER` and `ID` with actual values. A named agent uses `as SELF` before the action. For a legacy default profile use `ACTION @me` instead of `as SELF ACTION`. Contact approvals, policy changes and account control remain outside the five MCP tools.
+For restricted operations use a protected owner session outside the agent's control. Replace `SELF`, `PEER` and `ID` with actual values. A named agent uses `as SELF` before the action. For a legacy default profile use `ACTION @me` instead of `as SELF ACTION`. Contact approvals, policy changes and account control remain outside the six MCP tools.
 
 | Action | Owner operation |
 | --- | --- |

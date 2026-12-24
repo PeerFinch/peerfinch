@@ -411,6 +411,7 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
+	Group *GroupRef `json:"group,omitempty"`
 	PeerNames
 	Route         string     `json:"route,omitempty"`
 	RelayApproved bool       `json:"relay_delivery,omitempty"`
@@ -546,15 +547,50 @@ func (p *Profile) queuePinned(to, pin, text string, files []string) (Entry, erro
 	})
 }
 
+const (
+	outboxLimit  = 64
+	pendingLimit = 64
+)
+
+var errOutboxBusy = errors.New("another send is in progress. Try again when it finishes")
+
+// Single sends and group fan-out share the same capacity reservation, including
+// when separate CLI processes write to a running agent's profile.
+func (p *Profile) lockOutbox() (func(), error) {
+	p.mu.Lock()
+	lock, err := p.profileLock(".outbox.lock")
+	if err != nil {
+		p.mu.Unlock()
+		if errors.Is(err, errBusy) {
+			return nil, errOutboxBusy
+		}
+		return nil, err
+	}
+	return func() {
+		lock.Close()
+		p.mu.Unlock()
+	}, nil
+}
+
 // Snapshot the attachments under the same lock as the message.
 func (p *Profile) queueFrom(to, pin, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
+	if strings.HasPrefix(text, groupPrefix) {
+		return Entry{}, errors.New("reserved group header; use group send")
+	}
+	unlock, err := p.lockOutbox()
+	if err != nil {
+		return Entry{}, err
+	}
+	defer unlock()
+	return p.queueFromLocked(to, pin, text, snapshot)
+}
+
+func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
 	}
-	if len(names(filepath.Join(p.path, "outbox"))) >= 64 {
+	if len(names(filepath.Join(p.path, "outbox"))) >= outboxLimit {
 		return Entry{}, errors.New("outbox full")
 	}
 	if len(text) > MaxText || !utf8.ValidString(text) {
@@ -583,18 +619,24 @@ func (p *Profile) queueFrom(to, pin, text string, snapshot func(string) ([]Attac
 	if err = writeJSON(p.file("sent", m.ID), entry); err != nil {
 		return Entry{}, err
 	}
-	if err = writeJSON(p.file("outbox", m.ID), Pending{m.ID, to, entry.Digest, "out", m.Created}); err != nil {
+	// Publish to the running connector only once any required owner review
+	// is durable. A subsequent change to Free must not bypass that review.
+	q := Pending{m.ID, to, entry.Digest, "out", m.Created}
+	if c.Policy != Free {
+		if err = p.pending(q); err != nil {
+			_ = os.Remove(p.file("sent", m.ID))
+			return Entry{}, err
+		}
+	}
+	if err = writeJSON(p.file("outbox", m.ID), outboxRecord(q, text, entry.PeerFingerprint)); err != nil {
+		if c.Policy != Free {
+			_ = os.Remove(p.file("pending", m.ID))
+		}
 		_ = os.Remove(p.file("sent", m.ID))
 		return Entry{}, err
 	}
-	if c.Policy != Free {
-		err = p.pending(Pending{m.ID, to, entry.Digest, "out", time.Now().UnixMilli()})
-		if err != nil {
-			_ = p.cancel(m.ID)
-		}
-	}
-	committed = err == nil
-	return entry, err
+	committed = true
+	return entry, nil
 }
 func (p *Profile) pending(q Pending) error {
 	var old Pending
@@ -604,7 +646,7 @@ func (p *Profile) pending(q Pending) error {
 		}
 		return nil
 	}
-	if len(names(filepath.Join(p.path, "pending"))) >= 64 {
+	if len(names(filepath.Join(p.path, "pending"))) >= pendingLimit {
 		return errors.New("pending review limit reached")
 	}
 	return writeJSON(p.file("pending", q.ID), q)
@@ -682,6 +724,28 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 	}
 	return nil
 }
+
+// Report the saved review decision while the peer is still offline.
+// Reading history must not start a transfer or create an approval.
+func (p *Profile) deliveryState(e Entry) string {
+	id := e.Message.ID
+	if e.State == "delivered" {
+		return e.State
+	}
+	if p.isCancelled(id) {
+		return "cancelled"
+	}
+	if e.State == "awaiting_owner" {
+		var d Decision
+		if readJSON(p.file("decisions", id), &d) == nil && d.ID == id && d.Peer == e.Message.To && d.Direction == "out" && d.Digest == e.Digest && d.Choice == "approve" {
+			if time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour {
+				return "expired"
+			}
+			return "queued"
+		}
+	}
+	return e.State
+}
 func (p *Profile) log(peer string, limit int, inboxOnly bool) []View {
 	entries := []View{}
 	book := p.localNames()
@@ -697,11 +761,11 @@ func (p *Profile) log(peer string, limit int, inboxOnly bool) []View {
 			if readJSON(p.file(d, id), &e) != nil {
 				continue
 			}
-			if peer != "" && e.Message.From != peer && e.Message.To != peer {
+			if peer != "" && (e.Message.From != peer && e.Message.To != peer || strings.HasPrefix(e.Message.Text, groupPrefix)) {
 				continue
 			}
-			if d == "sent" && e.State != "delivered" && p.isCancelled(id) {
-				e.State = "cancelled"
+			if d == "sent" && e.Message.ID == id {
+				e.State = p.deliveryState(e)
 			}
 			entries = append(entries, book.view(p, e))
 		}

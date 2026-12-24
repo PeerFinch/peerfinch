@@ -1,0 +1,321 @@
+package main
+
+import (
+	"cmp"
+	"errors"
+	"slices"
+	"strings"
+)
+
+// GroupRef is returned to readers, never put into the host's user-role cue.
+type GroupRef struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Kind     string   `json:"kind"`
+	Revision int      `json:"revision"`
+	PostID   string   `json:"post_id,omitempty"`
+	ReplyTo  string   `json:"reply_to,omitempty"`
+	Title    string   `json:"title,omitempty"`
+	Parents  []string `json:"parents,omitempty"`
+}
+type GroupMessage struct {
+	ID          string          `json:"id"`
+	PostID      string          `json:"post_id"`
+	From        string          `json:"from"`
+	DisplayName string          `json:"display_name,omitempty"`
+	Created     int64           `json:"created"`
+	Text        string          `json:"text"`
+	Files       []FileView      `json:"files,omitempty"`
+	Deliveries  []GroupDelivery `json:"deliveries,omitempty"`
+	Unpublished bool            `json:"unpublished,omitempty"`
+	ReplyTo     string          `json:"reply_to,omitempty"`
+	Title       string          `json:"title,omitempty"`
+	Parents     []string        `json:"parents,omitempty"`
+}
+type GroupHistory struct {
+	Source     string              `json:"source_notice"`
+	Group      GroupInfo           `json:"group"`
+	Messages   []GroupMessage      `json:"messages"`
+	Heads      map[string][]string `json:"heads"`
+	NextBefore string              `json:"next_before,omitempty"`
+	Older      bool                `json:"older,omitempty"`
+}
+
+// Validate the author and viewer even if the post arrived before the roster.
+func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
+	id := g.latest.Header.ID
+	events, err := readGroupEvents(p.groupDir(id), id, true)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(events, func(a, b groupEvent) int {
+		if d := cmp.Compare(a.At, b.At); d != 0 {
+			return d
+		}
+		return strings.Compare(a.postID(), b.postID())
+	})
+	pin := hash(p.card().Key)
+	seen := map[string]bool{}
+	posts := events[:0]
+	for _, e := range events {
+		if !g.visible(e, p.self.Name, pin) || seen[e.postID()] {
+			continue
+		}
+		seen[e.postID()] = true
+		posts = append(posts, e)
+	}
+	return posts, nil
+}
+
+func (p *Profile) checkReferences(g *groupState, h groupHeader) error {
+	if h.ReplyTo == "" && h.Title == "" && len(h.Parents) == 0 {
+		return nil
+	}
+	posts, err := p.groupPosts(g)
+	if err != nil {
+		return err
+	}
+	titles := map[string]string{}
+	for _, e := range posts {
+		id := e.postID()
+		sameTitle := h.Title != "" && h.Title == e.Header.Title
+		if id != h.ReplyTo && !(sameTitle && (len(h.Parents) == 0 || slices.Contains(h.Parents, id))) {
+			continue
+		}
+		unpublished, err := p.groupReceipts(e, nil)
+		if err != nil {
+			return err
+		}
+		if unpublished {
+			continue
+		}
+		titles[id] = e.Header.Title
+		if sameTitle && len(h.Parents) == 0 {
+			return errors.New("this draft already exists. Read the current versions and include their post IDs in parents")
+		}
+	}
+	if _, ok := titles[h.ReplyTo]; h.ReplyTo != "" && !ok {
+		return errors.New("reply_to must identify a post in this group")
+	}
+	for _, parent := range h.Parents {
+		if h.Title == "" || titles[parent] != h.Title {
+			return errors.New("use parents from the same title in this group")
+		}
+	}
+	return nil
+}
+
+func (p *Profile) groupHistory(g *groupState, only string) (GroupHistory, error) {
+	return p.groupPage(g, only, "")
+}
+func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, error) {
+	result := GroupHistory{Source: Notice, Group: p.groupInfo(g), Messages: []GroupMessage{}, Heads: map[string][]string{}}
+	events, err := p.groupPosts(g)
+	if err != nil {
+		return result, err
+	}
+	start, end := 0, len(events)
+	if before != "" {
+		end = slices.IndexFunc(events, func(e groupEvent) bool { return e.postID() == before })
+		if end < 0 {
+			return result, errors.New("unknown history cursor for this group")
+		}
+	}
+	if only == "" && end > 50 {
+		start = end - 50
+		result.Older = true
+		result.NextBefore = events[start].postID()
+	}
+	// Derive heads from the whole history. Use the same receipt snapshot
+	// for both the visible rows and their place in the version graph.
+	book := p.localNames()
+	titles := map[string]string{}
+	for i, e := range events {
+		id := e.postID()
+		if i >= start && i < end && (only == "" || id == only) {
+			msg, err := p.groupMessage(e, g, book)
+			if err != nil {
+				return result, err
+			}
+			result.Messages = append(result.Messages, msg)
+			if msg.Unpublished {
+				continue
+			}
+		} else if e.Header.Title != "" {
+			unpublished, err := p.groupReceipts(e, nil)
+			if err != nil {
+				return result, err
+			}
+			if unpublished {
+				continue
+			}
+		}
+		if e.Header.Title != "" {
+			titles[id] = e.Header.Title
+		}
+	}
+	if only != "" && len(result.Messages) == 0 {
+		return result, errors.New("post not found in this group")
+	}
+	superseded := map[string]bool{}
+	for _, e := range events {
+		title := titles[e.postID()]
+		for _, id := range e.Header.Parents {
+			if title != "" && titles[id] == title {
+				superseded[id] = true
+			}
+		}
+	}
+	for _, e := range events {
+		id := e.postID()
+		if title := titles[id]; title != "" && !superseded[id] {
+			result.Heads[title] = append(result.Heads[title], id)
+		}
+	}
+	return result, nil
+}
+
+// Refresh a local post's receipts and report whether every copy of a
+// draft failed. A queued copy can still arrive. Only the first copy of a
+// displayed post needs its attachments decoded. For an off-page draft
+// or a reference check, one viable recipient is enough.
+func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
+	if ev.InboxID != "" || body == nil && ev.Header.Title == "" {
+		return false, nil
+	}
+	unpublished := ev.Header.Title != ""
+	for i := range ev.Deliveries {
+		d := &ev.Deliveries[i]
+		if d.ID == "" {
+			continue
+		}
+		if !validID.MatchString(d.ID) {
+			return false, errGroupState
+		}
+		var sent Entry
+		path := p.file("sent", d.ID)
+		if body != nil && body.Message.ID == "" {
+			if readJSON(path, &sent) != nil {
+				return false, errGroupState
+			}
+			*body = sent
+		} else {
+			var receipt struct {
+				State, Route, Digest string
+				Message              struct{ ID, From, To string }
+			}
+			if readJSON(path, &receipt) != nil {
+				return false, errGroupState
+			}
+			sent.State, sent.Route, sent.Digest = receipt.State, receipt.Route, receipt.Digest
+			m := receipt.Message
+			sent.Message = Message{ID: m.ID, From: m.From, To: m.To}
+		}
+		if sent.Message.ID != d.ID || sent.Message.To != d.To || sent.Message.From != p.self.Name {
+			return false, errGroupState
+		}
+		d.State, d.Route = p.deliveryState(sent), sent.Route
+		if !groupDeliveryFailed(d.State) {
+			if body == nil {
+				return false, nil
+			}
+			unpublished = false
+		}
+	}
+	return unpublished, nil
+}
+
+func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (GroupMessage, error) {
+	h := ev.Header
+	row := GroupMessage{PostID: ev.postID(), From: ev.Author, Created: ev.At, Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
+	var e Entry
+	if ev.InboxID != "" {
+		if readJSON(p.file("inbox", ev.InboxID), &e) != nil || e.Message.ID != ev.InboxID || e.Message.To != p.self.Name ||
+			e.State != "received" || e.PeerFingerprint != ev.Pin {
+			return row, errGroupState
+		}
+		row.DisplayName = p.peerNames(book, ev.Author, ev.Pin).DisplayName
+	} else {
+		if ev.Author != p.self.Name || ev.Pin != hash(p.card().Key) {
+			return row, errGroupState
+		}
+		row.DisplayName = p.selfAlias()
+		var err error
+		row.Unpublished, err = p.groupReceipts(ev, &e)
+		if err != nil {
+			return row, err
+		}
+		for _, d := range ev.Deliveries {
+			d.DisplayName = ""
+			for _, m := range g.snapshots[h.Revision].Header.Members {
+				if m.Name == d.To {
+					d.DisplayName = p.peerNames(book, d.To, m.Pin).DisplayName
+					break
+				}
+			}
+			row.Deliveries = append(row.Deliveries, d)
+		}
+	}
+	_, body, ok := parseGroup(e.Message.Text)
+	if !ok || e.Message.Text != h.encode(body) || e.Message.From != ev.Author {
+		return row, errGroupState
+	}
+	row.ID, row.Text, row.Files = e.Message.ID, body, e.view().Files
+	return row, nil
+}
+
+// A group header alone proves nothing. Withhold unverifiable mail and all
+// protocol fields from host previews, including the membership fingerprints.
+func (p *Profile) presentGroup(text, author, pin string, at int64, files int) (*GroupRef, string) {
+	if !strings.HasPrefix(text, groupPrefix) {
+		return nil, text
+	}
+	h, body, ok := parseGroup(text)
+	if !ok || !h.valid(author, pin, body, files) {
+		return nil, ""
+	}
+	g, err := p.loadGroup(h.ID)
+	if err != nil || g == nil {
+		return nil, ""
+	}
+	ref := &GroupRef{ID: h.ID, Name: g.latest.Header.Name, Revision: h.Revision, Kind: h.Kind}
+	switch h.Kind {
+	case "post":
+		if !g.visible(groupEvent{Header: h, Author: author, Pin: pin, At: at}, p.self.Name, hash(p.card().Key)) {
+			return nil, ""
+		}
+		ref.PostID, ref.ReplyTo, ref.Title, ref.Parents = h.postID(pin), h.ReplyTo, h.Title, h.Parents
+	case "leave":
+		if !slices.ContainsFunc(g.departures, func(e groupEvent) bool { return e.Author == author && e.Pin == pin && e.Header.Nonce == h.Nonce }) {
+			return nil, ""
+		}
+		member, found := memberAt(g.snapshots[h.Revision].Header.Members, author, pin)
+		if !found || member.Since != h.Since || member == g.latest.Header.Members[0] {
+			return nil, ""
+		}
+		body = "Member left the group."
+	case "close":
+		body = "Group closed."
+	case "roster":
+		body = "Group membership or name updated."
+		if h.Revision == 1 {
+			body = "Group created."
+		}
+	}
+	return ref, body
+}
+func (p *Profile) groupView(e Entry, v View) View {
+	if !strings.HasPrefix(v.Text, groupPrefix) {
+		return v
+	}
+	pin := e.PeerFingerprint
+	if v.From == p.self.Name {
+		pin = hash(p.card().Key)
+	}
+	v.Group, v.Text = p.presentGroup(v.Text, v.From, pin, v.Created, len(v.Files))
+	if v.Group == nil {
+		v.Text = "Group event awaiting verified membership."
+		v.Files = nil
+	}
+	return v
+}

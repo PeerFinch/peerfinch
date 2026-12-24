@@ -52,6 +52,13 @@ test('Preview data is confined to local UI adapters', () => {
   assert.equal(formatPreview(msg, { ...opts, showAliases: false }), '收到 [31m\n• 报告.pdf\n• 图.png');
   assert.equal(formatPreview(data({ filenames: ['../bad'] }), opts), undefined);
   assert.equal(formatPreview(data({ text: 'ok', bytes: 'secret' }), opts), undefined);
+  const group = { id:'a'.repeat(32), name:'编辑部', kind:'post', revision:2 };
+  const post = data({ group, display_name:'小王', text:'收到', filenames:['图.png'] });
+  assert.equal(formatPreview(post,opts), '[编辑部] · 小王 · 收到\n• 图.png');
+  assert.equal(formatPreview(post,{...opts,showAliases:false}), '收到\n• 图.png');
+  assert.equal(formatPreview(data({group:{...group,name:'bad\nname'},text:'test'}),opts), undefined);
+  assert.equal(formatPreview(data({group:{...group,members:[]},text:'test'}),opts), undefined);
+  assert.equal(formatNotice(post, opts), undefined);
   assert.equal(formatNotice(msg, opts), undefined);
   assert.throws(() => listen({ ...opts, enabled: true }), /display-only/);
 });

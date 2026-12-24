@@ -41,7 +41,7 @@ async function start(dir,mode) {
   await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'local-test',version:'1'}});
   await rpc('notifications/initialized',{},true);
   const {tools}=await rpc('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['peerfinch_alias','peerfinch_contacts','peerfinch_history','peerfinch_inbox','peerfinch_send']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['peerfinch_alias','peerfinch_contacts','peerfinch_group','peerfinch_history','peerfinch_inbox','peerfinch_send']);
   return {
     interrupt:async()=>{const done=once(child,'close');child.kill('SIGKILL');await done;clients.delete(child)},
     call:async(name,args={})=>{
@@ -119,9 +119,28 @@ try{
     }
     await until(async()=>(await history(y,reply.id))?.state==='delivered','receipt');
     assert.equal((await x.call('inbox')).messages[0].text,'Got it.');
+    if(mode==='direct'){
+      const group=await x.call('group',{action:'create',name:'Product',members:['@wang']});
+      await until(async()=>(await y.call('group',{action:'list'})).groups.some(g=>g.id===group.id),'group roster');
+      const draft=await y.call('group',{action:'send',group:group.id,title:'Brief',text:'Draft one'});
+      await until(async()=>(await x.call('group',{action:'history',group:'Product'})).messages.length===1,'group post');
+      const saved=await x.call('group',{action:'history',group:group.id,post_id:draft.post_id});
+      assert.equal(saved.messages[0].text,'Draft one');
+      assert.deepEqual(saved.heads.Brief,[draft.post_id]);
+      const latest=(await x.call('inbox')).messages.at(-1);
+      assert.equal(latest.group.name,'Product');
+      assert.equal(latest.group.post_id,draft.post_id);
+      assert.equal(latest.text,'Draft one');
+      assert.equal((await x.call('history',{peer:'wang'})).messages.length,2);
+      await assert.rejects(y.call('group',{action:'close',group:group.id}),/Tool failed/);
+      assert.equal((await x.call('group',{action:'close',group:group.id})).status,'closed');
+      await until(async()=>(await y.call('group',{action:'show',group:group.id})).status==='closed','group close');
+      await assert.rejects(y.call('group',{action:'send',group:group.id,text:'late'}),/Tool failed/);
+      console.log('✓ MCP group discussion, draft lookup, private history and group closure');
+    }
     await x.close();await y.close();
     const reopened=await start(b,mode);
-    assert.equal((await reopened.call('history')).messages.length,2);
+    assert.equal((await reopened.call('history',{peer:'lin'})).messages.length,2);
     if(checkNotice){
       assert(cli('wake',b,'status').includes('attempts: 1/20'));
       cli('wake',b,'off');

@@ -2,6 +2,12 @@
 
 [Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.8.0](https://github.com/PeerFinch/peerfinch/tree/3b8542146da8554e5cb94e0fd00a6bd99bd1fcff) · [中文](#代码签名政策)
 
+## v0.9.0
+
+The group chat builds are unsigned. Keep platform protections enabled and verify each archive against the SHA256SUMS file accompanying that build. The previous release’s attestations do not cover the new files.
+
+群聊版尚无系统认可的发行者签名。请保留系统保护，并用同版校验清单核对安装包。旧版构建证明仅适用于对应版本。
+
 ## v0.8.0
 
 The six platform packages do not have verified publisher signatures. Keep OS protections enabled. Compare the ZIP's SHA-256 with the [release manifest](https://github.com/PeerFinch/peerfinch/releases/download/v0.8.0/SHA256SUMS) and the [setup guide](../public/start.md#install) before extraction.

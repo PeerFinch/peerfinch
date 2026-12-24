@@ -60,7 +60,8 @@ try {
    assert(instructions.includes(step),step);
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
- for(const path of ['/alerts.md','/aliases.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ const groupURL='https://peerfinch.com/groups.md';
+ for(const path of ['/alerts.md','/aliases.md','/groups.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -72,6 +73,10 @@ try {
  assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
               'sha256:'+createHash('sha256').update(skill).digest('hex'));
  assert(instructions.includes('peerfinch skill install')&&instructions.includes(alertURL));
+ assert(instructions.includes(groupURL)&&readFileSync('public/llms.txt','utf8').includes(groupURL));
+ const groups=readFileSync('public/groups.md','utf8');
+ for(const field of ['peerfinch_group','history GROUP [POST_ID]','reply_to','parents','heads','deliveries'])
+   assert(groups.includes(field),field);
  for(const doc of [instructions,readFileSync('public/alerts.md','utf8')]){
    for(const step of ['peerfinch current','as SELF alerts on','as SELF alerts status','as SELF alerts off',
                       'active: true','this_chat: true','--from HANDLE','model quota','peerfinch alerts read','--preview text','(Auto-preview)','filenames','display_name'])
@@ -137,9 +142,31 @@ try {
    await p.setViewportSize({width:1280,height:830});
    await play(p,lang,false,'#watch-now');
    await p.waitForFunction(()=>document.activeElement.id==='watch-now');
+   await p.click('.hero .group-link');
+   await p.waitForURL('**#groups');
+   await p.locator('#group-chat').waitFor();
+   assert.equal(await p.locator('.choose [aria-current=true]').getAttribute('id'),'groups-link');
+   assert(await p.locator('#friends').isHidden()&&await p.locator('#mine').isHidden());
+   const groupRequest=(lang==='zh'?'帮我建个 PeerFinch 群，我从通讯录选人。':
+     'Help me start a PeerFinch group. Let me choose from my contacts.')+'\n'+groupURL;
+   assert.equal(await p.locator('#group-request').textContent(),groupRequest);
+   const groupExamples=await p.locator('#group-chat .steps').innerText();
+   for(const phrase of lang==='zh'?['发布会','产品介绍.pdf','发布稿','合好先给我看']:
+     ['Launch','launch.pdf','Release notes','Show me before posting'])assert(groupExamples.includes(phrase),phrase);
+   await p.click('[data-copy="group-request"]');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),groupRequest);
+   await p.locator('#group-status').waitFor();
+   await p.reload();
+   await p.locator('#group-chat').waitFor();
+   await p.setViewportSize({width:375,height:812});
+   await p.click('#copy-url');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'https://peerfinch.com/'+(lang==='zh'?'?lang=zh':'')+'#groups');
+   await p.setViewportSize({width:1280,height:830});
    await p.click('.nav-friend');
    await p.waitForURL('**#next');
+   await p.locator('#friends').waitFor();
    assert(await p.locator('#friends').isVisible());
+   assert(await p.locator('#group-chat').isHidden());
    await p.setViewportSize({width:390,height:844});
    await p.click('.tool-link');
    await p.waitForURL('**#tools');
@@ -318,6 +345,10 @@ try {
  await p.locator('.ask-copy').click();
  await p.waitForFunction(()=>document.getElementById('friend-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#friend-prompt').textContent());
+ await p.click('#groups-link');
+ await p.click('[data-copy="group-request"]');
+ await p.waitForFunction(()=>document.getElementById('group-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#group-request').textContent());
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+guideURL);
@@ -364,6 +395,13 @@ try {
      return over.map(el=>el.className||el.tagName);
    });
    assert.deepEqual(overflow,[],lang+' width '+width+' overflow '+overflow.join());
+   await p.click('#groups-link');
+   await p.locator('#group-chat').waitFor();
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
+     [...document.querySelectorAll('.choose a,#group-chat,#group-request,#group-chat .steps')].every(el=>el.scrollWidth<=el.clientWidth+2)),
+     lang+' group chat overflow '+width);
+   await p.click('#friends-link');
+   await p.locator('#friends').waitFor();
    if(width===375||width===1440)await play(p,lang,width===375);
   }
   await p.click('#own-link');

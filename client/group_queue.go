@@ -1,0 +1,143 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+)
+
+// GroupDelivery is a local view. Only the ordinary per-contact message and
+// attachments travel to a peer, never another member's status or private name.
+type GroupDelivery struct {
+	To          string `json:"to"`
+	ID          string `json:"id,omitempty"`
+	State       string `json:"state"`
+	Route       string `json:"route,omitempty"`
+	DisplayName string `json:"display_name,omitempty"`
+}
+
+type groupTarget struct {
+	Name string
+	Pin  string
+}
+
+// queueGroup accepts an already encoded group event. Errors before publication
+// mean nothing was queued. After publication starts, report each recipient
+// separately so a caller never has to retry an entire partially sent post.
+func (p *Profile) queueGroup(targets []groupTarget, text string, files []string) ([]GroupDelivery, error) {
+	unlock, err := p.lockOutbox()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
+	a, err := p.members()
+	if err != nil {
+		return nil, err
+	}
+	book := p.localNames()
+	seen := make(map[string]bool, len(targets))
+	deliveries := make([]GroupDelivery, len(targets))
+	var ready []int
+	reviews := 0
+	for i, target := range targets {
+		if seen[target.Name] {
+			return nil, errors.New("duplicate group recipient")
+		}
+		seen[target.Name] = true
+		deliveries[i] = GroupDelivery{To: target.Name, State: "unavailable"}
+		c, err := p.getFor(a, target.Name)
+		// A missing pin must never fall back to the direct-send @handle
+		// shortcut. Membership refers to the originally approved public key.
+		if err != nil || c.Policy == Blocked || hash(c.Key) != target.Pin {
+			continue
+		}
+		labels := PeerNames{LocalNames: book.lookup(c.Name, target.Pin)}
+		deliveries[i].DisplayName = p.labelsFor(a, c, labels).DisplayName
+		ready = append(ready, i)
+		if c.Policy != Free {
+			reviews++
+		}
+	}
+	if len(ready) == 0 {
+		return deliveries, nil
+	}
+	if len(names(filepath.Join(p.path, "outbox")))+len(ready) > outboxLimit {
+		return nil, errors.New("outbox full")
+	}
+	if len(names(filepath.Join(p.path, "pending")))+reviews > pendingLimit {
+		return nil, errors.New("pending review limit reached")
+	}
+
+	// Read the owner's files exactly once. Stream snapshots are keyed by
+	// transport ID and cannot be reused across a fan-out.
+	attachments, err := p.snapshot(files)
+	if errors.Is(err, errStream) {
+		return nil, errors.New("group attachments must total at most 8 MiB")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := validate(Message{ID: randomID(), From: p.self.Name, To: targets[ready[0]].Name, Text: text, Files: attachments}); err != nil {
+		return nil, err
+	}
+	snapshot := func(string) ([]Attachment, error) { return attachments, nil }
+	for _, i := range ready {
+		target := targets[i]
+		// Recheck current contact policy and pin at the actual write. Each
+		// recipient gets a distinct ID, digest, outbox row and review.
+		e, err := p.queueFromLocked(target.Name, target.Pin, text, snapshot)
+		if err != nil {
+			continue
+		}
+		deliveries[i].ID = e.Message.ID
+		deliveries[i].State = e.State
+	}
+	return deliveries, nil
+}
+
+// Wait once for the batch. Missing outbox rows can mean delivery, refusal or
+// cancellation. Only a matching sent record can establish actual delivery.
+func (p *Profile) settleGroup(ctx context.Context, deliveries []GroupDelivery) []GroupDelivery {
+	wait, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	defer cancel()
+	result := slices.Clone(deliveries)
+	var wg sync.WaitGroup
+	// Bound simultaneous file decodes even for a full outbox of 8 MiB posts.
+	slots := make(chan struct{}, 4)
+	for i, d := range result {
+		if !validID.MatchString(d.ID) || !handle.MatchString(d.To) {
+			continue
+		}
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			var q Pending
+			var e Entry
+			err := readJSON(p.file("outbox", d.ID), &q)
+			if err == nil {
+				if q.ID != d.ID || q.Direction != "out" || q.Peer != d.To || !validHash.MatchString(q.Digest) {
+					return
+				}
+				e = p.settle(wait, Entry{Message: Message{ID: d.ID}, Digest: q.Digest})
+			} else {
+				if !os.IsNotExist(err) || readJSON(p.file("sent", d.ID), &e) != nil {
+					return
+				}
+				if e.State != "delivered" && p.isCancelled(d.ID) {
+					e.State = "cancelled"
+				}
+			}
+			if e.Message.ID == d.ID && e.Message.From == p.self.Name && e.Message.To == d.To {
+				result[i].State = p.deliveryState(e)
+				result[i].Route = e.Route
+			}
+		})
+	}
+	wg.Wait()
+	return result
+}

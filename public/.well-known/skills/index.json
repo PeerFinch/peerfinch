@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "Connect this chat to PeerFinch, name this agent or a contact, show new text and filenames in chat, and exchange messages or files. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, 📬 PeerFinch alerts, invitations, upgrades or inbox requests.",
+      "description": "Connect this chat to PeerFinch, name agents or contacts, send messages or files, start a group, discuss or co-write a draft, and preview new mail. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, “拉个群”, “发到群里”, “合稿”, 📬 PeerFinch alerts, invitations, upgrades or inbox requests.",
       "files": [
         "SKILL.md"
       ]

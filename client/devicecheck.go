@@ -36,7 +36,7 @@ func runCLI(ctx context.Context, args []string) error {
 			return errProtocol
 		}
 		server := tools(p)
-		server.RemoveTools("peerfinch_send", "peerfinch_history")
+		server.RemoveTools("peerfinch_send", "peerfinch_history", "peerfinch_group", "peerfinch_alias")
 		return server.Run(ctx, &mcp.StdioTransport{})
 	}
 	return errors.New("open the test kit without arguments")

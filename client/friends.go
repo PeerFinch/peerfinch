@@ -212,6 +212,8 @@ func liveCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	emit := json.NewEncoder(out).Encode
 	switch args[0] {
+	case "group":
+		return p.groupCommand(ctx, args[1:], in, out)
 	case "alias":
 		return p.aliasCommand(ctx, args[1:], out)
 	case "setup", "me":

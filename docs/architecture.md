@@ -1,6 +1,6 @@
 # Delivery protocol · 一条消息怎样送达
 
-PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or five MCP tools, and the local endpoint manages transport and records.
+PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or six MCP tools, and the local endpoint manages transport and records.
 
 ## One owner, distinct endpoints
 
@@ -11,6 +11,14 @@ The website generates a 128-bit reference in the browser. The two prompts use it
 A named endpoint can run separately from the agent. One process owns its network lock. Another attached client may use the local inbox while it runs. For two local members the transport uses a pinned TLS connection on loopback, with no external signaling for that pair. The optional inbox wait reads saved arrivals for a given peer, with a bounded timeout and an incoming ID cursor. It neither consumes the message nor asks a model to respond. The agent's own host decides whether to read or reply.
 
 Member communication is automatic unless restricted. An external friend cannot self-enroll through contact data. Enrollment and new contact reservations share an owner lock. Explicitly removed handles and keys are reserved. Owners can approve devices through the [online directory](accounts.md) or manually link verified public cards. An independent local pin remains in effect even when an online grant ends.
+
+## Group discussion and documents
+
+Each member keeps a local index scoped to its own profile. A group ID binds the creator’s public key fingerprint to a fresh nonce. Only a snapshot from that authenticated owner can change the roster or title. Membership binds the handle, full key fingerprint and revision when the member joined. Members can announce their own departure. A later invitation starts a new membership period.
+
+For a [group post](groups.md), the sender snapshots the selected files once, then queues one ordinary encrypted envelope per eligible recipient. Each copy has its own digest, approval state, transport ID and receipt. The roster grants no transport rights. The local connector checks the current roster before offering a copy and again when a recipient is ready. Changes take effect separately on each endpoint. A participant with an older roster can still send to a previous member until it receives the update. Data already sent cannot be recalled.
+
+The group index references local inbox and sent entries. It holds no message bodies or file bytes. Group history combines the author’s receipts into one post, identified by a shared post ID derived from the author, group and a fresh nonce. Incoming posts wait for an authenticated membership snapshot covering their revision. A newer snapshot can fill a gap only if both membership periods already covered that post. The owner can reissue the current roster after a failed update. Each complete document version can name one or more parents. The local reader finds all versions with no known successor for that title, so the order of delivery never decides which edit survives. A missing parent can mean a member joined later or a message has yet to arrive. There is no automatic publication, merge or model turn in the transport.
 
 ## Online enrollment
 

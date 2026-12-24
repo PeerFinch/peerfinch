@@ -104,7 +104,7 @@ const provider = createServer(async (req, res) => {
     const page = last.output.match(/\{"source_notice":.*\}/u);
     if (page) {
       const item = JSON.parse(page[0]).messages[0];
-      text = item ? [item.display_name, item.text, ...item.filenames].join('\n') : 'No new mail';
+      text = item ? [item.group?.name, item.display_name, item.text, ...(item.filenames || [])].filter(Boolean).join('\n') : 'No new mail';
     }
   }
   const id = 'resp_' + randomUUID(),
@@ -361,6 +361,22 @@ try {
   assert(!JSON.stringify(requests).includes('SYNTHETIC_PRIVATE_TEST'));
   assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 2);
   assert.deepEqual(cli(['alerts', 'read'], undefined, here).messages, []);
+  if (!process.env.PEERFINCH_CONNECTOR_BINARY) {
+    const room = cli(['as', 'first', 'group', 'create', '编辑部', 'second']);
+    await until(() => turns.length === 5);
+    const post = cli(['as', 'first', 'group', 'send', room.id], {
+      text: '请看新版提纲', files: ['slides.pptx'],
+    });
+    assert.equal(post.deliveries[0].state, 'delivered');
+    await until(() => turns.length === 6);
+    const messages = obs.filter((x) => x.item.type === 'agentMessage');
+    assert.equal(messages.at(-1).item.text, '编辑部\n演示助手\n请看新版提纲\nslides.pptx');
+    const cues = obs.filter((x) => x.item.type === 'userMessage').slice(-2);
+    assert(!JSON.stringify(cues).match(/PeerFinch Group|编辑部|请看新版提纲|slides\.pptx/));
+    assert(!JSON.stringify(requests).includes('ATTACHMENT_BYTES_NEVER_PREVIEWED'));
+    assert(!obs.some((x) => x.threadId === other.id));
+    console.log('PASS Codex group preview · group and alias appear only with approved preview data');
+  }
   assert.equal(cli([...as, 'off']).active, false);
   assert(discovered, 'Codex must discover the local PeerFinch skill');
   console.log(

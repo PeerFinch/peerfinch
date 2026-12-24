@@ -168,6 +168,9 @@ func (t *transfer) offer() error {
 		if err != nil || e.State == "delivered" {
 			continue
 		}
+		if !t.p.groupOffer(e) || !t.p.rosterReady(e) {
+			continue
+		}
 		t.outgoing = f
 		t.deadline = time.Now().Add(2 * time.Minute)
 		return t.send(f)
@@ -251,6 +254,9 @@ func (t *transfer) receive(f frame) error {
 		}
 		if e, _, err := t.load(f, "inbox"); err == nil && e.State == "received" {
 			// A lost receipt is recovered without storing a second copy.
+			if err := t.p.indexIncoming(e); err != nil {
+				return err
+			}
 			if e.PackID != "" {
 				if err := t.confirmSaved(e.PackID, e.Message); err != nil {
 					return err
@@ -280,6 +286,10 @@ func (t *transfer) receive(f frame) error {
 		e, body, err := t.load(f, "sent")
 		if err != nil {
 			return err
+		}
+		if !t.p.groupOffer(e) {
+			t.outgoing = frame{}
+			return t.send(f.as("abort"))
 		}
 		if t.jobs != nil && originalBytes(e.Message) > 0 {
 			if handled, err := t.startPack(f, e.Message, body); handled {
@@ -323,7 +333,11 @@ func (t *transfer) receive(f frame) error {
 			t.p.mu.Unlock()
 			return errProtocol
 		}
-		err := writeJSON(t.p.file("inbox", f.ID), Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay})
+		entry := Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay}
+		err := writeJSON(t.p.file("inbox", f.ID), entry)
+		if err == nil {
+			err = t.p.indexIncoming(entry)
+		}
 		t.p.mu.Unlock()
 		if err != nil {
 			return err

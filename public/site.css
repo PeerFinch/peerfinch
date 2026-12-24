@@ -195,6 +195,8 @@ h1 em{color:var(--green);font-style:normal}
 :lang(zh-Hans) h1{line-height:1.15;letter-spacing:-.056em}
 .lede{max-width:25.8em;font-size:clamp(18px,1.46vw,21px);color:#385850;line-height:1.56;letter-spacing:-.01em;text-wrap:pretty}
 :lang(zh-Hans) .lede{line-height:1.66;text-wrap:balance}
+.group-link{display:inline-block;color:var(--green);text-decoration:underline;text-decoration-color:#87b9a7;text-underline-offset:4px}
+.group-link:hover{color:var(--ink);text-decoration-color:currentColor}
 .actions,.actions button,.solo,.exchange,.exchange figcaption,.route,.packet,.saved,.bubble.reply,.choose,.setup-head,.task-pick{display:flex;align-items:center}
 .quick-start{margin-top:27px;max-width:445px}
 #first-label{font-size:15px;font-weight:600;margin-bottom:9px}
@@ -262,7 +264,10 @@ h1 em{color:var(--green);font-style:normal}
 .setup .eyebrow{display:none}
 .friend-box{margin:18px 0 12px}
 .friend-box p{font-size:16px}
-.friend-box #friend-status,.examples #action-status{font-size:14px;margin-bottom:0;line-height:1.5;color:var(--green);font-weight:550}
+.friend-box [role=status],.examples #action-status{font-size:14px;margin-bottom:0;line-height:1.5;color:var(--green);font-weight:550}
+#group-request{white-space:pre-line;user-select:all}
+#group-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#group-chat .friend-steps>p{font-size:15px;line-height:1.55;color:var(--soft);padding-top:16px;border-top:1px solid var(--line)}
 .friend-steps{background:white;border:1px solid var(--line);border-radius:25px;padding:clamp(24px,2.65vw,41px)}
 .steps{padding:0;counter-reset:step;list-style:none;margin:24px 0}
 .steps li{padding-left:46px;position:relative;margin:19px 0}
@@ -301,7 +306,7 @@ h1 em{color:var(--green);font-style:normal}
 @media(max-width:900px){
  .hero,.split{width:min(90%,660px);grid-template-columns:minmax(0,1fr)}
  .setup{width:min(90%,660px)}.setup .split{width:100%;margin:26px 0 0}.setup-head{display:grid;justify-content:stretch}
- .choose a{flex:1;text-align:center}
+ .choose a{flex:1;min-width:0;text-align:center}
  .top{height:76px}.hero{padding:31px 0 51px;gap:22px}
  h1,:lang(zh-Hans) h1{font-size:clamp(45px,8vw,63px);margin:16px 0 17px}
  .lede{max-width:29em;font-size:19px}
