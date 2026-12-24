@@ -1,12 +1,16 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.8.0](https://github.com/PeerFinch/peerfinch/tree/3b8542146da8554e5cb94e0fd00a6bd99bd1fcff) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.9.0](https://github.com/PeerFinch/peerfinch/tree/f708f4483a755815675e3382dfc0a5bdaa9d9da6) · [中文](#代码签名政策)
 
 ## v0.9.0
 
 The group chat builds are unsigned. Keep platform protections enabled and verify each archive against the SHA256SUMS file accompanying that build. The previous release’s attestations do not cover the new files.
 
 群聊版尚无系统认可的发行者签名。请保留系统保护，并用同版校验清单核对安装包。旧版构建证明仅适用于对应版本。
+
+The [v0.9.0 checksum manifest](releases/v0.9.0.SHA256SUMS) has SHA-256 `5448d61a6516c14ba6560eb386d0d6b56ec21700eee05e48b28cb34673238f64`. The [verification workflow](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.9.0.yml) rebuilds all seven ZIPs from the pinned commit and checks their hashes before requesting [GitHub build attestations](https://github.com/PeerFinch/peerfinch/attestations).
+
+[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.9.0.yml)从固定版本的源码重新构建，核对六个安装包和源码包。Windows 和 macOS 的发行者签名仍需各自平台认可的证书。
 
 ## v0.8.0
 
