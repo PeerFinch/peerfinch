@@ -81,9 +81,9 @@ const startFile = ".background.json"
 const readyFile = ".background-ready.json"
 const connectorFile = ".connector-version.json"
 
-// Revision 2 indexes mentions and task events. A process built before
+// Revision 3 indexes single-assignee work and its status events. A process built before
 // this extension can share a development version but cannot parse its posts.
-const connectorMarker = version + "/groups-2"
+const connectorMarker = version + "/groups-4"
 
 func (p *Profile) connectorVersion() string {
 	var v string

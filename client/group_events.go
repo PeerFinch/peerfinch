@@ -36,6 +36,10 @@ type groupHeader struct {
 	Title    string        `json:"title,omitempty"`
 	Parents  []string      `json:"parents,omitempty"`
 	Mentions []groupMember `json:"mentions,omitempty"`
+	// Only an authenticated roster can extend the read or work scope of
+	// an earlier task. Older snapshots without these fields stand alone.
+	TaskSince    int `json:"task_since,omitempty"`
+	HistorySince int `json:"history_since,omitempty"`
 }
 
 func groupID(pin, nonce string) string {
@@ -75,6 +79,18 @@ func memberAt(list []groupMember, name, pin string) (groupMember, bool) {
 func (h groupHeader) valid(from, pin, body string, files int) bool {
 	if !validHash.MatchString(pin) || !handle.MatchString(from) {
 		return false
+	}
+	if h.Kind == "past" {
+		if h.Task == nil {
+			return false
+		}
+		h.Kind = "post"
+	}
+	if h.TaskSince != 0 || h.HistorySince != 0 {
+		if h.Kind != "roster" || h.HistorySince < 1 || h.HistorySince >= h.Revision ||
+			h.TaskSince != 0 && (h.TaskSince < h.HistorySince || h.TaskSince >= h.Revision) {
+			return false
+		}
 	}
 	if h.Task != nil && !h.validTask(from, body, files) {
 		return false
@@ -136,6 +152,8 @@ func validGroupMembers(members []groupMember, revision int) bool {
 // sender's per-recipient receipts. Post bodies and attachment bytes stay in the original entries.
 // Headers do include metadata such as draft titles, role labels and mentions.
 type groupEvent struct {
+	OriginalAt int64           `json:"original_at,omitempty"`
+	Historical bool            `json:"historical,omitempty"`
 	Header     groupHeader     `json:"header"`
 	Author     string          `json:"author"`
 	Pin        string          `json:"pin"`
@@ -168,7 +186,7 @@ func (p *Profile) indexGroup(e groupEvent) error {
 		return err
 	}
 	p.revokeGroupCopies(e)
-	return nil
+	return p.scheduleTaskHistory(e)
 }
 
 // Only after authenticated storage. Receipt retries repair an interrupted
@@ -179,7 +197,15 @@ func (p *Profile) indexIncoming(e Entry) error {
 	if !ok || m.To != p.self.Name || e.State != "received" || !validID.MatchString(m.ID) || !h.valid(m.From, e.PeerFingerprint, body, len(m.Files)) {
 		return nil
 	}
-	return p.indexGroup(groupEvent{Header: h, Author: m.From, Pin: e.PeerFingerprint, At: e.ReceivedAt, InboxID: m.ID})
+	past := h.Kind == "past"
+	if past {
+		h.Kind = "post"
+	}
+	ev := groupEvent{Header: h, Author: m.From, Pin: e.PeerFingerprint, At: e.ReceivedAt, InboxID: m.ID, Historical: past}
+	if past && m.Created > 0 {
+		ev.OriginalAt = min(m.Created, e.ReceivedAt)
+	}
+	return p.indexGroup(ev)
 }
 
 type groupState struct {
@@ -301,6 +327,9 @@ func (g *groupState) eligible(m groupMember, at int64) bool {
 	return true
 }
 func (g *groupState) visible(e groupEvent, self, pin string) bool {
+	if e.Historical {
+		return g.historyVisible(e, self, pin)
+	}
 	snapshot, ok := g.snapshots[e.Header.Revision]
 	// The author and recipient may have received different sets of
 	// management packets. The next authenticated snapshot can fill a gap
@@ -333,6 +362,7 @@ func (g *groupState) visible(e groupEvent, self, pin string) bool {
 // Only the local outbox needs this index. Its embedded Pending remains
 // readable by the existing connector, and the signed message never changes.
 type queuedGroupPost struct {
+	Historical bool `json:"task_history,omitempty"`
 	Pending
 	GroupID    string `json:"group_id"`
 	Revision   int    `json:"group_revision"`
@@ -342,10 +372,10 @@ type queuedGroupPost struct {
 
 func outboxRecord(q Pending, text, pin string) any {
 	h, _, ok := parseGroup(text)
-	if !ok || h.Kind != "post" {
+	if !ok || (h.Kind != "post" && h.Kind != "past") {
 		return q
 	}
-	record := queuedGroupPost{Pending: q, GroupID: h.ID, Revision: h.Revision, Pin: pin}
+	record := queuedGroupPost{Historical: h.Kind == "past", Pending: q, GroupID: h.ID, Revision: h.Revision, Pin: pin}
 	if h.Task != nil {
 		record.TaskRoster = h.Task.Roster
 	}
@@ -409,6 +439,12 @@ func (p *Profile) revokeGroupCopies(event groupEvent) {
 				return // offer() fails closed until membership can be verified
 			}
 		}
+		if q.Historical {
+			if _, ok := g.historyTarget(q.Revision, q.TaskRoster, self, peer); !ok {
+				_ = p.cancel(id)
+			}
+			continue
+		}
 		if !g.allowsPost(q.Revision, self, peer) || (q.TaskRoster != "" && !g.currentTaskRoster(q.Revision, q.TaskRoster)) {
 			_ = p.cancel(id)
 		}
@@ -421,6 +457,9 @@ func (p *Profile) groupOffer(e Entry) bool {
 	h, body, ok := parseGroup(e.Message.Text)
 	if !ok {
 		return true
+	}
+	if h.Kind == "past" {
+		return p.historyOffer(e, h, body)
 	}
 	local := groupEvent{Header: h, Author: p.self.Name, Pin: hash(p.card().Key)}
 	// Only publish the exact batch committed by the sender. An index with
@@ -482,7 +521,7 @@ func groupDeliveryFailed(state string) bool {
 // epoch. groupOffer already verified that both endpoints still belong.
 func (p *Profile) rosterReady(e Entry) bool {
 	h, _, ok := parseGroup(e.Message.Text)
-	if !ok || h.Kind != "post" {
+	if !ok || (h.Kind != "post" && h.Kind != "past") {
 		return true
 	}
 	g, err := p.loadGroup(h.ID)

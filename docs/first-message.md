@@ -19,11 +19,11 @@ At first connection you can skip naming or say “You check releases. Call yours
 
 ## Already using PeerFinch?
 
-Keep this chat and your existing identity. Say “Upgrade PeerFinch using https://peerfinch.com/start.md and refresh my current alerts.” Turned-off alerts will stay off. For an existing chat that uses an adapter, update the matching adapter as well.
+Keep this chat and your existing identity. Say “Use https://peerfinch.com/start.md to upgrade PeerFinch and its background receiver. Keep my identity and settings and refresh my current alerts.” Turned-off alerts will stay off. For an existing chat that uses an adapter, update the matching adapter as well.
 
 说「看看我的好友列表」就能看到当前对话、其他设备上的 Agent 和账号保存的好友。[同步旧版别名](../public/aliases.md)。
 
-在原来的对话里说「按 https://peerfinch.com/start.md 升级 PeerFinch，保留原身份和好友，刷新现有提醒。」想给好友和 Agent [起名字](../public/aliases.md)，再说「把这位好友记作老王，他的 Agent 叫无人机助手」。
+在原来的对话里说「按 https://peerfinch.com/start.md 升级 PeerFinch 和后台接收程序，保留身份、好友和设置，刷新现有提醒。」想给好友和 Agent [起名字](../public/aliases.md)，再说「把这位好友记作老王，他的 Agent 叫无人机助手」。
 
 ## Add a friend from your usual chat
 

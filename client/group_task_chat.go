@@ -19,9 +19,22 @@ type taskGrant struct {
 }
 
 type taskListing struct {
-	TaskID  string `json:"task_id"`
-	Leader  string `json:"leader"`
-	Created int64  `json:"created"`
+	TaskID           string   `json:"task_id"`
+	Leader           string   `json:"leader"`
+	Created          int64    `json:"created"`
+	Assignee         string   `json:"assignee,omitempty"`
+	AssigneeDelivery string   `json:"assignee_delivery,omitempty"`
+	State            string   `json:"state,omitempty"`
+	UpdatedAt        int64    `json:"updated_at,omitempty"`
+	NextAction       string   `json:"next_action,omitempty"`
+	Reason           string   `json:"reason,omitempty"`
+	Timeout          string   `json:"timeout,omitempty"`
+	Actions          []string `json:"actions,omitempty"`
+}
+
+func (s GroupTaskStatus) listing() taskListing {
+	return taskListing{TaskID: s.TaskID, Leader: s.Leader, Created: s.CreatedAt, Assignee: s.Assignee, AssigneeDelivery: s.AssigneeDelivery,
+		State: s.State, UpdatedAt: s.UpdatedAt, NextAction: s.NextAction, Reason: s.Reason, Timeout: s.Timeout, Actions: s.Actions}
 }
 
 func (p *Profile) taskGrantPath(group, task string) string {
@@ -30,7 +43,7 @@ func (p *Profile) taskGrantPath(group, task string) string {
 
 func (p *Profile) taskChat(g *groupState, s GroupTaskStatus) (alertState, bool) {
 	var none alertState
-	if s.Next == "done" || s.ManualRetry != "" || g.status != "active" || s.roster != taskRoster(g) ||
+	if s.Next == "done" || s.ManualRetry != "" || !g.currentTaskRoster(s.revision, s.roster) ||
 		(s.Leader != p.self.Name && s.Assignments[p.self.Name] == "") {
 		return none, false
 	}
@@ -84,11 +97,19 @@ func (p *Profile) localTask(group string, in GroupTaskInput) (any, error) {
 		items := []taskListing{}
 		for i := len(posts) - 1; i >= 0; i-- {
 			e := posts[i]
-			if e.Header.Task != nil && e.Header.Task.Op == "start" {
-				items = append(items, taskListing{e.postID(), e.Author, e.At})
+			if e.Header.Task.root() {
+				item := taskListing{TaskID: e.postID(), Leader: e.Author, Created: e.postedAt()}
+				if e.Header.Task.Op == "assign" {
+					status, err := p.taskStatusFromPosts(g, item.TaskID, posts)
+					if err != nil {
+						continue
+					}
+					item = status.listing()
+				}
+				items = append(items, item)
 			}
 		}
-		return map[string]any{"group_id": id, "tasks": items}, nil
+		return map[string]any{"group_id": id, "tasks": items, "source_notice": Notice}, nil
 	}
 	path := p.taskGrantPath(id, in.TaskID)
 	if in.Op == "stop" {
@@ -96,11 +117,21 @@ func (p *Profile) localTask(group string, in GroupTaskInput) (any, error) {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}
+		if err := os.Remove(p.dispatchPath(id, in.TaskID)); err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
 		return map[string]any{"group_id": id, "task_id": in.TaskID, "allowed": false}, nil
 	}
 	s, err := p.taskStatus(g, in.TaskID)
 	if err != nil {
 		return nil, err
+	}
+	if s.Assignee != "" {
+		if in.Op == "allow" {
+			return nil, errors.New("this is an assignment. Ask the owner to accept, decline or clarify it in the receiving chat")
+		}
+		_, s.Allowed = p.dispatchPermission(g, s)
+		return s, nil
 	}
 	if in.Op == "allow" {
 		a, ok := p.taskChat(g, s)
@@ -153,7 +184,7 @@ func (p *Profile) taskSteps(items []previewItem) []groupTaskStep {
 	var steps []groupTaskStep
 	for _, m := range items {
 		r := m.Group
-		if r == nil || r.Task == nil {
+		if r == nil || r.Task == nil || r.Task.Op == "assign" || dispatchReply(r.Task.Op) {
 			continue
 		}
 		key := [2]string{r.ID, r.Task.TaskID}

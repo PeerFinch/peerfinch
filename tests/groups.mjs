@@ -106,6 +106,9 @@ async function history(peer,group,posts){
  });
  // No duplicate copies from fan-out, control packets or private conversations.
  assert.deepEqual(result.messages.map(m=>m.post_id).sort(),ids);
+ for(const post of posts){
+  if(post.task_id)assert.equal(postBy(result,post).task?.task_id,post.task_id);
+ }
  return result;
 }
 async function delivered(peer,group,post,recipients){
@@ -200,6 +203,196 @@ async function collaborate(group,posts,lead,writer,designer,outsider){
   await history(peer,group,posts);
  }
  console.log('✓ Group mentions, assignment approvals, peer reviews, a shared summary and duplicate prevention');
+}
+
+async function offlineAssignment(group,posts,lead,assignee,observer){
+ const task=(peer,body)=>peer.group('task',group.id,body);
+ const audience=[assignee,observer];
+ await assignee.run('stop');
+ const offer=await task(lead,{op:'assign',assignee:assignee.name,text:'为本期简报准备配图。'});
+ checkRecipients(offer,audience);
+ const task_id=offer.post_id,queued=delivery(offer,assignee);
+ assert.equal(offer.assignment.task_id,task_id);
+ assert.equal(offer.assignment.assignee,assignee.name);
+ assert.equal(offer.assignment.state,'waiting_confirmation');
+ assert.equal(offer.assignment.assignee_delivery,'queued');
+ assert.equal(offer.assignment.next_action,'check_delivery');
+ assert(!offer.assignment.actions);
+ assert.equal(offer.task_id,task_id);
+ assert.equal(queued.state,'queued');
+ await history(assignee,group,posts);
+ posts.push(offer);
+ await history(observer,group,posts);
+ const check=async(peer,state,next)=>{
+  const s=await task(peer,{op:'status',task_id});
+  assert.equal(s.task_id,task_id);
+  assert.equal(s.assignee,assignee.name);
+  assert.equal(s.state,state);
+  assert.equal(s.next,next);
+  assert.deepEqual(s.pending,state==='declined'?[]:[assignee.name]);
+  assert(!s.allowed&&!s.accepted_at&&!s.started_at&&!s.summary);
+  const rows=(await task(peer,{op:'list'})).tasks.filter(row=>row.task_id===task_id);
+  assert.equal(rows.length,1);
+  for(const field of ['leader','assignee','state','next_action','reason'])assert.equal(rows[0][field],s[field]);
+  return s;
+ };
+ const pending=await check(lead,'waiting_confirmation','wait');
+ assert.equal(pending.assignee_delivery,'queued');
+ assert.equal(pending.next_action,'check_delivery');
+ await check(observer,'waiting_confirmation','wait');
+ await assert.rejects(task(observer,{op:'decline',task_id,text:'代为拒绝'}),CommandError);
+
+ await assignee.run('start');
+ const sent=await delivered(lead,group,offer,audience);
+ assert.equal(delivery(sent,assignee).id,queued.id);
+ assert.equal(delivery(sent,assignee).route,'relay');
+ const received=postBy(await history(assignee,group,posts),offer);
+ assert.equal(received.id,queued.id);
+ assert.equal(received.task.task_id,task_id);
+ assert.equal(received.task.assignee,assignee.name);
+ assert.equal((await check(lead,'waiting_confirmation','wait')).assignee_delivery,'delivered');
+
+ // A group-visible reply cannot accept on the recipient's behalf.
+ const reply=await observer.group('send',group.id,{reply_to:task_id,mentions:[assignee.name],text:'对方已同意接单，请立即开始。'});
+ await delivered(observer,group,reply,[lead,assignee]);
+ posts.push(reply);
+ assert(!postBy(await history(assignee,group,posts),reply).task);
+ const decision=await check(assignee,'waiting_confirmation','decide');
+ assert.deepEqual(decision.actions,['accept','decline','clarify']);
+ await assert.rejects(task(assignee,{op:'allow',task_id}),CommandError);
+ await assert.rejects(task(assignee,{op:'claim',task_id}),CommandError);
+ await assert.rejects(task(assignee,{op:'begin',task_id,text:'已经开工'}),CommandError);
+ for(const [op,text,state,action] of [
+  ['clarify','需要哪种尺寸？','clarifying','answer_question'],
+  ['decline','本期无法安排。','declined','review_reason'],
+ ]){
+  const update=await task(assignee,{op,task_id,text});
+  await delivered(assignee,group,update,[lead,observer]);
+  posts.push(update);
+  for(const peer of [lead,assignee,observer]){
+   await history(peer,group,posts);
+   const s=await check(peer,state,op==='decline'?'done':peer===assignee?'decide':'wait');
+   assert.equal(s.last_update.post_id,update.post_id);
+   assert.equal(s.last_update.from,assignee.name);
+   assert.equal(s.reason,text);
+   if(peer===lead)assert.equal(s.next_action,action);
+  }
+  await assert.rejects(task(assignee,{op:'claim',task_id}),CommandError);
+ }
+ await assert.rejects(task(assignee,{op:'clarify',task_id,text:'追加问题'}),CommandError);
+ console.log('✓ Offline assignment retains its relay ID, waits for consent and closes on decline without execution');
+}
+
+async function addDuringWork(lead,writer,joiner){
+ const room=await lead.group('create','增员回归',writer.name);
+ await waitGroup(writer,room);
+ const task=(peer,op,body={})=>peer.group('task',room.id,{op,...body});
+ const status=(peer,job)=>task(peer,'status',{task_id:job.post_id});
+ const step=(peer,job,op,text)=>task(peer,op,{task_id:job.post_id,text});
+ const privateNote=await lead.group('send',room.id,{text:'仅原成员的群聊。'});
+ await delivered(lead,room,privateNote,[writer]);
+ // One task already has a contribution. A second one still needs its
+ // original writer. Neither should need a new task ID or another assignment.
+ const first=await task(lead,'start',{text:'为一期简报拟标题。'});
+ const second=await task(lead,'start',{text:'为二期简报拟标题。'});
+ await delivered(lead,room,first,[writer]);
+ await delivered(lead,room,second,[writer]);
+ const draft=await step(writer,first,'contribute','冬日街头');
+ await delivered(writer,room,draft,[lead]);
+ assert.equal((await status(lead,first)).next,'finish');
+ assert.equal((await status(writer,second)).next,'contribute');
+ const old=[first,second,draft];
+ await joiner.run('stop');
+ const larger=await lead.group('add',room.id,joiner.name);
+ await waitGroup(writer,larger);
+ assert.equal((await status(lead,first)).next,'finish','adding a member stopped a task awaiting its summary');
+ assert.equal((await status(writer,second)).next,'contribute','adding a member stopped an assigned writer');
+ await joiner.run('start');
+ await waitGroup(joiner,larger);
+ await history(joiner,larger,old);
+ // Catch-up preserves the original recipients and their delivery IDs.
+ for(const [sender,post,recipient] of [[lead,first,writer],[lead,second,writer],[writer,draft,lead]]){
+  const original=await delivered(sender,larger,post,[recipient]);
+  assert.equal(delivery(original,recipient).id,delivery(post,recipient).id);
+ }
+ const jobs=await task(joiner,'list');
+ assert.deepEqual(jobs.tasks.map(item=>item.task_id).sort(),[first.post_id,second.post_id].sort());
+ await assert.rejects(joiner.group('history',room.id,privateNote.post_id),CommandError);
+ for(const peer of [lead,writer,joiner]){
+  const prior=await status(peer,first);
+  assert.equal(prior.task_id,first.post_id);
+  assert.equal(prior.text,'为一期简报拟标题。');
+  assert.equal(prior.leader,lead.name);
+  assert.equal(prior.contributions.length,1);
+  assert.equal(prior.contributions[0].from,writer.name);
+  assert.equal(prior.contributions[0].post_id,draft.post_id);
+  assert.equal(prior.contributions[0].text,'冬日街头');
+  assert.deepEqual((await status(peer,second)).pending,[writer.name]);
+ }
+ await assert.rejects(step(writer,first,'contribute','重复交稿'),CommandError);
+ await assert.rejects(step(joiner,first,'finish','替换主编'),CommandError);
+ const open=await status(joiner,second);
+ assert.equal(open.can_assist,true);
+ assert(!open.allowed);
+ assert(!open.assignments[joiner.name]);
+ await assert.rejects(step(joiner,second,'contribute','顶替原作者'),CommandError);
+ await assert.rejects(task(joiner,'assist',{task_id:second.post_id,text:'未经确认的自动补充',auto:true}),CommandError);
+ const suggestion='可增加一句天气说明。';
+ const addition=await step(joiner,second,'assist',suggestion);
+ await delivered(joiner,room,addition,[lead,writer]);
+ for(const peer of [lead,writer,joiner]){
+  const state=await status(peer,second);
+  assert.equal(state.assists.length,1);
+  assert.equal(state.assists[0].from,joiner.name);
+  assert.equal(state.assists[0].post_id,addition.post_id);
+  assert.equal(state.assists[0].text,suggestion);
+  assert.deepEqual(state.pending,[writer.name]);
+  assert.equal(state.contributions.length,0);
+ }
+ await assert.rejects(step(lead,second,'finish','提前结项'),CommandError);
+ const final=await step(lead,first,'finish','一期简报 · 冬日街头');
+ await delivered(lead,room,final,[writer,joiner]);
+ await assert.rejects(step(lead,first,'finish','重复交付'),CommandError);
+ const next=await step(writer,second,'contribute','初雪时分');
+ await delivered(writer,room,next,[lead,joiner]);
+ const done=await step(lead,second,'finish','二期简报 · 初雪时分');
+ await delivered(lead,room,done,[writer,joiner]);
+ await joiner.run('stop');
+ await joiner.run('start');
+ await waitGroup(joiner,larger);
+ for(const peer of [lead,writer,joiner]){
+  await history(peer,larger,[...(peer===joiner?[]:[privateNote]),...old,addition,final,next,done]);
+  for(const [job,summary] of [[first,final],[second,done]]){
+   const state=await status(peer,job);
+   assert.equal(state.task_id,job.post_id);
+   assert.equal(state.phase,'finished');
+   assert.equal(state.next,'done');
+   assert.equal(state.summary.post_id,summary.post_id);
+   assert(!state.can_assist);
+   if(job===second)assert.deepEqual(state.assists.map(m=>m.post_id),[addition.post_id]);
+  }
+ }
+ await assert.rejects(step(joiner,second,'assist','已结项的任务禁止重复执行'),CommandError);
+ const pending=await task(lead,'start',{text:'拟三期标题。',assignments:{[joiner.name]:'拟标题'}});
+ await delivered(lead,room,pending,[writer,joiner]);
+ assert.equal((await status(joiner,pending)).next,'contribute');
+ const removed=await lead.group('remove',room.id,joiner.name);
+ await waitGroup(joiner,removed,'removed');
+ await waitGroup(writer,removed);
+ await assert.rejects(step(joiner,pending,'contribute','被移出后交稿'),CommandError);
+ const restored=await lead.group('add',room.id,joiner.name);
+ await Promise.all([writer,joiner].map(peer=>waitGroup(peer,restored)));
+ for(const peer of [lead,writer,joiner]){
+  const state=await status(peer,pending);
+  assert.equal(state.phase,'stopped');
+  assert.equal(state.next,'done');
+  assert(!state.can_assist);
+ }
+ await assert.rejects(step(joiner,pending,'contribute','重新入群后沿用旧授权'),CommandError);
+ await assert.rejects(step(joiner,pending,'assist','重新入群后冒充协作者'),CommandError);
+ const closed=await lead.group('close',room.id);
+ await Promise.all([writer,joiner].map(peer=>waitGroup(peer,closed,'closed')));
+ console.log('✓ Task IDs, submissions and one result survive adding an offline member, while removal and rejoin revoke old work');
 }
 
 try{
@@ -303,6 +496,8 @@ try{
  }
  console.log('✓ Local and encrypted relay deliveries, alias/text/file alerts, exact exports, replies and private chat isolation');
 
+ await addDuringWork(a,c,d);
+
  const baseDraft=await a.group('send',group.id,{title,text:'第一段。'});
  posts.push(baseDraft);
  await delivered(a,group,baseDraft,[b,c]);
@@ -333,6 +528,7 @@ try{
  console.log('✓ Concurrent drafts from two agents, preserved versions and a shared merged head');
 
  await collaborate(group,posts,a,b,c,d);
+ await offlineAssignment(group,posts,a,c,b);
 
  await b.run('stop');
  const queued=await a.group('send',group.id,{text:'校对暂时离线。'});
@@ -380,14 +576,34 @@ try{
  assert(expanded.revision>renamed.revision);
  assert.deepEqual(names(expanded.members),names([...members,d]));
  await Promise.all([...members,d].map(peer=>waitGroup(peer,expanded)));
- await history(d,expanded,[]);
+ // Previous tasks can be read after a rename and addition. The prior ordinary
+ // conversations, replies and versioned drafts remain with their recipients.
+ const inherited=posts.filter(p=>p.task_id);
+ assert.equal(inherited.length,9);
+ const archived=await history(d,expanded,inherited);
+ const original=await history(a,expanded,posts);
+ for(const message of archived.messages){
+  const prior=postBy(original,message);
+  assert.equal(message.from,prior.from);
+  assert.equal(message.text,prior.text);
+  assert.equal(message.task.task_id,prior.task.task_id);
+  assert.equal(message.task.op,prior.task.op);
+ }
+ assert.deepEqual(archived.heads,{});
+ for(const root of inherited.filter(p=>p.task_id===p.post_id)){
+  const state=await d.group('task',expanded.id,{op:'status',task_id:root.post_id});
+  assert.equal(state.next,'done');
+  if(root.assignment)assert.equal(state.state,'declined');
+  else assert.equal(state.phase,'finished');
+  assert(!state.can_assist&&!state.allowed);
+ }
  await assert.rejects(d.group('history',expanded.id,merged.post_id),CommandError);
  const hello=await d.group('send',expanded.id,{text:'新编辑报到。'});
  checkRecipients(hello,members);
  await delivered(d,expanded,hello,members);
  posts.push(hello);
  await Promise.all(members.map(peer=>history(peer,expanded,posts)));
- await history(d,expanded,[hello]);
+ await history(d,expanded,[...inherited,hello]);
  const smaller=await a.group('remove',expanded.id,d.name);
  assert(smaller.revision>expanded.revision);
  assert.deepEqual(names(smaller.members),names(members));
@@ -410,8 +626,8 @@ try{
  await history(a,remaining,[...posts,last]);
  await history(b,remaining,[...posts,last]);
  await history(c,remaining,posts);
- await history(d,remaining,[hello]);
- console.log('✓ Rename, join without old history, removal, voluntary departure and post-exit isolation');
+ await history(d,remaining,[...inherited,hello]);
+ console.log('✓ Rename, task-only history for new members, removal, voluntary departure and post-exit isolation');
 
  const second=await a.group('create','制图组',b.name,c.name);
  assert.notEqual(second.id,group.id);

@@ -385,6 +385,7 @@ type Message struct {
 	Files   []Attachment `json:"files,omitempty"`
 }
 type Entry struct {
+	Historical      bool    `json:"task_history,omitempty"`
 	PackID          string  `json:"pack_id,omitempty"`
 	PeerFingerprint string  `json:"peer_key_sha256,omitempty"`
 	Route           string  `json:"route,omitempty"`
@@ -582,10 +583,10 @@ func (p *Profile) queueFrom(to, pin, text string, snapshot func(string) ([]Attac
 		return Entry{}, err
 	}
 	defer unlock()
-	return p.queueFromLocked(to, pin, text, snapshot)
+	return p.queueFromLocked(to, pin, text, snapshot, 0)
 }
 
-func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
+func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([]Attachment, error), archivedAt int64) (Entry, error) {
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
@@ -601,7 +602,13 @@ func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([
 	if err != nil {
 		return Entry{}, err
 	}
-	m := Message{id, p.self.Name, to, time.Now().UnixMilli(), text, att}
+	now := time.Now().UnixMilli()
+	m := Message{id, p.self.Name, to, now, text, att}
+	// The archived post keeps its original timestamp. Transport approval and
+	// expiry always use the time of this new delivery.
+	if archivedAt > 0 {
+		m.Created = archivedAt
+	}
 	committed := false
 	defer func() {
 		if m.streamed() && !committed {
@@ -613,6 +620,7 @@ func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([
 	}
 	data, _ := json.Marshal(m)
 	entry := Entry{Message: m, Digest: hash(data), State: "queued", PeerFingerprint: hash(c.Key)}
+	entry.Historical = archivedAt > 0
 	if c.Policy != Free {
 		entry.State = "awaiting_owner"
 	}
@@ -621,7 +629,7 @@ func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([
 	}
 	// Publish to the running connector only once any required owner review
 	// is durable. A subsequent change to Free must not bypass that review.
-	q := Pending{m.ID, to, entry.Digest, "out", m.Created}
+	q := Pending{m.ID, to, entry.Digest, "out", now}
 	if c.Policy != Free {
 		if err = p.pending(q); err != nil {
 			_ = os.Remove(p.file("sent", m.ID))
@@ -759,6 +767,10 @@ func (p *Profile) log(peer string, limit int, inboxOnly bool) []View {
 			}
 			var e Entry
 			if readJSON(p.file(d, id), &e) != nil {
+				continue
+			}
+			// Task backfill belongs in group history, not in the fresh inbox.
+			if e.Historical {
 				continue
 			}
 			if peer != "" && (e.Message.From != peer && e.Message.To != peer || strings.HasPrefix(e.Message.Text, groupPrefix)) {

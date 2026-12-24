@@ -334,6 +334,9 @@ func (t *transfer) receive(f frame) error {
 			return errProtocol
 		}
 		entry := Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay}
+		if h, _, ok := parseGroup(m.Text); ok && h.Kind == "past" {
+			entry.Historical = true
+		}
 		err := writeJSON(t.p.file("inbox", f.ID), entry)
 		if err == nil {
 			err = t.p.indexIncoming(entry)
@@ -344,7 +347,9 @@ func (t *transfer) receive(f frame) error {
 		}
 		// A retry of the original offer takes the receipt-only path above.
 		// A local notification never gates the receipt or grants permission.
-		t.p.notifyStored(t.peer, f.ID)
+		if !entry.Historical {
+			t.p.notifyStored(t.peer, f.ID)
+		}
 		if isRelay {
 			if err := t.confirmSaved(t.packID, m); err != nil {
 				return err

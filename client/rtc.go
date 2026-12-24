@@ -438,6 +438,7 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 		links.Wait()
 	}()
 	for {
+		p.processTaskHistory()
 		enabled := map[string]bool{}
 		for _, c := range p.contacts() {
 			if c.Policy == Blocked {

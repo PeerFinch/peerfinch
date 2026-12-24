@@ -33,7 +33,9 @@ docs/archive/
 **/inbox/
 **/outbox/
 **/groups/
+**/dispatch/*.json
 **/.groups.lock
+**/.history.lock
 **/.outbox.lock
 **/decisions/
 **/cancelled/

@@ -45,10 +45,19 @@ type GroupHistory struct {
 	Older      bool                `json:"older,omitempty"`
 }
 
+// Approval checks always use the local receipt time (At). Only display
+// and ordering use the time of the original post during a history sync.
+func (e groupEvent) postedAt() int64 {
+	if e.Historical && e.OriginalAt > 0 {
+		return e.OriginalAt
+	}
+	return e.At
+}
+
 func taskRoots(events []groupEvent) map[string]groupEvent {
 	roots := make(map[string]groupEvent)
 	for _, e := range events {
-		if e.Header.Task != nil && e.Header.Task.Op == "start" {
+		if e.Header.Task.root() {
 			roots[e.postID()] = e
 		}
 	}
@@ -57,10 +66,16 @@ func taskRoots(events []groupEvent) map[string]groupEvent {
 
 // A verified group member is not necessarily a participant in every task.
 // Fall back to an ordinary group post when the role cannot be confirmed.
-func (h groupHeader) taskReplyBy(author string, root groupEvent) bool {
+func (g *groupState) taskReplyBy(h groupHeader, author string, root groupEvent) bool {
 	t := root.Header.Task
-	if t == nil || t.Op != "start" || h.Task == nil || root.Header.Revision != h.Revision || t.Roster != h.Task.Roster || h.ReplyTo != root.postID() {
+	if !t.root() || h.Task == nil || h.ReplyTo != root.postID() || !g.taskReplySpan(root.Header, h, author) {
 		return false
+	}
+	if h.Task.Op == "assist" {
+		return true
+	}
+	if t.Op == "assign" {
+		return h.Task.Op == "cancel" && author == root.Author || dispatchReply(h.Task.Op) && t.Assignments[author] != ""
 	}
 	switch h.Task.Op {
 	case "finish", "cancel":
@@ -79,7 +94,7 @@ func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
 		return nil, err
 	}
 	slices.SortFunc(events, func(a, b groupEvent) int {
-		if d := cmp.Compare(a.At, b.At); d != 0 {
+		if d := cmp.Compare(a.postedAt(), b.postedAt()); d != 0 {
 			return d
 		}
 		return strings.Compare(a.postID(), b.postID())
@@ -168,7 +183,7 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 			if err != nil {
 				return result, err
 			}
-			if msg.Task != nil && msg.Task.Op != "start" && !e.Header.taskReplyBy(e.Author, roots[msg.ReplyTo]) {
+			if msg.Task != nil && !e.Header.Task.root() && !g.taskReplyBy(e.Header, e.Author, roots[msg.ReplyTo]) {
 				msg.Task = nil
 			}
 			result.Messages = append(result.Messages, msg)
@@ -261,7 +276,7 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
 
 func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (GroupMessage, error) {
 	h := ev.Header
-	row := GroupMessage{Task: h.taskRef(ev.Pin, p.self.Name), PostID: ev.postID(), From: ev.Author, Created: ev.At, Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
+	row := GroupMessage{Task: h.taskRef(ev.Pin, p.self.Name), PostID: ev.postID(), From: ev.Author, Created: ev.postedAt(), Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
 	var e Entry
 	if ev.InboxID != "" {
 		if readJSON(p.file("inbox", ev.InboxID), &e) != nil || e.Message.ID != ev.InboxID || e.Message.To != p.self.Name ||
@@ -290,6 +305,9 @@ func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (Gr
 			row.Deliveries = append(row.Deliveries, d)
 		}
 	}
+	if ev.Historical {
+		h.Kind = "past"
+	}
 	_, body, ok := parseGroup(e.Message.Text)
 	if !ok || e.Message.Text != h.encode(body) || e.Message.From != ev.Author {
 		return row, errGroupState
@@ -306,7 +324,7 @@ func (p *Profile) presentGroup(text, author, pin string, at int64, files int) (*
 		return nil, text
 	}
 	h, body, ok := parseGroup(text)
-	if !ok || !h.valid(author, pin, body, files) {
+	if !ok || h.Kind == "past" || !h.valid(author, pin, body, files) {
 		return nil, ""
 	}
 	g, err := p.loadGroup(h.ID)
@@ -320,9 +338,9 @@ func (p *Profile) presentGroup(text, author, pin string, at int64, files int) (*
 			return nil, ""
 		}
 		if h.Task != nil {
-			if h.Task.Op == "start" {
+			if h.Task.root() {
 				ref.Task = h.taskRef(pin, p.self.Name)
-			} else if posts, e := p.groupPosts(g); e == nil && h.taskReplyBy(author, taskRoots(posts)[h.ReplyTo]) {
+			} else if posts, e := p.groupPosts(g); e == nil && g.taskReplyBy(h, author, taskRoots(posts)[h.ReplyTo]) {
 				ref.Task = h.taskRef(pin, p.self.Name)
 			}
 		}

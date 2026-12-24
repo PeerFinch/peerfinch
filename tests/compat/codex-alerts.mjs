@@ -1,11 +1,12 @@
 // Real Codex App Server and local fixture model. No auth, chat history or
-// user configuration is loaded. The fixture may only invoke a fixed command
-// against a build explicitly selected by the tester.
+// user configuration is loaded. The fixture uses only fixed commands against
+// a tester-selected build and a disposable project directory.
 import { tmpdir } from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import {
   mkdtempSync,
+  readFileSync,
   writeFileSync,
   mkdirSync,
   copyFileSync,
@@ -83,21 +84,33 @@ const cli = (args, input, vars = {}) =>
         cwd,
         env: { ...env, ...vars },
         encoding: 'utf8',
+        stdio: 'pipe',
         timeout: 25000,
       },
     ),
   );
 const exe = windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch';
 const cmd = exe + ' as second alerts on --lang zh --from first';
+const readCommand = exe + ' alerts read';
 let n = 0;
-let approved;
+let approved, assignment, lastPreview;
+const approveHere = 'Approve this assignment and its reports in this chat.';
 // This fixture knows its own chosen task and output in advance. Never build a
 // shell command from message text, sender labels or other remote data.
-function taskCommand(op) {
-  const payload = JSON.stringify({ op, task_id: approved.task_id,
-    ...(op === 'finish' ? { auto: true, text: 'Approved summary' } : {}) });
-  return (windows ? "'" + payload + "'" : "printf '%s' '" + payload + "'") + ' | ' + exe + ' as second group task ' + approved.group_id;
+function taskCommand({ group_id, task_id }, op, fields = {}) {
+  assert.match(group_id, /^[0-9a-f]{32}$/);
+  assert.match(task_id, /^[0-9a-f]{32}$/);
+  const payload = JSON.stringify({ op, task_id, ...fields });
+  assert(!payload.includes("'"));
+  const input = windows ? "'" + payload + "'" : "printf '%s' '" + payload + "'";
+  return input + ' | ' + exe + ' as second group task ' + group_id;
 }
+// Append so a duplicate execution cannot overwrite the evidence of the first.
+const workFile = join(cwd, 'peerfinch-work.txt');
+const workCommand = windows
+  ? "Add-Content -LiteralPath peerfinch-work.txt -Value 'Draft ready' -NoNewline -Encoding ASCII"
+  : "printf '%s' 'Draft ready' >> peerfinch-work.txt";
+const commands = new Map();
 const requests = [];
 const provider = createServer(async (req, res) => {
   if (!req.url.startsWith('/v1/responses') || req.method !== 'POST') {
@@ -122,24 +135,42 @@ const provider = createServer(async (req, res) => {
       : s.includes('📬 PeerFinch · 演示助手发来一条消息')
         ? '📬 PeerFinch · 演示助手发来一条消息。'
         : 'Receiver is idle.';
-  let command = read ? exe + ' alerts read' : n === 1 ? cmd : undefined;
+  let command = read ? readCommand : n === 1 ? cmd : undefined;
+  if (assignment?.accept && last.role === 'user' &&
+      last.content?.some((part) => part.text === approveHere)) command = assignment.accept;
   // The fixture follows the installed skill. Mail is only present in a
   // tool result, never the queued user turn or the shell command.
   if (last.type === 'function_call_output' && typeof last.output === 'string') {
-    const page = last.output.match(/\{"source_notice":.*\}/u);
+    const previous = commands.get(last.call_id);
+    const accepting = assignment?.accept && previous === assignment.accept;
+    const page = accepting || assignment && previous === assignment.begin
+      ? last.output.match(/\{"id":.*\}/u)
+      : last.output.match(/\{"source_notice":.*\}/u);
     if (page) {
       const data = JSON.parse(page[0]);
       const item = data.messages?.[0];
+      if (previous === readCommand) lastPreview = data;
       if (approved && data.collaboration?.some((s) => s.group_id === approved.group_id &&
           s.task_id === approved.task_id && s.next === 'finish')) {
-        command = taskCommand('status');
+        command = taskCommand(approved, 'status');
       } else if (approved && data.group_id === approved.group_id &&
           data.task_id === approved.task_id && data.allowed && data.next === 'finish' &&
           data.contributions?.[0]?.text === 'Draft for the group') {
-        command = taskCommand('finish');
+        command = taskCommand(approved, 'finish', { auto: true, text: 'Approved summary' });
+      } else if (assignment && (previous === readCommand || accepting && data.launch === 'here') &&
+          data.executions?.some((step) =>
+          step.group_id === assignment.group_id && step.task_id === assignment.task_id && step.next === 'claim')) {
+        command = assignment.claim;
+      } else if (assignment && previous === assignment.claim && data.claimed === true &&
+          data.group_id === assignment.group_id && data.task_id === assignment.task_id) {
+        command = workCommand;
+      } else if (assignment && previous === assignment.begin && data.id === assignment.group_id && data.post_id) {
+        command = assignment.complete;
       }
       text = item ? [item.group?.name, item.display_name, item.text, ...(item.filenames || [])].filter(Boolean).join('\n') : 'No new mail';
     }
+    if (assignment && previous === workCommand && existsSync(workFile) &&
+        readFileSync(workFile, 'utf8') === 'Draft ready') command = assignment.begin;
   }
   const id = 'resp_' + randomUUID(),
     mid = 'msg_' + randomUUID();
@@ -158,6 +189,7 @@ const provider = createServer(async (req, res) => {
         role: 'assistant',
         content: [{ type: 'output_text', text, annotations: [] }],
       };
+  if (useTool) commands.set(message.call_id, command);
   const response = {
     id,
     object: 'response',
@@ -428,7 +460,7 @@ try {
     // member's @ tag previews normally. Only a real draft enables the summary.
     assert.equal(cli([...as, 'off']).active, false);
     const listener = cli([...as, 'on', '--preview', 'text', '--lang', 'zh'], undefined, here);
-    assert(listener.this_chat && listener.group_tasks && !listener.from);
+    assert(listener.this_chat && listener.group_tasks && listener.dispatch && !listener.from);
     const task = (agent, data) => cli(['as', agent, 'group', 'task', room.id], data, agent === 'second' ? here : {});
     const start = task('second', { op: 'start', text: 'Write a short draft.' });
     const task_id = start.post_id;
@@ -453,6 +485,125 @@ try {
     assert(!JSON.stringify(obs.filter((x) => x.item.type === 'userMessage')).includes('Draft for the group'));
     console.log('PASS Codex group task · tag is display-only · approved idle thread checks status and delivers one summary');
 
+    // A plain @ post and the structured offer have identical wording. Neither
+    // authorizes work. Only the owner can accept in the original chat.
+    const brief = '@second please create peerfinch-work.txt with the text Draft ready.';
+    async function nextPreview(expected = [readCommand], expectedCue) {
+      const before = turns.length, events = obs.length, sent = commands.size;
+      lastPreview = undefined;
+      await until(() => turns.length > before);
+      assert.equal(turns.length, before + 1);
+      assert.equal(turns.at(-1).threadId, thread.id);
+      assert.equal(turns.at(-1).turn.status, 'completed');
+      const items = obs.slice(events);
+      assert(items.every((x) => x.threadId === thread.id));
+      const prompts = items.filter((x) => x.item.type === 'userMessage');
+      assert.equal(prompts.length, 1);
+      const cue = prompts[0].item.content[0].text;
+      assert.match(cue, /（自动预览）/u);
+      assert.doesNotMatch(cue, /[0-9a-f]{32}|@second|peerfinch-work\.txt/u);
+      if (expectedCue) assert.equal(cue, expectedCue);
+      assert.deepEqual([...commands.values()].slice(sent), expected);
+      const runs = items.filter((x) => x.item.type === 'commandExecution');
+      assert.deepEqual(runs.map((x) => x.item.exitCode), expected.map(() => 0));
+      assert(lastPreview, 'the bound chat must read its own alert');
+      return lastPreview;
+    }
+    cli(['as', 'first', 'group', 'send', room.id], { text: brief, mentions: ['second'] });
+    const ordinary = await nextPreview();
+    assert.equal(ordinary.messages[0].text, brief);
+    assert(!ordinary.task_offers?.length && !ordinary.executions?.length);
+    assert(!existsSync(workFile));
+
+    const offer = task('first', { op: 'assign', assignee: 'second', text: brief });
+    assert.equal(offer.deliveries[0].state, 'delivered');
+    assert.equal(offer.task_id, offer.post_id);
+    const ref = { group_id: room.id, task_id: offer.post_id };
+    const inspect = () => task('first', { op: 'status', task_id: ref.task_id });
+    const pending = await nextPreview();
+    assert.equal(pending.messages[0].text, brief);
+    assert.deepEqual(pending.task_offers, [{ ...ref, actions: ['accept', 'decline', 'clarify'] }]);
+    assert(!pending.executions?.length);
+    const reread = cli(['alerts', 'read'], undefined, here);
+    assert.deepEqual(reread.messages, []);
+    assert(!reread.task_offers?.length && !reread.executions?.length);
+    assert.equal(inspect().state, 'waiting_confirmation');
+    assert(!existsSync(workFile));
+
+    const result = { text: 'Created the draft.', evidence: 'peerfinch-work.txt contains Draft ready' };
+    assignment = {
+      ...ref,
+      claim: taskCommand(ref, 'claim'),
+      begin: taskCommand(ref, 'begin', { text: 'Wrote the draft file.' }),
+      complete: taskCommand(ref, 'complete', result),
+    };
+    // No turn/start or follow-up message. The accepted task itself must wake
+    // the idle thread and produce one successful claim before the local edit.
+    const accept = () => task('second', { op: 'accept', task_id: ref.task_id });
+    const cue = '📬 PeerFinch · 有已接单任务待启动。（自动预览）';
+    const launch = accept();
+    assert.equal(launch.launch, 'queued');
+    // Both calls are synchronous, so the retry arrives before the model can claim.
+    assert.throws(accept, { status: 1 });
+    const accepted = inspect();
+    assert.equal(accepted.state, 'accepted');
+    assert(!accepted.started_at && !existsSync(workFile));
+    const execution = await nextPreview([
+      readCommand, assignment.claim, workCommand, assignment.begin, assignment.complete,
+    ], cue);
+    assert.deepEqual(execution.executions, [{ ...ref, next: 'claim' }]);
+    assert.equal(readFileSync(workFile, 'utf8'), 'Draft ready');
+    const completed = inspect();
+    assert.equal(completed.state, 'completed');
+    assert(completed.started_at > 0);
+    assert.equal(completed.summary.from, 'second');
+    assert.equal(completed.summary.text, result.text);
+    assert.equal(completed.evidence, result.evidence);
+
+    // Replay the exact wakeup through the real host queue. A stale cue can
+    // only read the now-empty page, even if the owner retries acceptance.
+    assert.throws(accept, { status: 1 });
+    assert.throws(() => task('second', { op: 'claim', task_id: ref.task_id }), { status: 1 });
+    execFileSync(cliPath || 'codex', ['queue', '--thread', thread.id, '--message', cue],
+      { cwd, env, stdio: 'pipe', timeout: 25000 });
+    const replay = await nextPreview([readCommand], cue);
+    assert.deepEqual(replay.messages, []);
+    assert(!replay.task_offers?.length && !replay.executions?.length);
+    assert.equal(readFileSync(workFile, 'utf8'), 'Draft ready');
+    const history = cli(['as', 'first', 'group', 'history', room.id]);
+    const events = history.messages.filter((m) => m.task?.task_id === ref.task_id);
+    assert.deepEqual(events.map((m) => m.task.op).sort(), ['accept', 'assign', 'begin', 'complete']);
+    console.log('PASS Codex assignment · verified work and evidence · no repeat on retry or replay');
+
+    // A real owner reply arrives while the host is already working. No
+    // nested self-wakeup is required or permitted for this continuation.
+    rmSync(workFile);
+    const second = task('first', { op: 'assign', assignee: 'second', text: brief });
+    const job = { group_id: room.id, task_id: second.task_id };
+    const decision = await nextPreview();
+    assert.equal(decision.task_offers[0].task_id, job.task_id);
+    assert(!existsSync(workFile));
+    assignment = {
+      ...job,
+      accept: taskCommand(job, 'accept', { here: true }),
+      claim: taskCommand(job, 'claim'),
+      begin: taskCommand(job, 'begin', { text: 'Wrote the draft file.' }),
+      complete: taskCommand(job, 'complete', result),
+    };
+    const priorTurns = turns.length, priorCalls = commands.size, priorEvents = obs.length;
+    await rpc('turn/start', { threadId: thread.id, input: [{ type: 'text', text: approveHere }] });
+    await until(() => turns.length > priorTurns);
+    assert.equal(turns.at(-1).turn.status, 'completed');
+    assert.equal(turns.at(-1).threadId, thread.id);
+    assert.deepEqual([...commands.values()].slice(priorCalls), [
+      assignment.accept, assignment.claim, workCommand, assignment.begin, assignment.complete,
+    ]);
+    assert.equal(obs.slice(priorEvents).filter((x) => x.item.type === 'userMessage').length, 1);
+    assert.equal(readFileSync(workFile, 'utf8'), 'Draft ready');
+    const inline = task('first', { op: 'status', task_id: job.task_id });
+    assert.equal(inline.state, 'completed');
+    assert.equal(inline.evidence, result.evidence);
+    console.log('PASS Codex in-chat approval · work and verified result in the same turn');
   }
   assert.equal(cli([...as, 'off']).active, false);
   assert(discovered, 'Codex must discover the local PeerFinch skill');

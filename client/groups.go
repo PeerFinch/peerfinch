@@ -23,7 +23,7 @@ type groupBody struct {
 	Parents  []string `json:"parents,omitempty"`
 }
 type GroupInput struct {
-	Task     *GroupTaskInput `json:"task,omitempty" jsonschema:"For action task only. Text collaboration in a verified group."`
+	Task     *GroupTaskInput `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
 	Action   string          `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, send or task."`
 	Group    string          `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
 	Name     string          `json:"name,omitempty" jsonschema:"For create and rename."`
@@ -60,6 +60,12 @@ type GroupList struct {
 type GroupChange struct {
 	GroupInfo
 	PostID     string          `json:"post_id,omitempty"`
+	TaskID     string          `json:"task_id,omitempty"`
+	Assignment *taskListing    `json:"assignment,omitempty"`
+	Launch     string          `json:"launch,omitempty"`
+	Executions []groupTaskStep `json:"executions,omitempty"`
+	Source     string          `json:"source_notice,omitempty"`
+	Reason     string          `json:"reason,omitempty"`
 	Deliveries []GroupDelivery `json:"deliveries"`
 }
 
@@ -235,6 +241,14 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			return nil, err
 		}
 		switch in.Task.Op {
+		case "accept":
+			r, err := p.acceptDispatch(ctx, in.Group, in.Task.TaskID, in.Task.Here, chatTarget.adapter)
+			if err == nil {
+				r.Deliveries = p.settleGroup(ctx, r.Deliveries)
+			}
+			return r, err
+		case "claim":
+			return p.claimDispatch(ctx, in.Group, in.Task.TaskID)
 		case "status", "list", "allow", "stop":
 			return p.localTask(in.Group, *in.Task)
 		}
@@ -275,6 +289,14 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			}
 		}
 		result.Deliveries = p.settleGroup(ctx, result.Deliveries)
+		if in.Task != nil && in.Task.Op == "assign" {
+			// Return the assignee's state alongside the receipts. Failure to
+			// refresh the view cannot undo the send or justify a second one.
+			if _, s, e := p.dispatchSnapshot(result.ID, result.TaskID); e == nil {
+				item := s.listing()
+				result.Assignment, result.Source = &item, Notice
+			}
+		}
 		if result.PostID == "" {
 			if g, e := p.loadGroup(result.ID); e == nil && g != nil {
 				result.GroupInfo = p.groupInfo(g)
@@ -333,6 +355,20 @@ func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
 			return out, errGroupActive
 		}
 		h = g.latest.Header
+		h.TaskSince, h.HistorySince = 0, 0
+		if in.Action == "add" || in.Action == "rename" || in.Action == "sync" {
+			h.HistorySince = g.latest.Header.historyFloor()
+			if in.Action == "add" {
+				h.TaskSince = g.latest.Header.taskFloor()
+			}
+			if !slices.Equal(g.active, g.latest.Header.Members) {
+				// A voluntary departure need not increment the revision.
+				h.HistorySince = h.Revision
+				if in.Action == "add" {
+					h.TaskSince = h.Revision
+				}
+			}
+		}
 		h.Members = slices.Clone(g.active)
 		targets = g.active
 		if in.Action != "send" && in.Action != "task" && in.Action != "leave" && h.Members[0] != self {
@@ -407,6 +443,12 @@ func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
 			return out, errors.New("no available group recipients. Check permissions and roster_state. The owner can sync a missing roster")
 		}
 		out.PostID = event.postID()
+		if h.Task != nil {
+			out.TaskID = h.ReplyTo
+			if h.Task.root() {
+				out.TaskID = out.PostID
+			}
+		}
 	}
 	if err = p.indexGroup(event); err != nil {
 		for _, d := range event.Deliveries {
@@ -417,6 +459,9 @@ func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
 		return out, errors.New("could not save group event")
 	}
 	out.Deliveries = event.Deliveries
+	if h.Task != nil && (h.Task.Op == "block" || h.Task.Op == "complete" || h.Task.Op == "decline") {
+		_ = os.Remove(p.dispatchPath(h.ID, h.ReplyTo))
+	}
 	if h.Kind != "post" {
 		g, err = p.loadGroup(h.ID)
 		if err != nil || g == nil {

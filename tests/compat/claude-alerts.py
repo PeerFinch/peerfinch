@@ -28,9 +28,16 @@ read_command = "peerfinch alerts read"
 preview = os.environ.get("PEERFINCH_TEST_PREVIEW") == "1"
 group_preview = preview and connector == client  # Legacy connectors predate group chat.
 group_name = "审稿组"
+launch_cue = "📬 PeerFinch · 有已接单任务待启动。（自动预览）"
+approval = "Approve this draft task"
+task_commands = {op: "fixture-" + op for op in ("accept", "claim", "work", "begin", "complete")}
+calls = {}
+pages = []
+assignment = {}
 if preview:
     command += " --preview text"
     if group_preview:
+        command = command.replace(" --from first", "")
         cues.append("📬 PeerFinch · 演示助手发来一条消息。")
     cues = [cue + "（自动预览）" for cue in cues]
 requests = []
@@ -55,7 +62,11 @@ class Fixture(BaseHTTPRequestHandler):
         interactive = len(data.get("tools", [])) > 1
         requests.append((interactive, messages))
         text = next((s for s in cues if s in str(messages[-1])), "Receiver ready.")
-        read = preview and text in cues
+        action = command if len(messages) == 1 else None
+        if preview and (text in cues or launch_cue in str(messages[-1])):
+            action = read_command
+        if assignment and any(part.get("text") == approval for part in messages[-1]["content"] if isinstance(part, dict)):
+            action = task_commands["accept"]
         if preview and isinstance(messages[-1].get("content"), list):
             for part in messages[-1]["content"]:
                 if part.get("type") != "tool_result":
@@ -63,11 +74,26 @@ class Fixture(BaseHTTPRequestHandler):
                 result = part["content"]
                 if isinstance(result, list):
                     result = "".join(r.get("text", "") for r in result)
-                page = re.search(r'\{"source_notice":.*\}', result)
-                if page:
-                    item = json.loads(page.group())["messages"][0]
-                    heading = [item["group"]["name"]] if item.get("group") else []
-                    text = "\n".join([*heading, item["display_name"], item["text"], *item.get("filenames", [])])
+                previous = calls.get(part.get("tool_use_id"))
+                payload = re.search(r'\{"(?:source_notice|id)":.*\}', result)
+                data_out = json.loads(payload.group()) if payload else {}
+                if previous == read_command and interactive and "messages" in data_out:
+                    pages.append(data_out)
+                    if assignment and data_out.get("executions") == [{**assignment, "next": "claim"}]:
+                        action = task_commands["claim"]
+                    elif data_out["messages"]:
+                        item = data_out["messages"][0]
+                        heading = [item["group"]["name"]] if item.get("group") else []
+                        text = "\n".join([*heading, item["display_name"], item["text"], *item.get("filenames", [])])
+                elif previous == task_commands["claim"] and data_out.get("claimed") is True:
+                    if all(data_out.get(k) == v for k, v in assignment.items()):
+                        action = task_commands["work"]
+                elif previous == task_commands["work"] and "Draft ready" in result:
+                    action = task_commands["begin"]
+                elif previous == task_commands["begin"] and data_out.get("post_id"):
+                    action = task_commands["complete"]
+                elif previous == task_commands["complete"] and data_out.get("post_id"):
+                    text = "Draft verified."
         usage = dict(
             input_tokens=15, cache_creation_input_tokens=0, cache_read_input_tokens=0, output_tokens=0
         )
@@ -93,12 +119,13 @@ class Fixture(BaseHTTPRequestHandler):
         block = dict(type="text", text="")
         delta = dict(type="text_delta", text=text)
         reason = "end_turn"
-        if interactive and (len(messages) == 1 or read):
+        if interactive and action:
             block = dict(type="tool_use", id=f"toolu_alert{index}", name="Bash", input={})
+            calls[block["id"]] = action
             delta = dict(
                 type="input_json_delta",
                 partial_json=json.dumps(
-                    {"command": read_command if read else command, "description": "Check the isolated test inbox"}
+                    {"command": action, "description": "Exercise the isolated fixture"}
                 ),
             )
             reason = "tool_use"
@@ -188,9 +215,12 @@ def exercise(root, port):
             group = pf("as", "first", "group", "create", group_name, "second", "third")
             assert pf("as", "second", "group", "show", group["id"])["status"] == "active"
         send()  # An older receipt must not create a notification.
+        allowed = [command, read_command]
+        if group_preview:
+            allowed.extend(task_commands.values())
         ui = pexpect.spawn(
             claude,
-            ["--allowedTools", "Bash(" + command + ")", "Bash(" + read_command + ")", "--", "帮我接入 PeerFinch"],
+            ["--allowedTools", *(f"Bash({c})" for c in allowed), "--", "帮我接入 PeerFinch"],
             cwd=str(work),
             env=env,
             dimensions=(45, 138),
@@ -209,7 +239,7 @@ def exercise(root, port):
                     pass
                 if predicate():
                     return
-            raise AssertionError(f"No progress. Main requests {len(turns())}, state {status()}")
+            raise AssertionError(f"No progress. Main requests {len(turns())}, tools {list(calls.values())}, state {status()}")
 
         def turns():
             return [msgs for active, msgs in requests if active]
@@ -251,6 +281,67 @@ def exercise(root, port):
         print("PASS Claude Code · skill visible on turn one · idle TUI", "previews" if preview else "notices")
         if group_preview:
             print("PASS Claude Code · group name, sender alias and message in the idle conversation")
+            assert status()["dispatch"]
+            group_id = group["id"]
+
+            def task(**msg):
+                return pf("as", "first", "group", "task", group_id, msg=msg)
+
+            brief = "Write a draft in the isolated project"
+            offer = task(op="assign", assignee="second", text=brief)
+            task_id = offer["post_id"]
+            assert all(re.fullmatch(r"[0-9a-f]{32}", key) for key in (group_id, task_id))
+            assignment.update(group_id=group_id, task_id=task_id)
+            wait_for(lambda: "Writeadraftintheisolatedproject" in visible())
+            assert cues[-1] + " #4" in str(turns()[-2][-1])
+            assert pages[-1]["task_offers"] == [{**assignment, "actions": ["accept", "decline", "clarify"]}]
+            assert not pages[-1].get("executions")
+            assert task(op="status", task_id=task_id)["state"] == "waiting_confirmation"
+            # Only fixed, fixture-owned commands are permitted in this TUI.
+            # The host supplies its real session credentials to each tool.
+            draft = work / "draft.txt"
+            result = dict(text="Draft finished", evidence="draft.txt contains Draft ready")
+            for op, name in task_commands.items():
+                script = executables / name
+                if op == "work":
+                    body = "printf 'Draft ready' >> draft.txt\ncat draft.txt"
+                else:
+                    payload = dict(op=op, task_id=task_id)
+                    if op == "begin":
+                        payload.update(text="Wrote draft.txt")
+                    if op == "complete":
+                        payload.update(result)
+                    body = f"exec peerfinch as second group task {group_id} <<'EOF'\n{json.dumps(payload)}\nEOF"
+                script.write_text("#!/bin/sh\nset -eu\n" + body + "\n")
+                script.chmod(0o700)
+            assert not draft.exists()
+            start = len(calls)
+            ui.send(approval)
+            time.sleep(0.25)
+            ui.send("\r")
+            wait_for(lambda: "Draftverified." in visible())
+            assert list(calls.values())[start:] == [
+                task_commands["accept"], read_command, task_commands["claim"],
+                task_commands["work"], task_commands["begin"], task_commands["complete"],
+            ]
+            # Claude may append the inbound cue to the accept tool result.
+            launches = [
+                line.strip()
+                for turn in turns()
+                for part in turn[-1]["content"] if isinstance(part, dict)
+                for line in part.get("text", part.get("content", "")).splitlines()
+                if launch_cue in line
+            ]
+            assert launches == [launch_cue], launches
+            assert pages[-1]["executions"] == [{**assignment, "next": "claim"}]
+            assert draft.read_text() == "Draft ready"
+            completed = task(op="status", task_id=task_id)
+            assert completed["state"] == "completed" and completed["summary"]["from"] == "second"
+            assert completed["summary"]["text"] == result["text"] and completed["evidence"] == result["evidence"]
+            history = pf("as", "first", "group", "history", group_id)
+            ops = [m["task"]["op"] for m in history["messages"] if m.get("task", {}).get("task_id") == task_id]
+            assert sorted(ops) == ["accept", "assign", "begin", "complete"]
+            print("PASS Claude Code · one approved assignment, one host cue, one claim and one verified result")
     finally:
         if ui:
             ui.close(force=True)

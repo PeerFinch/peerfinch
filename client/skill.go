@@ -15,8 +15,10 @@ var skillDocument []byte
 var errSkill = errors.New("use skill status|install|update|remove [claude|codex] inside the intended host")
 var errSkillExists = errors.New("there is a different PeerFinch skill here. No changes made")
 
-// Exact digests of the official v0.4 through v0.8 text skills. Never replace a fork,
+// Exact digests of the official v0.4 through v0.10 text skills. Never replace a fork,
 // personal edits, a linked file, or a directory managed by a plugin host.
+const skillV010 = "c9804275c9a47ac5f89265a6a0d9f9dad46c8b75e137aa5874cd324b264f3a07"
+const skillV09 = "9672df718edc20fb514cabdbec7106eb7072d351a6e1657733834817d0b542aa"
 const skillV08 = "882749285b3e0d99233cca329420cf5f1ccc7da39f3b3d0a5ec86a8f7590839f"
 const skillV071 = "f0cd244f0649ef79bdda853a2e8d18229fd84181a5e82085f29a6db1c4b7329e"
 const skillV07 = "bc80e4788839ae53838f159e20fd851e24cb14c7f4fa29f63bf31d6292ab4bcd"
@@ -36,12 +38,14 @@ func skillState(path string) (string, error) {
 		return "different", nil
 	}
 	data, err := os.ReadFile(path)
-	switch {
-	case err != nil:
+	if err != nil {
 		return "", err
-	case bytes.Equal(data, skillDocument):
+	}
+	if bytes.Equal(data, skillDocument) {
 		return "installed", nil
-	case hash(data) == olderSkill || hash(data) == skillV05 || hash(data) == skillV06 || hash(data) == skillV07 || hash(data) == skillV071 || hash(data) == skillV08:
+	}
+	switch hash(data) {
+	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010:
 		return "older", nil
 	}
 	return "different", nil

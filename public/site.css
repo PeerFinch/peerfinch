@@ -268,6 +268,8 @@ h1 em{color:var(--green);font-style:normal}
 #group-request{white-space:pre-line;user-select:all}
 #group-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #group-chat .friend-steps>p{font-size:15px;line-height:1.55;color:var(--soft);padding-top:16px;border-top:1px solid var(--line)}
+/* Leave room for hanging punctuation in Chinese prompts. */
+:lang(zh-Hans) #group-chat :is(.steps li p,.section-copy>p){padding-inline-end:.5em}
 .friend-steps{background:white;border:1px solid var(--line);border-radius:25px;padding:clamp(24px,2.65vw,41px)}
 .steps{padding:0;counter-reset:step;list-style:none;margin:24px 0}
 .steps li{padding-left:46px;position:relative;margin:19px 0}

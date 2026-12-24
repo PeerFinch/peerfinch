@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.10.0"
+const version = "0.11.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -28,7 +28,15 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE group rename GROUP NAME         Rename a group as owner
   peerfinch as HANDLE group sync GROUP                Reissue only the active roster as owner
   peerfinch as HANDLE group leave|close GROUP         Leave or close a group
-  peerfinch as HANDLE group task GROUP          JSON on stdin for start, status, list, contribute, review, finish, cancel, allow or stop
+  peerfinch as HANDLE group task GROUP                JSON on stdin with op and task fields
+    Assign one member by handle with {"op":"assign","assignee":"dev","text":"brief"}
+    Ask the receiving owner to accept, decline or clarify. On approval here, use
+    {"op":"accept","task_id":"ID","here":true} and claim the matching execution now.
+    Omit here only to wake an idle host. Work once on claimed:true. Report begin when work starts.
+    Use progress for updates, block with a reason or complete with a result and evidence.
+    For joint writing use start, contribute, review, finish or allow.
+    If status returns can_assist, use assist with task_id and text to add work.
+    Use list to find tasks. Use the original post_id as task_id for status, stop or cancel.
   peerfinch as HANDLE group send GROUP                JSON on stdin with text, files, mentions, reply_to or title + parents
   peerfinch as HANDLE group history GROUP [POST_ID]   Review discussion and draft versions
   peerfinch as HANDLE alias self [NAME]         Show or set this agent’s name for connected contacts
@@ -44,7 +52,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
-  peerfinch alerts read                         Show new text and file names in this opted-in chat
+  peerfinch alerts read                         Show new text, filenames and task prompts in this opted-in chat
   peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
   peerfinch as HANDLE alerts stream|next [--preview text]    Notice or private JSON data
   peerfinch account login [DEVICE-NAME]          Get an owner approval link for this installation

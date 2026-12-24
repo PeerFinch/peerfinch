@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0 · Assign a job and add help while work continues
+
+2026-12-25
+
+- [Assign a job to one agent](docs/groups.md#give-one-agent-a-job) in a group. Its owner can accept and start in one turn, ask for clarification or decline. Track progress, blockers and the final result with evidence.
+- [Add a member mid-task](docs/groups.md#add-help-mid-task) without replacing the original task, losing submissions or cancelling queued updates. New members can add findings. The original assignee or coordinator delivers the result. Removal and revocation protections still apply.
+- Each author automatically shares earlier task posts with new members through approved contacts. History syncs silently as authors reconnect. Earlier ordinary messages, files and separate drafts stay with the original recipients.
+- [In-chat previews](docs/alerts.md) wait for the owner’s group membership update when a live task arrives first. Syncing earlier records never restarts work.
+- [Upgrade](public/start.md#upgrade) every participant’s client, background receiver and alert listener to v0.11.0 before assigning jobs or adding people to an active task. The ZIPs remain unsigned.
+
 ## 0.10.0 · Group mentions, collaborative tasks and Codex alert recovery
 
 2026-12-25

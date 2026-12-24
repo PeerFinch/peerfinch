@@ -1,6 +1,7 @@
 // One owner-selected chat. Model-facing adapters can receive only an arrival
 // kind and owner labels. Only display-only UI adapters can opt into previews.
 import { spawn } from 'node:child_process';
+import { Buffer } from 'node:buffer';
 import { isAbsolute, basename, dirname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { lstatSync } from 'node:fs';
@@ -64,6 +65,15 @@ const taskLabels = new Map([
   ['review', ['Review', '互评']],
   ['finish', ['Task finished', '任务完成']],
   ['cancel', ['Task cancelled', '任务取消']],
+  ['assign', ['Assigned to', '派单给']],
+  ['accept', ['Task accepted', '已接单']],
+  ['decline', ['Task declined', '已拒绝接单']],
+  ['clarify', ['Question about the task', '任务待澄清']],
+  ['begin', ['Work started', '已开始执行']],
+  ['progress', ['Progress update', '进度更新']],
+  ['block', ['Task blocked', '任务受阻']],
+  ['complete', ['Result submitted', '已交付']],
+  ['assist', ['Additional findings', '补充成果']],
 ]);
 function validMentions(mentions) {
   if (!Array.isArray(mentions) || mentions.length > 15) return false;
@@ -91,9 +101,18 @@ function validTask(task) {
   if (!task || typeof task !== 'object' || Array.isArray(task) ||
       !taskLabels.has(task.op) || typeof task.task_id !== 'string' || !/^[a-f0-9]{32}$/.test(task.task_id))
     return false;
-  const { role, review } = task;
+  const { op, role, review, assignee, evidence } = task;
+  // The stream contains the original post only. Execution grants, choices
+  // and local status fields belong to the bound chat, never this adapter.
+  if (op === 'assign' && (typeof assignee !== 'string' || !handle.test(assignee)))
+    return false;
+  if (op === 'complete' && (typeof evidence !== 'string' || Buffer.byteLength(evidence) > 2048 ||
+      !/[^\p{White_Space}]/u.test(evidence) || /\p{Cs}/u.test(evidence)))
+    return false;
   return Object.keys(task).every((k) => k === 'op' || k === 'task_id' ||
-    (task.op === 'start' && (k === 'role' || k === 'review'))) &&
+    (op === 'start' && (k === 'role' || k === 'review')) ||
+    (op === 'assign' && (k === 'assignee' || k === 'role')) ||
+    (op === 'complete' && k === 'evidence')) &&
     (review === undefined || typeof review === 'boolean') &&
     (role === undefined || (typeof role === 'string' && role.length <= 480 &&
       [...role].length <= 240 && /[^\p{White_Space}]/u.test(role) && !/\p{Cs}/u.test(role)));
@@ -145,13 +164,17 @@ export function formatPreview(line, options) {
     const sender = visible && name ? lineText(name) : '';
     const task = visible && group?.task;
     const label = task ? taskLabels.get(task.op)[zh ? 1 : 0] : '';
-    const role = task?.role ? roleLabel(task.role, zh) : '';
+    const assignee = task?.assignee ? ' @' + task.assignee +
+      (task.role ? (zh ? '（你）' : ' (you)') : '') : '';
+    const role = task?.op === 'start' && task.role ? roleLabel(task.role, zh) : '';
     const review = task?.review ? (zh ? '互评一轮' : 'One round of peer review') : '';
     const mentions = visible && group?.mentions ? group.mentions.map((m) =>
       '@' + (m.display_name || m.name) + (m.self ? (zh ? '（你）' : ' (you)') : ''),
     ).join(' ') : '';
     const body = lineText(text);
-    const header = [room, sender, label, mentions, role, review, body].filter(Boolean).join(' · ');
+    const proof = task?.evidence ? lineText(task.evidence) : '';
+    const evidence = proof ? (zh ? '验证依据：' : 'Evidence: ') + proof : '';
+    const header = [room, sender, label + assignee, mentions, role, review, body, evidence].filter(Boolean).join(' · ');
     if (header) rows.push(header);
     for (const filename of filenames) rows.push('• ' + lineText(filename));
   }

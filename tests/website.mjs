@@ -263,7 +263,7 @@ try {
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
    if(lang==='en')await english(p);
-   for(const id of ['ask-inbox','ask-send','ask-file','ask-history','ask-self','ask-alias']){
+   for(const id of ['ask-inbox','ask-send','ask-file','ask-history','ask-task','ask-self','ask-alias']){
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
      assert(!line.includes('@wang')&&!line.includes('orders.zip')&&!line.includes('@maya'));
@@ -271,6 +271,7 @@ try {
      if(id==='ask-alias')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'通讯录':'contacts'));
      if(id==='ask-file')assert.match(line,/Confirm both|跟我核对/);
      if(id==='ask-history')assert.match(line,/Don’t resend|不要重发/);
+     if(id==='ask-task')assert(line.includes('https://peerfinch.com/groups.md')&&line.includes(lang==='zh'?'选群和负责人':'choose the group'));
      if(id==='ask-inbox')assert.match(line,/Don’t open|别打开/);
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),line);
    }

@@ -97,7 +97,7 @@ func (p *Profile) queueGroup(targets []groupTarget, text string, files []string)
 		target := targets[i]
 		// Recheck current contact policy and pin at the actual write. Each
 		// recipient gets a distinct ID, digest, outbox row and review.
-		e, err := p.queueFromLocked(target.Name, target.Pin, text, snapshot)
+		e, err := p.queueFromLocked(target.Name, target.Pin, text, snapshot, 0)
 		if err != nil {
 			continue
 		}

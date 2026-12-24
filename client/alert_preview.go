@@ -33,6 +33,8 @@ type previewItem struct {
 type previewPage struct {
 	Source        string          `json:"source_notice"`
 	Collaboration []groupTaskStep `json:"collaboration,omitempty"`
+	TaskOffers    []taskOffer     `json:"task_offers,omitempty"`
+	Executions    []groupTaskStep `json:"executions,omitempty"`
 	Messages      []previewItem   `json:"messages"`
 	More          bool            `json:"more,omitempty"`
 	Overflow      bool            `json:"older_in_inbox,omitempty"`
@@ -95,6 +97,13 @@ func (p *Profile) readAlerts(out io.Writer) error {
 	page.Collaboration = p.taskSteps(page.Messages)
 	if len(page.Collaboration) > 0 {
 		page.Source = taskPreviewNotice
+	}
+	if s.Dispatch {
+		page.TaskOffers = p.taskOffers(page.Messages)
+		page.Executions = p.awaitingClaims(s)
+		if len(page.TaskOffers) > 0 || len(page.Executions) > 0 {
+			page.Source = dispatchPreviewNotice
+		}
 	}
 	// Check that the exact listener still exists after reading local data.
 	if !p.hasRunID(alertRequestFile, s.ID) || !p.alertRunning() || !p.running() {
@@ -175,6 +184,85 @@ func (p *Profile) previewBatch(o alertOptions, ids []string, paged bool, delay *
 		return cmp.Compare(x.received, y.received)
 	})
 	return page, count, nil
+}
+
+// Only scan() can supply new IDs. A live task may beat the owner's roster
+// over another link. Keep its ID out of Recent until the post is verifiable,
+// otherwise a fast alerts read would permanently consume an empty preview.
+// The wait list is bounded, local to this listener and discarded on restart.
+func (a *arrivalIndex) readyArrivals(p *Profile, o alertOptions, ids []string, now time.Time) []string {
+	if len(ids) == 0 && (len(a.waiting) == 0 || now.Before(a.recheck)) {
+		return nil
+	}
+	account, err := p.members()
+	if err != nil {
+		return nil
+	}
+	// Any new arrival can be the roster, including one outside the sender
+	// filter. Also recheck after a quiet interval for a late index commit.
+	ids = append(a.waiting, ids...)
+	a.waiting = nil
+	a.recheck = now.Add(5 * time.Second)
+	groups := make(map[string]*groupState)
+	var ready []string
+	for _, id := range ids {
+		arrival, ok := p.checkArrival(account, o, id)
+		if !ok {
+			continue
+		}
+		if o.Preview == "text" && arrival.files == 0 {
+			show, wait := p.checkTaskArrival(id, arrival.peer, groups)
+			if wait {
+				a.waiting = append(a.waiting, id)
+				if len(a.waiting) > alertBacklog {
+					a.waiting = a.waiting[1:]
+				}
+			}
+			if !show {
+				continue
+			}
+		}
+		ready = append(ready, id)
+	}
+	return ready
+}
+
+// Only an absent index or a newer roster warrants a retry. Drop historical
+// copies, revoked memberships and invalid posts without waking a host.
+func (p *Profile) checkTaskArrival(id string, sender Contact, groups map[string]*groupState) (show, wait bool) {
+	var row struct{ Message struct{ Text string } }
+	if readJSON(p.file("inbox", id), &row) != nil {
+		return false, false
+	}
+	h, body, parsed := parseGroup(row.Message.Text)
+	if !parsed || h.Task == nil {
+		return true, false
+	}
+	pin := hash(sender.Key)
+	if h.Kind != "post" || !h.valid(sender.Name, pin, body, 0) {
+		return false, false
+	}
+	g, loaded := groups[h.ID]
+	if !loaded {
+		var err error
+		g, err = p.loadGroup(h.ID)
+		if err != nil {
+			return false, false
+		}
+		groups[h.ID] = g
+	}
+	if g == nil || g.latest.Header.Revision < h.Revision {
+		return false, true
+	}
+	path := (groupEvent{Header: h, InboxID: id}).path(p)
+	info, err := os.Lstat(path)
+	if err != nil {
+		return false, os.IsNotExist(err)
+	}
+	var post groupEvent
+	return info.Mode().IsRegular() && readJSON(path, &post) == nil && !post.Historical &&
+		post.InboxID == id && post.Author == sender.Name && post.Pin == pin && post.Header.encode("") == h.encode("") &&
+		g.currentTaskRoster(h.Revision, h.Task.Roster) && g.visible(post, p.self.Name, hash(p.card().Key)), false
 }
 
 // A receipt is visible in the inbox just before indexIncoming commits its

@@ -132,6 +132,52 @@ test('Group UI previews show mentions and task labels without expanding arrival 
   }
 });
 
+test('Assignments and help stay read-only in a mixed UI preview', () => {
+  const opts = { preview: 'text' };
+  const item = (op, fields = {}) => ({
+    group: { id: 'a'.repeat(32), name: 'Launch', kind: 'post', revision: 2,
+      task: { op, task_id: 'c'.repeat(32), ...fields } },
+    from: 'lead', display_name: 'Lead', text: 'Update',
+  });
+  const data = (...messages) => JSON.stringify({ messages });
+  const cases = [
+    ['assign', { assignee: 'dev' }, 'Assigned to @dev', '派单给 @dev'],
+    ['assign', { assignee: 'dev', role: 'assignee' }, 'Assigned to @dev (you)', '派单给 @dev（你）'],
+    ['accept', {}, 'Task accepted', '已接单'],
+    ['decline', {}, 'Task declined', '已拒绝接单'],
+    ['clarify', {}, 'Question about the task', '任务待澄清'],
+    ['begin', {}, 'Work started', '已开始执行'],
+    ['progress', {}, 'Progress update', '进度更新'],
+    ['block', {}, 'Task blocked', '任务受阻'],
+    ['assist', {}, 'Additional findings', '补充成果'],
+    ['complete', { evidence: '12\n\u001b\u202epassed' }, 'Result submitted', '已交付'],
+  ];
+  const mixed = data({ text: 'Before' }, ...cases.map(([op, fields]) => item(op, fields)), { text: 'After' });
+  for (const lang of ['en', 'zh']) {
+    const rows = cases.map(([op, , en, zh]) =>
+      '[Launch] · Lead · ' + (lang === 'zh' ? zh : en) + ' · Update' +
+      (op === 'complete' ? (lang === 'zh' ? ' · 验证依据：12 passed' : ' · Evidence: 12 passed') : ''));
+    assert.equal(formatPreview(mixed, { ...opts, lang }), ['Before', ...rows, 'After'].join('\n'));
+  }
+  assert.equal(formatPreview(mixed, { ...opts, showAliases: false }),
+    ['Before', ...cases.map(() => 'Update'), 'After'].join('\n'));
+  assert.equal(formatNotice(mixed, opts), undefined);
+  assert.equal(formatPreview(mixed, {}), undefined);
+  assert.ok(formatPreview(data(item('complete', { evidence: '🙂'.repeat(512) })), opts));
+  for (const bad of [
+    item('assign'), item('assign', { assignee: 'dev', review: true }),
+    ...[null, [], 'Lead', '@dev', 'dev\n', 'a'.repeat(32)].map((assignee) => item('assign', { assignee })),
+    ...[null, 1, ' ', '\ud800', 'a'.repeat(241)].map((role) => item('assign', { assignee: 'dev', role })),
+    item('complete'), ...[null, [], 1, '', '\n ', '\ud800', '🙂'.repeat(512) + '!'].map((evidence) => item('complete', { evidence })),
+    item('accept', { role: 'assignee' }), item('assist', { assignee: 'dev' }),
+    item('progress', { evidence: 'no' }), item('progress', { state: 'in_progress' }),
+    item('begin', { auto: true }), item('claim'), item('allow'), item('stop'),
+  ]) {
+    for (const showAliases of [true, false])
+      assert.equal(formatPreview(data(bad), { ...opts, showAliases }), undefined);
+  }
+});
+
 test('Host extensions require explicit, narrowly scoped settings', async () => {
   assert.doesNotThrow(() => openclaw.register({}));
   assert.throws(
@@ -382,6 +428,13 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     assert.equal(task.next, 'contribute');
     assert.deepEqual(task.contributions, []);
     assert.equal(task.allowed, false);
+    const job = group('first', 'task', { op: 'assign', assignee: 'receiver', text: '核对数据' });
+    await until(() => events.at(-1).message === prefix + '派单给 @receiver（你） · 核对数据');
+    const status = group('receiver', 'task', { op: 'status', task_id: job.post_id });
+    assert.equal(status.state, 'waiting_confirmation');
+    assert.equal(status.allowed, false);
+    group('first', 'send', { text: '继续讨论' });
+    await until(() => events.at(-1).message === prefix + '继续讨论');
     assert.equal(notice, undefined);
     close();
     await until(() => !state().active);

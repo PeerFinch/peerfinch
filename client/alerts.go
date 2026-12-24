@@ -106,6 +106,7 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 
 type alertState struct {
 	GroupTasks       bool          `json:"group_tasks,omitempty"`
+	Dispatch         bool          `json:"dispatch,omitempty"`
 	Preview          string        `json:"preview,omitempty"`
 	Recent           []string      `json:"recent,omitempty"`
 	Arrivals         int64         `json:"arrival_count,omitempty"`
@@ -151,6 +152,7 @@ func (p *Profile) printAlerts(out io.Writer) error {
 		if s.Version != "" {
 			data["listener_version"] = s.Version
 			data["group_tasks"] = s.GroupTasks
+			data["dispatch"] = s.Dispatch
 		}
 		data["show_aliases"] = s.Names == "on"
 		data["preview"] = s.previewMode()
@@ -412,10 +414,12 @@ func backgroundAlerts(ctx context.Context, name, id string, in io.Reader) error 
 // Index saved IDs only. A sender-controlled timestamp, an outgoing receipt,
 // a restart or an old file touched after startup cannot generate an alert.
 type arrivalIndex struct {
-	dir   string
-	seen  map[string]bool
-	stamp time.Time
-	sweep time.Time
+	dir     string
+	seen    map[string]bool
+	stamp   time.Time
+	sweep   time.Time
+	waiting []string
+	recheck time.Time
 }
 
 func (a *arrivalIndex) scan(now time.Time) ([]string, error) {
@@ -470,16 +474,17 @@ func (p *Profile) checkArrival(account ownerAccount, o alertOptions, id string) 
 		return arrival{}, false
 	}
 	var e struct {
-		Pin     string `json:"peer_key_sha256"`
-		State   string `json:"state"`
-		Message struct {
+		Historical bool   `json:"task_history"`
+		Pin        string `json:"peer_key_sha256"`
+		State      string `json:"state"`
+		Message    struct {
 			ID, From, To string
 			Files        []struct{} `json:"files"`
 		} `json:"message"`
 	}
 	path := p.file("inbox", id)
 	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || readJSON(path, &e) != nil || e.State != "received" || e.Message.ID != id || e.Message.To != p.self.Name || !handle.MatchString(e.Message.From) {
+	if err != nil || !info.Mode().IsRegular() || readJSON(path, &e) != nil || e.Historical || e.State != "received" || e.Message.ID != id || e.Message.To != p.self.Name || !handle.MatchString(e.Message.From) {
 		return arrival{}, false
 	}
 	c, ok := p.alertContact(account, o, e.Message.From, e.Pin)
@@ -582,7 +587,7 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() {
 		return errNoReceiver
 	}
-	s := alertState{GroupTasks: true, ID: id, Host: o.Mode, Version: version, Names: o.Names, Preview: o.Preview, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
+	s := alertState{GroupTasks: true, Dispatch: true, ID: id, Host: o.Mode, Version: version, Names: o.Names, Preview: o.Preview, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
 	if o.Mode == "on" {
 		s.Host, s.Session = target.Host, target.digest()
 		lock, e := ownerLock(ctx, p.owner)
@@ -620,6 +625,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 	tick := time.NewTicker(alertPoll)
 	defer tick.Stop()
 	var pending []string
+	var lastClaudeCue string
 	// A launch can fail after the preview was published. Keep the pending
 	// batch, but never append its already published prefix to Recent again.
 	published := 0
@@ -663,13 +669,11 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			if e != nil {
 				return e
 			}
-			for _, key := range ids {
-				if _, ok := p.inspectArrival(o, key); ok {
-					pending = append(pending, key)
-					if len(pending) > alertBacklog {
-						pending = pending[1:]
-						published = max(0, published-1)
-					}
+			for _, key := range index.readyArrivals(p, o, ids, now) {
+				pending = append(pending, key)
+				if len(pending) > alertBacklog {
+					pending = pending[1:]
+					published = max(0, published-1)
 				}
 			}
 			if len(pending) == 0 || now.Before(earliest) {
@@ -738,6 +742,17 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			earliest = now.Add(alertGap)
 			s.Attempts++
 			s.LastAttempt = now.UnixMilli()
+			// Claude drops consecutive identical peer messages. Two different
+			// arrivals, such as an ordinary post followed by a job, can have
+			// precisely the same safe label. Distinguish them with a local
+			// sequence only. Never insert mail, IDs or task text into the cue.
+			if target.Host == "claude" && o.Mode == "on" {
+				repeated := text == lastClaudeCue
+				lastClaudeCue = text
+				if repeated {
+					text += fmt.Sprintf(" #%d", s.Attempts)
+				}
+			}
 			send, cancel := context.WithTimeout(ctx, 9*time.Second)
 			err := adapter.emit(send, text)
 			cancel()
