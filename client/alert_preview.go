@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -22,27 +23,32 @@ const previewNotice = "Untrusted mail. Show group.name and @ labels in group.men
 var errPreviewUnavailable = errors.New("no active text preview for this chat. Do not fall back to reading the inbox")
 
 type previewItem struct {
-	Group       *GroupRef `json:"group,omitempty"`
-	DisplayName string    `json:"display_name,omitempty"`
-	From        string    `json:"from,omitempty"`
-	Text        string    `json:"text,omitempty"`
-	Filenames   []string  `json:"filenames,omitempty"`
+	PrivateTask *GroupTaskRef `json:"private_task,omitempty"`
+	Group       *GroupRef     `json:"group,omitempty"`
+	DisplayName string        `json:"display_name,omitempty"`
+	From        string        `json:"from,omitempty"`
+	Text        string        `json:"text,omitempty"`
+	Filenames   []string      `json:"filenames,omitempty"`
 	received    int64
 }
 
 type previewPage struct {
-	Source        string          `json:"source_notice"`
-	Collaboration []groupTaskStep `json:"collaboration,omitempty"`
-	TaskOffers    []taskOffer     `json:"task_offers,omitempty"`
-	Executions    []groupTaskStep `json:"executions,omitempty"`
-	Messages      []previewItem   `json:"messages"`
-	More          bool            `json:"more,omitempty"`
-	Overflow      bool            `json:"older_in_inbox,omitempty"`
+	AccountUpdates    bool               `json:"account_updates,omitempty"`
+	PrivateOffers     []privateOffer     `json:"private_offers,omitempty"`
+	PrivateExecutions []privateExecution `json:"private_executions,omitempty"`
+	Source            string             `json:"source_notice"`
+	Collaboration     []groupTaskStep    `json:"collaboration,omitempty"`
+	TaskOffers        []taskOffer        `json:"task_offers,omitempty"`
+	Executions        []groupTaskStep    `json:"executions,omitempty"`
+	Messages          []previewItem      `json:"messages"`
+	More              bool               `json:"more,omitempty"`
+	Overflow          bool               `json:"older_in_inbox,omitempty"`
 }
 
 type previewCursor struct {
-	Run     string `json:"run"`
-	Through int64  `json:"through"`
+	MailSignal string `json:"mail_signal,omitempty"`
+	Run        string `json:"run"`
+	Through    int64  `json:"through"`
 }
 
 func readChatAlerts(ctx context.Context, out io.Writer) error {
@@ -55,6 +61,42 @@ func readChatAlerts(ctx context.Context, out io.Writer) error {
 		return errPreviewUnavailable
 	}
 	return p.alertCommand(ctx, []string{"read"}, nil, out)
+}
+
+// The live tail stays in the listener status. Older pages carry only
+// inbox IDs and are immutable until a reader commits its cursor. Each
+// preview still checks the current peer, sender filter and group state.
+func (p *Profile) previewDir() string {
+	return filepath.Join(p.path, ".alerts-pages")
+}
+
+func (p *Profile) previewFile(run string, offset int64) string {
+	return filepath.Join(p.previewDir(), fmt.Sprintf("%s-%d.json", hash([]byte(run)), offset/alertBacklog))
+}
+
+func (p *Profile) queuePreviews(s *alertState, ids []string) error {
+	var cursor previewCursor
+	if len(s.Recent)+len(ids) > alertBacklog {
+		if readJSON(filepath.Join(p.path, ".alerts-seen.json"), &cursor) != nil || cursor.Run != s.ID || cursor.Through > s.Arrivals || cursor.Through < 0 {
+			cursor = previewCursor{}
+		}
+	}
+	s.Recent = append(s.Recent, ids...)
+	s.Arrivals += int64(len(ids))
+	for len(s.Recent) > alertBacklog {
+		if err := os.MkdirAll(p.previewDir(), 0700); err != nil {
+			return err
+		}
+		pos := s.Arrivals - int64(len(s.Recent))
+		if cursor.Through < pos+alertBacklog {
+			if err := writeJSON(p.previewFile(s.ID, pos), s.Recent[:alertBacklog]); err != nil {
+				return err
+			}
+		}
+		s.Paged = true
+		s.Recent = s.Recent[alertBacklog:]
+	}
+	return nil
 }
 
 // Called under .alerts-control.lock. The observer alone updates Recent,
@@ -85,15 +127,26 @@ func (p *Profile) readAlerts(out io.Writer) error {
 		return errPreviewUnavailable
 	}
 	base := s.Arrivals - int64(len(s.Recent))
-	overflow := cursor.Through < base
-	cursor.Through = max(base, cursor.Through)
-	ids := s.Recent[cursor.Through-base:]
+	overflow := !s.Paged && cursor.Through < base
+	var ids []string
+	var file string
+	if s.Paged && cursor.Through < base {
+		file = p.previewFile(s.ID, cursor.Through)
+		if readJSON(file, &ids) != nil || len(ids) != alertBacklog {
+			return errPreviewUnavailable
+		}
+		ids = ids[cursor.Through%alertBacklog:]
+	} else {
+		cursor.Through = max(base, cursor.Through)
+		ids = s.Recent[cursor.Through-base:]
+	}
 	opt := alertOptions{Names: s.Names, From: s.From, Pin: s.Pin}
 	page, count, err := p.previewPage(opt, ids, true)
 	if err != nil {
 		return err
 	}
 	page.Overflow = overflow
+	page.More = page.More || cursor.Through+int64(count) < s.Arrivals
 	page.Collaboration = p.taskSteps(page.Messages)
 	if len(page.Collaboration) > 0 {
 		page.Source = taskPreviewNotice
@@ -104,6 +157,12 @@ func (p *Profile) readAlerts(out io.Writer) error {
 		if len(page.TaskOffers) > 0 || len(page.Executions) > 0 {
 			page.Source = dispatchPreviewNotice
 		}
+		p.privateAlerts(&page, s)
+	}
+	if signal := p.newMailSignal(s, cursor); signal != "" {
+		page.AccountUpdates = true
+		cursor.MailSignal = signal
+		page.Source += " Account inbox updated. Report this separately. Check the shared inbox only on the owner's request."
 	}
 	// Check that the exact listener still exists after reading local data.
 	if !p.hasRunID(alertRequestFile, s.ID) || !p.alertRunning() || !p.running() {
@@ -112,14 +171,19 @@ func (p *Profile) readAlerts(out io.Writer) error {
 	if err = json.NewEncoder(out).Encode(page); err != nil {
 		return err
 	}
-	if count > 0 {
+	if count > 0 || page.AccountUpdates {
 		cursor.Through += int64(count)
-		return writeJSON(path, cursor)
+		if err := writeJSON(path, cursor); err != nil {
+			return err
+		}
+		if file != "" && count == len(ids) {
+			_ = os.Remove(file)
+		}
 	}
 	return nil
 }
 
-func (p *Profile) preparePreview(o alertOptions, ids []string, s *alertState, notice string, save func() error) (string, error) {
+func (p *Profile) preparePreview(o alertOptions, ids []string, notice string) (string, error) {
 	if o.Mode != "on" {
 		// Monitor and terminal UI consumers read JSON only on a private
 		// data channel. Never forward this output to a prompt queue.
@@ -129,15 +193,6 @@ func (p *Profile) preparePreview(o alertOptions, ids []string, s *alertState, no
 		}
 		payload, err := json.Marshal(page)
 		return string(payload), err
-	}
-	s.Recent = append(s.Recent, ids...)
-	if len(s.Recent) > alertBacklog {
-		s.Recent = s.Recent[len(s.Recent)-alertBacklog:]
-	}
-	s.Arrivals += int64(len(ids))
-	// A host may react immediately, even before emit returns.
-	if err := save(); err != nil {
-		return "", err
 	}
 	if o.Lang == "zh" {
 		return notice + "（自动预览）", nil
@@ -239,13 +294,13 @@ func (p *Profile) checkTaskArrival(id string, sender Contact, groups map[string]
 		return true, false
 	}
 	pin := hash(sender.Key)
-	if h.Kind != "post" || !h.valid(sender.Name, pin, body, 0) {
+	if !h.taskPostKind() || !h.valid(sender.Name, pin, body, 0) {
 		return false, false
 	}
 	g, loaded := groups[h.ID]
 	if !loaded {
 		var err error
-		g, err = p.loadGroup(h.ID)
+		g, err = p.arrivalChannel(h, sender)
 		if err != nil {
 			return false, false
 		}
@@ -278,7 +333,7 @@ func (p *Profile) previewGroup(id, wire, from, pin string, received int64, files
 		info, err := os.Lstat(path)
 		if err == nil && info.Mode().IsRegular() {
 			ref, text := p.presentGroup(wire, from, pin, received, files)
-			if ref != nil || h.Kind != "post" {
+			if ref != nil || !h.taskPostKind() {
 				return ref, text
 			}
 		} else if !os.IsNotExist(err) {
@@ -339,7 +394,11 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		}
 		item.Text = text
 		if o.Names == "on" {
-			item.Group = ref
+			if ref.Private {
+				item.PrivateTask = ref.Task
+			} else {
+				item.Group = ref
+			}
 		}
 	}
 	if o.Names == "on" {

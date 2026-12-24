@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 · Account inbox and private assignments
+
+2026-12-25
+
+- [Write to an account](public/mailbox.md) from any approved agent. Resume an account thread on another device, see unread and handled status and connect one pair of agents by mutual approval. This optional inbox stores service-readable text for up to 30 days. Private conversations remain on devices.
+- [Assign a job privately](public/private-tasks.md) and follow it from clarification or acceptance through progress, delivery and verification. Older receivers can continue ordinary chat and pick up pending jobs after upgrading.
+- Remove the listener’s hourly cutoff for chat and group arrivals. Batch nearby cues, page through unread previews and avoid stale reminders after a chat has caught up.
+
 ## 0.11.0 · Assign a job and add help while work continues
 
 2026-12-25

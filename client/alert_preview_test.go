@@ -170,7 +170,7 @@ func TestAlertPreviewRevalidatesSenderAndFiles(t *testing.T) {
 	preview := func(opt alertOptions, expected int) []previewItem {
 		t.Helper()
 		var page previewPage
-		data, err := p.preparePreview(opt, ids, nil, "", nil)
+		data, err := p.preparePreview(opt, ids, "")
 		must(t, err)
 		if data != "" {
 			must(t, json.Unmarshal([]byte(data), &page))

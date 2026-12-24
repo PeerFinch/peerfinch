@@ -59,8 +59,8 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 	// groupPosts has already checked membership and deduplicated post IDs.
 	// A second published post claiming the same sequence is a conflict.
 	updates := make(map[int]GroupMessage)
-	var cancel *GroupMessage
-	var failedSeq int
+	var cancel, verification *GroupMessage
+	var failedSeq, verifiedSeq int
 	for _, e := range events {
 		if !g.taskReplyBy(e.Header, e.Author, root) || e.Header.Task.Op == "assist" {
 			continue
@@ -75,6 +75,13 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 			if t.Op == "cancel" || t.Seq >= failedSeq {
 				s.ManualRetry, failedSeq = t.Op, t.Seq
 			}
+			continue
+		}
+		if t.Op == "verify" {
+			if verification != nil {
+				return s, errTaskPhase
+			}
+			verification, verifiedSeq = &msg, t.Seq
 			continue
 		}
 		if t.Op == "cancel" {
@@ -116,7 +123,13 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 			s.LastUpdate = nil
 		}
 	}
-	if cancel != nil {
+	if verification != nil {
+		if g.privatePeer == "" || cancel != nil || verifiedSeq != s.Seq || s.State != "completed" || s.Summary == nil {
+			return s, errTaskPhase
+		}
+		s.State, s.Verification = "verified", verification
+		s.UpdatedAt = max(s.UpdatedAt, verification.Created)
+	} else if cancel != nil {
 		s.State, s.Reason, s.LastUpdate = "cancelled", cancel.Text, cancel
 		s.UpdatedAt = max(s.UpdatedAt, cancel.Created)
 		s.Summary, s.Evidence = nil, ""
@@ -125,6 +138,13 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 		s.State, s.Reason = "blocked", "delivery_failed"
 	}
 	s.dispatchNext(p.self.Name, time.Now().UnixMilli())
+	if g.privatePeer != "" && s.State == "completed" {
+		if s.Leader == p.self.Name {
+			s.Actions = []string{"verify"}
+		} else {
+			s.NextAction = "wait_for_verification"
+		}
+	}
 	if s.Next == "done" || s.ManualRetry != "cancel" && failedSeq <= s.Seq {
 		s.ManualRetry = ""
 	}
@@ -185,7 +205,7 @@ func (s *GroupTaskStatus) dispatchNext(self string, now int64) {
 		}
 	case "completed":
 		s.NextAction = "review_result"
-	case "cancelled":
+	case "cancelled", "verified":
 		s.NextAction = "none"
 	}
 	if s.Next != "done" {

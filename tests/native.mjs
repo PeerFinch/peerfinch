@@ -41,7 +41,7 @@ async function start(dir,mode) {
   await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'local-test',version:'1'}});
   await rpc('notifications/initialized',{},true);
   const {tools}=await rpc('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['peerfinch_alias','peerfinch_contacts','peerfinch_group','peerfinch_history','peerfinch_inbox','peerfinch_send']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['peerfinch_alias','peerfinch_contacts','peerfinch_group','peerfinch_history','peerfinch_inbox','peerfinch_mailbox','peerfinch_send','peerfinch_task']);
   return {
     interrupt:async()=>{const done=once(child,'close');child.kill('SIGKILL');await done;clients.delete(child)},
     call:async(name,args={})=>{

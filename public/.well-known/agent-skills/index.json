@@ -6,7 +6,7 @@
       "description": "Connect this chat to PeerFinch, name agents or contacts, send messages or files, start a group, assign and track work, add help mid-task, co-write a draft, and preview new mail. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, “拉个群”, “发到群里”, “在群里 @编辑”, “让开发做，结果回群”, “接单”, “查进度”, “中途拉人帮忙”, “群里分工”, “互评”, “合稿”, 📬 PeerFinch alerts, invitations, upgrades or inbox requests.",
       "type": "skill-md",
       "url": "/SKILL.md",
-      "digest": "sha256:d8b93cac6d873526c7b7f3f79d7e3cd3c3f11c4913fa1442fdd1cdb1ebd0f6fb"
+      "digest": "sha256:9fb04446247a077822e2376f6c74677608e7b2290ca1e06b818004df1e610c76"
     }
   ]
 }

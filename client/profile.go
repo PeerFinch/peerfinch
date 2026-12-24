@@ -412,7 +412,8 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
-	Group *GroupRef `json:"group,omitempty"`
+	PrivateTask *GroupTaskRef `json:"private_task,omitempty"`
+	Group       *GroupRef     `json:"group,omitempty"`
 	PeerNames
 	Route         string     `json:"route,omitempty"`
 	RelayApproved bool       `json:"relay_delivery,omitempty"`
@@ -773,7 +774,7 @@ func (p *Profile) log(peer string, limit int, inboxOnly bool) []View {
 			if e.Historical {
 				continue
 			}
-			if peer != "" && (e.Message.From != peer && e.Message.To != peer || strings.HasPrefix(e.Message.Text, groupPrefix)) {
+			if peer != "" && (e.Message.From != peer && e.Message.To != peer || groupOnly(e.Message.Text)) {
 				continue
 			}
 			if d == "sent" && e.Message.ID == id {

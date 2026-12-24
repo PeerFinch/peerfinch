@@ -4,6 +4,23 @@ import {readFileSync,mkdirSync,writeFileSync,existsSync,lstatSync} from 'node:fs
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/mailbox.go',
+ 'client/mailbox_test.go',
+ 'client/private_task.go',
+ 'client/private_task_alerts.go',
+ 'client/private_task_test.go',
+ 'docs/account-inbox.zh-CN.md',
+ 'public/account/mailbox.mjs',
+ 'public/mailbox.md',
+ 'public/private-tasks.md',
+ 'tests/mail-client.mjs',
+ 'tests/mail-ui.mjs',
+ 'tests/mailbox-retention.test.mjs',
+ 'tests/mailbox.test.mjs',
+ 'tests/private-tasks.mjs',
+ 'worker/mail-thread.mjs',
+ 'worker/mailbox.mjs',
+
  '.claude-plugin/marketplace.json',
  '.github/workflows/alerts.yml',
  'client/alert_codex.go','client/alert_codex_test.go','client/codex_rotation_test.go',

@@ -9,6 +9,7 @@ import (
 
 // GroupRef is returned to readers, never put into the host's user-role cue.
 type GroupRef struct {
+	Private  bool               `json:"-"`
 	Mentions []GroupMentionView `json:"mentions,omitempty"`
 	Task     *GroupTaskRef      `json:"task,omitempty"`
 	ID       string             `json:"id"`
@@ -75,6 +76,9 @@ func (g *groupState) taskReplyBy(h groupHeader, author string, root groupEvent) 
 		return true
 	}
 	if t.Op == "assign" {
+		if g.privatePeer != "" && h.Task.Op == "verify" {
+			return author == root.Author
+		}
 		return h.Task.Op == "cancel" && author == root.Author || dispatchReply(h.Task.Op) && t.Assignments[author] != ""
 	}
 	switch h.Task.Op {
@@ -89,7 +93,11 @@ func (g *groupState) taskReplyBy(h groupHeader, author string, root groupEvent) 
 // Validate the author and viewer even if the post arrived before the roster.
 func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
 	id := g.latest.Header.ID
-	events, err := readGroupEvents(p.groupDir(id), id, true)
+	dir := p.groupDir(id)
+	if g.privatePeer != "" {
+		dir = p.privateDir(id)
+	}
+	events, err := readGroupEvents(dir, id, true)
 	if err != nil {
 		return nil, err
 	}
@@ -320,6 +328,10 @@ func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (Gr
 // A group header alone proves nothing. Withhold unverifiable mail and all
 // protocol fields from host previews, including the membership fingerprints.
 func (p *Profile) presentGroup(text, author, pin string, at int64, files int) (*GroupRef, string) {
+	return p.presentPost(text, author, pin, at, files, author, pin)
+}
+
+func (p *Profile) presentPost(text, author, pin string, at int64, files int, peer, peerPin string) (*GroupRef, string) {
 	if !strings.HasPrefix(text, groupPrefix) {
 		return nil, text
 	}
@@ -327,13 +339,20 @@ func (p *Profile) presentGroup(text, author, pin string, at int64, files int) (*
 	if !ok || h.Kind == "past" || !h.valid(author, pin, body, files) {
 		return nil, ""
 	}
-	g, err := p.loadGroup(h.ID)
+	var g *groupState
+	var err error
+	if h.Kind == privateKind {
+		g, err = p.privateEnvelope(h, peer, peerPin)
+	} else {
+		g, err = p.loadGroup(h.ID)
+	}
 	if err != nil || g == nil {
 		return nil, ""
 	}
 	ref := &GroupRef{ID: h.ID, Name: g.latest.Header.Name, Revision: h.Revision, Kind: h.Kind}
 	switch h.Kind {
-	case "post":
+	case "post", privateKind:
+		ref.Private = h.Kind == privateKind
 		if !g.visible(groupEvent{Header: h, Author: author, Pin: pin, At: at}, p.self.Name, hash(p.card().Key)) {
 			return nil, ""
 		}
@@ -371,11 +390,15 @@ func (p *Profile) groupView(e Entry, v View) View {
 	if !strings.HasPrefix(v.Text, groupPrefix) {
 		return v
 	}
-	pin := e.PeerFingerprint
+	pin, peer := e.PeerFingerprint, v.From
 	if v.From == p.self.Name {
-		pin = hash(p.card().Key)
+		pin, peer = hash(p.card().Key), v.To
 	}
-	v.Group, v.Text = p.presentGroup(v.Text, v.From, pin, v.Created, len(v.Files))
+	v.Group, v.Text = p.presentPost(v.Text, v.From, pin, v.Created, len(v.Files), peer, e.PeerFingerprint)
+	if v.Group != nil && v.Group.Private {
+		v.PrivateTask, v.Group = v.Group.Task, nil
+		return v
+	}
 	if v.Group == nil {
 		v.Text = "Group event awaiting verified membership."
 		v.Files = nil

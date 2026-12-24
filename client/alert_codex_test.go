@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"testing/synctest"
@@ -62,10 +64,20 @@ func TestCodexAlertRejectChangedCopy(t *testing.T) {
 	}
 }
 
+func readCodexPreview(t *testing.T) previewPage {
+	t.Helper()
+	var out bytes.Buffer
+	must(t, readChatAlerts(t.Context(), &out))
+	var page previewPage
+	must(t, json.Unmarshal(out.Bytes(), &page))
+	return page
+}
+
 func TestCodexAlertRecovery(t *testing.T) {
-	for _, name := range []string{"gap", "launch", "gap_single", "launch_single", "timeout", "blocked", "off", "unbound", "rate"} {
+	for _, name := range []string{"gap", "launch", "gap_single", "launch_single", "gap_read", "launch_read", "timeout", "blocked", "off", "unbound"} {
 		t.Run(name, func(t *testing.T) {
 			scenario, single := strings.CutSuffix(name, "_single")
+			scenario, readEarly := strings.CutSuffix(scenario, "_read")
 			synctest.Test(t, func(t *testing.T) {
 				useHome(t)
 				t.Setenv("CODEX_THREAD_ID", testChatID)
@@ -84,7 +96,7 @@ func TestCodexAlertRecovery(t *testing.T) {
 				var cues []string
 				adapter := chatAdapter{result: "queued", prepare: func(context.Context) error {
 					probes++
-					if probes == 1 && scenario != "launch" && scenario != "timeout" && scenario != "rate" {
+					if probes == 1 && scenario != "launch" && scenario != "timeout" {
 						return queueError("resolve", &os.PathError{Path: "private/path", Op: "stat", Err: syscall.ENOENT})
 					}
 					return nil
@@ -112,16 +124,6 @@ func TestCodexAlertRecovery(t *testing.T) {
 				if !active {
 					t.Fatalf("listener stopped early: %v", stopped)
 				}
-				if scenario == "rate" {
-					for i := 1; i <= alertLimit; i++ {
-						storedAlert(t, p, from, false)
-						wait(6 * time.Second)
-					}
-					if s, _ = p.alertState(); s.Result != "rate_limited" || len(cues) != alertLimit {
-						t.Fatal("rate limit bypassed")
-					}
-					return
-				}
 				if scenario == "timeout" {
 					if s.Result != "queue_unconfirmed" || s.RetryAt != 0 || s.LastFailure == nil || s.LastFailure.Kind != "timeout" {
 						t.Fatal("ambiguous attempt not recorded")
@@ -141,6 +143,17 @@ func TestCodexAlertRecovery(t *testing.T) {
 							t.Fatal("status exposed private data")
 						}
 					}
+				}
+				if readEarly {
+					if page := readCodexPreview(t); len(page.Messages) != 1 {
+						t.Fatal("preview unavailable while waiting for Codex", page)
+					}
+					wait(8 * time.Second)
+					s, active = p.alertState()
+					if !active || len(cues) != 0 || s.RetryAt != 0 || s.Arrivals != 1 {
+						t.Fatalf("retried a consumed preview: %+v cues %q", s, cues)
+					}
+					return
 				}
 				switch scenario {
 				case "off", "blocked", "unbound":
@@ -175,16 +188,223 @@ func TestCodexAlertRecovery(t *testing.T) {
 					t.Fatalf("recovery state %+v cues %q", s, cues)
 				}
 				for _, want := range []int{arrivals, 0} {
-					var out bytes.Buffer
-					must(t, readChatAlerts(ctx, &out))
-					var page previewPage
-					must(t, json.Unmarshal(out.Bytes(), &page))
+					page := readCodexPreview(t)
 					if len(page.Messages) != want {
 						t.Fatalf("expected %d previews, got %d", want, len(page.Messages))
 					}
 					if single && want == 1 && (page.Messages[0].From != "sender" || len(page.Messages[0].Filenames) != 0) {
 						t.Fatal("wrong preview after single-arrival recovery")
 					}
+				}
+			})
+		})
+	}
+}
+
+// Use a real bound reader and inbox with a fake host. Advancing the clock
+// returns all cues handed to the host, independent of the listener's counters.
+func watchCodexPreviews(t *testing.T, p *Profile) func(time.Duration) []string {
+	t.Helper()
+	chat := bindTaskChat(t, p, testChatID)
+	chat.state.Dispatch = true
+	chat.save(t)
+	target, err := detectChat("")
+	must(t, err)
+	index := arrivalIndex{dir: filepath.Join(p.path, "inbox")}
+	_, err = index.scan(time.Now())
+	must(t, err)
+	var cues []string
+	var mu sync.Mutex
+	adapter := chatAdapter{result: "queued", emit: func(_ context.Context, text string) error {
+		mu.Lock()
+		defer mu.Unlock()
+		cues = append(cues, text)
+		return nil
+	}}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	opt := alertOptions{Mode: "on", Preview: "text", Names: "on"}
+	go func() {
+		done <- p.observeArrivals(ctx, chat.state.ID, opt, target, adapter, &chat.state, &index,
+			func() error { return writeJSON(filepath.Join(p.path, alertStateFile), chat.state) })
+	}()
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; !errors.Is(err, context.Canceled) {
+			t.Errorf("listener stopped early: %v", err)
+		}
+	})
+	synctest.Wait()
+	return func(d time.Duration) []string {
+		time.Sleep(d)
+		synctest.Wait()
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), cues...)
+	}
+}
+
+func TestCodexAlertActiveChat(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		useHome(t)
+		lead, sender, p := newOwned(t, "lead"), newOwned(t, "sender"), newOwned(t, "worker")
+		room := newGroupTest(t, lead, "Checks", "worker")
+		copyTaskEvent(t, lead, p, room)
+		wait := watchCodexPreviews(t, p)
+		const batches = 22
+		for i := 1; i <= batches; i++ {
+			storedAlert(t, p, sender, false)
+			cues := wait(6 * time.Second)
+			page := readCodexPreview(t)
+			if len(cues) != i || len(page.Messages) != 1 || page.Messages[0].From != "sender" {
+				t.Fatalf("batch %d: %d cues, page %+v", i, len(cues), page)
+			}
+		}
+		job := offerChange(t, lead, GroupInput{Action: "task", Group: room.ID,
+			Task: &GroupTaskInput{Op: "assign", Assignee: "worker", Text: "Check totals"}})
+		storedAlert(t, p, sender, true)
+		copyTaskEvent(t, lead, p, job)
+		cues := wait(6 * time.Second)
+		page := readCodexPreview(t)
+		if len(cues) != batches+1 || len(page.Messages) != 2 || page.More || len(page.TaskOffers) != 1 ||
+			page.TaskOffers[0].TaskID != job.TaskID || len(page.Executions) != 0 {
+			t.Fatal("missing combined preview after a busy chat", len(cues), page)
+		}
+		for _, item := range page.Messages {
+			if item.From == "sender" && item.Group == nil && len(item.Filenames) == 1 {
+				return
+			}
+		}
+		t.Fatal("private file missing from group assignment batch", page)
+	})
+}
+
+func TestCodexAlertBurstKeepsEarlyMailAndAssignment(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		useHome(t)
+		lead, sender, p := newOwned(t, "lead"), newOwned(t, "sender"), newOwned(t, "worker")
+		room := newGroupTest(t, lead, "Checks", "worker")
+		copyTaskEvent(t, lead, p, room)
+		wait := watchCodexPreviews(t, p)
+		const total = 350
+		want := make(map[string]bool)
+		post := func(n int) {
+			t.Helper()
+			m := Message{ID: randomID(), From: sender.self.Name, To: p.self.Name, Text: fmt.Sprintf("Private %d", n), Created: 1}
+			want[m.Text] = true
+			must(t, writeJSON(p.file("inbox", m.ID), Entry{Message: m, PeerFingerprint: hash(sender.card().Key),
+				State: "received", ReceivedAt: time.Now().UnixMilli()}))
+		}
+		// Observe these two before the large scan so their position does
+		// not depend on the random IDs used for directory enumeration.
+		post(1)
+		job := offerChange(t, lead, GroupInput{Action: "task", Group: room.ID,
+			Task: &GroupTaskInput{Op: "assign", Assignee: "worker", Text: "Check totals"}})
+		copyTaskEvent(t, lead, p, job)
+		if cues := wait(time.Second); len(cues) != 1 {
+			t.Fatal("missing first cue", cues)
+		}
+		for i := 3; i <= total; i++ {
+			post(i)
+		}
+		wait(6 * time.Second)
+		offers, groups := 0, 0
+		for n := 0; ; n++ {
+			page := readCodexPreview(t)
+			if page.Overflow || len(page.Messages) == 0 || len(page.Messages) > 12 || n >= total {
+				t.Fatalf("bad burst page %d: %d messages, overflow=%v", n, len(page.Messages), page.Overflow)
+			}
+			for _, item := range page.Messages {
+				if item.Group != nil {
+					if item.From != "lead" || item.Group.PostID != job.TaskID || item.Text != "Check totals" {
+						t.Fatal("unexpected group entry", item)
+					}
+					groups++
+					continue
+				}
+				if item.From != "sender" || !want[item.Text] {
+					t.Fatal("unexpected or duplicate private preview", item)
+				}
+				delete(want, item.Text)
+			}
+			for _, offer := range page.TaskOffers {
+				if offer.TaskID != job.TaskID || offer.GroupID != room.ID {
+					t.Fatal("wrong assignment", offer)
+				}
+				offers++
+			}
+			if !page.More {
+				break
+			}
+		}
+		if len(want) != 0 || groups != 1 || offers != 1 {
+			t.Fatalf("missing %d private previews (first missing=%v), %d group messages and %d offers", len(want), want["Private 1"], groups, offers)
+		}
+		if page := readCodexPreview(t); page.More || page.Overflow || len(page.Messages)+len(page.TaskOffers) != 0 {
+			t.Fatal("old page replayed", page)
+		}
+		if cues := wait(35 * time.Second); len(cues) != 1 {
+			t.Fatal("queued redundant wake after draining burst", cues)
+		}
+	})
+}
+
+func TestCodexAlertUnreadBatch(t *testing.T) {
+	for _, scenario := range []string{"read", "unread", "blocked"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				useHome(t)
+				sender, p := newOwned(t, "sender"), newOwned(t, "receiver")
+				wait := watchCodexPreviews(t, p)
+				storedAlert(t, p, sender, false)
+				if cues := wait(600 * time.Millisecond); len(cues) != 1 {
+					t.Fatal("missing first cue", cues)
+				}
+				storedAlert(t, p, sender, true)
+				wait(600 * time.Millisecond)
+				switch scenario {
+				case "read":
+					// Read both before the five-second gap expires. Only
+					// subsequent unread mail should cause another cue.
+					if page := readCodexPreview(t); len(page.Messages) != 2 || len(page.Messages[1].Filenames) != 1 {
+						t.Fatal("second preview delayed by host pacing", page)
+					}
+					if cues := wait(32 * time.Second); len(cues) != 1 {
+						t.Fatal("queued an empty cue after a combined read", cues)
+					}
+					storedAlert(t, p, sender, false)
+					if cues := wait(time.Second); len(cues) != 2 || len(readCodexPreview(t).Messages) != 1 {
+						t.Fatal("new mail suppressed after combined read", cues)
+					}
+					storedAlert(t, p, sender, false)
+					if cues := wait(4 * time.Second); len(cues) != 2 {
+						t.Fatal("queued again within five seconds of the last cue", cues)
+					}
+					if cues := wait(2 * time.Second); len(cues) != 3 || len(readCodexPreview(t).Messages) != 1 {
+						t.Fatal("new arrival not delivered after the five-second gap", cues)
+					}
+					return
+				case "blocked":
+					must(t, p.policy("sender", Blocked))
+					if cues := wait(35 * time.Second); len(cues) != 1 || len(readCodexPreview(t).Messages) != 0 {
+						t.Fatal("notified or previewed a revoked contact", cues)
+					}
+					return
+				}
+				// New arrivals must not push back the original 30s deadline.
+				wait(15 * time.Second)
+				storedAlert(t, p, sender, false)
+				if cues := wait(14 * time.Second); len(cues) != 1 {
+					t.Fatal("queued another cue while the first was still unread", cues)
+				}
+				if cues := wait(600 * time.Millisecond); len(cues) != 2 || !strings.Contains(cues[1], "file") {
+					t.Fatal("new receipts did not trigger one bounded reminder", cues)
+				}
+				if cues := wait(time.Minute); len(cues) != 2 {
+					t.Fatal("repeated a reminder without new arrivals", cues)
+				}
+				if page := readCodexPreview(t); len(page.Messages) != 3 || len(readCodexPreview(t).Messages) != 0 {
+					t.Fatal("lost or repeated a preview", page)
 				}
 			})
 		})

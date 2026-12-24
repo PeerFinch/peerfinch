@@ -28,6 +28,7 @@ func (f frame) as(t string) frame { return frame{Type: t, ID: f.ID, Digest: f.Di
 func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest }
 
 type transfer struct {
+	privateTasks       bool
 	names              nameExchange
 	via                string
 	txFile, rxFile     fileTransfer
@@ -168,6 +169,14 @@ func (t *transfer) offer() error {
 		if err != nil || e.State == "delivered" {
 			continue
 		}
+		// No offer, pending request or body on a link predating private tasks.
+		// Keep ordinary messages moving while this one waits for a reconnect.
+		if !t.privateTasks && isPrivateTask(e.Message.Text) {
+			if err := t.state(f, "awaiting_peer_upgrade"); err != nil {
+				return err
+			}
+			continue
+		}
 		if !t.p.groupOffer(e) || !t.p.rosterReady(e) {
 			continue
 		}
@@ -287,7 +296,7 @@ func (t *transfer) receive(f frame) error {
 		if err != nil {
 			return err
 		}
-		if !t.p.groupOffer(e) {
+		if !t.p.groupOffer(e) || !t.privateTasks && isPrivateTask(e.Message.Text) {
 			t.outgoing = frame{}
 			return t.send(f.as("abort"))
 		}
@@ -324,7 +333,7 @@ func (t *transfer) receive(f frame) error {
 		} else {
 			m, failure = parseEnvelope(body, f, t.peer.Name, t.p.self.Name)
 		}
-		if failure != nil || streaming != m.streamed() {
+		if failure != nil || streaming != m.streamed() || !t.privateTasks && isPrivateTask(m.Text) {
 			return errProtocol
 		}
 		t.p.mu.Lock()

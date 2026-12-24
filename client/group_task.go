@@ -66,6 +66,7 @@ type GroupTaskStatus struct {
 	Contributions []GroupMessage     `json:"contributions"`
 	Reviews       []GroupMessage     `json:"reviews"`
 	Summary       *GroupMessage      `json:"summary,omitempty"`
+	Verification  *GroupMessage      `json:"verification,omitempty"`
 	FailedPosts   []GroupMessage     `json:"failed_posts,omitempty"`
 	ManualRetry   string             `json:"manual_retry,omitempty"`
 	Deliveries    []GroupDelivery    `json:"deliveries,omitempty"`

@@ -41,6 +41,11 @@ func boundWorker(p *Profile) (chatTarget, error) {
 // The groups lock serializes decisions, claims and work updates. A receipt,
 // a queued host cue or a successful claim never counts as the first work.
 func (p *Profile) dispatchPost(g *groupState, s GroupTaskStatus, in GroupTaskInput, meta *groupTaskMeta) error {
+	if g.privatePeer != "" && in.Op == "verify" && !in.Auto && s.State == "completed" && s.Summary != nil &&
+		s.ManualRetry == "" && s.Leader == p.self.Name && s.Verification == nil {
+		meta.Seq = s.Seq
+		return nil
+	}
 	if s.Next == "done" || in.Auto {
 		return errTaskPhase
 	}
@@ -78,6 +83,7 @@ func (p *Profile) dispatchPost(g *groupState, s GroupTaskStatus, in GroupTaskInp
 // acquire a single execution claim, tied to one task, roster and listener.
 type dispatchGrant struct {
 	taskGrant
+	Peer    string `json:"peer,omitempty"`
 	Brief   string `json:"brief_hash"`
 	Claimed bool   `json:"claimed"`
 }
@@ -90,7 +96,7 @@ func (p *Profile) dispatchPermission(g *groupState, s GroupTaskStatus) (dispatch
 	var grant dispatchGrant
 	if s.Assignee != p.self.Name || (s.Next != "begin" && s.Next != "work") || s.ManualRetry != "" ||
 		readJSON(p.dispatchPath(s.GroupID, s.TaskID), &grant) != nil || grant.Task != s.TaskID ||
-		grant.Group != s.GroupID || grant.Roster != s.roster || grant.Brief != hash([]byte(s.Text)) || grant.Expires <= time.Now().Unix() {
+		grant.Group != s.GroupID || grant.Peer != g.privatePeer || grant.Roster != s.roster || grant.Brief != hash([]byte(s.Text)) || grant.Expires <= time.Now().Unix() {
 		return grant, false
 	}
 	a, ok := p.taskChat(g, s)
@@ -106,6 +112,10 @@ type dispatchClaim struct {
 }
 
 func (p *Profile) claimDispatch(ctx context.Context, group, id string) (dispatchClaim, error) {
+	return p.claimOn(ctx, group, id, nil)
+}
+
+func (p *Profile) claimOn(ctx context.Context, group, id string, pair *groupState) (dispatchClaim, error) {
 	var claim dispatchClaim
 	// A fast host may read its wakeup before emit returns. Wait for the
 	// acceptance to commit or roll back, then recheck the grant under lock.
@@ -129,11 +139,7 @@ func (p *Profile) claimDispatch(ctx context.Context, group, id string) (dispatch
 		case <-time.After(35 * time.Millisecond):
 		}
 	}
-	g, err := p.findGroup(group)
-	if err != nil {
-		return claim, err
-	}
-	s, err := p.taskStatus(g, id)
+	g, s, err := p.snapshotOn(group, id, pair)
 	if err != nil {
 		return claim, err
 	}
@@ -155,9 +161,18 @@ func (p *Profile) claimDispatch(ctx context.Context, group, id string) (dispatch
 }
 
 func (p *Profile) dispatchSnapshot(group, id string) (*groupState, GroupTaskStatus, error) {
-	g, err := p.findGroup(group)
-	if err != nil {
-		return nil, GroupTaskStatus{}, err
+	return p.snapshotOn(group, id, nil)
+}
+
+func (p *Profile) snapshotOn(group, id string, pair *groupState) (*groupState, GroupTaskStatus, error) {
+	g := pair
+	if g == nil {
+		var err error
+		if g, err = p.findGroup(group); err != nil {
+			return nil, GroupTaskStatus{}, err
+		}
+	} else if g.privatePeer == "" || g.latest.Header.ID != group {
+		return nil, GroupTaskStatus{}, errPrivateTask
 	}
 	s, err := p.taskStatus(g, id)
 	return g, s, err
@@ -167,6 +182,10 @@ func (p *Profile) dispatchSnapshot(group, id string) (*groupState, GroupTaskStat
 // An idle chat gets a fixed wakeup without any remote data. Both paths use
 // the same binding, local grant and one-time claim before the first action.
 func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here bool, adapter func(chatTarget, context.Context) (chatAdapter, error)) (GroupChange, error) {
+	return p.acceptOn(ctx, group, id, here, adapter, nil)
+}
+
+func (p *Profile) acceptOn(ctx context.Context, group, id string, here bool, adapter func(chatTarget, context.Context) (chatAdapter, error), pair *groupState) (GroupChange, error) {
 	lock, err := p.profileLock(".groups.lock")
 	if err != nil {
 		return GroupChange{}, err
@@ -176,7 +195,7 @@ func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here boo
 	if err != nil {
 		return GroupChange{}, err
 	}
-	g, s, err := p.dispatchSnapshot(group, id)
+	g, s, err := p.snapshotOn(group, id, pair)
 	if err != nil {
 		return GroupChange{}, err
 	}
@@ -190,7 +209,11 @@ func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here boo
 		return GroupChange{}, errTaskPermission
 	}
 	post := func(op, text string) (GroupChange, error) {
-		return p.changeGroup(GroupInput{Action: "task", Group: s.GroupID, Task: &GroupTaskInput{Op: op, TaskID: id, Text: text, launching: true}})
+		in := GroupTaskInput{Op: op, TaskID: id, Text: text, launching: true}
+		if g.privatePeer != "" {
+			return p.privatePost(g, in, "")
+		}
+		return p.changeGroup(GroupInput{Action: "task", Group: s.GroupID, Task: &in})
 	}
 	path := p.dispatchPath(s.GroupID, id)
 	fail := func(reason string) (GroupChange, error) {
@@ -202,6 +225,9 @@ func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here boo
 	}
 	a, ok := p.taskChat(g, s)
 	if !ok || !a.Dispatch || a.Session != t.digest() {
+		if g.privatePeer != "" {
+			return fail("This chat cannot start work. Check the current receiver, in-chat alerts, text preview and contact permissions before reassigning.")
+		}
 		return fail("This chat cannot start work. Check the current receiver, in-chat alerts, text preview and group permissions before reassigning.")
 	}
 	accepted := "Accepted. Waiting for the agent to start."
@@ -221,7 +247,7 @@ func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here boo
 			return fail(failure)
 		}
 	}
-	grant := dispatchGrant{taskGrant: taskGrant{s.GroupID, id, s.roster, a.Session, a.ID, time.Now().Add(24 * time.Hour).Unix()}, Brief: hash([]byte(s.Text))}
+	grant := dispatchGrant{Peer: g.privatePeer, taskGrant: taskGrant{s.GroupID, id, s.roster, a.Session, a.ID, time.Now().Add(24 * time.Hour).Unix()}, Brief: hash([]byte(s.Text))}
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return fail(failure)
 	}
@@ -232,7 +258,7 @@ func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here boo
 	if err = writeJSON(path, grant); err != nil {
 		return fail(failure)
 	}
-	g, s2, err := p.dispatchSnapshot(s.GroupID, id)
+	g, s2, err := p.snapshotOn(s.GroupID, id, pair)
 	if err != nil {
 		return fail(failure)
 	}
@@ -304,7 +330,7 @@ func (p *Profile) awaitingClaims(a alertState) []groupTaskStep {
 			continue
 		}
 		var grant dispatchGrant
-		if readJSON(p.dispatchPath(group, id), &grant) != nil || grant.Claimed || grant.Run != a.ID || grant.Session != a.Session {
+		if readJSON(p.dispatchPath(group, id), &grant) != nil || grant.Peer != "" || grant.Claimed || grant.Run != a.ID || grant.Session != a.Session {
 			continue
 		}
 		g, s, err := p.dispatchSnapshot(group, id)

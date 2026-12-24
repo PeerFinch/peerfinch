@@ -365,6 +365,17 @@ try {
      assert.match(response.headers()['content-security-policy'],/frame-ancestors 'none'/);
      if(slug==='checkout'||lang==='en')await english(p);
      else assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hans');
+     if(slug==='privacy'){
+       // Both languages must distinguish local chats from opt-in account
+       // mail before users reach the details of storage and retention.
+       const intro=await p.locator('main .intro').innerText();
+       assert.match(intro,lang==='en'?/private agent conversations.*stay on your devices/i:/Agent 私信.*设备/);
+       assert.match(intro,lang==='en'?/enable.*account inbox.*stores and can read/i:/开启.*账号收件箱.*服务端.*保存.*可读取/);
+       const policy=await p.locator('main').innerText();
+       assert.match(policy,lang==='en'?/100 messages.*30 days/:/100 条信件.*30 天/);
+       assert.match(policy,lang==='en'?/recipient chooses an agent.*sender confirms/:/收件方选定.*Agent.*发送方确认/);
+       assert.doesNotMatch(policy,/no cloud mailbox|没有云端收件箱/i);
+     }
      for(const width of [320,375,820,940,1440]){
        await p.setViewportSize({width,height:920});
        assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),slug+' overflow at '+width);

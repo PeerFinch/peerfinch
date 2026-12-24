@@ -5,13 +5,13 @@ function run(cmd,args,cwd='.'){
 }
 run(process.execPath,['scripts/skills.mjs']);
 run(process.execPath,['scripts/source.mjs']);
-run(process.execPath,['--test','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs']);
+run(process.execPath,['--test','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/mailbox-retention.test.mjs']);
 run('go',['vet','./...'],'client');
 run('go',['test','-count=1','./...'],'client');
 run('go',['vet','-tags','devicecheck','./...'],'client');
 run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'client');
 run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
-for(const suite of ['login','website','browser','native','friends','account','groups','cloud'])run(process.execPath,['tests/'+suite+'.mjs']);
+for(const suite of ['login','website','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks'])run(process.execPath,['tests/'+suite+'.mjs']);
 run(process.execPath,['tests/cloud.mjs','--auto']);
 console.log('\n✓ Local checks complete. No live deployment.');

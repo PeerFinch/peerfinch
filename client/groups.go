@@ -137,7 +137,10 @@ func (p *Profile) groupInfo(g *groupState) GroupInfo {
 	a, err := p.members()
 	book := p.localNames()
 	for _, m := range g.active {
-		v := GroupMemberView{Name: m.Name, Fingerprint: m.Pin[:24], RosterState: p.rosterState(g.latest, m.Name)}
+		v := GroupMemberView{Name: m.Name, Fingerprint: m.Pin[:24]}
+		if g.privatePeer == "" {
+			v.RosterState = p.rosterState(g.latest, m.Name)
+		}
 		if m.Name == p.self.Name && m.Pin == hash(p.card().Key) {
 			v.Self = true
 			v.DisplayName = p.selfAlias()
@@ -278,17 +281,7 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 		return nil, err
 	}
 	if len(result.Deliveries) > 0 {
-		// Match direct CLI sends when the local receiver is stopped. Use
-		// a foreground connection only for this request and leave it stopped.
-		if !p.running() && slices.ContainsFunc(result.Deliveries, func(d GroupDelivery) bool { return d.State == "queued" }) {
-			if route, e := currentRoute(); e == nil {
-				life, stop := context.WithCancel(ctx)
-				done := make(chan struct{})
-				go func() { defer close(done); _ = p.online(life, route, false) }()
-				defer func() { stop(); <-done }()
-			}
-		}
-		result.Deliveries = p.settleGroup(ctx, result.Deliveries)
+		result.Deliveries = p.awaitDeliveries(ctx, result.Deliveries)
 		if in.Task != nil && in.Task.Op == "assign" {
 			// Return the assignee's state alongside the receipts. Failure to
 			// refresh the view cannot undo the send or justify a second one.
@@ -304,6 +297,20 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 		}
 	}
 	return result, nil
+}
+
+// Like direct CLI sends, a stopped receiver can use a bounded foreground
+// connection for this one request without changing its running state.
+func (p *Profile) awaitDeliveries(ctx context.Context, deliveries []GroupDelivery) []GroupDelivery {
+	if !p.running() && slices.ContainsFunc(deliveries, func(d GroupDelivery) bool { return d.State == "queued" }) {
+		if route, e := currentRoute(); e == nil {
+			life, stop := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() { defer close(done); _ = p.online(life, route, false) }()
+			defer func() { stop(); <-done }()
+		}
+	}
+	return p.settleGroup(ctx, deliveries)
 }
 
 func (p *Profile) editGroupMembers(list []groupMember, in GroupInput, rev int) ([]groupMember, error) {

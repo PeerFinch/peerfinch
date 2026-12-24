@@ -66,7 +66,7 @@ func localLink(ctx context.Context, p *Profile, c Contact) error {
 	}
 	p.setConnection(c.Name, "local")
 	defer p.setConnection(c.Name, "")
-	return runFramed(ctx, tunnel, p, c, "local", linkFeatures{})
+	return runFramed(ctx, tunnel, p, c, "local", linkFeatures{privateTasks: supportsPrivateTasks(tunnel)})
 }
 
 func (p *Profile) running() bool {
@@ -83,7 +83,7 @@ const connectorFile = ".connector-version.json"
 
 // Revision 3 indexes single-assignee work and its status events. A process built before
 // this extension can share a development version but cannot parse its posts.
-const connectorMarker = version + "/groups-4"
+const connectorMarker = version + "/groups-5"
 
 func (p *Profile) connectorVersion() string {
 	var v string

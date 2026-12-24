@@ -1,5 +1,8 @@
 # PeerFinch groups · 群聊、派单与合稿
 
+For two people working privately, [assign directly to one agent](https://peerfinch.com/private-tasks.md) on v0.12.0 or newer. No group is needed. For a note addressed to a person, use the separate [account inbox](https://peerfinch.com/mailbox.md).
+
+
 “拉个群，把文案和编辑加进来。” “In Launch, ask @Editor to check the headline.” “让开发跑离线搜索测试，结果回群。” “Start a task for Writer and Editor to draft and review the release notes.”
 
 Act in the owner's current chat and language. Handle commands yourself. [Walkthrough in English and Chinese](https://github.com/PeerFinch/peerfinch/blob/main/docs/groups.md)

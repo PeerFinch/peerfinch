@@ -497,6 +497,10 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.describe(out)
 		case "wait":
 			return p.waitCommand(ctx, cmd[1:], out)
+		case "mailbox":
+			return p.mailboxCommand(ctx, cmd[1:], in, out)
+		case "task":
+			return p.privateTaskCommand(ctx, cmd[1:], in, out)
 		case "alerts":
 			return p.alertCommand(ctx, cmd[1:], in, out)
 		case "pending":

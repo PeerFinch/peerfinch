@@ -21,7 +21,7 @@ const (
 	alertLockFile    = ".alerts.lock"
 	alertPoll        = 400 * time.Millisecond
 	alertGap         = 5 * time.Second
-	alertLimit       = 20
+	alertCoalesce    = 30 * time.Second
 	alertBacklog     = 100
 )
 
@@ -108,6 +108,7 @@ type alertState struct {
 	GroupTasks       bool          `json:"group_tasks,omitempty"`
 	Dispatch         bool          `json:"dispatch,omitempty"`
 	Preview          string        `json:"preview,omitempty"`
+	Paged            bool          `json:"paged,omitempty"`
 	Recent           []string      `json:"recent,omitempty"`
 	Arrivals         int64         `json:"arrival_count,omitempty"`
 	Version          string        `json:"listener_version,omitempty"`
@@ -176,7 +177,8 @@ func (p *Profile) printAlerts(out io.Writer) error {
 		if active && s.RetryAt != 0 {
 			data["retry_at"] = s.RetryAt
 		}
-		if s.RateLimitedUntil > time.Now().UnixMilli() {
+		// Older running clients may still be waiting for their hourly budget.
+		if active && s.RateLimitedUntil > time.Now().UnixMilli() {
 			data["rate_limited_until"] = s.RateLimitedUntil
 		}
 		if s.Session != "" {
@@ -613,6 +615,12 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 		release()
 	}
 	if o.Preview == "text" && o.Mode == "on" {
+		if o.From == "" && o.Names == "on" {
+			monitor, cancel := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() { defer close(done); p.watchMail(monitor, id, o, target) }()
+			defer func() { cancel(); <-done }()
+		}
 		defer func() {
 			s.Recent = nil
 			_ = save()
@@ -626,12 +634,44 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 	defer tick.Stop()
 	var pending []string
 	var lastClaudeCue string
-	// A launch can fail after the preview was published. Keep the pending
-	// batch, but never append its already published prefix to Recent again.
-	published := 0
-	var earliest time.Time
-	var attempts []time.Time
+	chatPreview := o.Mode == "on" && o.Preview == "text"
+	if chatPreview {
+		// This run owns the alert lock. A crash may have left ID-only pages
+		// from a different binding, which must never be replayed.
+		dir := p.previewDir()
+		if err := os.RemoveAll(dir); err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+	}
+	var notified int64
+	var earliest, joinUntil time.Time
 	var backoff time.Duration
+	// Only the bound reader advances the cursor. A single read can cover
+	// multiple arrivals, including a batch waiting for a retry or the next
+	// host slot. Never enqueue another cue for that consumed prefix.
+	trimRead := func() int64 {
+		if !chatPreview {
+			return 0
+		}
+		var c previewCursor
+		if readJSON(filepath.Join(p.path, ".alerts-seen.json"), &c) != nil ||
+			c.Run != s.ID || c.Through < 0 || c.Through > s.Arrivals {
+			return 0
+		}
+		if n := c.Through - (s.Arrivals - int64(len(pending))); n > 0 {
+			pending = pending[n:]
+		}
+		return c.Through
+	}
+	clearRetry := func() error {
+		backoff = 0
+		if s.RetryAt == 0 {
+			return nil
+		}
+		s.Result, s.RetryAt = "ready", 0
+		return save()
+	}
 	deferQueue := func(err error) error {
 		var failure *queueFailure
 		if !errors.As(err, &failure) {
@@ -669,32 +709,38 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			if e != nil {
 				return e
 			}
-			for _, key := range index.readyArrivals(p, o, ids, now) {
-				pending = append(pending, key)
-				if len(pending) > alertBacklog {
-					pending = pending[1:]
-					published = max(0, published-1)
+			readyIDs := index.readyArrivals(p, o, ids, now)
+			if len(readyIDs) > 0 {
+				pending = append(pending, readyIDs...)
+				if !chatPreview && len(pending) > alertBacklog {
+					pending = pending[len(pending)-alertBacklog:]
+				}
+				// Preview data is readable immediately, independently of host
+				// pacing and availability. Publish each validated ID only once.
+				if chatPreview {
+					if err := p.queuePreviews(s, readyIDs); err != nil {
+						return err
+					}
+					if err := save(); err != nil {
+						return err
+					}
 				}
 			}
 			if len(pending) == 0 || now.Before(earliest) {
 				continue
 			}
-			for len(attempts) > 0 && !now.Before(attempts[0].Add(time.Hour)) {
-				attempts = attempts[1:]
-			}
-			if len(attempts) >= alertLimit {
-				// Retain one pending batch. Check its permissions again when
-				// the budget reopens, even if there are no more deliveries.
-				earliest = attempts[0].Add(time.Hour)
-				s.RateLimitedUntil = earliest.UnixMilli()
-				s.RetryAt = 0
-				s.Result = "rate_limited"
-				if err := save(); err != nil {
+			through := trimRead()
+			if len(pending) == 0 {
+				if err := clearRetry(); err != nil {
 					return err
 				}
 				continue
 			}
-			s.RateLimitedUntil = 0
+			// Give an outstanding host turn time to pick up the new items.
+			// Never extend this deadline on arrival, even in a busy group.
+			if through < notified && now.Before(joinUntil) {
+				continue
+			}
 			if adapter.prepare != nil {
 				if err := adapter.prepare(ctx); err != nil {
 					if err := deferQueue(err); err != nil {
@@ -712,14 +758,12 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 					return errAlertsStopped
 				}
 			}
+			trimRead()
 			text, ready := p.noticeFor(o, pending)
 			if !ready {
-				pending, published, backoff = nil, 0, 0
-				if s.RetryAt != 0 {
-					s.Result, s.RetryAt = "ready", 0
-					if err := save(); err != nil {
-						return err
-					}
+				pending = nil
+				if err := clearRetry(); err != nil {
+					return err
 				}
 				continue
 			}
@@ -727,18 +771,16 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				return nil
 			}
 			if o.Preview == "text" {
-				text, e = p.preparePreview(o, pending[published:], s, text, save)
+				text, e = p.preparePreview(o, pending, text)
 				if e != nil {
 					return e
 				}
 				if text == "" || ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) {
-					pending, published = nil, 0
+					pending = nil
 					continue
 				}
-				published = len(pending)
 			}
 			now = time.Now()
-			attempts = append(attempts, now)
 			earliest = now.Add(alertGap)
 			s.Attempts++
 			s.LastAttempt = now.UnixMilli()
@@ -765,7 +807,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				}
 				continue
 			}
-			pending, published, backoff, s.RetryAt = nil, 0, 0, 0
+			pending, backoff, s.RetryAt = nil, 0, 0
 			if err != nil {
 				if target.Host == "codex" {
 					// A host may have accepted the cue before timing out. Do not
@@ -782,6 +824,9 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				s.Result = "failed"
 				_ = save()
 				return fmt.Errorf("%w. Local handoff failed", errAlertsStopped)
+			}
+			if chatPreview {
+				notified, joinUntil = s.Arrivals, time.Now().Add(alertCoalesce)
 			}
 			s.Notices++
 			s.LastSuccess = time.Now().UnixMilli()

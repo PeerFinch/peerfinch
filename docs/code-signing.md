@@ -1,6 +1,12 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.11.0](https://github.com/PeerFinch/peerfinch/tree/619eb40192afb4f1118410da0f793382e528e5c1) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.12.0](https://github.com/PeerFinch/peerfinch/tree/v0.12.0) · [中文](#代码签名政策)
+
+## v0.12.0
+
+The account inbox and private assignment builds are unsigned. Check each ZIP against the [release checksums](https://github.com/PeerFinch/peerfinch/releases/download/v0.12.0/SHA256SUMS) and keep operating system protections enabled.
+
+账号收件箱和一对一派单版本尚无系统认可的发行者签名。请核对安装包的 SHA-256 并保留系统保护。
 
 ## v0.11.0
 

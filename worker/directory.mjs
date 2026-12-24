@@ -2,8 +2,10 @@ import {identityIndex,signInWindow} from './identity.mjs';
 import {ledger,relayOn} from './ledger.mjs';
 import {validBytes} from './pricing.mjs';
 import {allowedKeys} from './paddle.mjs';
+import {invalidateCards, ownerMail, reconcile} from './mailbox.mjs';
+import {mailThread} from './mail-thread.mjs';
 // One serializable object per account. Separate, expiring objects hold WebAuthn
-// challenges and device approvals. No payloads or message endpoints live here.
+// challenges and device approvals. Opt-in messages live in pair objects.
 import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
 import { identifier, requireThat as check, problem } from './paddle.mjs';
 
@@ -40,6 +42,13 @@ export async function invoke(env,kind,id,op,input) {
   const res = await stub.fetch('https://accounts.internal/'+kind+'/'+op,{method:'POST',body:JSON.stringify(input)});
   const data = await res.json();
   if (!res.ok) throw problem(res.status,data.error);
+  if (kind==='owner' && data._mail) {
+    // The owner's gate is released before a pair contacts either directory.
+    const {peers,token}=data._mail;
+    await reconcile(env,id,peers);
+    await invoke(env,'owner',id,'mail/clear',{token});
+    return data.value;
+  }
   return data;
 }
 
@@ -204,6 +213,7 @@ async function enroll(a,auth) {
     agents:enabled.map(({name,key,device,enabled})=>({name,key,device,enabled})),friends:a.friends.map(card),
     // The read-only roster also includes paused identities. Legacy clients
     // receive only enabled agents on the original authorization path.
+    ...(auth.roster && mine.size && a.mail?.peers.some(p=>p.available)?{mailbox:true}:{}),
     ...(auth.roster?{roster:{devices:a.devices.map(({id,label})=>({id,label})),
       paused:a.agents.filter(x=>!x.enabled).map(({name,key,device})=>({name,key,device})),aliases}}:{}),
     grants:a.grants.filter(g=>mine.has(g.agent))};
@@ -222,6 +232,7 @@ export class CloudAccount {
     const data = watch ? null : await req.json();
     return this.ctx.blockConcurrencyWhile(async()=>{
       try {
+        if (kind==='thread') return Response.json(await mailThread(this.storage,this.env,op,data));
         if (kind==='signins') {
           const owner=(uid,method,value={})=>invoke(this.env,'owner',uid,method,{...value,uid});
           return Response.json(await identityIndex(this.storage,owner,op,data));
@@ -264,6 +275,16 @@ export class CloudAccount {
   }
   async alarm() {
     const item = await this.storage.get('record');
+    if (item?.kind==='thread' || await this.storage.get('repair')) {
+      return this.ctx.blockConcurrencyWhile(()=>mailThread(this.storage,this.env,'refresh',{}));
+    }
+    const cleanup=await this.storage.get('mailCleanup');
+    if (cleanup) {
+      await this.storage.setAlarm(Date.now()+60000);
+      await reconcile(this.env,cleanup.uid,cleanup.peers);
+      await this.clearMail(cleanup.token);
+      return;
+    }
     if (!item?.expires) return;
     if (item.expires <= Date.now()) await this.storage.deleteAll();
     else if(item.pending) {
@@ -271,6 +292,28 @@ export class CloudAccount {
       await this.storage.put('record',item);
       await this.storage.setAlarm(Math.min(item.expires,...item.pending.map(c=>c.expires)));
     } else await this.storage.setAlarm(item.expires);
+  }
+  async cleanupMail(uid,peers,value,next) {
+    const previous=await this.storage.get('mailCleanup');
+    const work={uid,peers:[...new Set([...(previous?.peers||[]),...peers])],token:identifier()};
+    await this.storage.transaction(async tx=>{
+      if (work.peers.length) {
+        await tx.setAlarm(Date.now()+30000);
+        await tx.put('mailCleanup',work);
+      }
+      if (next) await tx.put('record',next);
+      else await tx.delete('record');
+    });
+    return work.peers.length?{_mail:work,value}:value;
+  }
+  async clearMail(token) {
+    await this.storage.transaction(async tx=>{
+      const row=await tx.get('mailCleanup');
+      if (row?.token===token) {
+        await tx.delete('mailCleanup');
+        await tx.deleteAlarm();
+      }
+    });
   }
   async temporary(r,kind,op,input) {
     const now = Date.now();
@@ -311,8 +354,18 @@ export class CloudAccount {
       // Private recovery path for the index. It cannot return an address.
       return {login:a?.login?{mail:a.login.mail,google:a.login.google}:null};
     }
-    let changed = true, result;
-    if (newSession) {
+    let changed = true, result, notifyMail=false;
+    const oldMail=a?.mail;
+    if (op==='mail/clear') {
+      await this.clearMail(input.token);
+      return {ok:true};
+    }
+    if (op.startsWith('mail/')) {
+      const mail=ownerMail(a,op,input);
+      result=mail.result;
+      changed=!!mail.changed;
+      notifyMail=mail.notify;
+    } else if (newSession) {
       const create = op === 'passkey/create' || op === 'key/create' || op === 'identity/create';
       if (create) {
         check(!a,'conflict',409);
@@ -407,9 +460,9 @@ export class CloudAccount {
           break;
         case 'delete':
           if(this.env.LEDGER)await ledger(this.env,'delete',uid,{});
-          await this.storage.deleteAll();
+          result=await this.cleanupMail(uid,oldMail?.peers.map(p=>p.peer)||[],{ok:true});
           this.notify(null);
-          return {ok:true};
+          return result;
         case 'attach':
           check(a.devices.length < 32,'limit',409);
           check(!a.devices.some(x=>x.id === data.id),'conflict',409);
@@ -429,10 +482,13 @@ export class CloudAccount {
       }
     }
     if (changed) {
+      const cleanup=oldMail && !a.mail?oldMail.peers.map(p=>p.peer):
+        /^(?:device\/|agent\/|friend\/)/.test(op)?invalidateCards(a,op,data):[];
       cleanPermits(a);
       check(utf8.encode(JSON.stringify(a)).length < 360_000,'limit',409);
-      await this.storage.put('record',a);
-      if (/^(?:device\/|agent\/|friend\/|packs\/)/.test(op)) this.notify(a,input.device);
+      if (cleanup.length) result=await this.cleanupMail(uid,cleanup,result||dashboard(a,uid),a);
+      else await this.storage.put('record',a);
+      if (notifyMail || /^(?:device\/|agent\/|friend\/|packs\/)/.test(op)) this.notify(a,input.device);
     }
     return result || dashboard(a,uid);
   }

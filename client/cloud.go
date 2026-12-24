@@ -67,6 +67,7 @@ type packPermit struct {
 	ID    string            `json:"id"`
 }
 type serverDirectory struct {
+	Mailbox   bool             `json:"mailbox,omitempty"`
 	Roster    *directoryRoster `json:"roster,omitempty"`
 	Permits   []packPermit     `json:"permits,omitempty"`
 	UID       string           `json:"uid"`
@@ -80,6 +81,7 @@ type serverDirectory struct {
 // Stored separately from the durable local registry. A directory outage,
 // revocation or logout must never reclassify an online grant as a local pin.
 type cloudDirectory struct {
+	Mailbox   bool             `json:"mailbox,omitempty"`
 	Roster    *directoryRoster `json:"roster,omitempty"`
 	NameToken string           `json:"name_token,omitempty"`
 	// NamePins contains display-only overlaps with a private contact.
@@ -163,6 +165,12 @@ func (s deviceSession) request(ctx context.Context, action string, input, output
 	if resp.StatusCode != http.StatusOK {
 		var failure struct{ Error string }
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 2048)).Decode(&failure)
+		if action == "device/mailbox" {
+			switch failure.Error {
+			case "not_found", "conflict", "invalid_request", "not_permitted", "disabled", "mailbox_full", "limit", "bad_account", "mailbox_disabled", "blocked", "bad_request", "unavailable":
+				return fmt.Errorf("account inbox: %s", failure.Error)
+			}
+		}
 		switch failure.Error {
 		case "insufficient_data":
 			return errEmptyPack
@@ -312,7 +320,7 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 		len(remote.Agents) > 128 || len(remote.Friends) > 512 || len(remote.Grants) > 1024 {
 		return empty, errCloudData
 	}
-	d := cloudDirectory{Local: a.ID, UID: s.UID, Device: s.Device, Synced: at.UnixMilli(), LocalDigest: localDigest(a),
+	d := cloudDirectory{Mailbox: remote.Mailbox, Local: a.ID, UID: s.UID, Device: s.Device, Synced: at.UnixMilli(), LocalDigest: localDigest(a),
 		Conflicts: remote.Conflicts, Grants: map[string][]Contact{}, Friends: []Card{}}
 	seen, keys := map[string]bool{}, map[string]bool{}
 	pins := map[string]string{}

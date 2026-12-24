@@ -80,6 +80,9 @@ func (h groupHeader) valid(from, pin, body string, files int) bool {
 	if !validHash.MatchString(pin) || !handle.MatchString(from) {
 		return false
 	}
+	if h.Kind == privateKind {
+		return h.validPrivate(from, body, files)
+	}
 	if h.Kind == "past" {
 		if h.Task == nil {
 			return false
@@ -166,13 +169,16 @@ func (e groupEvent) postID() string          { return e.Header.postID(e.Pin) }
 func (p *Profile) groupDir(id string) string { return filepath.Join(p.path, "groups", id) }
 func (e groupEvent) path(p *Profile) string {
 	dir := p.groupDir(e.Header.ID)
-	if e.Header.Kind == "post" {
+	if e.Header.Kind == privateKind {
+		dir = p.privateDir(e.Header.ID)
+	}
+	if e.Header.taskPostKind() {
 		dir = filepath.Join(dir, "posts")
 	}
 	if e.InboxID != "" {
 		return filepath.Join(dir, "in-"+e.InboxID+".json")
 	}
-	if e.Header.Kind == "post" {
+	if e.Header.taskPostKind() {
 		return filepath.Join(dir, "out-"+e.postID()+".json")
 	}
 	return filepath.Join(dir, "local-"+e.Header.Kind+"-"+e.postID()+"-"+strconv.Itoa(e.Header.Revision)+".json")
@@ -184,6 +190,10 @@ func (p *Profile) indexGroup(e groupEvent) error {
 	}
 	if err := writeJSON(path, e); err != nil {
 		return err
+	}
+	if e.Header.Kind == privateKind {
+		// Private posts have no membership updates or history fan-out.
+		return nil
 	}
 	p.revokeGroupCopies(e)
 	return p.scheduleTaskHistory(e)
@@ -197,6 +207,12 @@ func (p *Profile) indexIncoming(e Entry) error {
 	if !ok || m.To != p.self.Name || e.State != "received" || !validID.MatchString(m.ID) || !h.valid(m.From, e.PeerFingerprint, body, len(m.Files)) {
 		return nil
 	}
+	if h.Kind == privateKind {
+		if _, err := p.privateEnvelope(h, m.From, e.PeerFingerprint); err != nil ||
+			h.Task.Op == "assign" && h.Task.Assignments[p.self.Name] != "assignee" {
+			return nil
+		}
+	}
 	past := h.Kind == "past"
 	if past {
 		h.Kind = "post"
@@ -209,11 +225,12 @@ func (p *Profile) indexIncoming(e Entry) error {
 }
 
 type groupState struct {
-	latest     groupEvent
-	snapshots  map[int]groupEvent
-	departures []groupEvent
-	active     []groupMember
-	status     string
+	privatePeer string
+	latest      groupEvent
+	snapshots   map[int]groupEvent
+	departures  []groupEvent
+	active      []groupMember
+	status      string
 }
 
 var errGroupState = errors.New("cannot verify group membership. Check the group ID and wait for the owner's update")
@@ -236,7 +253,7 @@ func readGroupEvents(dir, id string, posts bool) ([]groupEvent, error) {
 		}
 		var e groupEvent
 		if !file.Type().IsRegular() || readJSON(filepath.Join(dir, file.Name()), &e) != nil || e.Header.ID != id ||
-			(e.Header.Kind == "post") != posts || !validHash.MatchString(e.Pin) || !handle.MatchString(e.Author) ||
+			e.Header.taskPostKind() != posts || !validHash.MatchString(e.Pin) || !handle.MatchString(e.Author) ||
 			e.InboxID != "" && !validID.MatchString(e.InboxID) {
 			return nil, errGroupState
 		}
@@ -327,6 +344,12 @@ func (g *groupState) eligible(m groupMember, at int64) bool {
 	return true
 }
 func (g *groupState) visible(e groupEvent, self, pin string) bool {
+	if (g.privatePeer != "") != (e.Header.Kind == privateKind) {
+		return false
+	}
+	if g.privatePeer != "" && (e.Historical || !g.matchesPrivate(e.Header)) {
+		return false
+	}
 	if e.Historical {
 		return g.historyVisible(e, self, pin)
 	}
@@ -472,6 +495,11 @@ func (p *Profile) groupOffer(e Entry) bool {
 			return d.To == e.Message.To && d.ID == e.Message.ID
 		}) || p.isCancelled(e.Message.ID) {
 		return false
+	}
+	if h.Kind == privateKind {
+		_, err := p.privateEnvelope(h, e.Message.To, e.PeerFingerprint)
+		return err == nil && len(indexed.Deliveries) == 1 &&
+			(h.Task.Op != "assign" || h.Task.Assignments[e.Message.To] == "assignee")
 	}
 	if h.Kind != "post" {
 		return true

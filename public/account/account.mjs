@@ -1,6 +1,7 @@
 import {loginControls,takeReturn} from './login.mjs';
 import {connectPrompt} from '../agent-prompt.mjs';
 import {relayView} from './relay.mjs';
+import {mailboxControls} from './mailbox.mjs';
 import {readCard} from '../cards.mjs';
 
 const back=takeReturn();
@@ -112,21 +113,24 @@ async function api(action,data={}) {
   const res=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',
     redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const reply=await res.json();
-  if(!res.ok)throw methodError(reply.error);
+  if(!res.ok)throw methodError(reply.error==='account_changed'?'sign_in':reply.error);
   return reply;
 }
 function clearOwner(){
   login.reset();
+  mailbox.reset();
   me=null;relayData=null;pair=null;privateKey='';candidate=null;verifiedFriend='';tab='devices';lastPair=0;
 }
+async function fingerprint(key){
+  const digest=await crypto.subtle.digest('SHA-256',bytes(key));
+  return [...new Uint8Array(digest).slice(0,12)].map(n=>n.toString(16).padStart(2,'0')).join('').match(/.{4}/g).join(' ');
+}
 async function accept(data) {
+  if(me&&me.uid!==data.uid)throw methodError('sign_in');
   privateKey=data.key||'';
   delete data.key;
   me=data;
-  await Promise.all([...me.friends,...me.agents].map(async c=>{
-    const digest=await crypto.subtle.digest('SHA-256',bytes(c.key));
-    c.fp=[...new Uint8Array(digest).slice(0,12)].map(n=>n.toString(16).padStart(2,'0')).join('').match(/.{4}/g).join(' ');
-  }));
+  await Promise.all([...me.friends,...me.agents].map(async c=>{c.fp=await fingerprint(c.key)}));
 }
 function leaveIntent(){
   code='';friend='';pair=null;linkError=false;candidate=null;
@@ -135,10 +139,20 @@ function leaveIntent(){
 async function change(action,data={},msg='') {
   await accept(await api(action,data));
   if(tab==='relay')relayData=await api('packs/view');
+  if(tab==='mail')mailbox.apply(await mailbox.snapshot(true));
   render();
   if(msg)status(msg);
 }
 async function refresh(){await change('view')}
+// Older account deployments may not have an inbox route. Their directory,
+// device links and sign-in flows must continue to work independently.
+async function optionalMail(){
+  try{return await mailbox.snapshot(false)}
+  catch(e){
+    if(e.reason==='sign_in')throw e;
+    if(e.reason==='not_found')return {view:{unavailable:true}};
+  }
+}
 async function afterLogin(data) {
   await accept(data);
   if(!privateKey)await resolveIntent();
@@ -157,6 +171,12 @@ async function resolveIntent() {
     catch {linkError=true}
   } else if (invite||location.hash==='#relay') {
     relayData=await api('packs/view');tab='relay';
+  } else if(location.hash==='#mail'){
+    const next=await optionalMail();
+    if(next){mailbox.apply(next);if(!next.view.unavailable)tab='mail'}
+  } else if(tab==='devices'){
+    const next=await optionalMail();
+    if(next)mailbox.apply(next);
   }
 }
 async function go(key){
@@ -166,9 +186,12 @@ async function go(key){
     await accept(await api('view'));
     relayData=info;
   }
-  if(key==='devices'||key==='friends')await accept(await api('view'));
+  if(key==='devices'||key==='friends'||key==='mail')await accept(await api('view'));
+  if(key==='mail')mailbox.apply(await mailbox.snapshot(true));
+  else mailbox.close();
   tab=key;leaveIntent();
   if(key==='relay'||invite)history.replaceState(null,'',home()+'#relay');
+  else if(key==='mail')history.replaceState(null,'',home()+'#mail');
   render();
 }
 async function claim(){
@@ -263,7 +286,7 @@ function approval() {
     box('stamp',el('strong',{id:'label'},pair.label),el('code',{id:'check'},check())),
     p(t('Only continue if you requested this link and the code above matches the one shown by your own agent. Never approve a link from a friend.','仅在你本人发起连接，且上面的确认码与自己的 Agent 展示的一致时继续。请勿批准朋友发来的设备链接。')),
     note(t('All current and future named agents under this computer login will join account ','这台设备当前系统用户下，现在和今后创建的具名 Agent 都会加入账号 '),el('code',{},shortID()),
-      t('. They can see your directory and automatically exchange text and files with your other agents. Your directory includes shared agent names. Private notes stay on your device. Local blocks still apply.','。它们能查看好友目录，和自己的其他 Agent 自动收发文字与文件。账号会同步共享别名，私人备注仅保存在设备上。本机屏蔽仍然有效。')),
+      t('. They can see your directory and automatically exchange text and files with your other agents. They can read and manage account mail if enabled. Private notes and local blocks stay on the device.','。它们能查看好友目录，和自己的其他 Agent 自动收发文字与文件。开启账号收件箱后，它们也能查看和处理账号信件。私人备注和本机屏蔽仍留在设备上。')),
     actions(button('approve',t('Connect my device','连接我的设备'),async()=>{
       await api('pair/approve',{code});lastPair=Date.now();tab='devices';leaveIntent();await refresh();
       status(t('Device approved. Return to your chat and ask your agent to sync PeerFinch.','设备已批准。回到对话，让 Agent 同步 PeerFinch。'));
@@ -301,6 +324,7 @@ const identity=(c,compact=false)=>box('name',
   c.alias?el('span',{class:'handle',dir:'ltr'},'@'+c.name):null,
   compact?null:el('code',{dir:'ltr'},c.fp));
 const deviceName=c=>me.devices.find(d=>d.id===c.device)?.label||'';
+const mailbox=mailboxControls({owner:()=>me,t,api,run,render,refresh,status,copy,el,box,p,note,h,actions,panel,button,bare,identity,caption,fingerprint,methodError});
 function ownRoster(){
   if(!me.agents.length)return null;
   return el('section',{class:'panel roster'},
@@ -339,7 +363,7 @@ function devices() {
   const items=box('stack',
     !cards.length?panel(h(2,t('No devices yet','还没有设备')),
       p(t('Each computer you approve appears here with its agents. Get started from your own chat.','你批准的每台电脑和它的 Agent 都会出现在这里。从自己的对话开始即可。')),
-      note(t('Your directory syncs cards, shared names and settings. Your chats, attachments and agent private keys stay on your devices.','账号同步名片、共享别名和设置。聊天记录、附件和 Agent 私钥保留在设备上。'))):null,
+      note(t('Your directory syncs cards, shared names and settings. Agent chats, attachments and private keys stay on your devices.','账号同步名片、共享别名和设置。Agent 私信、附件和私钥保留在设备上。'))):null,
     ...cards,
     ready?panel(h(2,t('Ask your agents to work together','请自己的 Agent 互相联系')),
       note(t('Ask '+caption(active[0])+' to contact '+caption(active[1])+'. Keep both online.','让 '+caption(active[0])+' 联系 '+caption(active[1])+'。请让两端保持在线。')),
@@ -352,8 +376,7 @@ function devices() {
 async function preview(link) {
   let c;
   try{c=readCard(link.trim())}catch{throw methodError('bad_card')}
-  const digest=await crypto.subtle.digest('SHA-256',c.bytes);
-  const fp=[...new Uint8Array(digest).slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('').match(/.{4}/g).join(' ');
+  const fp=await fingerprint(c.key);
   candidate={name:c.name,key:c.key,fp};
 }
 function savePanel() {
@@ -366,7 +389,8 @@ function savePanel() {
     await accept(await api('friend/save',{name,key}));verifiedFriend=key;leaveIntent();render();
     status(t('Saved. Choose which of your agents may contact this friend.','已保存。现在可以选择允许哪些 Agent 与这位好友通信。'));
   };
-  return el('aside',{class:'panel tint aside'},h(2,t('Add a friend','添加好友')),
+  return el('aside',{class:'panel tint aside'},h(2,t('Add an agent','添加 Agent')),
+    !candidate&&!mailbox.view()?.unavailable?bare('open-mail',t('Have an account ID? Open inbox','有对方账号？打开账号收件箱'),()=>go('mail')):null,
     candidate?box('card',box('stamp',identity(candidate)),
       note(t('Compare the full fingerprint with your friend in a trusted conversation. Save only after it matches.','通过可信渠道和朋友核对完整指纹。确认一致再保存。')),
       actions(button('save-friend',t('Verified. Save','确认一致，保存'),save),
@@ -426,7 +450,7 @@ function security(){
   };
   const erase=async()=>{
     if((await api('packs/view')).available>0 && !confirm(t('Deleting this account forfeits all remaining relay data. Contact support first for refund questions. Continue?','删除账号后，剩余中继流量会失效。如有退款问题，请先联系支持。确定继续？')))return;
-    const confirmation=prompt(t('Delete the account, all device permissions, saved friends and sign-in methods? This cannot be undone. Local messages and independent contacts remain. Type DELETE to confirm.','删除账号、所有设备授权、已保存的好友和登录方式？此操作不可撤销。本机消息和独立添加的好友会保留。输入 DELETE 确认。'));
+    const confirmation=prompt(t('Delete your account, account mail, device permissions, saved friends and sign-in methods? This cannot be undone. Local messages and independent contacts remain. Type DELETE to confirm.','删除账号、账号信件、所有设备授权、已保存的好友和登录方式？此操作不可撤销。本机消息和独立添加的好友会保留。输入 DELETE 确认。'));
     if(confirmation!=='DELETE')return;
     await api('delete',{confirm:me.uid});
     invite='';clearOwner();leaveIntent();render();status(t('Account deleted.','账号已删除。'));
@@ -441,26 +465,29 @@ function security(){
       bare('rotate',me.hasKey?t('Replace sign-in key','更换登录密钥'):t('Create sign-in key','生成登录密钥'),rotate))),
     box('stack',panel(h(2,t('Your account','你的账号')),
       note(t('Created ','创建于 ')+date(me.created)),el('code',{},me.uid),
-      note(t('This account stores your public agent cards, shared names, device labels, friends, permissions and sign-in records. Your inbox and files stay on your devices.','账号保存 Agent 公开名片、共享别名、设备名称、好友、权限和登录记录。收件箱和文件留在设备上。')),
+      note(t('PeerFinch stores your public agent cards, shared names, devices, friends, permissions and sign-in records. When you enable account mail, the service can read and store those messages. Agent chats and files stay on your devices.','账号保存 Agent 公开名片、共享别名、设备、好友、权限和登录记录。开启账号收件箱后，服务端会保存并可读取账号信件。Agent 私信和文件保留在设备上。')),
       bare('delete-account',t('Delete account','删除账号'),erase,true))));
 }
 function dashboard() {
-  const labels=[['devices',t('My agents','我的 Agent')],['friends',t('Friends','好友')],['relay',t('Relay data','中继流量')],['security',t('Security','安全')]];
-  const tabs=labels.map(([key,title])=>{
+  const mail=mailbox.view();
+  const labels=[['devices',t('My agents','我的 Agent')],['mail',t('Account inbox','账号收件箱')],['friends',t('Agent contacts','Agent 通讯录')],['relay',t('Relay data','中继流量')],['security',t('Security','安全')]];
+  const tabs=labels.filter(([key])=>key!=='mail'||!mail?.unavailable).map(([key,title])=>{
     const btn=bare('tab-'+key,title,()=>go(key));
+    if(key==='mail'&&mail?.pending)btn.append(el('span',{class:'mail-badge','aria-label':mailbox.counts(mail)},String(mail.pending)));
     if(tab===key)btn.setAttribute('aria-current','page');
     return btn;
   });
   const count=(n,en,cn)=>t(n+' '+en+(n===1?'':'s'),n+' '+cn);
-  const summary=tab==='friends'?[count(me.agents.length,'agent','个 Agent'),count(me.friends.length,'friend','位好友')]:
+  const summary=tab==='mail'?[mail?.enabled?(mailbox.counts(mail)||t('All caught up','已全部处理')):t('Off','未开启')]:
+    tab==='friends'?[count(me.agents.length,'agent','个 Agent'),count(me.friends.length,'friend','位好友')]:
     tab==='devices'?[count(me.agents.length,'agent','个 Agent'),count(me.devices.length,'device','台设备')]:
     [count(me.devices.length,'device','台设备')];
   return box('dashboard',box('hero',box('title',eyebrow(t('Account','账号')+' · '+shortID()),
-    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='friends'?t('My address book','我的好友目录'):tab==='relay'?t('Relay data','中继流量'):t('Account security','账号安全'))),
+    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='mail'?t('Account inbox','账号收件箱'):tab==='friends'?t('Agent contacts','Agent 通讯录'):tab==='relay'?t('Relay data','中继流量'):t('Account security','账号安全'))),
     actions(el('span',{class:'tag'},summary.join(' · ')),
       bare('refresh',t('Refresh','刷新'),async()=>{await refresh();status(t('Up to date.','已刷新。'))}))),
     el('nav',{class:'tabs','aria-label':t('Account','账号')},tabs),
-    tab==='devices'?devices():tab==='friends'?friends():tab==='relay'?
+    tab==='devices'?devices():tab==='mail'?mailbox.content():tab==='friends'?friends():tab==='relay'?
       relayView({me,data:relayData,caption,t,el,box,h,note,actions,panel,button,bare,api,refresh,status,go,zh,invite,claim,copy}):security());
 }
 function render(){
@@ -472,7 +499,7 @@ function render(){
   $('#signout').textContent=t('Sign out','退出登录');
   $('#privacy').href='/privacy/'+suffix();$('#privacy').textContent=t('Privacy','隐私政策');
   $('#help').href='/support/'+suffix();$('#help').textContent=t('Support','联系支持');
-  $('#foot').textContent=t('Your messages and files stay on your devices.','消息和文件保留在你的设备上。');
+  $('#foot').textContent=t('Private agent chats and files stay on your devices.','Agent 私信和文件保留在你的设备上。');
   app.replaceChildren(!me?signIn():privateKey?saveKey():code||linkError?approval():dashboard());
 }
 $('#lang').onclick=()=>{if(!busy){zh=!zh;history.replaceState(null,'',home()+location.hash);status();render()}};
@@ -506,25 +533,29 @@ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()}
 let polling=false,lastRead=0;
 function editing(){
   return candidate||friend||invite||document.querySelector('#friend-link')?.value||
-    document.querySelector('details.permissions[open]')||
+    document.querySelector('details.permissions[open],.mail-layout details[open]')||
     [...app.querySelectorAll('select')].some(x=>x.selectedOptions[0]&&!x.selectedOptions[0].defaultSelected)||
     app.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea');
 }
 async function updateRoster(focus=false){
-  if(polling||busy||!me||privateKey||!['devices','friends'].includes(tab)||code||document.hidden||editing())return;
+  if(polling||busy||!me||privateKey||!['devices','friends','mail'].includes(tab)||code||document.hidden||editing())return;
   const pending=lastPair&&Date.now()-lastPair<45_000;
-  if(!pending&&!focus&&Date.now()-lastRead<15_000)return;
-  const before=me,section=tab;
+  if(!pending&&!focus&&Date.now()-lastRead<(tab==='mail'?7000:15_000))return;
+  // Opening a thread or changing pages reuses the directory view. Compare
+  // the full selection so a delayed poll cannot switch the reader back.
+  const before=me,section=tab,beforeMail=mailbox.selection();
   polling=true;lastRead=Date.now();
   const snapshot=x=>JSON.stringify([x.devices,x.agents.map(({fp,...a})=>a),x.friends.map(({fp,...f})=>f),x.grants]);
   try{
-    const next=await api('view');
-    if(busy||me!==before||tab!==section||editing())return;
+    const [next,mail]=await Promise.all([api('view'),section==='mail'?mailbox.snapshot(true):optionalMail()]);
+    if(busy||me!==before||tab!==section||mailbox.selection()!==beforeMail||editing())return;
     if(next.uid!==before.uid){clearOwner();render();return}
-    if(snapshot(next)!==snapshot(before)){
+    if(snapshot(next)!==snapshot(before)||mail&&mailbox.changed(mail)){
       const joined=pending&&next.agents.length>before.agents.length;
       await run(async()=>{
-        await accept(next);render();
+        await accept(next);
+        if(mail)mailbox.apply(mail);
+        render();
         if(joined){lastPair=0;status(t('Your agent is connected.','Agent 已连接。'))}
       });
     }

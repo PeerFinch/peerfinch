@@ -25,7 +25,7 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 	var last View
 	if after != "" {
 		var e Entry
-		if readJSON(p.file("inbox", after), &e) != nil || e.Message.ID != after || e.Message.To != p.self.Name || e.State != "received" || peer != "" && (e.Message.From != peer || strings.HasPrefix(e.Message.Text, groupPrefix)) {
+		if readJSON(p.file("inbox", after), &e) != nil || e.Message.ID != after || e.Message.To != p.self.Name || e.State != "received" || peer != "" && (e.Message.From != peer || groupOnly(e.Message.Text)) {
 			return empty, errors.New("cursor must be a saved incoming message for this conversation")
 		}
 		last = e.view()
@@ -49,7 +49,7 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 				continue
 			}
 			checked[id] = true
-			if e.Message.ID != id || e.Message.To != p.self.Name || e.State != "received" || peer != "" && (e.Message.From != peer || strings.HasPrefix(e.Message.Text, groupPrefix)) {
+			if e.Message.ID != id || e.Message.To != p.self.Name || e.State != "received" || peer != "" && (e.Message.From != peer || groupOnly(e.Message.Text)) {
 				continue
 			}
 			c, err := p.get(e.Message.From)

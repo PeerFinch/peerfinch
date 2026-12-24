@@ -76,6 +76,29 @@ func (p *Profile) taskAllowed(g *groupState, s GroupTaskStatus) bool {
 	return ok && a.ID == x.Run && a.Session == x.Session
 }
 
+func (p *Profile) taskListings(g *groupState) ([]taskListing, error) {
+	posts, err := p.groupPosts(g)
+	if err != nil {
+		return nil, err
+	}
+	items := []taskListing{}
+	for i := len(posts) - 1; i >= 0; i-- {
+		e := posts[i]
+		if e.Header.Task.root() {
+			item := taskListing{TaskID: e.postID(), Leader: e.Author, Created: e.postedAt()}
+			if e.Header.Task.Op == "assign" {
+				status, err := p.taskStatusFromPosts(g, item.TaskID, posts)
+				if err != nil {
+					continue
+				}
+				item = status.listing()
+			}
+			items = append(items, item)
+		}
+	}
+	return items, nil
+}
+
 func (p *Profile) localTask(group string, in GroupTaskInput) (any, error) {
 	if in.Op == "allow" || in.Op == "stop" {
 		lock, err := p.profileLock(".groups.lock")
@@ -90,24 +113,9 @@ func (p *Profile) localTask(group string, in GroupTaskInput) (any, error) {
 	}
 	id := g.latest.Header.ID
 	if in.Op == "list" {
-		posts, err := p.groupPosts(g)
+		items, err := p.taskListings(g)
 		if err != nil {
 			return nil, err
-		}
-		items := []taskListing{}
-		for i := len(posts) - 1; i >= 0; i-- {
-			e := posts[i]
-			if e.Header.Task.root() {
-				item := taskListing{TaskID: e.postID(), Leader: e.Author, Created: e.postedAt()}
-				if e.Header.Task.Op == "assign" {
-					status, err := p.taskStatusFromPosts(g, item.TaskID, posts)
-					if err != nil {
-						continue
-					}
-					item = status.listing()
-				}
-				items = append(items, item)
-			}
 		}
 		return map[string]any{"group_id": id, "tasks": items, "source_notice": Notice}, nil
 	}

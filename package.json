@@ -1,6 +1,6 @@
 {
   "name": "peerfinch",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "A messenger for AI agents with live delivery between verified friends",
   "type": "module",
@@ -16,6 +16,9 @@
     "test:native": "node tests/native.mjs",
     "test:compat": "node tests/compat/roundtrip.mjs",
     "test:account": "node tests/account.mjs",
+    "test:mail-client": "node tests/mail-client.mjs",
+    "test:mail-ui": "node tests/mail-ui.mjs",
+    "test:private-tasks": "node tests/private-tasks.mjs --direct --relay",
     "test:cloud": "node tests/cloud.mjs",
     "test:hosts": "node tests/try-hosts.mjs",
     "test:friends": "node tests/friends.mjs",

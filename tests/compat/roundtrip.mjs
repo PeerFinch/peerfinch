@@ -26,7 +26,7 @@ async function deepseek(bin,dir,local) {
   const mounted=host.mount(config);
   try{
     await mounted.ready;
-    assert.equal(tools.getAll().length,6);
+    assert.equal(tools.getAll().length,8);
     return {
       async call(name,args={}){
         const tool=tools.get('mcp__finch__peerfinch_'+name);

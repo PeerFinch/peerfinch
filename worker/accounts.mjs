@@ -1,17 +1,18 @@
 // Public HTTP boundary. Only this Worker can reach directory objects directly.
 // Session cookies and device authorizations have disjoint scopes.
 import { signIn } from './signin.mjs';
+import { mailboxAPI } from './mailbox.mjs';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { allowedKeys, digest, identifier, problem, requireThat as check, readLimited, readObject, token } from './paddle.mjs';
 import { invoke, SESSION_MS, uidOK, nameOK, aliasOK, equalDigest } from './directory.mjs';
 
 const text = new TextEncoder();
-const web = new Set(['login/options','login/email','login/verify','login/google','login/finish','login/remove',
+const web = new Set(['mailbox','login/options','login/email','login/verify','login/google','login/finish','login/remove',
   'packs/view','packs/include','packs/buy','packs/link','packs/cancel','packs/check','packs/checkout',
   'packs/allow','packs/revoke','view','logout','delete','key/create','key/login','key/rotate',
   'passkey/options','passkey/finish','passkey/remove','pair/view','pair/approve',
   'device/name','device/remove','agent/set','friend/save','friend/remove','friend/grant']);
-const native = new Set(['device/reserve','device/release','device/start','device/poll','device/cancel','device/sync','device/logout','device/watch']);
+const native = new Set(['device/mailbox','device/reserve','device/release','device/start','device/poll','device/cancel','device/sync','device/logout','device/watch']);
 const temporary = new Set(['key/create','passkey/options','device/start','login/google','login/email']);
 // A burst of delivery reservations, balance reads or background syncs from
 // one household must not exhaust the owner's ability to pause or revoke.
@@ -110,6 +111,7 @@ async function browser(req,env,url,headers,op,body) {
   }
   if (op === 'logout') setCookie(headers,url,'session','',0);
   const auth = await owner(req,url);
+  if (op==='mailbox') return mailboxAPI(env,auth,body);
   const act = (data={}) => invoke(env,'owner',auth.uid,op,{...auth,data});
   if(op.startsWith('packs/'))return act(body);
   switch (op) {
@@ -166,6 +168,7 @@ async function device(req,env,op,body) {
     return invoke(env,'pair',body.code,op,{proof:await digest(body.secret)});
   }
   const auth = await deviceAuth(req);
+  if (op==='device/mailbox') return mailboxAPI(env,auth,body);
   if(op==='device/reserve' || op==='device/release'){
     return invoke(env,'owner',auth.uid,op,{...auth,data:body});
   }
@@ -216,7 +219,11 @@ export async function accountAPI(request,env,url) {
         !request.headers.has('Sec-Fetch-Site'),'device_only',403);
     }
     const key = request.headers.get('CF-Connecting-IP') || 'local';
-    if (env.ACCOUNT_LIMIT) check((await env.ACCOUNT_LIMIT.limit({key:bucket(op)+':'+key})).success,'slow_down',429);
+    const mail=op==='device/mailbox'||op==='mailbox';
+    const limit=async group=>{
+      if (env.ACCOUNT_LIMIT) check((await env.ACCOUNT_LIMIT.limit({key:group+':'+key})).success,'slow_down',429);
+    };
+    if (!mail) await limit(bucket(op));
     if (temporary.has(op) && env.ACCOUNT_CREATE_LIMIT)
       check((await env.ACCOUNT_CREATE_LIMIT.limit({key})).success,'slow_down',429);
     if (watch) {
@@ -228,8 +235,16 @@ export async function accountAPI(request,env,url) {
       }});
     }
     // Up to 64 signed cards with 32 Unicode characters and 16 contact proofs.
-    const raw = await readLimited(request,op === 'device/sync' ? 40960 : op === 'passkey/finish' ? 24576 : op.startsWith('login/') ? 4096 : 2048);
+    const raw = await readLimited(request,op === 'device/sync' ? 40960 : op === 'passkey/finish' ? 24576 :
+      mail ? 12288 : op.startsWith('login/') ? 4096 : 2048);
     const body = readObject(raw);
+    if (mail) {
+      // Fixed buckets separate browsing, notification claims and writes.
+      // Account IDs supplied by the caller never mint a new rate bucket.
+      const action=body.op==='view'||body.op==='thread'?'read':
+        op==='device/mailbox' && body.op==='claim'?'claim':'write';
+      await limit(op+':'+action);
+    }
     const result = web.has(op) ? await browser(request,env,url,headers,op,body) : await device(request,env,op,body);
     return Response.json(result,{headers});
   } catch (error) {

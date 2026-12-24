@@ -213,9 +213,10 @@ func (p *Profile) labelsFor(a ownerAccount, c Contact, labels PeerNames) PeerNam
 // Only then can an encrypted direct or relay stream carry a profile update.
 // The public card, message bytes and signaling format stay unchanged.
 type linkFeatures struct {
-	packs       bool
-	names       bool
-	signedNames bool
+	privateTasks bool
+	packs        bool
+	names        bool
+	signedNames  bool
 }
 
 type nameExchange struct {

@@ -26,6 +26,15 @@ import (
 const friendOrigin = "https://connect.peerfinch.com"
 const friendProtocol = "peerfinch-friends/1"
 
+// ALPN also covers local peers, which do not exchange an online hello.
+// Older clients negotiate the original protocol and keep ordinary mail.
+// Never extend their strictly canonical message frames with unknown fields.
+const privateTaskProtocol = "peerfinch-friends/2"
+
+func supportsPrivateTasks(tunnel *tls.Conn) bool {
+	return tunnel.ConnectionState().NegotiatedProtocol == privateTaskProtocol
+}
+
 func friendRoute(origin, mode string) (routeConfig, error) {
 	if origin == "" {
 		origin = friendOrigin
@@ -50,7 +59,7 @@ func friendRoute(origin, mode string) (routeConfig, error) {
 // The outer WebSocket ends at the coordinator. The inner TLS session is
 // exclusively between the two card owners, including when exchanging SDP.
 // Public CAs cannot authenticate a friend's key. Use a pinned trust root.
-func friendTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, leader bool) (*tls.Conn, error) {
+func friendTLSConfig(p *Profile, friend Card, leader bool) (*tls.Config, error) {
 	if friend.Key.Equal(p.card().Key) || len(friend.Key) != ed25519.PublicKeySize {
 		return nil, errProtocol
 	}
@@ -65,10 +74,10 @@ func friendTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, lead
 		return nil, err
 	}
 	cfg := &tls.Config{
-		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: []string{friendProtocol},
+		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: []string{privateTaskProtocol, friendProtocol},
 		Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: p.self.Key}},
 		VerifyConnection: func(cs tls.ConnectionState) error {
-			if cs.NegotiatedProtocol != friendProtocol || len(cs.PeerCertificates) != 1 {
+			if (cs.NegotiatedProtocol != friendProtocol && cs.NegotiatedProtocol != privateTaskProtocol) || len(cs.PeerCertificates) != 1 {
 				return errProtocol
 			}
 			leaf := cs.PeerCertificates[0]
@@ -89,13 +98,24 @@ func friendTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, lead
 			return err
 		},
 	}
-	var tunnel *tls.Conn
 	if leader {
 		// Replace the default public PKI check with the mandatory card verification above.
 		cfg.InsecureSkipVerify = true
-		tunnel = tls.Client(conn, cfg)
 	} else {
 		cfg.ClientAuth = tls.RequireAnyClientCert
+	}
+	return cfg, nil
+}
+
+func friendTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, leader bool) (*tls.Conn, error) {
+	cfg, err := friendTLSConfig(p, friend, leader)
+	if err != nil {
+		return nil, err
+	}
+	var tunnel *tls.Conn
+	if leader {
+		tunnel = tls.Client(conn, cfg)
+	} else {
 		tunnel = tls.Server(conn, cfg)
 	}
 	if err = tunnel.HandshakeContext(ctx); err != nil {
@@ -317,7 +337,7 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 		return err
 	}
 	direct, relay := chooseRoute(mine, other)
-	features := linkFeatures{packs: mine.Packs && other.Packs, names: mine.Names && other.Names, signedNames: mine.SignedNames && other.SignedNames}
+	features := linkFeatures{privateTasks: supportsPrivateTasks(tunnel), packs: mine.Packs && other.Packs, names: mine.Names && other.Names, signedNames: mine.SignedNames && other.SignedNames}
 	if direct {
 		e, err := tryDirect(ctx, tunnel, p, c, r, ready.Nonce, leader)
 		if err != nil {
