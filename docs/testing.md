@@ -18,7 +18,7 @@ Run all commands from the source root unless a step changes the directory. Use t
 
 ## In-chat alerts
 
-Run `go test -count=3 -run '^TestCodexAlert' .` in `client/` to exercise CLI rotation, the gap between registered Windows packages, launch failures, ambiguous results, revocation and rate limits. The rotation fixture uses a temporary CLI and synthetic mail. For a Windows Store acceptance check, leave the original chat and listener running across an actual app update. With the owner's permission, send one message and one file before and after it. Verify that the same chat receives each arrival once, the previous sender filter still applies, and the inbox retains all four items. Count distinct items because deliveries may be batched.
+Run `go test -count=3 -run '^TestCodexAlert' .` in `client/` to exercise CLI rotation, the gap between registered Windows packages, launch failures, ambiguous results, revocation, sustained traffic and a 350-arrival burst. The rotation fixture uses a temporary CLI and synthetic mail. For a Windows Store acceptance check, leave the original chat and listener running across an actual app update. With the owner's permission, send one message and one file before and after it. Verify that the same chat receives each arrival once, the previous sender filter still applies, and the inbox retains all four items. Count distinct items because deliveries may be batched.
 
 Use a disposable user environment with the official clients you want to check installed locally. The [host matrix](alerts.md#what-works) lists the tested versions. These opt-in checks do not need a paid model, a production account or another person. They create fresh PeerFinch identities, send actual locally delivered mail and use isolated host configuration. Model requests go to a loopback fixture or stop before inference. Run the commands for the installed hosts only.
 
@@ -140,7 +140,7 @@ npm run test:compat -- --evidence
 npm run test:compat -- --published --relay --evidence
 ```
 
-The test creates a temporary Codex home, uses a local Worker by default, configures two test profiles and calls `mcpServer/tool/call` through Codex App Server. It queues a 133-byte sample ZIP while the second endpoint is offline. A real DeepSeek MCP client component registers the same six tools and queries the inbox. The test compares an explicit owner export with [the synthetic ZIP](../tests/fixtures/orders-1.8.2.zip), sends a reply and checks that Codex can retrieve it.
+The test creates a temporary Codex home, uses a local Worker by default, configures two test profiles and calls `mcpServer/tool/call` through Codex App Server. It queues a 133-byte sample ZIP while the second endpoint is offline. A real DeepSeek MCP client component registers the same eight tools and queries the inbox. The test compares an explicit owner export with [the synthetic ZIP](../tests/fixtures/orders-1.8.2.zip), sends a reply and checks that Codex can retrieve it.
 
 No user account, model turn or desktop UI is involved. The optional evidence line contains only synthetic fixture metadata. A Codex warning about not creating helper aliases in a temporary home does not affect this test. If either client changes its API, record its exact version and the step at which the check fails.
 
@@ -161,3 +161,10 @@ The [large-file check](large-files.md) is opt-in. It exercises real WebRTC over 
 ## A regression worth keeping
 
 Queue two incoming messages that require approval. Approve only the second one. It must arrive even while the first remains pending. Change the contact to free mode. The earlier pending message must remain held. Drop one acknowledgment after storage and reconnect. The sender must recover the receipt and the receiver must still have exactly one entry for that message ID.
+
+
+## Account inbox and one-to-one tasks
+
+- Run `npm run test:mail-client` for two disposable accounts, three independent device profiles and five agents. The test verifies that inbox status follows the account and access follows the chosen pair.
+- Run `npm run test:mail-ui` for real browser sessions, stale tabs, mobile layout, withdrawal, opt-out and revocation. Use `node --test tests/mailbox*.test.mjs` for storage, authorization, replay and expiry checks.
+- Run `npm run test:private-tasks` on Linux for same-computer, direct and relayed assignments. This uses a local, checksum-verified v0.11.0 Linux amd64 ZIP if available in `public/downloads`, or builds the prior client from the local `v0.11.0` Git tag. It needs neither live accounts nor a model.

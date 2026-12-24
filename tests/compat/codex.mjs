@@ -33,7 +33,9 @@ export async function codex(env,cwd,server='finch') {
     await rpc('initialize',{clientInfo:{name:'finch-smoke',title:'Local smoke test',version:'0.1.0'},capabilities:{}});
     await rpc('initialized',{},true);
     const state=await rpc('mcpServerStatus/list',{});
-    assert.equal(Object.keys(state.data.find(s=>s.name===server).tools).length,6);
+    const tools=Object.keys(state.data.find(s=>s.name===server).tools);
+    assert.equal(tools.length,8);
+    assert(tools.includes('peerfinch_mailbox') && tools.includes('peerfinch_task'));
     const {thread}=await rpc('thread/start',{ephemeral:true,approvalPolicy:'never',sandbox:'read-only'});
     return {
       async call(name,args={}){
