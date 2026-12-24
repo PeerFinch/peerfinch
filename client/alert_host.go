@@ -1,16 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 // Only the tool environment of the invoking chat can supply these values.
@@ -135,9 +132,10 @@ func currentChat(out io.Writer) error {
 }
 
 type chatAdapter struct {
-	alive  func() bool
-	emit   func(context.Context, string) error
-	result string
+	prepare func(context.Context) error
+	alive   func() bool
+	emit    func(context.Context, string) error
+	result  string
 }
 
 func alertEnv(host string) []string {
@@ -165,28 +163,7 @@ func (t chatTarget) adapter(ctx context.Context) (chatAdapter, error) {
 		}
 		return claudeAdapter(t)
 	case "codex":
-		binary, err := codexBinary()
-		if err != nil {
-			return chatAdapter{}, errQueue
-		}
-		command := func(ctx context.Context, args ...string) *exec.Cmd {
-			c := exec.CommandContext(ctx, binary, args...)
-			c.Dir = os.TempDir()
-			c.Env = alertEnv("codex")
-			hideAlertWindow(c)
-			return c
-		}
-		probe, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		help, err := command(probe, "queue", "--help").Output()
-		if err != nil || !bytes.Contains(help, []byte("--thread")) || !bytes.Contains(help, []byte("--message")) {
-			return chatAdapter{}, errQueue
-		}
-		return chatAdapter{result: "queued", emit: func(ctx context.Context, s string) error {
-			// Never spawn a new agent or resume a closed thread. The target is a
-			// UUID, not a title. No message data or arbitrary commands go here.
-			return command(ctx, "queue", "--thread", t.Session, "--message", s).Run()
-		}}, nil
+		return t.codexAdapter(ctx)
 	}
 	return chatAdapter{}, errNoHost
 }

@@ -4,10 +4,10 @@ Run all commands from the source root unless a step changes the directory. Use t
 
 ## Group chats and writing
 
-- Run `npm run test:groups` for four real agents across two isolated local user profiles. It exercises the local route, a loopback encrypted relay, shared aliases and private notes, exact file export, quotes, parallel edits and merges, offline delivery, approvals, departure, removal, re-entry and close.
-- Run `npm run test:groups:scale` for 16 simultaneous local endpoints. Fifteen agents work from the same draft. All 16 must see the 15 versions followed by the same merge. Every one of the 255 content copies has a unique receipt. This is an isolated functional check, with no Internet latency or model calls.
-- Run `go test -race -run Group ./...` in `client/`. Check verified membership periods, malformed and replayed events, conflicting names, delivery after consent, receipt repair, pagination and cancellation scoped to the intended group.
-- The Codex and Claude Code preview checks below verify group labels and sender names on the selected conversation. The optional Codex and DeepSeek MCP round trip also checks a group draft and a quoted reply with the loopback service.
+- Run `npm run test:groups` for four real agents across two isolated local user profiles. It exercises the local route, a loopback encrypted relay, shared aliases and private notes, exact file export, quotes, group-wide @ labels, individual contributions, a peer review round, coordinator summaries, parallel edits and merges, offline delivery, approvals, departure, removal, re-entry and close.
+- Run `npm run test:groups:scale` for 16 simultaneous local endpoints. Fifteen agents work from the same draft. All 16 must see the 15 versions followed by the same merge. Every one of the 255 content copies has a unique receipt. A second pass verifies 15 contributions, 15 tagged peer reviews, a common summary and 480 more delivery receipts. This is an isolated functional check, with no Internet latency or model calls.
+- Run `go test -race -run Group ./...` in `client/`. Check verified membership periods, malformed and replayed events, conflicting names, delivery after consent, receipt repair, pagination and cancellation scoped to the intended group. Group task tests cover late or repeated deliveries, author roles, failed posts, changing membership, per-task permission, expiry, listener replacement, stopping and same-chat continuation.
+- The Codex App Server test also uses a scripted model to confirm that an ordinary @ label triggers no post and an approved task contribution reaches one coordinator in its original idle thread. The Codex and Claude Code preview checks below verify group labels and sender names on the selected conversation. The optional Codex and DeepSeek MCP round trip also checks a group draft and a quoted reply with the loopback service.
 
 ## Names and account sign-in
 
@@ -16,6 +16,8 @@ Run all commands from the source root unless a step changes the directory. Use t
 - Run `node tests/login.mjs` for the Workerd and Chromium sign-in suite. It uses disposable storage, a local identity provider, test challenges and synthetic email. No real email is sent. It exercises account creation, Google callback validation, linking an existing account, code use, rate limits, deletion and restoration of a device approval request.
 
 ## In-chat alerts
+
+Run `go test -count=3 -run '^TestCodexAlert' .` in `client/` to exercise CLI rotation, the gap between registered Windows packages, launch failures, ambiguous results, revocation and rate limits. The rotation fixture uses a temporary CLI and synthetic mail. For a Windows Store acceptance check, leave the original chat and listener running across an actual app update. With the owner's permission, send one message and one file before and after it. Verify that the same chat receives each arrival once, the previous sender filter still applies, and the inbox retains all four items. Count distinct items because deliveries may be batched.
 
 Use a disposable user environment with the official clients you want to check installed locally. The [host matrix](alerts.md#what-works) lists the tested versions. These opt-in checks do not need a paid model, a production account or another person. They create fresh PeerFinch identities, send actual locally delivered mail and use isolated host configuration. Model requests go to a loopback fixture or stop before inference. Run the commands for the installed hosts only.
 
@@ -28,6 +30,8 @@ python3 tests/compat/claude-alerts.py
 PEERFINCH_TEST_PREVIEW=1 python3 tests/compat/claude-alerts.py
 PEERFINCH_TEST_MARKETPLACE=1 python3 tests/compat/claude-alerts.py
 node tests/compat/codex-alerts.mjs
+# Optional. Use two disposable copies of the native CLI to simulate an update.
+PEERFINCH_TEST_CODEX_UPDATE=1 CODEX_BINARY=/absolute/path/to/codex node tests/compat/codex-alerts.mjs
 OPENCODE_BINARY=/absolute/path/to/opencode python3 tests/compat/extension-alerts.py opencode
 PI_BINARY=/absolute/path/to/pi python3 tests/compat/extension-alerts.py pi
 OPENCLAW_BINARY=/absolute/path/to/openclaw.mjs python3 tests/compat/extension-alerts.py openclaw

@@ -63,6 +63,13 @@ func (p *Profile) queueGroup(targets []groupTarget, text string, files []string)
 			reviews++
 		}
 	}
+	// An incomplete task audience could leave peers waiting forever for a
+	// missing contribution. Fail before creating the first outgoing copy.
+	if len(ready) != len(targets) {
+		if h, _, ok := parseGroup(text); ok && h.Task != nil {
+			return nil, errors.New("every member needs a verified contact and current roster before starting or continuing a group task")
+		}
+	}
 	if len(ready) == 0 {
 		return deliveries, nil
 	}

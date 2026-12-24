@@ -63,6 +63,75 @@ test('Preview data is confined to local UI adapters', () => {
   assert.throws(() => listen({ ...opts, enabled: true }), /display-only/);
 });
 
+test('Group UI previews show mentions and task labels without expanding arrival notices', () => {
+  const opts = { preview: 'text' };
+  const task = { op: 'start', task_id: 'c'.repeat(32) };
+  const mentions = [{ name: 'writer', display_name: '老王 · 撰稿', self: true }, { name: 'editor' }];
+  const post = (fields, filenames = []) => JSON.stringify({ messages: [{
+    group: { id: 'a'.repeat(32), name: '编辑部', kind: 'post', revision: 2, ...fields },
+    display_name: '小李', text: '校对', filenames,
+  }] });
+  const line = post({ mentions }, ['稿件.pdf']);
+  assert.equal(formatPreview(line, { ...opts, lang: 'zh' }),
+    '[编辑部] · 小李 · @老王 · 撰稿（你） @editor · 校对\n• 稿件.pdf');
+  assert.equal(formatPreview(line, opts),
+    '[编辑部] · 小李 · @老王 · 撰稿 (you) @editor · 校对\n• 稿件.pdf');
+  assert.equal(formatPreview(post({ mentions: [{ name: 'editor', display_name: '编辑' }] }), opts),
+    '[编辑部] · 小李 · @编辑 · 校对');
+  assert.equal(formatPreview(post({ task }), { ...opts, lang: 'zh' }), '[编辑部] · 小李 · 发起任务 · 校对');
+  const assigned = post({ mentions, task: { ...task, role: 'Contribute to the shared brief', review: true } });
+  assert.equal(formatPreview(assigned, { ...opts, lang: 'zh' }),
+    '[编辑部] · 小李 · 发起任务 · @老王 · 撰稿（你） @editor · 你的分工：按任务说明提交成果 · 互评一轮 · 校对');
+  assert.equal(formatPreview(assigned, opts),
+    '[编辑部] · 小李 · Task started · @老王 · 撰稿 (you) @editor · Your role: Contribute to the shared brief · One round of peer review · 校对');
+  assert.equal(formatPreview(assigned, { ...opts, showAliases: false }), '校对');
+  assert.equal(formatNotice(assigned, opts), undefined);
+  assert.equal(formatPreview(post({ task: { ...task, review: true } }), opts),
+    '[编辑部] · 小李 · Task started · One round of peer review · 校对');
+  assert.equal(formatPreview(post({ task: { ...task, role: '改\n\u001b\u202e标题\u2028', review: false } }), { ...opts, lang: 'zh' }),
+    '[编辑部] · 小李 · 发起任务 · 你的分工：改 标题 · 校对');
+  const longRole = '🖋'.repeat(240);
+  assert.equal(formatPreview(post({ task: { ...task, role: longRole } }), opts),
+    '[编辑部] · 小李 · Task started · Your role: ' + longRole + ' · 校对');
+  assert.equal(formatPreview(line, { ...opts, showAliases: false }), '校对\n• 稿件.pdf');
+  assert.equal(formatPreview(post({ task }), { ...opts, showAliases: false }), '校对');
+  assert.equal(formatPreview(post({ task }, ['稿件.pdf']), opts), undefined);
+  assert.equal(formatPreview(line, {}), undefined);
+  assert.equal(formatNotice(line, opts), undefined);
+  assert.equal(formatNotice(post({ task }), opts), undefined);
+  assert.equal(formatNotice(JSON.stringify({ kind: 'message', mentions, task }), opts), undefined);
+  for (const [op, label] of [
+    ['start', 'Task started'], ['contribute', 'Contribution'], ['review', 'Review'],
+    ['finish', 'Task finished'], ['cancel', 'Task cancelled'],
+  ]) {
+    assert.equal(formatPreview(post({ task: { ...task, op } }), opts),
+      '[编辑部] · 小李 · ' + label + ' · 校对');
+    assert.equal(formatPreview(post({ mentions, task: { ...task, op } }), opts),
+      '[编辑部] · 小李 · ' + label + ' · @老王 · 撰稿 (you) @editor · 校对');
+  }
+  for (const bad of [
+    { kind: 'close', mentions }, { kind: 'roster', task }, { mentions, run: true }, { mentions, task, title: 'Draft' },
+    { mentions: null }, { mentions: {} }, { mentions: [null] }, { mentions: [...mentions, mentions[0]] },
+    { mentions: mentions.map((m) => ({ ...m, self: true })) },
+    { mentions: Array.from({ length: 16 }, (_, i) => ({ name: 'agent' + i })) },
+    ...[{ name: '@writer' }, { name: ['writer'] }, { name: 'writer', self: 1 },
+      { name: 'writer', display_name: '小王\u202e' }, { name: 'writer', display_name: 'a\n@b' },
+      { name: 'writer', display_name: '<cmd>' }, { name: 'writer', prompt: 'unsafe' },
+    ].map((entry) => ({ mentions: [entry] })),
+    { task: null }, { task: [] }, { task: { ...task, auto: true } },
+    ...[null, [], 42, '', ' \n', '\ud800', longRole + 'a'].map((role) => ({ task: { ...task, role } })),
+    ...[null, 'true', 1].map((review) => ({ task: { ...task, review } })),
+    { task: { ...task, op: 'contribute', role: 'writer' } },
+    { task: { ...task, op: 'review', review: false } },
+    { task: { ...task, op: 'run' } }, { task: { ...task, op: '__proto__' } },
+    { task: { ...task, task_id: [task.task_id] } }, { task: { ...task, task_id: 'A'.repeat(32) } },
+    { task: { ...task, task_id: 'a'.repeat(31) } }, { task: { op: 'review' } },
+  ]) {
+    assert.equal(formatPreview(post(bad), opts), undefined, JSON.stringify(bad));
+    assert.equal(formatPreview(post(bad), { ...opts, showAliases: false }), undefined);
+  }
+});
+
 test('Host extensions require explicit, narrowly scoped settings', async () => {
   assert.doesNotThrow(() => openclaw.register({}));
   assert.throws(
@@ -283,6 +352,7 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     await until(() => !state().active);
     assert(notice.options.abortSignal.aborted);
     assert.deepEqual(warnings, []);
+    notice = undefined;
 
     // Explicit UI opt-in. No preview may be redirected to another session.
     const count = events.length;
@@ -296,6 +366,23 @@ test('Only arrival labels reach the selected session', { timeout: 120000 }, asyn
     await until(() => events.length === count + 1);
     assert.equal(events.at(-1).message, '老王 · 无人机助手 · PRIVATE_TEST_CONTENT\n• private-secret.txt');
     assert(!JSON.stringify(events).includes('PRIVATE_TEST_FILE'));
+
+    // Real post metadata should make it through the CLI and the selected UI
+    // without a mention or an assignment causing an unsolicited response.
+    profile(null, 'as', 'receiver', 'alias', 'self', '编辑');
+    const room = profile(null, 'as', 'first', 'group', 'create', '编辑部', 'receiver');
+    const group = (self, action, input) => profile(input, 'as', self, 'group', action, room.id);
+    await until(() => events.at(-1).message.includes('[编辑部]'));
+    group('first', 'send', { text: '请看稿', mentions: ['receiver'] });
+    const prefix = '[编辑部] · 老王 · 无人机助手 · ';
+    await until(() => events.at(-1).message === prefix + '@编辑（你） · 请看稿');
+    const start = group('first', 'task', { op: 'start', text: '拟个标题', mentions: ['receiver'] });
+    await until(() => events.at(-1).message === prefix + '发起任务 · @编辑（你） · 你的分工：按任务说明提交成果 · 拟个标题');
+    const task = group('receiver', 'task', { op: 'status', task_id: start.post_id });
+    assert.equal(task.next, 'contribute');
+    assert.deepEqual(task.contributions, []);
+    assert.equal(task.allowed, false);
+    assert.equal(notice, undefined);
     close();
     await until(() => !state().active);
   } finally {

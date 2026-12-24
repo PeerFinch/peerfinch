@@ -6,7 +6,10 @@ import {createHash} from 'node:crypto';
 const items=[
  '.claude-plugin/marketplace.json',
  '.github/workflows/alerts.yml',
+ 'client/alert_codex.go','client/alert_codex_test.go','client/codex_rotation_test.go',
  'client/alert_host.go',
+ 'client/group_mentions.go','client/group_mentions_test.go',
+ 'client/group_task.go','client/group_task_chat.go','client/group_task_test.go','client/group_task_flow_test.go',
  'client/groups.go','client/group_events.go','client/group_history.go','client/groups_test.go',
  'client/group_queue.go','client/group_draft_test.go','client/group_queue_test.go','client/group_offer_test.go',
  'tests/groups.mjs','tests/groups-scale.mjs','docs/groups.md','public/groups.md',

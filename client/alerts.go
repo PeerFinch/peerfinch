@@ -105,23 +105,27 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 }
 
 type alertState struct {
-	Preview          string   `json:"preview,omitempty"`
-	Recent           []string `json:"recent,omitempty"`
-	Arrivals         int64    `json:"arrival_count,omitempty"`
-	Version          string   `json:"listener_version,omitempty"`
-	Names            string   `json:"names,omitempty"`
-	ID               string   `json:"run"`
-	Host             string   `json:"host"`
-	Session          string   `json:"session_hash,omitempty"`
-	From             string   `json:"from,omitempty"`
-	Pin              string   `json:"pin,omitempty"`
-	Lang             string   `json:"lang"`
-	Started          int64    `json:"started"`
-	Result           string   `json:"last_result"`
-	Attempts         int      `json:"attempts"`
-	Notices          int      `json:"notices"`
-	LastAttempt      int64    `json:"last_attempt,omitempty"`
-	RateLimitedUntil int64    `json:"rate_limited_until,omitempty"`
+	GroupTasks       bool          `json:"group_tasks,omitempty"`
+	Preview          string        `json:"preview,omitempty"`
+	Recent           []string      `json:"recent,omitempty"`
+	Arrivals         int64         `json:"arrival_count,omitempty"`
+	Version          string        `json:"listener_version,omitempty"`
+	Names            string        `json:"names,omitempty"`
+	ID               string        `json:"run"`
+	Host             string        `json:"host"`
+	Session          string        `json:"session_hash,omitempty"`
+	From             string        `json:"from,omitempty"`
+	Pin              string        `json:"pin,omitempty"`
+	Lang             string        `json:"lang"`
+	Started          int64         `json:"started"`
+	Result           string        `json:"last_result"`
+	Attempts         int           `json:"attempts"`
+	Notices          int           `json:"notices"`
+	LastAttempt      int64         `json:"last_attempt,omitempty"`
+	RateLimitedUntil int64         `json:"rate_limited_until,omitempty"`
+	LastFailure      *queueFailure `json:"last_failure,omitempty"`
+	LastSuccess      int64         `json:"last_success,omitempty"`
+	RetryAt          int64         `json:"retry_at,omitempty"`
 }
 
 func (p *Profile) alertRunning() bool {
@@ -146,6 +150,7 @@ func (p *Profile) printAlerts(out io.Writer) error {
 	if s.ID != "" {
 		if s.Version != "" {
 			data["listener_version"] = s.Version
+			data["group_tasks"] = s.GroupTasks
 		}
 		data["show_aliases"] = s.Names == "on"
 		data["preview"] = s.previewMode()
@@ -159,6 +164,15 @@ func (p *Profile) printAlerts(out io.Writer) error {
 		}
 		if s.LastAttempt != 0 {
 			data["last_attempt"] = s.LastAttempt
+		}
+		if s.LastFailure != nil {
+			data["last_failure"] = s.LastFailure
+		}
+		if s.LastSuccess != 0 {
+			data["last_success"] = s.LastSuccess
+		}
+		if active && s.RetryAt != 0 {
+			data["retry_at"] = s.RetryAt
 		}
 		if s.RateLimitedUntil > time.Now().UnixMilli() {
 			data["rate_limited_until"] = s.RateLimitedUntil
@@ -568,7 +582,7 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() {
 		return errNoReceiver
 	}
-	s := alertState{ID: id, Host: o.Mode, Version: version, Names: o.Names, Preview: o.Preview, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
+	s := alertState{GroupTasks: true, ID: id, Host: o.Mode, Version: version, Names: o.Names, Preview: o.Preview, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
 	if o.Mode == "on" {
 		s.Host, s.Session = target.Host, target.digest()
 		lock, e := ownerLock(ctx, p.owner)
@@ -599,15 +613,31 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 			_ = save()
 		}()
 	}
-	return p.observeArrivals(ctx, id, o, adapter, &s, &index, save)
+	return p.observeArrivals(ctx, id, o, target, adapter, &s, &index, save)
 }
 
-func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions, adapter chatAdapter, s *alertState, index *arrivalIndex, save func() error) error {
+func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions, target chatTarget, adapter chatAdapter, s *alertState, index *arrivalIndex, save func() error) error {
 	tick := time.NewTicker(alertPoll)
 	defer tick.Stop()
 	var pending []string
+	// A launch can fail after the preview was published. Keep the pending
+	// batch, but never append its already published prefix to Recent again.
+	published := 0
 	var earliest time.Time
 	var attempts []time.Time
+	var backoff time.Duration
+	deferQueue := func(err error) error {
+		var failure *queueFailure
+		if !errors.As(err, &failure) {
+			failure = queueError("probe", err)
+		}
+		backoff = min(time.Minute, max(time.Second, 2*backoff))
+		if next := time.Now().Add(backoff); next.After(earliest) {
+			earliest = next
+		}
+		s.Result, s.LastFailure, s.RetryAt = "waiting_for_codex", failure, earliest.UnixMilli()
+		return save()
+	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -638,15 +668,11 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 					pending = append(pending, key)
 					if len(pending) > alertBacklog {
 						pending = pending[1:]
+						published = max(0, published-1)
 					}
 				}
 			}
 			if len(pending) == 0 || now.Before(earliest) {
-				continue
-			}
-			text, ready := p.noticeFor(o, pending)
-			if !ready || ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) {
-				pending = nil
 				continue
 			}
 			for len(attempts) > 0 && !now.Before(attempts[0].Add(time.Hour)) {
@@ -657,39 +683,93 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				// the budget reopens, even if there are no more deliveries.
 				earliest = attempts[0].Add(time.Hour)
 				s.RateLimitedUntil = earliest.UnixMilli()
+				s.RetryAt = 0
 				s.Result = "rate_limited"
 				if err := save(); err != nil {
 					return err
 				}
 				continue
 			}
+			s.RateLimitedUntil = 0
+			if adapter.prepare != nil {
+				if err := adapter.prepare(ctx); err != nil {
+					if err := deferQueue(err); err != nil {
+						return err
+					}
+					continue
+				}
+			}
+			// A replacement CLI probe can take seconds. Re-check the original
+			// chat, membership and stop request before publishing anything.
+			if target.Host == "codex" {
+				if name, err := target.saved(); err != nil || name != p.self.Name {
+					s.Result = "binding_changed"
+					_ = save()
+					return errAlertsStopped
+				}
+			}
+			text, ready := p.noticeFor(o, pending)
+			if !ready {
+				pending, published, backoff = nil, 0, 0
+				if s.RetryAt != 0 {
+					s.Result, s.RetryAt = "ready", 0
+					if err := save(); err != nil {
+						return err
+					}
+				}
+				continue
+			}
+			if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() {
+				return nil
+			}
 			if o.Preview == "text" {
-				text, e = p.preparePreview(o, pending, s, text, save)
+				text, e = p.preparePreview(o, pending[published:], s, text, save)
 				if e != nil {
 					return e
 				}
 				if text == "" || ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) {
-					pending = nil
+					pending, published = nil, 0
 					continue
 				}
+				published = len(pending)
 			}
-			pending = nil
-			s.RateLimitedUntil = 0
+			now = time.Now()
 			attempts = append(attempts, now)
 			earliest = now.Add(alertGap)
 			s.Attempts++
 			s.LastAttempt = now.UnixMilli()
-			// A host can have accepted the cue even if it then times out. Never
-			// retry a host input or allow a delivery failure to affect the inbox.
 			send, cancel := context.WithTimeout(ctx, 9*time.Second)
 			err := adapter.emit(send, text)
 			cancel()
+			var failure *queueFailure
+			if target.Host == "codex" && errors.As(err, &failure) && failure.Stage == "start" {
+				// Start failed before the queue process existed. This is the
+				// only safe time to retain this batch for another launch.
+				if err := deferQueue(err); err != nil {
+					return err
+				}
+				continue
+			}
+			pending, published, backoff, s.RetryAt = nil, 0, 0, 0
 			if err != nil {
+				if target.Host == "codex" {
+					// A host may have accepted the cue before timing out. Do not
+					// replay it. Keep previews readable and watch for new mail.
+					if failure == nil {
+						failure = queueError("wait", err)
+					}
+					s.Result, s.LastFailure = "queue_unconfirmed", failure
+					if err := save(); err != nil {
+						return err
+					}
+					continue
+				}
 				s.Result = "failed"
 				_ = save()
 				return fmt.Errorf("%w. Local handoff failed", errAlertsStopped)
 			}
 			s.Notices++
+			s.LastSuccess = time.Now().UnixMilli()
 			s.Result = adapter.result
 			if err := save(); err != nil {
 				return err

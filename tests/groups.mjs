@@ -117,6 +117,91 @@ async function delivered(peer,group,post,recipients){
  return copy;
 }
 
+async function collaborate(group,posts,lead,writer,designer,outsider){
+ const team=[lead,writer,designer],contributors=[writer,designer];
+ const others=author=>team.filter(peer=>peer!==author);
+ const task=(peer,body)=>peer.group('task',group.id,body);
+ const text='校对，请看一下本期标题。';
+ const note=await lead.group('send',group.id,{text,mentions:[writer.name]});
+ posts.push(note);
+ await delivered(lead,group,note,contributors);
+ // A mention flags one member while keeping the post visible to the group.
+ for(const peer of contributors){
+  const row=postBy(await history(peer,group,posts),note);
+  assert.equal(row.text,text);
+  assert.deepEqual(names(row.mentions),[writer.name]);
+  assert.equal(Boolean(row.mentions[0].self),peer===writer);
+ }
+
+ // A task uses the same per-recipient approval boundary as ordinary mail.
+ await lead.run('policy',designer.name,'send');
+ const start=await task(lead,{op:'start',text:'共同完成本期简报的标题和配图说明。',review:true,
+  assignments:{[writer.name]:'拟标题',[designer.name]:'拟配图说明'}});
+ checkRecipients(start,contributors);
+ assert.equal(delivery(start,designer).state,'awaiting_owner');
+ await history(writer,group,[...posts,start]);
+ await history(designer,group,posts);
+ await lead.run('approve',delivery(start,designer).id);
+ await delivered(lead,group,start,contributors);
+ posts.push(start);
+ await lead.run('policy',designer.name,'free');
+ const task_id=start.post_id;
+ const state=peer=>task(peer,{op:'status',task_id});
+ const stage=async(peer,phase,next,pending)=>{
+  const s=await until(peer.name+' task '+phase+' '+next,async()=>{
+   const item=await state(peer);
+   return item.phase===phase&&item.next===next&&item;
+  });
+  assert.equal(s.task_id,task_id);
+  assert.deepEqual([...s.pending].sort(),names(pending));
+  return s;
+ };
+ const post=async(peer,op,text)=>{
+  const result=await task(peer,{op,task_id,text});
+  checkRecipients(result,others(peer));
+  await delivered(peer,group,result,others(peer));
+  posts.push(result);
+ };
+ const reject=(peer,op)=>assert.rejects(task(peer,{op,task_id,text:'不可发布'}),CommandError);
+ await assert.rejects(state(outsider),CommandError);
+ await reject(outsider,'contribute');
+ await stage(lead,'contribute','wait',contributors);
+ await Promise.all(contributors.map(peer=>stage(peer,'contribute','contribute',contributors)));
+ await reject(lead,'finish');
+ const headline='冬日城市观察',caption='日出时分的跨江大桥';
+ await post(writer,'contribute',headline);
+ await stage(writer,'contribute','wait',[designer]);
+ await reject(writer,'contribute');
+ await reject(writer,'review');
+ await post(designer,'contribute',caption);
+ const drafts=await Promise.all(contributors.map(peer=>stage(peer,'review','review',contributors)));
+ const reviews=drafts.map((draft,i)=>{
+  const other=contributors[1-i];
+  const entry=draft.contributions.find(item=>item.from===other.name);
+  assert.equal(entry.text,i?headline:caption);
+  return i?'「'+entry.text+'」可加上地点。':'「'+entry.text+'」建议标注拍摄日期。';
+ });
+ await Promise.all(contributors.map((peer,i)=>post(peer,'review',reviews[i])));
+ await reject(writer,'review');
+ const results=await stage(lead,'finish','finish',[]);
+ assert.deepEqual(results.reviews.map(r=>r.text).sort(),[...reviews].sort());
+ for(const [i,peer] of contributors.entries()){
+  assert.equal(results.reviews.find(r=>r.from===peer.name).text,reviews[i]);
+ }
+ await reject(designer,'finish');
+ const summary='杭州 · 冬日城市观察。12 月 22 日，日出时分的跨江大桥。';
+ await post(lead,'finish',summary);
+ await reject(lead,'finish');
+ await reject(writer,'contribute');
+ for(const peer of team){
+  const final=await stage(peer,'finished','done',[]);
+  assert.equal(final.summary.from,lead.name);
+  assert.equal(final.summary.text,summary);
+  await history(peer,group,posts);
+ }
+ console.log('✓ Group mentions, assignment approvals, peer reviews, a shared summary and duplicate prevention');
+}
+
 try{
  if(!process.env.PEERFINCH_BINARY)execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
  // The Worker fixture belongs to this run too, including on interruption.
@@ -246,6 +331,8 @@ try{
   assert.deepEqual(earlier.messages,[postBy(view,baseDraft)]);
  }
  console.log('✓ Concurrent drafts from two agents, preserved versions and a shared merged head');
+
+ await collaborate(group,posts,a,b,c,d);
 
  await b.run('stop');
  const queued=await a.group('send',group.id,{text:'校对暂时离线。'});

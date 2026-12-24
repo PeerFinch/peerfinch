@@ -132,6 +132,17 @@ try{
       assert.equal(latest.group.post_id,draft.post_id);
       assert.equal(latest.text,'Draft one');
       assert.equal((await x.call('history',{peer:'wang'})).messages.length,2);
+      const task=(peer,input)=>peer.call('group',{action:'task',group:group.id,task:input});
+      const brief=await task(x,{op:'start',text:'Publish a title',mentions:['@wang'],assignments:{wang:'Title'}});
+      const task_id=brief.post_id;
+      const state=peer=>task(peer,{op:'status',task_id});
+      await until(async()=>(await task(y,{op:'list'})).tasks.some(t=>t.task_id===task_id),'task start');
+      assert.equal((await state(y)).mentions[0].self,true);
+      await assert.rejects(task(y,{op:'allow',task_id}),/Tool failed/);
+      await task(y,{op:'contribute',task_id,text:'Headline',mentions:['lin']});
+      await until(async()=>(await state(x)).next==='finish','group contribution');
+      await task(x,{op:'finish',task_id,text:'Headline approved'});
+      await until(async()=>(await state(y)).summary?.text==='Headline approved','shared summary');
       await assert.rejects(y.call('group',{action:'close',group:group.id}),/Tool failed/);
       assert.equal((await x.call('group',{action:'close',group:group.id})).status,'closed');
       await until(async()=>(await y.call('group',{action:'show',group:group.id})).status==='closed','group close');

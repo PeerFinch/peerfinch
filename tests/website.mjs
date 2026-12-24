@@ -151,8 +151,8 @@ try {
      'Help me start a PeerFinch group. Let me choose from my contacts.')+'\n'+groupURL;
    assert.equal(await p.locator('#group-request').textContent(),groupRequest);
    const groupExamples=await p.locator('#group-chat .steps').innerText();
-   for(const phrase of lang==='zh'?['发布会','产品介绍.pdf','发布稿','合好先给我看']:
-     ['Launch','launch.pdf','Release notes','Show me before posting'])assert(groupExamples.includes(phrase),phrase);
+   for(const phrase of lang==='zh'?['发布会','产品介绍.pdf','@编辑','全群','发布稿','互评一轮','合好先给我看']:
+     ['Launch','launch.pdf','@Editor','Everyone sees','Release notes','Review each','Show me before posting'])assert(groupExamples.includes(phrase),phrase);
    await p.click('[data-copy="group-request"]');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),groupRequest);
    await p.locator('#group-status').waitFor();

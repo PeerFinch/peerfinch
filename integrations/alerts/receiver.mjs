@@ -55,6 +55,53 @@ export function formatNotice(line, options) {
 function lineText(value) {
   return value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').trim();
 }
+
+// These fields label an existing group post in the UI. They never select
+// a session, change delivery, or request a model turn.
+const taskLabels = new Map([
+  ['start', ['Task started', '发起任务']],
+  ['contribute', ['Contribution', '提交成果']],
+  ['review', ['Review', '互评']],
+  ['finish', ['Task finished', '任务完成']],
+  ['cancel', ['Task cancelled', '任务取消']],
+]);
+function validMentions(mentions) {
+  if (!Array.isArray(mentions) || mentions.length > 15) return false;
+  const seen = new Set();
+  let selfMentioned = false;
+  for (const mention of mentions) {
+    if (!mention || typeof mention !== 'object' || Array.isArray(mention) ||
+        Object.keys(mention).some((k) => !['name', 'display_name', 'self'].includes(k)))
+      return false;
+    const { name, display_name: label, self } = mention;
+    if (typeof name !== 'string' || !handle.test(name) || seen.has(name) ||
+        (self !== undefined && typeof self !== 'boolean') || (self && selfMentioned)) return false;
+    if (self) selfMentioned = true;
+    if (label !== undefined) {
+      if (typeof label !== 'string' || label.length > 160) return false;
+      // A local display name can combine a friend alias and an agent alias.
+      const parts = label.split(' · ');
+      if (parts.length > 2 || !parts.every(localName)) return false;
+    }
+    seen.add(name);
+  }
+  return true;
+}
+function validTask(task) {
+  if (!task || typeof task !== 'object' || Array.isArray(task) ||
+      !taskLabels.has(task.op) || typeof task.task_id !== 'string' || !/^[a-f0-9]{32}$/.test(task.task_id))
+    return false;
+  const { role, review } = task;
+  return Object.keys(task).every((k) => k === 'op' || k === 'task_id' ||
+    (task.op === 'start' && (k === 'role' || k === 'review'))) &&
+    (review === undefined || typeof review === 'boolean') &&
+    (role === undefined || (typeof role === 'string' && role.length <= 480 &&
+      [...role].length <= 240 && /[^\p{White_Space}]/u.test(role) && !/\p{Cs}/u.test(role)));
+}
+function roleLabel(role, zh) {
+  const text = zh && role === 'Contribute to the shared brief' ? '按任务说明提交成果' : lineText(role);
+  return text ? (zh ? '你的分工：' : 'Your role: ') + text : '';
+}
 export function formatPreview(line, options) {
   if (options?.preview !== 'text' || line.length > 12 * 1024 * 1024) return;
   let page;
@@ -83,16 +130,28 @@ export function formatPreview(line, options) {
       return;
     const group = item.group;
     if (group !== undefined && (
-      !group || !localName(group.name) || !/^[a-f0-9]{32}$/.test(group.id) ||
+      !group || !localName(group.name) || typeof group.id !== 'string' || !/^[a-f0-9]{32}$/.test(group.id) ||
       !Number.isSafeInteger(group.revision) || group.revision <= 0 ||
       !['post','roster','leave','close'].includes(group.kind) ||
+      (group.mentions !== undefined && (group.kind !== 'post' || !validMentions(group.mentions))) ||
+      (group.task !== undefined && (group.kind !== 'post' ||
+        filenames.length || group.title !== undefined || group.parents !== undefined || !validTask(group.task))) ||
       Object.keys(group).some((k) =>
-        !['name','id','revision','kind','post_id','title','parents','reply_to'].includes(k))
+        !['name','id','revision','kind','post_id','title','parents','reply_to','mentions','task'].includes(k))
     )) return;
-    const room = options.showAliases !== false && group ? '[' + group.name + ']' : '';
-    const sender = options.showAliases !== false && name ? lineText(name) : '';
+    const visible = options.showAliases !== false;
+    const zh = options.lang === 'zh';
+    const room = visible && group ? '[' + group.name + ']' : '';
+    const sender = visible && name ? lineText(name) : '';
+    const task = visible && group?.task;
+    const label = task ? taskLabels.get(task.op)[zh ? 1 : 0] : '';
+    const role = task?.role ? roleLabel(task.role, zh) : '';
+    const review = task?.review ? (zh ? '互评一轮' : 'One round of peer review') : '';
+    const mentions = visible && group?.mentions ? group.mentions.map((m) =>
+      '@' + (m.display_name || m.name) + (m.self ? (zh ? '（你）' : ' (you)') : ''),
+    ).join(' ') : '';
     const body = lineText(text);
-    const header = [room, sender, body].filter(Boolean).join(' · ');
+    const header = [room, sender, label, mentions, role, review, body].filter(Boolean).join(' · ');
     if (header) rows.push(header);
     for (const filename of filenames) rows.push('• ' + lineText(filename));
   }

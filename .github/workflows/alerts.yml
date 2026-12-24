@@ -33,5 +33,10 @@ jobs:
         with:
           node-version: '24.24.0'
           package-manager-cache: false
-      - name: Verify two idle arrivals on a single thread
+      - name: Verify alert recovery during a Codex update
+        working-directory: client
+        run: go test -mod=readonly -count=1 -run '^TestCodexAlert' .
+      - name: Verify idle arrivals on a single thread
+        env:
+          PEERFINCH_TEST_CODEX_UPDATE: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: node tests/compat/run-codex-ci.mjs

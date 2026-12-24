@@ -81,17 +81,21 @@ const startFile = ".background.json"
 const readyFile = ".background-ready.json"
 const connectorFile = ".connector-version.json"
 
+// Revision 2 indexes mentions and task events. A process built before
+// this extension can share a development version but cannot parse its posts.
+const connectorMarker = version + "/groups-2"
+
 func (p *Profile) connectorVersion() string {
 	var v string
-	if p.running() && readJSON(filepath.Join(p.path, connectorFile), &v) == nil && v == version {
-		return v
+	if p.running() && readJSON(filepath.Join(p.path, connectorFile), &v) == nil && v == connectorMarker {
+		return version
 	}
 	return ""
 }
 
 func (p *Profile) markVersion() func() {
 	path := filepath.Join(p.path, connectorFile)
-	if writeJSON(path, version) != nil {
+	if writeJSON(path, connectorMarker) != nil {
 		return func() {}
 	}
 	return func() { _ = os.Remove(path) }

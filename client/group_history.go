@@ -9,28 +9,32 @@ import (
 
 // GroupRef is returned to readers, never put into the host's user-role cue.
 type GroupRef struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Kind     string   `json:"kind"`
-	Revision int      `json:"revision"`
-	PostID   string   `json:"post_id,omitempty"`
-	ReplyTo  string   `json:"reply_to,omitempty"`
-	Title    string   `json:"title,omitempty"`
-	Parents  []string `json:"parents,omitempty"`
+	Mentions []GroupMentionView `json:"mentions,omitempty"`
+	Task     *GroupTaskRef      `json:"task,omitempty"`
+	ID       string             `json:"id"`
+	Name     string             `json:"name"`
+	Kind     string             `json:"kind"`
+	Revision int                `json:"revision"`
+	PostID   string             `json:"post_id,omitempty"`
+	ReplyTo  string             `json:"reply_to,omitempty"`
+	Title    string             `json:"title,omitempty"`
+	Parents  []string           `json:"parents,omitempty"`
 }
 type GroupMessage struct {
-	ID          string          `json:"id"`
-	PostID      string          `json:"post_id"`
-	From        string          `json:"from"`
-	DisplayName string          `json:"display_name,omitempty"`
-	Created     int64           `json:"created"`
-	Text        string          `json:"text"`
-	Files       []FileView      `json:"files,omitempty"`
-	Deliveries  []GroupDelivery `json:"deliveries,omitempty"`
-	Unpublished bool            `json:"unpublished,omitempty"`
-	ReplyTo     string          `json:"reply_to,omitempty"`
-	Title       string          `json:"title,omitempty"`
-	Parents     []string        `json:"parents,omitempty"`
+	Mentions    []GroupMentionView `json:"mentions,omitempty"`
+	Task        *GroupTaskRef      `json:"task,omitempty"`
+	ID          string             `json:"id"`
+	PostID      string             `json:"post_id"`
+	From        string             `json:"from"`
+	DisplayName string             `json:"display_name,omitempty"`
+	Created     int64              `json:"created"`
+	Text        string             `json:"text"`
+	Files       []FileView         `json:"files,omitempty"`
+	Deliveries  []GroupDelivery    `json:"deliveries,omitempty"`
+	Unpublished bool               `json:"unpublished,omitempty"`
+	ReplyTo     string             `json:"reply_to,omitempty"`
+	Title       string             `json:"title,omitempty"`
+	Parents     []string           `json:"parents,omitempty"`
 }
 type GroupHistory struct {
 	Source     string              `json:"source_notice"`
@@ -39,6 +43,32 @@ type GroupHistory struct {
 	Heads      map[string][]string `json:"heads"`
 	NextBefore string              `json:"next_before,omitempty"`
 	Older      bool                `json:"older,omitempty"`
+}
+
+func taskRoots(events []groupEvent) map[string]groupEvent {
+	roots := make(map[string]groupEvent)
+	for _, e := range events {
+		if e.Header.Task != nil && e.Header.Task.Op == "start" {
+			roots[e.postID()] = e
+		}
+	}
+	return roots
+}
+
+// A verified group member is not necessarily a participant in every task.
+// Fall back to an ordinary group post when the role cannot be confirmed.
+func (h groupHeader) taskReplyBy(author string, root groupEvent) bool {
+	t := root.Header.Task
+	if t == nil || t.Op != "start" || h.Task == nil || root.Header.Revision != h.Revision || t.Roster != h.Task.Roster || h.ReplyTo != root.postID() {
+		return false
+	}
+	switch h.Task.Op {
+	case "finish", "cancel":
+		return author == root.Author
+	case "contribute", "review":
+		return t.Assignments[author] != "" && (h.Task.Op != "review" || t.Review)
+	}
+	return false
 }
 
 // Validate the author and viewer even if the post arrived before the roster.
@@ -130,12 +160,16 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 	// for both the visible rows and their place in the version graph.
 	book := p.localNames()
 	titles := map[string]string{}
+	roots := taskRoots(events)
 	for i, e := range events {
 		id := e.postID()
 		if i >= start && i < end && (only == "" || id == only) {
 			msg, err := p.groupMessage(e, g, book)
 			if err != nil {
 				return result, err
+			}
+			if msg.Task != nil && msg.Task.Op != "start" && !e.Header.taskReplyBy(e.Author, roots[msg.ReplyTo]) {
+				msg.Task = nil
 			}
 			result.Messages = append(result.Messages, msg)
 			if msg.Unpublished {
@@ -180,10 +214,10 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 // displayed post needs its attachments decoded. For an off-page draft
 // or a reference check, one viable recipient is enough.
 func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
-	if ev.InboxID != "" || body == nil && ev.Header.Title == "" {
+	if ev.InboxID != "" || body == nil && ev.Header.Title == "" && ev.Header.Task == nil {
 		return false, nil
 	}
-	unpublished := ev.Header.Title != ""
+	unpublished := ev.Header.Title != "" || ev.Header.Task != nil
 	for i := range ev.Deliveries {
 		d := &ev.Deliveries[i]
 		if d.ID == "" {
@@ -227,7 +261,7 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
 
 func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (GroupMessage, error) {
 	h := ev.Header
-	row := GroupMessage{PostID: ev.postID(), From: ev.Author, Created: ev.At, Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
+	row := GroupMessage{Task: h.taskRef(ev.Pin, p.self.Name), PostID: ev.postID(), From: ev.Author, Created: ev.At, Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
 	var e Entry
 	if ev.InboxID != "" {
 		if readJSON(p.file("inbox", ev.InboxID), &e) != nil || e.Message.ID != ev.InboxID || e.Message.To != p.self.Name ||
@@ -261,6 +295,7 @@ func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (Gr
 		return row, errGroupState
 	}
 	row.ID, row.Text, row.Files = e.Message.ID, body, e.view().Files
+	row.Mentions = p.groupMentionViews(h.Mentions, book)
 	return row, nil
 }
 
@@ -283,6 +318,16 @@ func (p *Profile) presentGroup(text, author, pin string, at int64, files int) (*
 	case "post":
 		if !g.visible(groupEvent{Header: h, Author: author, Pin: pin, At: at}, p.self.Name, hash(p.card().Key)) {
 			return nil, ""
+		}
+		if h.Task != nil {
+			if h.Task.Op == "start" {
+				ref.Task = h.taskRef(pin, p.self.Name)
+			} else if posts, e := p.groupPosts(g); e == nil && h.taskReplyBy(author, taskRoots(posts)[h.ReplyTo]) {
+				ref.Task = h.taskRef(pin, p.self.Name)
+			}
+		}
+		if len(h.Mentions) > 0 {
+			ref.Mentions = p.groupMentionViews(h.Mentions, p.localNames())
 		}
 		ref.PostID, ref.ReplyTo, ref.Title, ref.Parents = h.postID(pin), h.ReplyTo, h.Title, h.Parents
 	case "leave":

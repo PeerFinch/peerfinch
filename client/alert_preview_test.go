@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -230,5 +231,83 @@ func TestAlertPreviewPaging(t *testing.T) {
 	must(t, err)
 	if n != 3 || len(page.Messages) != 3 || page.More {
 		t.Fatal("page remainder", page)
+	}
+}
+
+func TestAlertPreviewGroupIndexRace(t *testing.T) {
+	for _, scenario := range []string{"post", "roster", "blocked", "timeout"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				sender, p := friends(t)
+				room := newGroupTest(t, sender, "Room", p.self.Name)
+				incoming := func(change GroupChange) Entry {
+					e := offeredCopy(t, sender, change, p)
+					e.State, e.ReceivedAt, e.PeerFingerprint = "received", time.Now().UnixMilli(), hash(sender.card().Key)
+					must(t, writeJSON(p.file("inbox", e.Message.ID), e))
+					return e
+				}
+				roster := incoming(room)
+				start := offerChange(t, sender, GroupInput{Action: "task", Group: room.ID,
+					Task: &GroupTaskInput{Op: "start", Text: "Write a draft"}})
+				post := incoming(start)
+				if scenario == "roster" {
+					must(t, p.indexIncoming(post))
+				} else {
+					must(t, p.indexIncoming(roster))
+				}
+				// Include another message in the same page. A retry must not
+				// duplicate it or disclose it if the contact is now blocked.
+				ids := []string{storedAlert(t, p, sender, false), post.Message.ID}
+				if scenario == "timeout" {
+					other := incoming(offerChange(t, sender, GroupInput{Action: "send", Group: room.ID, Text: "Pending"}))
+					ids = append(ids, other.Message.ID)
+				}
+				before := time.Now()
+				var page previewPage
+				var n int
+				var err error
+				done := make(chan struct{})
+				go func() {
+					defer close(done)
+					page, n, err = p.previewPage(alertOptions{Names: "on"}, ids, scenario != "roster")
+				}()
+				synctest.Wait()
+				select {
+				case <-done:
+					t.Fatal("preview consumed the group event before indexing")
+				default:
+				}
+				switch scenario {
+				case "roster":
+					must(t, p.indexIncoming(roster))
+				case "blocked":
+					must(t, p.policy(sender.self.Name, Blocked))
+					must(t, p.indexIncoming(post))
+				case "post":
+					must(t, p.indexIncoming(post))
+				}
+				<-done
+				must(t, err)
+				if page.More || n != len(ids) || time.Since(before) > alertPoll {
+					t.Fatal("unexpected page count or unbounded wait", n, time.Since(before))
+				}
+				switch scenario {
+				case "blocked":
+					if len(page.Messages) != 0 {
+						t.Fatal("revoked contact was previewed")
+					}
+				case "timeout":
+					if len(page.Messages) != 1 || page.Messages[0].Group != nil {
+						t.Fatal("missing index exposed a post or suppressed valid mail")
+					}
+				default:
+					if len(page.Messages) != 2 || page.Messages[1].Group == nil ||
+						page.Messages[1].Group.Task == nil || page.Messages[1].Group.Task.TaskID != start.PostID ||
+						page.Messages[1].Text != "Write a draft" {
+						t.Fatal("lost task preview", page)
+					}
+				}
+			})
+		})
 	}
 }

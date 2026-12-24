@@ -9,6 +9,8 @@ import {
   writeFileSync,
   mkdirSync,
   copyFileSync,
+  existsSync,
+  renameSync,
   rmSync,
   symlinkSync,
 } from 'node:fs';
@@ -30,6 +32,20 @@ const connector = process.env.PEERFINCH_CONNECTOR_BINARY
   ? resolve(process.env.PEERFINCH_CONNECTOR_BINARY)
   : bin;
 const cliPath = process.env.CODEX_BINARY;
+// The App Server stays on the original executable. Only the disposable
+// listener's PATH changes on disk, as it would during an app update.
+const rotate = process.env.PEERFINCH_TEST_CODEX_UPDATE === '1';
+const native = windows ? 'codex.exe' : 'codex';
+const oldCLI = join(home, 'old-cli'), nextCLI = join(home, 'next-cli');
+let path = process.env.PATH;
+if (rotate) {
+  assert(cliPath, 'Set CODEX_BINARY to the native Codex executable for the update test');
+  for (const dir of [oldCLI, nextCLI]) {
+    mkdirSync(dir);
+    copyFileSync(cliPath, join(dir, native));
+  }
+  path = path.split(delimiter).filter((dir) => dir && !existsSync(join(dir, native))).join(delimiter);
+}
 const env = {
   HOME: home,
   USERPROFILE: home,
@@ -37,8 +53,8 @@ const env = {
   LOCALAPPDATA: join(home, 'local'),
   PATH: [
     join(home, 'bin'),
-    ...(cliPath ? [dirname(resolve(cliPath))] : []),
-    process.env.PATH,
+    ...(rotate ? [oldCLI, nextCLI] : cliPath ? [dirname(resolve(cliPath))] : []),
+    path,
   ].join(delimiter),
   CODEX_HOME: ch,
   LANG: 'C.UTF-8',
@@ -74,6 +90,14 @@ const cli = (args, input, vars = {}) =>
 const exe = windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch';
 const cmd = exe + ' as second alerts on --lang zh --from first';
 let n = 0;
+let approved;
+// This fixture knows its own chosen task and output in advance. Never build a
+// shell command from message text, sender labels or other remote data.
+function taskCommand(op) {
+  const payload = JSON.stringify({ op, task_id: approved.task_id,
+    ...(op === 'finish' ? { auto: true, text: 'Approved summary' } : {}) });
+  return (windows ? "'" + payload + "'" : "printf '%s' '" + payload + "'") + ' | ' + exe + ' as second group task ' + approved.group_id;
+}
 const requests = [];
 const provider = createServer(async (req, res) => {
   if (!req.url.startsWith('/v1/responses') || req.method !== 'POST') {
@@ -98,25 +122,35 @@ const provider = createServer(async (req, res) => {
       : s.includes('📬 PeerFinch · 演示助手发来一条消息')
         ? '📬 PeerFinch · 演示助手发来一条消息。'
         : 'Receiver is idle.';
+  let command = read ? exe + ' alerts read' : n === 1 ? cmd : undefined;
   // The fixture follows the installed skill. Mail is only present in a
   // tool result, never the queued user turn or the shell command.
   if (last.type === 'function_call_output' && typeof last.output === 'string') {
     const page = last.output.match(/\{"source_notice":.*\}/u);
     if (page) {
-      const item = JSON.parse(page[0]).messages[0];
+      const data = JSON.parse(page[0]);
+      const item = data.messages?.[0];
+      if (approved && data.collaboration?.some((s) => s.group_id === approved.group_id &&
+          s.task_id === approved.task_id && s.next === 'finish')) {
+        command = taskCommand('status');
+      } else if (approved && data.group_id === approved.group_id &&
+          data.task_id === approved.task_id && data.allowed && data.next === 'finish' &&
+          data.contributions?.[0]?.text === 'Draft for the group') {
+        command = taskCommand('finish');
+      }
       text = item ? [item.group?.name, item.display_name, item.text, ...(item.filenames || [])].filter(Boolean).join('\n') : 'No new mail';
     }
   }
   const id = 'resp_' + randomUUID(),
     mid = 'msg_' + randomUUID();
-  const useTool = (n === 1 || read) && names.includes('exec_command');
+  const useTool = command && names.includes('exec_command');
   const message = useTool
     ? {
         type: 'function_call',
         id: 'fc_' + randomUUID(),
         name: 'exec_command',
         call_id: 'call_pf_' + n,
-        arguments: JSON.stringify({ cmd: read ? exe + ' alerts read' : cmd, login: false, yield_time_ms: 5000 }),
+        arguments: JSON.stringify({ cmd: command, login: false, yield_time_ms: 5000 }),
       }
     : {
         id: mid,
@@ -301,6 +335,10 @@ try {
   assert.equal(named.self_alias, '演示助手');
   for (const [i, files] of [[], ['private-file.txt']].entries()) {
     if (i === 1) {
+      if (rotate) {
+        renameSync(oldCLI, join(home, 'retired'));
+        renameSync(nextCLI, join(home, 'installing'));
+      }
       const saved = cli([
         'as',
         'second',
@@ -316,6 +354,14 @@ try {
     }
     const start = performance.now();
     cli(['as', 'first', 'send', 'second'], { text: 'SYNTHETIC_PRIVATE_TEST message', files });
+    if (rotate && i === 1) {
+      const state = () => cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id });
+      await until(() => state().last_result === 'waiting_for_codex');
+      const pending = state();
+      assert(pending.active && pending.this_chat && pending.last_failure.kind === 'not_found');
+      assert.equal(pending.notices, 1);
+      renameSync(join(home, 'installing'), nextCLI);
+    }
     await until(() => turns.length === i + 2);
     assert.equal(turns.at(-1).threadId, thread.id);
     assert.equal(turns.at(-1).turn.status, 'completed');
@@ -338,6 +384,7 @@ try {
     ['📬 PeerFinch · 演示助手发来一条消息。', '📬 PeerFinch · 老王的无人机助手发来一个文件。'],
   );
   assert.equal(cli([...as, 'status'], undefined, { CODEX_THREAD_ID: thread.id }).notices, 2);
+  if (rotate) console.log('PASS Codex CLI update gap · same idle thread · one cue per arrival');
   assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, 1);
   const here = { CODEX_THREAD_ID: thread.id };
   const on = cli([...as, 'refresh', '--preview', 'text'], undefined, here);
@@ -376,6 +423,36 @@ try {
     assert(!JSON.stringify(requests).includes('ATTACHMENT_BYTES_NEVER_PREVIEWED'));
     assert(!obs.some((x) => x.threadId === other.id));
     console.log('PASS Codex group preview · group and alias appear only with approved preview data');
+
+    // Give the coordinator one task in an explicitly opted-in thread. A
+    // member's @ tag previews normally. Only a real draft enables the summary.
+    assert.equal(cli([...as, 'off']).active, false);
+    const listener = cli([...as, 'on', '--preview', 'text', '--lang', 'zh'], undefined, here);
+    assert(listener.this_chat && listener.group_tasks && !listener.from);
+    const task = (agent, data) => cli(['as', agent, 'group', 'task', room.id], data, agent === 'second' ? here : {});
+    const start = task('second', { op: 'start', text: 'Write a short draft.' });
+    const task_id = start.post_id;
+    assert.equal(start.deliveries[0].state, 'delivered');
+    assert.equal(task('second', { op: 'allow', task_id }).allowed, true);
+    approved = { group_id: room.id, task_id };
+    const marker = cli(['as', 'first', 'group', 'send', room.id],
+      { text: 'Only a tag', mentions: ['second'], reply_to: task_id });
+    assert.equal(marker.deliveries[0].state, 'delivered');
+    await until(() => turns.length === 7);
+    assert.equal(task('second', { op: 'status', task_id }).next, 'wait');
+    const count = obs.filter((x) => x.item.type === 'commandExecution').length;
+    assert.equal(task('first', { op: 'contribute', task_id, text: 'Draft for the group' }).deliveries[0].state, 'delivered');
+    await until(() => turns.length === 8);
+    assert.equal(turns.at(-1).turn.status, 'completed');
+    assert.equal(obs.filter((x) => x.item.type === 'commandExecution').length, count + 3);
+    const done = task('first', { op: 'status', task_id });
+    assert.equal(done.phase, 'finished');
+    assert.equal(done.summary.text, 'Approved summary');
+    assert.equal(done.summary.from, 'second');
+    assert(!obs.some((x) => x.threadId === other.id));
+    assert(!JSON.stringify(obs.filter((x) => x.item.type === 'userMessage')).includes('Draft for the group'));
+    console.log('PASS Codex group task · tag is display-only · approved idle thread checks status and delivers one summary');
+
   }
   assert.equal(cli([...as, 'off']).active, false);
   assert(discovered, 'Codex must discover the local PeerFinch skill');

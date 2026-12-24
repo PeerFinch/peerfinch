@@ -15,24 +15,27 @@ import (
 )
 
 type groupBody struct {
-	Text    string   `json:"text,omitempty"`
-	Files   []string `json:"files,omitempty"`
-	ReplyTo string   `json:"reply_to,omitempty"`
-	Title   string   `json:"title,omitempty"`
-	Parents []string `json:"parents,omitempty"`
+	Text     string   `json:"text,omitempty"`
+	Mentions []string `json:"mentions,omitempty"`
+	Files    []string `json:"files,omitempty"`
+	ReplyTo  string   `json:"reply_to,omitempty"`
+	Title    string   `json:"title,omitempty"`
+	Parents  []string `json:"parents,omitempty"`
 }
 type GroupInput struct {
-	Action  string   `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history or send."`
-	Group   string   `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
-	Name    string   `json:"name,omitempty" jsonschema:"For create and rename."`
-	Members []string `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
-	Before  string   `json:"before,omitempty" jsonschema:"History only. Pass the next_before cursor for older posts."`
-	PostID  string   `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
-	Text    string   `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
-	Files   []string `json:"files,omitempty" jsonschema:"Up to four filenames from share, at most 8 MiB total."`
-	ReplyTo string   `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
-	Title   string   `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
-	Parents []string `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
+	Task     *GroupTaskInput `json:"task,omitempty" jsonschema:"For action task only. Text collaboration in a verified group."`
+	Action   string          `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, send or task."`
+	Group    string          `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
+	Name     string          `json:"name,omitempty" jsonschema:"For create and rename."`
+	Members  []string        `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
+	Before   string          `json:"before,omitempty" jsonschema:"History only. Pass the next_before cursor for older posts."`
+	PostID   string          `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
+	Text     string          `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
+	Mentions []string        `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
+	Files    []string        `json:"files,omitempty" jsonschema:"Up to four filenames from share, at most 8 MiB total."`
+	ReplyTo  string          `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
+	Title    string          `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
+	Parents  []string        `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
 }
 type GroupMemberView struct {
 	Name        string `json:"name"`
@@ -60,7 +63,7 @@ type GroupChange struct {
 	Deliveries []GroupDelivery `json:"deliveries"`
 }
 
-var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID], or send GROUP with JSON on stdin")
+var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID], or send GROUP or task GROUP with JSON on stdin")
 var errGroupName = errors.New("use a unique group name of 1–32 letters or digits with optional spaces, hyphens, underscores or middle dots")
 var errGroupMember = errors.New("choose 1–15 distinct verified contacts other than yourself")
 var errGroupActive = errors.New("only a current member can post or change this group")
@@ -94,7 +97,7 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 		cmd.Members = args[2:]
 	case (cmd.Action == "add" || cmd.Action == "remove") && len(args) >= 3:
 		cmd.Members = args[2:]
-	case cmd.Action == "send" && len(args) == 2:
+	case (cmd.Action == "send" || cmd.Action == "task") && len(args) == 2:
 		data, err := io.ReadAll(io.LimitReader(in, MaxText*6+4097))
 		if err != nil || len(data) > MaxText*6+4096 || !utf8.Valid(data) {
 			return errGroupUsage
@@ -102,10 +105,16 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 		var body groupBody
 		reader := json.NewDecoder(bytes.NewReader(data))
 		reader.DisallowUnknownFields()
-		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
+		var payload any = &body
+		if cmd.Action == "task" {
+			cmd.Task = new(GroupTaskInput)
+			payload = cmd.Task
+		}
+		if reader.Decode(payload) != nil || reader.Decode(new(any)) != io.EOF {
 			return errGroupUsage
 		}
 		cmd.Text, cmd.Files, cmd.ReplyTo, cmd.Title, cmd.Parents = body.Text, body.Files, body.ReplyTo, body.Title, body.Parents
+		cmd.Mentions = body.Mentions
 	default:
 		return errGroupUsage
 	}
@@ -203,11 +212,11 @@ func (p *Profile) uniqueGroupName(name, exclude string) error {
 }
 
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
-	if (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
+	if (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
 		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
 		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
 		in.Before != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(in.Before)) || in.Action != "history" && in.PostID != "" || in.PostID != "" && !validID.MatchString(in.PostID) ||
-		in.Action != "send" && (in.Text != "" || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
+		in.Action != "send" && (in.Text != "" || len(in.Mentions) > 0 || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
 		return nil, errGroupUsage
 	}
 	if in.Action == "list" {
@@ -220,6 +229,15 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			out.Groups = append(out.Groups, p.groupInfo(g))
 		}
 		return out, nil
+	}
+	if in.Task != nil {
+		if err := in.Task.validate(); err != nil {
+			return nil, err
+		}
+		switch in.Task.Op {
+		case "status", "list", "allow", "stop":
+			return p.localTask(in.Group, *in.Task)
+		}
 	}
 	if in.Action == "show" || in.Action == "history" {
 		g, err := p.findGroup(in.Group)
@@ -317,7 +335,7 @@ func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
 		h = g.latest.Header
 		h.Members = slices.Clone(g.active)
 		targets = g.active
-		if in.Action != "send" && in.Action != "leave" && h.Members[0] != self {
+		if in.Action != "send" && in.Action != "task" && in.Action != "leave" && h.Members[0] != self {
 			return out, errGroupOwner
 		}
 		h.Revision++
@@ -344,11 +362,21 @@ func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
 		h = groupHeader{ID: h.ID, Kind: "leave", Revision: h.Revision - 1, Since: me.Since, Nonce: randomID()}
 	case "close":
 		h.Kind = "close"
+	case "task":
+		h, err = p.taskPost(g, *in.Task)
+		if err != nil {
+			return out, err
+		}
+		in.Text = in.Task.Text
 	case "send":
 		if len(targets) < 2 {
 			return out, errors.New("add another member before posting")
 		}
 		h = groupHeader{ID: h.ID, Kind: "post", Revision: h.Revision - 1, Nonce: randomID(), ReplyTo: in.ReplyTo, Title: in.Title, Parents: in.Parents}
+		h.Mentions, err = p.resolveGroupMentions(g, in.Mentions)
+		if err != nil {
+			return out, err
+		}
 		if err = p.checkReferences(g, h); err != nil {
 			return out, err
 		}

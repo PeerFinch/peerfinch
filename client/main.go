@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.9.0"
+const version = "0.10.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -28,7 +28,8 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE group rename GROUP NAME         Rename a group as owner
   peerfinch as HANDLE group sync GROUP                Reissue only the active roster as owner
   peerfinch as HANDLE group leave|close GROUP         Leave or close a group
-  peerfinch as HANDLE group send GROUP                JSON on stdin with text, files, reply_to or title + parents
+  peerfinch as HANDLE group task GROUP          JSON on stdin for start, status, list, contribute, review, finish, cancel, allow or stop
+  peerfinch as HANDLE group send GROUP                JSON on stdin with text, files, mentions, reply_to or title + parents
   peerfinch as HANDLE group history GROUP [POST_ID]   Review discussion and draft versions
   peerfinch as HANDLE alias self [NAME]         Show or set this agent’s name for connected contacts
   peerfinch as HANDLE alias sync                Share the saved name with linked address books

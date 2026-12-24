@@ -23,17 +23,19 @@ type groupMember struct {
 	Since int    `json:"since"`
 }
 type groupHeader struct {
-	ID       string `json:"group_id"`
-	Revision int    `json:"revision"`
-	Kind     string `json:"kind"`
-	Nonce    string `json:"nonce"`
+	Task     *groupTaskMeta `json:"task,omitempty"`
+	ID       string         `json:"group_id"`
+	Revision int            `json:"revision"`
+	Kind     string         `json:"kind"`
+	Nonce    string         `json:"nonce"`
 	// Only the owner sends the full public roster. No alias books on the wire.
-	Name    string        `json:"name,omitempty"`
-	Members []groupMember `json:"members,omitempty"`
-	Since   int           `json:"since,omitempty"`
-	ReplyTo string        `json:"reply_to,omitempty"`
-	Title   string        `json:"title,omitempty"`
-	Parents []string      `json:"parents,omitempty"`
+	Name     string        `json:"name,omitempty"`
+	Members  []groupMember `json:"members,omitempty"`
+	Since    int           `json:"since,omitempty"`
+	ReplyTo  string        `json:"reply_to,omitempty"`
+	Title    string        `json:"title,omitempty"`
+	Parents  []string      `json:"parents,omitempty"`
+	Mentions []groupMember `json:"mentions,omitempty"`
 }
 
 func groupID(pin, nonce string) string {
@@ -74,7 +76,18 @@ func (h groupHeader) valid(from, pin, body string, files int) bool {
 	if !validHash.MatchString(pin) || !handle.MatchString(from) {
 		return false
 	}
+	if h.Task != nil && !h.validTask(from, body, files) {
+		return false
+	}
 	if h.Kind == "post" {
+		if len(h.Mentions) >= maxGroupMembers || !validGroupMembers(h.Mentions, h.Revision) {
+			return false
+		}
+		for _, m := range h.Mentions {
+			if m.Name == from || m.Pin == pin {
+				return false
+			}
+		}
 		if h.Since != 0 || h.Name != "" || len(h.Members) != 0 || strings.TrimSpace(body) == "" && files == 0 ||
 			h.ReplyTo != "" && !validID.MatchString(h.ReplyTo) || h.ReplyTo == h.postID(pin) {
 			return false
@@ -92,7 +105,7 @@ func (h groupHeader) valid(from, pin, body string, files int) bool {
 		}
 		return true
 	}
-	if body != "" || files != 0 || h.ReplyTo != "" || h.Title != "" || len(h.Parents) > 0 {
+	if body != "" || files != 0 || h.ReplyTo != "" || h.Title != "" || len(h.Parents) > 0 || len(h.Mentions) > 0 {
 		return false
 	}
 	if h.Kind == "leave" {
@@ -102,11 +115,15 @@ func (h groupHeader) valid(from, pin, body string, files int) bool {
 		len(h.Members) < 1 || len(h.Members) > maxGroupMembers || h.Members[0] != (groupMember{from, pin, 1}) {
 		return false
 	}
-	for i, m := range h.Members {
-		if !handle.MatchString(m.Name) || !validHash.MatchString(m.Pin) || m.Since < 1 || m.Since > h.Revision {
+	return validGroupMembers(h.Members, h.Revision)
+}
+
+func validGroupMembers(members []groupMember, revision int) bool {
+	for i, m := range members {
+		if !handle.MatchString(m.Name) || !validHash.MatchString(m.Pin) || m.Since < 1 || m.Since > revision {
 			return false
 		}
-		for _, prev := range h.Members[:i] {
+		for _, prev := range members[:i] {
 			if m.Name == prev.Name || m.Pin == prev.Pin {
 				return false
 			}
@@ -116,7 +133,8 @@ func (h groupHeader) valid(from, pin, body string, files int) bool {
 }
 
 // An immutable local index points at the original received message or the
-// sender's per-recipient receipts. It contains no text or attachment bytes.
+// sender's per-recipient receipts. Post bodies and attachment bytes stay in the original entries.
+// Headers do include metadata such as draft titles, role labels and mentions.
 type groupEvent struct {
 	Header     groupHeader     `json:"header"`
 	Author     string          `json:"author"`
@@ -297,6 +315,13 @@ func (g *groupState) visible(e groupEvent, self, pin string) bool {
 	if !ok || snapshot.Header.Kind != "roster" {
 		return false
 	}
+	// The label refers to the original roster, even if that member later
+	// leaves. A new holder of the same handle must not inherit an old tag.
+	for _, m := range e.Header.Mentions {
+		if !slices.Contains(snapshot.Header.Members, m) {
+			return false
+		}
+	}
 	sender, ok := memberAt(snapshot.Header.Members, e.Author, e.Pin)
 	if !ok || sender.Since > e.Header.Revision || !g.eligible(sender, e.At) {
 		return false
@@ -309,9 +334,10 @@ func (g *groupState) visible(e groupEvent, self, pin string) bool {
 // readable by the existing connector, and the signed message never changes.
 type queuedGroupPost struct {
 	Pending
-	GroupID  string `json:"group_id"`
-	Revision int    `json:"group_revision"`
-	Pin      string `json:"group_peer_pin"`
+	GroupID    string `json:"group_id"`
+	Revision   int    `json:"group_revision"`
+	Pin        string `json:"group_peer_pin"`
+	TaskRoster string `json:"task_roster,omitempty"`
 }
 
 func outboxRecord(q Pending, text, pin string) any {
@@ -319,7 +345,11 @@ func outboxRecord(q Pending, text, pin string) any {
 	if !ok || h.Kind != "post" {
 		return q
 	}
-	return queuedGroupPost{q, h.ID, h.Revision, pin}
+	record := queuedGroupPost{Pending: q, GroupID: h.ID, Revision: h.Revision, Pin: pin}
+	if h.Task != nil {
+		record.TaskRoster = h.Task.Roster
+	}
+	return record
 }
 
 // Require the same membership epoch for BOTH ends. Leaving and rejoining
@@ -368,7 +398,7 @@ func (p *Profile) revokeGroupCopies(event groupEvent) {
 		peer := groupTarget{q.Peer, q.Pin}
 		if h.Kind == "leave" {
 			who := groupTarget{event.Author, event.Pin}
-			if who != self && who != peer {
+			if q.TaskRoster == "" && who != self && who != peer {
 				continue
 			}
 		}
@@ -379,7 +409,7 @@ func (p *Profile) revokeGroupCopies(event groupEvent) {
 				return // offer() fails closed until membership can be verified
 			}
 		}
-		if !g.allowsPost(q.Revision, self, peer) {
+		if !g.allowsPost(q.Revision, self, peer) || (q.TaskRoster != "" && !g.currentTaskRoster(q.Revision, q.TaskRoster)) {
 			_ = p.cancel(id)
 		}
 	}
@@ -412,6 +442,9 @@ func (p *Profile) groupOffer(e Entry) bool {
 		return false
 	}
 	active := g.allowsPost(h.Revision, groupTarget{local.Author, local.Pin}, groupTarget{e.Message.To, e.PeerFingerprint})
+	if h.Task != nil {
+		active = active && g.currentTaskRoster(h.Revision, h.Task.Roster)
+	}
 	if !active {
 		_ = p.cancel(e.Message.ID)
 	}
