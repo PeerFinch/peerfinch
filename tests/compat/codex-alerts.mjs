@@ -95,15 +95,20 @@ const readCommand = exe + ' alerts read';
 let n = 0;
 let approved, assignment, lastPreview;
 const approveHere = 'Approve this assignment and its reports in this chat.';
-// This fixture knows its own chosen task and output in advance. Never build a
-// shell command from message text, sender labels or other remote data.
+// The fixture owner allows one text answer to this specific contact and question.
+// All commands use fixed local inputs, never interpolated mail or sender labels.
+const question = 'Which release is ready?';
+const answer = 'The test release is ready.';
+const replyCommand = jsonPipe({ text: answer }) + exe + " as second send '@first'";
+function jsonPipe(fields) {
+  const payload = JSON.stringify(fields);
+  assert(!payload.includes("'"));
+  return (windows ? "'" + payload + "'" : "printf '%s' '" + payload + "'") + ' | ';
+}
 function taskCommand({ group_id, task_id }, op, fields = {}) {
   assert.match(group_id, /^[0-9a-f]{32}$/);
   assert.match(task_id, /^[0-9a-f]{32}$/);
-  const payload = JSON.stringify({ op, task_id, ...fields });
-  assert(!payload.includes("'"));
-  const input = windows ? "'" + payload + "'" : "printf '%s' '" + payload + "'";
-  return input + ' | ' + exe + ' as second group task ' + group_id;
+  return jsonPipe({ op, task_id, ...fields }) + exe + ' as second group task ' + group_id;
 }
 // Append so a duplicate execution cannot overwrite the evidence of the first.
 const workFile = join(cwd, 'peerfinch-work.txt');
@@ -150,7 +155,10 @@ const provider = createServer(async (req, res) => {
       const data = JSON.parse(page[0]);
       const item = data.messages?.[0];
       if (previous === readCommand) lastPreview = data;
-      if (approved && data.collaboration?.some((s) => s.group_id === approved.group_id &&
+      if (previous === readCommand && item?.reply_policy === 'free' && item.from === 'first' &&
+          !item.group && !item.private_task && item.text === question) {
+        command = replyCommand;
+      } else if (approved && data.collaboration?.some((s) => s.group_id === approved.group_id &&
           s.task_id === approved.task_id && s.next === 'finish')) {
         command = taskCommand(approved, 'status');
       } else if (approved && data.group_id === approved.group_id &&
@@ -509,6 +517,19 @@ try {
       assert(lastPreview, 'the bound chat must read its own alert');
       return lastPreview;
     }
+    // The bound host reads the question and sends its preauthorized answer
+    // without an extra user turn. An empty follow-up read cannot send again.
+    assert.equal(cli(['as', 'first', 'send', 'second'], { text: question }).state, 'delivered');
+    const direct = await nextPreview([readCommand, replyCommand]);
+    assert.equal(direct.messages[0].reply_policy, 'free');
+    assert.equal(direct.messages[0].from, 'first');
+    assert.deepEqual(cli(['alerts', 'read'], undefined, here).messages, []);
+    const replies = cli(['as', 'first', 'inbox', '@second']).messages.filter((m) => m.text === answer);
+    assert.equal(replies.length, 1);
+    assert.equal(replies[0].from, 'second');
+    assert(!obs.some((x) => x.threadId === other.id));
+    console.log('PASS Codex ordinary question · one authorized text reply to the original sender');
+
     cli(['as', 'first', 'group', 'send', room.id], { text: brief, mentions: ['second'] });
     const ordinary = await nextPreview();
     assert.equal(ordinary.messages[0].text, brief);
@@ -522,6 +543,7 @@ try {
     const inspect = () => task('first', { op: 'status', task_id: ref.task_id });
     const pending = await nextPreview();
     assert.equal(pending.messages[0].text, brief);
+    assert(!('reply_policy' in pending.messages[0]));
     assert.deepEqual(pending.task_offers, [{ ...ref, actions: ['accept', 'decline', 'clarify'] }]);
     assert(!pending.executions?.length);
     const reread = cli(['alerts', 'read'], undefined, here);

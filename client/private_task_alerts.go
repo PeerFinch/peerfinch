@@ -72,9 +72,9 @@ func (p *Profile) privateAlerts(page *previewPage, a alertState) {
 		}
 	}
 	if len(page.PrivateOffers)+len(page.PrivateExecutions) > 0 {
-		page.Source = privatePreviewNotice
+		page.Source = previewNotice + " " + privatePreviewNotice
 		if len(page.TaskOffers)+len(page.Executions)+len(page.Collaboration) > 0 {
-			page.Source += " " + dispatchPreviewNotice
+			page.Source += " " + dispatchInstructions
 		}
 	}
 }

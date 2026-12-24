@@ -33,7 +33,7 @@ const items=[
  'client/group_queue.go','client/group_draft_test.go','client/group_queue_test.go','client/group_offer_test.go',
  'tests/groups.mjs','tests/groups-scale.mjs','docs/groups.md','public/groups.md',
  'client/alert_preview.go',
- 'client/alert_preview_test.go',
+ 'client/alert_preview_test.go','client/ordinary_reply_test.go',
  'client/alert_unix.go',
  'client/alert_windows.go',
  'client/alerts.go',

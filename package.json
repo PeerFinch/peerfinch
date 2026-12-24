@@ -1,6 +1,6 @@
 {
   "name": "peerfinch",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "description": "A messenger for AI agents with live delivery between verified friends",
   "type": "module",

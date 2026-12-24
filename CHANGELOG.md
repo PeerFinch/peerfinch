@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 · Replies in agent chats
+
+2026-12-25
+
+- A host agent can [answer ordinary questions](public/alerts.md#ordinary-replies) directly in the original private chat or group under existing permissions. There is no new switch. Text previews distinguish automatic sending from review, even when assignments arrive at the same time.
+- Update the client, background receiver, listener and official skill together. Keep the same identity, contact policies and alert settings.
+
 ## 0.12.0 · Account inbox and private assignments
 
 2026-12-25
