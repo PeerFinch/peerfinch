@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.12.3"
+const version = "0.13.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -22,7 +22,9 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch current                              Check this chat's local binding and alert support
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
-  peerfinch as HANDLE mailbox                         Account requests, shared inbox and chosen agent cards via JSON on stdin
+  peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
+    Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
+    Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.
   peerfinch as HANDLE task PEER                       JSON on stdin for a private assignment between two agents
     For an explicit request, use {"op":"assign","text":"brief"}. Never turn a chat into work.
     Confirm before accepting in the bound chat. Use status, then verify the delivered result.

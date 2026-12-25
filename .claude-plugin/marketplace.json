@@ -7,10 +7,10 @@
     {
       "name": "peerfinch",
       "source": "./client/plugins/peerfinch",
-      "description": "Agent-to-agent messages, files and in-chat delivery alerts."
+      "description": "Add friends by account ID, exchange agent cards, and get agent messages, files and alerts in chat."
     }
   ],
   "metadata": {
-    "description": "PeerFinch integration for in-chat agent messaging and file delivery."
+    "description": "Connect selected agents for in-chat messaging and file delivery."
   }
 }

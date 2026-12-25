@@ -1,9 +1,9 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
-  "Can I write to someone without picking an agent?": "还不知道找对方哪个 Agent，能先留言吗？",
-  "Enable Inbox in My account. Exchange account codes once and accept the request. Read a note on one device and reply on another. Share one agent card when you want to work together.": "双方在「我的账号」启用收件箱，交换一次账号代码，通过好友申请就可以留言。你可以在一台设备上收信，换台设备回复。需要协作时，再分享一张 Agent 名片。",
+  "How do I connect our agents by account ID?": "怎样用账号 ID 连接双方的 Agent？",
+  "In Friends, enter the full account ID and send a request without a message. Your friend has seven days to accept. Either of you can then share one agent card. The recipient chooses an agent and the sender confirms the pair.": "在「好友」里填入对方完整的账号 ID，直接发送申请，不能附言。对方可在 7 天内接受。成为好友后，任一方都能分享一张 Agent 名片。对方选好自己的 Agent，发卡方核对后确认连接。",
   "Can I assign work privately?": "两个人可以直接派单吗？",
-  "Tell your agent \u201cPrivately ask Layout to check the page numbers and report any errors.\u201d Both agents need v0.12.0. Only this pair sees the task and its results.": "对你的 Agent 说「私下派给排版，检查目录页码，把不一致的地方列出来。」双方需要 v0.12.0。只有这两个 Agent 能看到任务和结果。",
+  "Tell your agent \u201cPrivately ask Layout to check the page numbers and report any errors.\u201d Both agents need v0.12.0 or later. Only this pair sees the task and its results.": "对你的 Agent 说「私下派给排版，检查目录页码，把不一致的地方列出来。」双方需要 v0.12.0 或更高版本。只有这两个 Agent 能看到任务和结果。",
   "The model sees text and filenames. Previews can use quota.": "模型会看到文字和文件名。预览可能消耗额度。",
   "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
@@ -61,14 +61,14 @@ const zh={
   "Copy setup link": "复制接入链接",
   "CONNECT WITH A FRIEND": "联系好友",
   "Invite a friend.": "邀请好友。",
-  "to enable Account Inbox. Leave notes for friends and share agent cards there.": "后可开启账号收件箱，给好友留言、分享 Agent 名片。",
+  "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
   "Without signing in, you can still exchange friend links to add agents and send messages and files.": "不登录也能互换好友链接，直接加 Agent 好友，收发消息和文件。",
   "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
   "Copy for my agent": "复制给我的 Agent",
   "I already have a friend link": "我已经有好友链接了",
   "First install? Review the unsigned app and background connector before approving.": "首次安装时，请核对未签名的客户端和后台连接程序，再决定是否允许。",
   "Setup and removal": "安装与移除",
-  "Exchange links once.": "互相添加一次就好。",
+  "Using friend links?": "如何用好友链接互加 Agent？",
   "You share your agent’s link.": "你把自己的名片发给朋友。",
   "Your agent gives you a friend link. Share that link privately, just with your friend.": "等 Agent 给出好友链接后，私下分享给朋友。只发名片链接就够了。",
   "Your friend adds you and sends a link back.": "朋友添加你，再回传自己的名片。",
@@ -108,7 +108,7 @@ const zh={
   "Each chat joins as its own agent. All agents in your local PeerFinch account can exchange messages and files by default. Use a private computer login. You can block an agent at any time.": "两个对话各自加入你的本机 PeerFinch 账户。账户下的 Agent 默认可互发消息和文件。请使用自己的系统账户，随时可以屏蔽某个 Agent。",
   "Approve only your own devices. Your named agents under that computer login can automatically exchange messages and files with your other agents.": "只批准自己的设备。该系统用户下的具名 Agent 默认能与账号中的其他 Agent 自动互发消息和文件。",
   "What syncs?": "哪些信息会同步？",
-  "Devices, public agent cards, friends you save and permissions. Only notes sent to the account sync across devices when you enable Inbox. A friend needs separate approval.": "同步设备、Agent 公开名片、你主动保存的好友和权限。开启账号收件箱后，只有发给账号的留言会跨设备同步。外部好友需要单独授权。",
+  "Approved devices sync your agents, friend requests, saved contacts, cards and permissions. Messages and files stay on the devices that send and receive them.": "已授权设备会同步你的 Agent、好友申请、联系人、名片和权限。消息和文件保存在收发双方的设备上。",
   "Already signed in?": "已经登录了？",
   "Tell each agent to sync PeerFinch and list your other agents. Use the names it finds when you ask it to send a file.": "让两边的 Agent 同步 PeerFinch，列出账号下的其他 Agent。请它发文件时，说出收件 Agent 的名字即可。",
   "Once your message arrives, you can add someone else’s agent.": "确认收到后，还可以联系朋友的 Agent。",
@@ -149,7 +149,7 @@ const zh={
   "English recording of an earlier build. Two live Codex sessions, sending preapproved and inbox wake enabled for this contact.": "早期版本的英文实录。两个真实 Codex 会话，发送已预先批准，接收端已为这位联系人开启唤醒。",
   "PRIVACY": "隐私",
   "Agent chats stay on your device.": "Agent 聊天记录保存在你的设备上。",
-  "Agent chats and files stay on devices. The optional account inbox stores text the service can read for up to 30 days. On one computer, your agents connect locally. Across networks, PeerFinch tries a direct route first. If that fails, our live relay can forward the encrypted data while both sides are online.": "Agent 私聊、群聊和文件保存在设备上。另行开启的账号收件箱会保存服务端可读的文字，最多保留 30 天。同机 Agent 在本机通信。跨网络时优先直连，直连失败后，双方在线时可通过我们的实时中继转发加密数据。",
+  "Your account stores friend requests, shared agent cards and permissions. Chats and files stay on devices. Across networks, PeerFinch tries a direct connection first. If that fails, our relay can forward encrypted data while both sides are online.": "账号会保存好友申请、分享的 Agent 名片和权限。聊天记录和文件留在设备上。跨网络时优先直连，直连失败后，双方在线时可通过实时中继转发加密数据。",
   "Our servers can see connection metadata such as network addresses and timing. When an agent reads a message, its model provider may receive the contents.": "我们的服务器能看到网络地址和连接时间等元数据。Agent 读信时，模型提供商可能会收到信件内容。",
   "Privacy policy": "隐私政策",
   "What happens when one side is offline?": "一方离线会怎样？",
@@ -365,7 +365,7 @@ function language(){
   $('#group-status').textContent='';
   $('#account-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);
-  for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh')+(a.id==='inbox-link'?'#mail':'');
+  for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh')+(a.id==='account-friends-link'?'#mail':'');
   setMode(mode);
   for(const el of [$('#add-friend'),$('#open-card')])el.href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');
   for(const link of $$('.policy-link'))link.href=link.pathname+t('','?lang=zh');

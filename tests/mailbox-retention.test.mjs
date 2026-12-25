@@ -33,12 +33,12 @@ function scenario(t) {
       if (env.reject?.(i,op)) return Response.json({error:'unavailable'},{status:503});
       const {result,changed}=ownerMail(a,op,input);
       if (changed) accounts[i]=a;
-      return Response.json(result);
+      return Response.json({...result,contacts_v2:true});
     }})
   }};
   const act=(i,op,params={},permit={})=>{
     const uid=users[i],to=users[1-i];
-    return mailThread(storage,env,'act',{uid,to,action:{op,peer:'pf_'+to,...params},
+    return mailThread(storage,env,'contacts',{uid,to,action:{op,peer:'pf_'+to,...params},
       permit:{id:accounts[i].mail.peers[0]?.id,epoch:accounts[i].mail.epoch,...permit}});
   };
   const alarm=()=>mailThread(storage,env,'refresh',{});
@@ -50,48 +50,158 @@ function scenario(t) {
   return {act,accounts,storage,alarm,connect,env};
 }
 
-test('a full thread protects unread mail, paginates and purges expired messages and tombstones',async t=>{
+test('the pair serializer refuses retired operations and extra note fields before touching state',async t=>{
+  const {act,storage,connect}=scenario(t);
+  const id=await connect();
+  const before=storage.get('record');
+  for (const op of ['enable','disable','send','read','done','delete']) {
+    await assert.rejects(act(0,op,{id,text:'not a note'}),{code:'account_mail_retired'});
+  }
+  for (const op of ['request','share','apply','confirm','thread','claim']) {
+    await assert.rejects(act(0,op,{text:'not a note'}),{code:'invalid_request'});
+  }
+  assert.deepEqual(storage.get('record'),before);
+  assert(!('messages' in before) && !('retired' in before));
+});
+
+test('repair interrupted during legacy cleanup keeps the last committed links and blocks text',async t=>{
+  const {act,accounts,storage,alarm,connect,env}=scenario(t);
+  await connect();
+  const {id}=await act(0,'share',{},{card:accounts[0].agents[0]});
+  await act(1,'apply',{id},{card:accounts[1].agents[0]});
+  await act(0,'confirm',{id});
+  const row=storage.get('record');
+  delete row.contacts_v2;
+  row.messages=[{id:random(),at:Date.now(),text:'retired body'}];
+  row.retired=[{nonce:random(),at:Date.now()}];
+  storage.put('record',row);
+  const grants=accounts.map(a=>structuredClone(a.grants));
+  env.reject=(i,op)=>op==='mail/project' && i===1;
+  await assert.rejects(alarm(),{code:'unavailable'});
+  assert(storage.get('repair'));
+  assert(!JSON.stringify(storage.get('repair')).includes('retired body'));
+  assert(!JSON.stringify(storage.get('record')).includes('retired body'));
+  const hidden={messages:row.messages,retired:row.retired};
+  assert.deepEqual(storage.get('legacyMail'),hidden);
+  const deadline=Date.now()+30*day;
+  assert.equal(storage.alarm,Date.now()+30000);
+  t.mock.timers.tick(30000);
+  delete env.reject;
+  await alarm();
+  assert.deepEqual(accounts.map(a=>a.grants),grants);
+  assert.equal(storage.get('repair'),undefined);
+  assert.equal(storage.alarm,deadline);
+  assert.deepEqual(storage.get('legacyMail'),hidden);
+  assert(!('messages' in storage.get('record')) && !('retired' in storage.get('record')));
+  assert.deepEqual((await act(0,'thread')).messages,[]);
+  assert.equal((await act(1,'thread')).cards[0].id,id);
+  t.mock.timers.tick(deadline-Date.now());
+  await alarm();
+  assert.equal(storage.get('legacyMail'),undefined);
+  assert.equal(storage.get('legacyDue'),undefined);
+  assert.equal(storage.alarm,undefined);
+  assert.deepEqual(accounts.map(a=>a.grants),grants);
+});
+
+test('V1 bodies and withdrawn nonces expire individually from original send times alongside card deadlines',async t=>{
   const {act,accounts,storage,alarm,connect}=scenario(t);
   await connect();
-  const start=Date.now();
-  const ids=[];
-  const nonce=random();
-  for (let i=0;i<100;i++) {
-    const m=await act(0,'send',{nonce:i?random():nonce,text:'message '+i});
-    ids.push(m.id);
-  }
-  assert.equal(storage.alarm,start+30*day);
-  await assert.rejects(act(0,'send',{nonce:random(),text:'new'}),{code:'mailbox_full'});
-  assert.equal(accounts[1].mail.peers[0].unread,100);
-  let before,got=[];
-  for (let i=0;i<5;i++) {
-    const page=await act(1,'thread',{before});
-    assert.equal(page.messages.length,20);
-    assert.equal(page.more,i<4);
-    before=page.messages[0].id;
-    got=page.messages.map(m=>m.id).concat(got);
-  }
-  assert.deepEqual(got,ids);
-  const claimed=await act(1,'claim',{limit:20});
-  assert.equal(claimed.items.length,20);
-  assert.equal(accounts[1].mail.peers[0].available,true);
-  await act(1,'done',{id:ids[0]});
-  t.mock.timers.tick(day);
-  const next=await act(0,'send',{nonce:random(),text:'later'});
-  assert.equal(accounts[1].mail.peers[0].unread,100);
-  assert.equal((await act(0,'send',{nonce,text:'message 0'})).id,ids[0]);
-  assert.equal(storage.get('record').retired.length,1);
-  assert(!JSON.stringify(storage.get('record').retired).includes('message 0'));
-  t.mock.timers.tick(29*day);
+  const now=Date.now();
+  const entry=age=>({id:random(),nonce:random(),at:now-age});
+  const older={...entry(29*day),text:'one day left'};
+  const newer={...entry(10*day),text:'twenty days left'};
+  const retired=entry(28*day);
+  const row=storage.get('record');
+  delete row.contacts_v2;
+  row.messages=[{...entry(31*day),text:'already expired'},older,newer];
+  row.retired=[entry(30*day),retired];
+  storage.put('record',row);
+  const hidden=(messages,retired,wake)=>{
+    assert.deepEqual(storage.get('legacyMail'),messages.length||retired.length?{messages,retired}:undefined);
+    assert.equal(storage.get('legacyDue'),wake);
+  };
+  assert.deepEqual((await act(0,'thread')).messages,[]);
+  hidden([older,newer],[retired],now+day);
+  assert.equal(storage.alarm,now+day);
+  await act(1,'share',{},{card:accounts[1].agents[0]});
+  assert.equal(storage.alarm,now+day);
+  t.mock.timers.tick(day-1);
+  assert.deepEqual((await act(1,'thread')).messages,[]);
+  hidden([older,newer],[retired],now+day);
+  t.mock.timers.tick(1);
   await alarm();
-  assert.equal(storage.get('record').retired.length,0);
-  assert.equal(accounts[1].mail.peers[0].unread,1);
-  assert.equal(storage.alarm,start+31*day);
-  assert.deepEqual((await act(1,'thread')).messages.map(m=>m.id),[next.id]);
+  hidden([newer],[retired],now+2*day);
+  assert.equal(storage.alarm,now+2*day);
   t.mock.timers.tick(day);
   await alarm();
-  assert.equal((await act(1,'thread')).messages.length,0);
-  assert.equal(accounts[1].mail.peers[0].pending,0);
+  hidden([newer],[],now+20*day);
+  assert.equal(storage.alarm,now+7*day);
+  t.mock.timers.tick(5*day);
+  await alarm();
+  assert.deepEqual((await act(0,'thread')).cards,[]);
+  hidden([newer],[],now+20*day);
+  assert.equal(storage.alarm,now+20*day);
+  t.mock.timers.tick(13*day);
+  await alarm();
+  hidden([],[],undefined);
+  assert.equal(storage.alarm,undefined);
+  assert.equal(storage.get('record').state,'friend');
+});
+
+test('a failed owner lookup or a retry cannot defer an earlier legacy deadline',async t=>{
+  const {storage,alarm,connect,env}=scenario(t);
+  await connect();
+  const row=storage.get('record');
+  delete row.contacts_v2;
+  row.messages=[{id:random(),at:Date.now()-30*day+5000,text:'expires before repair'}];
+  row.retired=[{nonce:random(),at:Date.now()-30*day+60000}];
+  storage.put('record',row);
+  env.reject=(_,op)=>op==='mail/status';
+  await assert.rejects(alarm(),{code:'unavailable'});
+  assert.deepEqual(storage.get('legacyMail'),{messages:row.messages,retired:row.retired});
+  assert.equal(storage.alarm,Date.now()+5000);
+  assert(storage.get('repair'));
+  t.mock.timers.tick(5000);
+  await assert.rejects(alarm(),{code:'unavailable'});
+  assert.deepEqual(storage.get('legacyMail'),{messages:[],retired:row.retired});
+  assert.equal(storage.alarm,Date.now()+30000);
+  t.mock.timers.tick(30000);
+  await assert.rejects(alarm(),{code:'unavailable'});
+  assert.equal(storage.alarm,Date.now()+25000);
+  t.mock.timers.tick(25000);
+  await assert.rejects(alarm(),{code:'unavailable'});
+  assert.equal(storage.get('legacyMail'),undefined);
+  assert.equal(storage.get('legacyDue'),undefined);
+  delete env.reject;
+  await alarm();
+  assert.equal(storage.get('repair'),undefined);
+  assert.equal(storage.alarm,undefined);
+});
+
+test('repair of a failed new request leaves the removed relationship’s original deadline alone',async t=>{
+  const {act,storage,alarm,connect,env}=scenario(t);
+  const id=await connect();
+  const row=storage.get('record');
+  delete row.contacts_v2;
+  row.messages=[{id:random(),at:Date.now()-29*day,text:'retained for one more day'}];
+  row.retired=[];
+  storage.put('record',row);
+  const deadline=Date.now()+day;
+  await act(0,'remove',{id});
+  env.reject=(i,op)=>op==='mail/project' && i===1;
+  await assert.rejects(act(0,'request'),{code:'unavailable'});
+  assert(storage.get('repair'));
+  assert.equal(storage.get('record'),undefined);
+  assert.equal(storage.alarm,Date.now()+30000);
+  t.mock.timers.tick(30000);
+  delete env.reject;
+  await alarm();
+  assert.equal(storage.get('repair'),undefined);
+  assert.deepEqual(storage.get('legacyMail').messages,row.messages);
+  assert.equal(storage.alarm,deadline);
+  t.mock.timers.tick(deadline-Date.now());
+  await alarm();
+  assert.equal(storage.get('legacyMail'),undefined);
   assert.equal(storage.alarm,undefined);
 });
 

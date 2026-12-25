@@ -44,7 +44,6 @@ async function fixture(t) {
   const a=await owner(), b=await owner();
   const A={peer:b.account}, B={peer:a.account};
   async function connect() {
-    await a.mail('enable');await b.mail('enable');
     const {id}=await a.mail('request',A);
     await b.mail('accept',{...B,id});
     return id;
@@ -52,7 +51,7 @@ async function fixture(t) {
   return {call,origin,a,b,A,B,connect};
 }
 
-test('opt-in account mail: authenticated, account-wide, private and deduplicated',async t=>{
+test('ID requests work before either side visits the page, claims are private and do not decide requests',async t=>{
   const {call,origin,a,b,A,B}=await fixture(t);
   const first=await a.pair('studio','notshared'), second=await b.pair('reviewer');
   await call('mailbox',{op:'view'},{Cookie:a.cookie},403);
@@ -60,28 +59,32 @@ test('opt-in account mail: authenticated, account-wide, private and deduplicated
   await call('device/mailbox',{op:'view',agent:first.key},{},401);
   await call('device/mailbox',{op:'view',agent:first.key},{Cookie:a.cookie,...first.headers},403);
   await a.mail('claim',{},403);
-  await first.mail('disable',{},403);
+  await first.mail('requests',{accepting:false,account:a.account},403);
   await first.mail('view',{agent:second.key},403);
   await first.mail('view',{account:b.account},409);
   await first.mail('view',{agent:'not-a-public-key'},400);
   await first.mail('view',{private:'existing text'},400);
   await a.mail('request',{peer:'other@example.invalid'},400);
   await a.mail('request',{peer:a.account},400);
-  assert.deepEqual(await a.mail('view'),{account:a.account,enabled:false,unread:0,pending:0,peers:[]});
-  await first.mail('request',A,409);
-  assert.equal((await first.mail('enable')).enabled,true);
-  await first.mail('request',A,404);
-  await b.mail('enable');
-  const {id}=await first.mail('request',A);
+  await first.mail('view',{contacts_v2:false},400);
+  const {id}=await first.mail('request',{...A,contacts_v2:true});
   assert.equal((await first.mail('request',A)).id,id);
   const pending=await b.mail('view');
   assert.equal(pending.pending,1);
   assert.equal(pending.peers[0].state,'incoming');
   assert.equal((await a.mail('view')).peers[0].state,'outgoing');
   assert.equal(JSON.stringify(pending).includes('studio'),false);
-  await a.mail('send',{...A,text:'not friends',nonce:nonce()},403);
+  assert(pending.contacts_v2 && pending.enabled && pending.accepting);
+  assert.equal(pending.unread,0);
   await first.mail('accept',{...A,id},403);
-  assert.deepEqual((await second.mail('claim')).items,[{...B,kind:'request',id}]);
+  // A second device may reconnect before the intended agent.
+  const fresh=await b.pair('newdevice');
+  assert.equal((await fresh.sync()).mailbox,true);
+  const claims=await Promise.all([fresh.mail('claim'),second.mail('claim')]);
+  assert.deepEqual(claims.flatMap(c=>c.items),[{...B,kind:'request',id}]);
+  assert(claims.every(c=>c.account===b.account && c.contacts_v2));
+  assert.equal((await fresh.sync()).mailbox,undefined);
+  assert.equal((await b.mail('view')).pending,1);
   await second.mail('accept',{...B,id});
   await second.mail('accept',{...B,id},403);
   for (const owner of [a,b]) {
@@ -89,39 +92,6 @@ test('opt-in account mail: authenticated, account-wide, private and deduplicated
     assert.deepEqual(me.grants,[]);
     assert.deepEqual(me.friends,[]);
   }
-  const msg={...A,text:'测试 <script>this is data only</script>',nonce:nonce()};
-  for (const text of ['', '  ', '💡'.repeat(501), '\x00', '\ud800']) await first.mail('send',{...msg,text},400);
-  await first.mail('send',{...msg,files:[]},400);
-  const [m,m2]=await Promise.all([first.mail('send',msg),first.mail('send',msg)]);
-  assert.deepEqual(m,m2);
-  await first.mail('send',{...msg,text:'changed'},409);
-  assert.equal((await first.mail('thread',A)).messages[0].sender,'studio');
-  const page=await second.mail('thread',B);
-  assert.deepEqual(page.messages,[{id:m.id,from:a.account,via:'agent',at:page.messages[0].at,text:msg.text,read:false,done:false}]);
-  for (const s of ['studio','notshared',first.key,first.device,msg.nonce]) assert(!JSON.stringify(page).includes(s));
-  const fresh=await b.pair('newdevice');
-  const sync=await fresh.sync();
-  assert.equal(sync.mailbox,true);
-  assert(!JSON.stringify(sync).includes(msg.text));
-  const claims=await Promise.all([fresh.mail('claim'),second.mail('claim')]);
-  assert.deepEqual(claims.flatMap(c=>c.items),[{...B,kind:'message',id:m.id}]);
-  assert.equal(claims[0].account,b.account);
-  assert.equal((await fresh.sync()).mailbox,undefined);
-  assert.equal((await fresh.mail('view')).unread,1);
-  await first.mail('read',{...A,id:m.id},403);
-  await second.mail('delete',{...B,id:m.id},403);
-  await fresh.mail('read',{...B,id:m.id});
-  assert.equal((await second.mail('view')).unread,0);
-  assert.equal((await second.mail('view')).pending,1);
-  await second.mail('done',{...B,id:m.id});
-  assert.equal((await fresh.mail('view')).pending,0);
-  assert.equal((await fresh.mail('thread',B)).messages[0].done,true);
-  assert.equal((await first.mail('thread',A)).messages[0].done,false);
-  await fresh.mail('send',{...B,nonce:nonce(),reply_to:m.id,text:'reply'});
-  assert.equal((await first.mail('thread',A)).messages[1].reply_to,m.id);
-  await a.mail('delete',{...A,id:m.id});
-  assert.deepEqual(await first.mail('send',msg),m);
-  assert.equal((await fresh.mail('thread',B)).messages.length,1);
   await b.web('agent/set',{key:fresh.key,enabled:false});
   await fresh.mail('thread',B,403);
   await fresh.mail('claim',{},403);
@@ -131,18 +101,84 @@ test('opt-in account mail: authenticated, account-wide, private and deduplicated
   assert.equal((await b.mail('view')).peers[0].state,'blocked');
   assert.deepEqual((await a.mail('view')).peers,[]);
   await a.mail('request',A,404);
-  await first.mail('send',msg,404);
-  await a.mail('disable');
-  await a.mail('enable');
+  await a.mail('disable',{},410);
+  await b.mail('disable',{},410);
   await a.mail('request',A,404);
   assert.equal((await b.mail('view')).peers[0].state,'blocked');
   await b.mail('unblock',{...B,id});
-  const next=await first.mail('request',A);
-  await b.mail('accept',{...B,id},409);
-  await a.mail('cancel',{...A,id:next.id});
-  const again=await first.mail('request',A);
+  const again=await a.mail('request',A);
   await b.mail('reject',{...B,id:again.id});
   assert.deepEqual((await a.mail('view')).peers,[]);
+});
+
+test('pause new requests without disturbing existing ones or allowing stale replies',async t=>{
+  const {a,b,A,B}=await fixture(t);
+  await b.mail('requests',{accepting:1},400);
+  await b.mail('requests',{accepting:false});
+  await a.mail('request',A,404);
+  assert.deepEqual((await b.mail('view')).peers,[]);
+  assert.equal((await b.mail('view')).accepting,false);
+  await b.mail('requests',{accepting:true});
+  const old=await a.mail('request',A);
+  await a.mail('cancel',{...A,id:old.id});
+  const {id}=await a.mail('request',A);
+  assert.notEqual(id,old.id);
+  await b.mail('accept',{...B,id:old.id},409);
+  await b.mail('requests',{accepting:false});
+  assert.equal((await b.mail('view')).pending,1);
+  await b.mail('accept',{...B,id});
+  assert.equal((await a.mail('thread',A)).state,'friend');
+  await a.mail('remove',{...A,id});
+  await a.mail('request',A,404);
+});
+
+test('old and new web and device clients cannot read, send or smuggle account text',async t=>{
+  const {a,b,A,B,connect}=await fixture(t);
+  const d=await a.pair('sender');
+  const e=await b.pair('receiver');
+  const id=await connect();
+  for (const client of [a,d]) {
+    for (const op of ['enable','disable','send','done','read','delete']) {
+      const body=op==='send'?{...A,nonce:nonce(),text:'private note'}:
+        ['enable','disable'].includes(op)?{}:{...A,id};
+      const res=await client.mail(op,body,410);
+      assert.equal(res.error,'account_mail_retired');
+    }
+    for (const op of ['view','request','accept','thread','apply','confirm','revoke','block','share']) {
+      const extra=op==='view'?{}:op==='request'||op==='thread'?A:op==='share'?{...A,key:d.key}:
+        op==='apply'?{...A,id,key:d.key}:{...A,id};
+      await client.mail(op,{...extra,text:'note'},400);
+    }
+    for(const k of ['note','message','nonce','reply_to','before','instructions','name','files']) {
+      await client.mail('thread',{...A,[k]:nonce()},400);
+    }
+    const page=await client.mail('thread',A);
+    assert.deepEqual(page,{...A,state:'friend',id,messages:[],more:false,cards:[],contacts_v2:true});
+  }
+  assert.deepEqual((await e.mail('claim')).items,[]);
+  assert.equal((await b.mail('view')).pending,0);
+  assert.equal((await b.mail('thread',B)).id,id);
+});
+
+test('either friend can offer one agent and refuse a card without exposing siblings',async t=>{
+  const {a,b,A,B,connect}=await fixture(t);
+  const left=await a.pair('left','unlisted');
+  const right=await b.pair('right','another');
+  await connect();
+  const card=await b.mail('share',{...B,key:right.key});
+  const [visible]=(await left.mail('thread',A)).cards;
+  assert.deepEqual(visible.card,{name:'right',key:right.key});
+  await a.mail('revoke',{...A,id:card.id});
+  const next=await right.mail('share',{...B,key:right.key});
+  await a.mail('apply',{...A,key:left.key,id:next.id});
+  assert.deepEqual((await a.web('view')).grants,[]);
+  await b.mail('confirm',{...B,id:next.id});
+  await b.mail('requests',{accepting:false});
+  assert.deepEqual((await left.sync()).grants,[{key:right.key,agent:left.key,policy:'both'}]);
+  assert.deepEqual((await right.sync()).grants,[{key:left.key,agent:right.key,policy:'both'}]);
+  await b.mail('block',{...B,id:(await b.mail('thread',B)).id});
+  assert.deepEqual((await left.sync()).grants,[]);
+  assert.deepEqual((await right.sync()).grants,[]);
 });
 
 test('two explicit card choices, owner confirmation, scoped both grants and revocation',async t=>{
@@ -228,7 +264,7 @@ test('two explicit card choices, owner confirmation, scoped both grants and revo
   await empty(a);await empty(b);
 });
 
-test('unplug and deletion clear both copies, no replays or unilateral grants on conflict',async t=>{
+test('legacy switches cannot delete grants, conflicts and account deletion remain safe',async t=>{
   const {a,b,A,B,connect}=await fixture(t);
   const left=await a.pair('alpha'),right=await b.pair('beta','alpha');
   await connect();
@@ -247,17 +283,10 @@ test('unplug and deletion clear both copies, no replays or unilateral grants on 
   }
   await right.sync([right.agents[0]]);
   await a.mail('confirm',{...A,id});
-  await a.mail('send',{...A,nonce:nonce(),text:'temporary'});
-  assert.equal((await b.mail('thread',B)).messages.length,1);
-  await a.mail('disable');
-  assert.deepEqual((await b.mail('view')).peers,[]);
-  for(const side of [a,b]) assert.deepEqual((await side.web('view')).grants,[]);
-  await connect();
-  const thread=await b.mail('thread',B);
-  assert.equal(thread.messages.length+thread.cards.length,0);
-  await a.mail('confirm',{...A,id},404);
-  const later=await share();
-  await a.mail('confirm',{...A,id:later});
+  await a.mail('disable',{},410);
+  await b.mail('disable',{},410);
+  assert.equal((await b.mail('thread',B)).cards[0].state,'linked');
+  for(const side of [a,b]) assert.equal((await side.web('view')).grants.length,1);
   await a.web('delete',{confirm:a.uid});
   await a.mail('view',{},401);
   await left.mail('view',{},401);
@@ -269,8 +298,6 @@ test('unplug and deletion clear both copies, no replays or unilateral grants on 
 
 test('opposite requests serialize and sender limits leave read, revoke and other accounts usable',async t=>{
   const {a,b,A,B}=await fixture(t);
-  await a.mail('enable');
-  await b.mail('enable');
   await Promise.all([a.mail('request',A),b.mail('request',B)].map(p=>p.catch(e=>{
     assert.match(e.message,/returned 409 conflict/);
   })));
@@ -282,27 +309,10 @@ test('opposite requests serialize and sender limits leave read, revoke and other
   const id=l[0].id;
   if (l[0].state==='incoming') await a.mail('accept',{...A,id});
   else await b.mail('accept',{...B,id});
-  const sends=await Promise.all([
-    a.mail('send',{...A,text:'left',nonce:nonce()}),
-    b.mail('send',{...B,text:'right',nonce:nonce()})
-  ]);
-  for (const [side,target] of [[a,A],[b,B]]) {
-    const page=await side.mail('thread',target);
-    assert.deepEqual(page.messages.map(m=>m.id).sort(),sends.map(s=>s.id).sort());
-  }
   for (let i=1;i<20;i++) await a.mail('request',{peer:'pf_'+nonce()},404);
   await a.mail('request',{peer:'pf_'+nonce()},429);
   await b.mail('request',{peer:'pf_'+nonce()},404);
-  for (let i=1;i<60;i++) await a.mail('send',{...A,text:'new',nonce:nonce()});
-  await a.mail('send',{...A,text:'limited',nonce:nonce()},429);
-  assert.equal((await b.mail('view')).unread,60);
-  await b.mail('send',{...B,text:'other account still active',nonce:nonce()});
-  const recent=await b.mail('thread',B);
-  assert.equal(recent.messages.length,20);
-  assert(recent.more);
-  const earlier=await b.mail('thread',{...B,before:recent.messages[0].id});
-  assert.equal(earlier.messages.length,20);
-  assert(!recent.messages.some(m=>earlier.messages.some(e=>m.id===e.id)));
+  assert.equal((await b.mail('view')).unread,0);
   await a.mail('remove',{...A,id});
   assert.equal((await b.mail('view')).peers.length,0);
 });

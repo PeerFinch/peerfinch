@@ -5,7 +5,7 @@ function run(cmd,args,cwd='.'){
 }
 run(process.execPath,['scripts/skills.mjs']);
 run(process.execPath,['scripts/source.mjs']);
-run(process.execPath,['--test','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/mailbox-retention.test.mjs']);
+run(process.execPath,['--test','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
 run('go',['vet','./...'],'client');
 run('go',['test','-count=1','./...'],'client');
 run('go',['vet','-tags','devicecheck','./...'],'client');

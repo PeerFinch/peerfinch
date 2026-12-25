@@ -168,20 +168,29 @@ footer a{font-weight:600;color:var(--green)}
   .login-controls .check:not(:empty){margin-inline:-8px}
 }
 
-/* Account mail has its own page. Only a pending count appears elsewhere. */
+/* Account ID, friend requests and agent cards */
+.hero .title{min-width:0}
+.account-id,.account-id .eyebrow{display:flex;align-items:center;gap:10px}
+.account-id{margin-bottom:8px}
+.account-id .eyebrow{min-width:0;margin:0;flex-wrap:wrap;gap:3px 10px}
+.account-id .mail-id{text-transform:none;overflow-wrap:anywhere;font-size:14px}
+.account-id .bare{flex-shrink:0;padding:0 12px;border:1px solid #bcd9cd;border-radius:11px;background:#f2fcf6}
+.account-id .bare:hover{text-decoration:none;background:#e5f6ed}
 .mail-badge{display:inline-block;background:var(--green);color:white;padding:2px 6px;border-radius:12px;font-size:12px;margin-inline-start:5px;vertical-align:1px}
-.mail-layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.85fr);gap:22px;align-items:start}
+.mail-layout{display:grid;grid-template-columns:minmax(336px,1fr) minmax(0,1.7fr);gap:22px;align-items:start}
 .mail-layout .panel{border-radius:20px;padding:clamp(18px,2.5vw,28px)}
 .mail-layout .panel,.mail-layout details,.mail-layout article,.mail-layout #mail-focus{min-width:0;overflow-wrap:anywhere}
 .mail-id{display:block;user-select:all;line-height:1.45;letter-spacing:-.025em;font-size:13px;font-weight:500;color:var(--ink)}
 .mail-head .mail-id{margin:6px 0 12px;font-size:15px}
-.mail-address{padding-bottom:21px}
-.mail-address>.mail-id{background:#eef8f2;padding:10px;border-radius:10px;margin:5px 0 18px}
-.mail-add input{font-family:ui-monospace,monospace}
+.mail-add{padding-bottom:21px}
+.mail-add input{font-family:ui-monospace,monospace;font-size:14px}
+.mail-add label{margin-top:16px}
 .mail-add .btn{width:100%;min-height:40px;padding:9px 11px}
-.mail-list,.mail-settings,.mail-compose,.mail-history,.mail-share{padding-top:16px;border-top:1px solid var(--line)}
-.mail-settings,.mail-compose,.mail-history,.mail-share{margin-top:19px}
-.mail-settings p.small{margin-bottom:0}
+.mail-list,.mail-settings,.mail-share{padding-top:16px;border-top:1px solid var(--line)}
+.mail-settings,.mail-share{margin-top:19px}
+.mail-settings p.small{margin:0 0 7px}
+.mail-settings summary{padding-block:7px}
+.mail-settings .bare{font-size:15px}
 .mail-list{max-height:53vh;overflow:auto;padding-inline:3px}
 .mail-filters{display:flex;gap:6px;flex-wrap:wrap;padding:3px 0 10px}
 .mail-filters button{border-radius:18px;font-size:14px;line-height:1.5;padding:6px 10px;color:var(--soft)}
@@ -197,34 +206,20 @@ footer a{font-weight:600;color:var(--green)}
 .mail-layout .mail-help{text-align:center;padding:clamp(25px,5vw,60px)}
 .mail-help p{max-width:45ch;margin:16px auto}
 .mail-help p.small{padding-top:18px;border-top:1px solid var(--line)}
-.mail-envelope{margin:0 auto 24px;display:grid;place-items:center;background:var(--mint);width:78px;height:78px;border-radius:50%}
+.mail-icon{margin:0 auto 24px;display:grid;place-items:center;background:var(--mint);width:78px;height:78px;border-radius:50%}
 .mail-head .actions{gap:9px}
+.mail-layout .mail-card:last-child{margin-bottom:0}
 .mail-tools[open]{flex-basis:100%}
 .mail-layout .mail-card{background:#f1f8f3;border-radius:16px;padding:17px 19px;margin:18px 0}
-.mail-identities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr));gap:10px;margin-top:12px}
+.mail-identities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,254px),1fr));gap:10px;margin-top:12px}
 .mail-identity:not(:empty){background:#fff;border-radius:10px;padding:12px}
 .mail-identity .name{margin-top:4px}
-.mail-identity code{font-size:13px;color:var(--soft)}
+.mail-identity code{font-size:13px;letter-spacing:-.025em;color:var(--soft)}
 .mail-identity .name strong,.mail-layout .mail-card h3{font-size:16px}
 .mail-picker{margin-block:9px}
 .mail-picker .actions,.mail-layout .mail-card>.actions,.mail-picker .mail-identity:not(:empty){margin-top:10px}
 .mail-picker .mail-identity:not(:empty){border:1px solid var(--line)}
-.mail-picker select{font-size:15px}
-.mail-compose label{margin-top:0}
-.mail-compose textarea{display:block;box-sizing:border-box;width:100%;border:1px solid #b6cfc5;border-radius:12px;resize:vertical;padding:12px 13px;line-height:1.5;color:var(--ink);font:inherit}
-.mail-compose textarea:focus-visible{outline:3px solid #df682c;outline-offset:3px}
-.mail-compose .btn{min-height:42px;padding:9px 17px;margin-top:0}
-.mail-compose .between{margin-block:10px}
-.mail-compose #mail-privacy{display:block}
-.mail-message{padding:15px 17px 9px;background:#f6f8f6;border-radius:15px;margin-top:12px}
-.mail-message.mine{background:#eaf8ef}
-.mail-message.unread{box-shadow:inset 3px 0 var(--green)}
-.mail-message .tag{background:white;padding:4px 10px}
-.mail-message .byline{flex-wrap:wrap;gap:6px 12px}
-.mail-message p{white-space:pre-wrap;color:var(--ink);unicode-bidi:plaintext;margin:10px 0 4px}
-.mail-message blockquote,.mail-reply span{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-inline-start:3px solid #9bbfb1;padding-inline-start:10px;margin:7px 0;font-size:14px;line-height:1.45;color:var(--soft)}
-.mail-reply{margin-bottom:9px}
-.mail-layout .mail-reply .bare{min-height:25px}
+.mail-picker select{font-size:16px}
 @media(max-width:850px){
   .mail-layout{grid-template-columns:minmax(0,1fr)}
   .mail-layout.mail-open .mail-nav{display:none}
@@ -237,5 +232,19 @@ footer a{font-weight:600;color:var(--green)}
   .mail-head .mail-id{font-size:13px}
   .tabs{justify-content:start;column-gap:15px}
   .tabs button{min-height:40px;padding-block:9px}
-  .mail-message{padding:12px}
+  .hero .title{width:100%}
+  .account-id{margin:0 0 16px;align-items:start;position:relative}
+  .account-id .eyebrow{display:block;line-height:35px}
+  .account-id .bare{position:absolute;right:0;top:0}
+  .account-id .mail-id{font-size:13px;margin-top:4px}
+  .mail-add input{font-size:16px}
+}
+@media(max-width:470px){
+  .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,max-content));column-gap:4vw}
+}
+@media(max-width:355px){
+  .mail-layout .mail-id,.mail-identity code{font-size:12px;letter-spacing:-.04em}
+  .mail-layout .mail-card{padding:13px}
+  .mail-identity:not(:empty){padding:10px}
+  .mail-contact{padding-inline:5px}
 }

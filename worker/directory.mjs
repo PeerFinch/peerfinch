@@ -2,10 +2,10 @@ import {identityIndex,signInWindow} from './identity.mjs';
 import {ledger,relayOn} from './ledger.mjs';
 import {validBytes} from './pricing.mjs';
 import {allowedKeys} from './paddle.mjs';
-import {invalidateCards, ownerMail, reconcile} from './mailbox.mjs';
+import {invalidateCards, ownerMail, reconcile, newRelationships, staleRelationships} from './mailbox.mjs';
 import {mailThread} from './mail-thread.mjs';
 // One serializable object per account. Separate, expiring objects hold WebAuthn
-// challenges and device approvals. Opt-in messages live in pair objects.
+// challenges and device approvals. Pair objects store requests and cards.
 import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
 import { identifier, requireThat as check, problem } from './paddle.mjs';
 
@@ -42,11 +42,22 @@ export async function invoke(env,kind,id,op,input) {
   const res = await stub.fetch('https://accounts.internal/'+kind+'/'+op,{method:'POST',body:JSON.stringify(input)});
   const data = await res.json();
   if (!res.ok) throw problem(res.status,data.error);
+  // Never mark a response from a V1 owner or pair as card-only during an
+  // upgrade. In particular an old claim or thread can contain account mail.
+  if (kind==='thread' || kind==='owner' && op.startsWith('mail/') && op!=='mail/clear') {
+    check(data?.contacts_v2===true,'sync_required',409);
+  }
   if (kind==='owner' && data._mail) {
     // The owner's gate is released before a pair contacts either directory.
     const {peers,token}=data._mail;
     await reconcile(env,id,peers);
     await invoke(env,'owner',id,'mail/clear',{token});
+    // Re-read the directory after the one-time rebuild. No old notification
+    // bit or withdrawn grant can escape through a first sync after upgrade.
+    if (op==='device/sync' && data._mail.resync) {
+      const {uid,device,proof,roster}=input;
+      return invoke(env,kind,id,'device/roster',{uid,device,proof,roster,conflicts:data.value.conflicts});
+    }
     return data.value;
   }
   return data;
@@ -202,8 +213,13 @@ async function enroll(a,auth) {
   a.agents = a.agents.filter(x=>x.device !== device || !x.enabled || keys.has(x.key));
   a.grants = a.grants.filter(g=>a.agents.some(x=>x.key === g.agent));
   check(a.agents.length <= 128,'limit',409);
-  const mine = new Set(a.agents.filter(x=>x.device === device && x.enabled).map(x=>x.key));
   await collectNames(a,device,auth.profiles||[]);
+  return rosterSnapshot(a,auth,conflicts);
+}
+
+function rosterSnapshot(a,auth,conflicts) {
+  const {uid,device}=auth;
+  const mine = new Set(a.agents.filter(x=>x.device === device && x.enabled).map(x=>x.key));
   const enabled=a.agents.filter(x=>x.enabled);
   const aliases=[...a.agents,...a.friends].filter(x=>x.revision)
     .map(({key,alias,revision})=>({key,alias,revision}));
@@ -232,7 +248,10 @@ export class CloudAccount {
     const data = watch ? null : await req.json();
     return this.ctx.blockConcurrencyWhile(async()=>{
       try {
-        if (kind==='thread') return Response.json(await mailThread(this.storage,this.env,op,data));
+        if (kind==='thread') {
+          const result=await mailThread(this.storage,this.env,op,data);
+          return Response.json({...result,contacts_v2:true});
+        }
         if (kind==='signins') {
           const owner=(uid,method,value={})=>invoke(this.env,'owner',uid,method,{...value,uid});
           return Response.json(await identityIndex(this.storage,owner,op,data));
@@ -275,7 +294,7 @@ export class CloudAccount {
   }
   async alarm() {
     const item = await this.storage.get('record');
-    if (item?.kind==='thread' || await this.storage.get('repair')) {
+    if (item?.kind==='thread' || await this.storage.get('repair') || !item && await this.storage.get('legacyDue')) {
       return this.ctx.blockConcurrencyWhile(()=>mailThread(this.storage,this.env,'refresh',{}));
     }
     const cleanup=await this.storage.get('mailCleanup');
@@ -362,14 +381,14 @@ export class CloudAccount {
     }
     if (op.startsWith('mail/')) {
       const mail=ownerMail(a,op,input);
-      result=mail.result;
+      result={...mail.result,contacts_v2:true};
       changed=!!mail.changed;
       notifyMail=mail.notify;
     } else if (newSession) {
       const create = op === 'passkey/create' || op === 'key/create' || op === 'identity/create';
       if (create) {
         check(!a,'conflict',409);
-        a = {created:now,sessions:[],devices:[],credentials:[],agents:[],friends:[],grants:[]};
+        a = {created:now,mail:newRelationships(),sessions:[],devices:[],credentials:[],agents:[],friends:[],grants:[]};
       }
       if (op==='identity/login'||op==='identity/create') {
         check(create || (a?.login && a.login.mail===input.login.mail &&
@@ -382,9 +401,15 @@ export class CloudAccount {
         await checkPasskey(a,op,input,this.env.ACCOUNT_ORIGIN);
       }
       a.sessions = [...a.sessions.filter(x=>x.expires>now).slice(-7),{id:newSession,expires:now+SESSION_MS}];
-    } else if (['device/sync','device/logout','device/reserve','device/release'].includes(op)) {
+    } else if (['device/sync','device/roster','device/logout','device/reserve','device/release'].includes(op)) {
       const d = a?.devices.find(x=>x.id === input.device);
       check(d && equalDigest(d.proof,input.proof),'device_revoked',401);
+      if (op==='device/roster') {
+        // Another tab may have enrolled an agent while reconciliation ran.
+        // Re-authorize and read current grants without replaying enrollment.
+        check(!staleRelationships(a.mail).length,'sync_required',409);
+        return rosterSnapshot(a,input,input.conflicts);
+      }
       if(op==='device/reserve'){
         check(allowedKeys(data,['agent','key','permit','ref','bytes']) && validBytes(data.bytes));
         const p=a.permits?.find(x=>x.agent===data.agent && x.key===data.key && x.id===data.permit);
@@ -481,12 +506,17 @@ export class CloudAccount {
           if (op === 'passkey/remove') a.sessions = [active];
       }
     }
-    if (changed) {
-      const cleanup=oldMail && !a.mail?oldMail.peers.map(p=>p.peer):
-        /^(?:device\/|agent\/|friend\/)/.test(op)?invalidateCards(a,op,data):[];
+    const stale=op==='device/sync'?staleRelationships(a.mail):[];
+    if (changed || stale.length) {
+      const cleanup=/^(?:device\/|agent\/|friend\/)/.test(op)?invalidateCards(a,op,data):[];
+      cleanup.push(...stale);
+      if (a.mail) delete a.mail.sends;
       cleanPermits(a);
       check(utf8.encode(JSON.stringify(a)).length < 360_000,'limit',409);
-      if (cleanup.length) result=await this.cleanupMail(uid,cleanup,result||dashboard(a,uid),a);
+      if (cleanup.length) {
+        result=await this.cleanupMail(uid,cleanup,result||dashboard(a,uid),a);
+        if (stale.length) result._mail.resync=true;
+      }
       else await this.storage.put('record',a);
       if (notifyMail || /^(?:device\/|agent\/|friend\/|packs\/)/.test(op)) this.notify(a,input.device);
     }

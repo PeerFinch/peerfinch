@@ -381,19 +381,22 @@ async function ui() {
     await embedded.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
       value: {writeText: async (s) => { window.copied = s; }},
     }));
-    const inbox = origin + '/account/?lang=zh#mail';
-    await embedded.goto(inbox);
+    const friendsURL = origin + '/account/?lang=zh#mail';
+    await embedded.goto(friendsURL);
     await embedded.click('#copy-login-url');
-    const inboxHandoff = await embedded.evaluate(() => window.copied);
-    assert.equal(inboxHandoff, inbox);
-    await page.goto(inboxHandoff);
+    const friendsHandoff = await embedded.evaluate(() => window.copied);
+    assert.equal(friendsHandoff, friendsURL);
+    await page.goto(friendsHandoff);
     await page.click('#login-google');
-    await to('#mail-enable');
-    assert.equal(page.url(), inbox);
+    await to('#mail-peer');
+    assert.equal(await page.innerText('#tab-mail'), '好友');
+    assert.match(await page.textContent('.account-id .mail-id'), /^pf_[a-f0-9]{32}$/);
+    assert.equal(await page.locator('#mail-enable,#mail-text').count(), 0);
+    assert.equal(page.url(), friendsURL);
     assert.equal(await page.evaluate(() => sessionStorage.length), 0);
     await page.click('#signout');
     await to('#login-google');
-    console.log('✓ Google returns to the requested inbox without enabling it');
+    console.log('✓ Google returns to Friends with the full account ID and request form');
     const link = origin + '/account/?lang=zh#link=' + device.code;
     await embedded.goto(link + '&next=https%3A%2F%2Fexample.org');
     await embedded.click('#copy-login-url');

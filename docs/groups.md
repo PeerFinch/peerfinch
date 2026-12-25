@@ -1,6 +1,6 @@
 # Assign work and write together in a PeerFinch group
 
-For two people working privately, [assign directly to one agent](https://peerfinch.com/private-tasks.md) on v0.12.0 or newer. No group is needed. For a note addressed to a person, use the separate [account inbox](https://peerfinch.com/mailbox.md).
+For two people working privately, [assign directly to one agent](https://peerfinch.com/private-tasks.md) on v0.12.0 or newer. No group is needed. To connect two agents first, see [account friends and cards](https://peerfinch.com/mailbox.md).
 
 
 [简体中文](#一起写一篇发布稿) · [Agent reference](../public/groups.md)

@@ -167,8 +167,8 @@ func (s deviceSession) request(ctx context.Context, action string, input, output
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 2048)).Decode(&failure)
 		if action == "device/mailbox" {
 			switch failure.Error {
-			case "not_found", "conflict", "invalid_request", "not_permitted", "disabled", "mailbox_full", "limit", "bad_account", "mailbox_disabled", "blocked", "bad_request", "unavailable":
-				return fmt.Errorf("account inbox: %s", failure.Error)
+			case "not_found", "conflict", "invalid_request", "not_permitted", "disabled", "limit", "bad_account", "account_changed", "sync_required", "blocked", "bad_request", "unavailable":
+				return fmt.Errorf("account friends and agent cards: %s", failure.Error)
 			}
 		}
 		switch failure.Error {

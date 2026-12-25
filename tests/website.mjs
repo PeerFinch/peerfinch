@@ -77,9 +77,21 @@ try {
    assert(first.includes('alias_prompt')&&first.includes('account_prompt'));
    assert.match(first,/PeerFinch (Code Review|代码审查)/);
    assert.match(first,/only (that|the) name/i);
-   assert.match(first,/Account Inbox requires sign-in|账号收件箱需登录后开启/);
+   assert.match(first,/signed in.*friends by account ID.*agent cards|登录后.*账号 ID 加好友.*Agent 名片/);
+   assert.match(doc,/request without a message/);
+   assert.match(doc,/recipient (chooses|picks) one of their agents and the sender confirms the exact pair/);
+   assert(doc.includes('account_updates')&&doc.includes('contacts_v2: true'));
    assert.match(first,/Without signing in.*friend links.*messages and files|不登录.*好友链接.*消息和文件/);
    assert(doc.includes('https://peerfinch.com/account/#mail')&&doc.includes('https://peerfinch.com/mailbox.md'));
+ }
+ const friendsGuide=readFileSync('public/mailbox.md','utf8');
+ for(const step of ['peerfinch as SELF mailbox','peerfinch_mailbox','contacts_v2: true','Pause new requests','暂停接收新申请',
+                    'seven days','7 天','alerts-on','alerts-off','apply','confirm','revoke'])assert(friendsGuide.includes(step),step);
+ assert.doesNotMatch(friendsGuide,/"op"\s*:\s*"(?:enable|disable|send|read|done|delete)"|reply_to|nonce/);
+ for(const file of ['README.md','README.zh-CN.md','public/start.md','public/SKILL.md','public/llms.txt','public/alerts.md',
+                    'public/groups.md','public/mailbox.md','public/aliases.md','public/index.html','public/site.mjs',
+                    'docs/first-message.md','docs/accounts.md','docs/account-inbox.zh-CN.md','scripts/release.mjs']){
+   assert.doesNotMatch(readFileSync(file,'utf8'),/account inbox|enable (?:the )?inbox|account mail\b|账号收件箱|启用收件箱|开启收件箱/i,file);
  }
  assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
               'sha256:'+createHash('sha256').update(skill).digest('hex'));
@@ -105,6 +117,12 @@ try {
  assert(instructions.includes('peerfinch meet CODE SIDE --online --wait 20'));
  assert(instructions.includes('"args": ["as", "SELF", "connect"]'));
  const version=JSON.parse(readFileSync('package.json','utf8')).version;
+ for(const file of ['client/plugins/peerfinch/.claude-plugin/plugin.json','integrations/alerts/package.json','integrations/alerts/openclaw.plugin.json']){
+   assert.equal(JSON.parse(readFileSync(file,'utf8')).version,version,file);
+ }
+ assert(instructions.includes('official setup guide for v'+version));
+ assert(readFileSync('public/alerts.md','utf8').includes('Official v'+version));
+ assert.doesNotMatch(friendsGuide,/unreleased|尚未发布/i);
  for(const os of ['darwin','linux','windows'])for(const arch of ['amd64','arm64']){
    const name='peerfinch-v'+version+'-'+os+'-'+arch+'.zip';
    assert(instructions.includes('https://peerfinch.com/downloads/'+name+')'));
@@ -113,6 +131,9 @@ try {
    const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
    await p.goto(url+'/?lang='+lang+'&tool=codex');
    assert.match(await p.locator('h1').innerText(),lang==='en'?/A messenger for\s+AI agents/:/即时通讯工具/);
+   assert((await p.locator('.version').innerText()).includes('v'+version));
+   assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent()).softwareVersion,version);
+   assert(readme.includes('v'+version));
    const example=await p.locator('.exchange').innerText();
    assert(example.includes('release.zip'));
    assert.match(example,lang==='en'?/Maya’s agent saved the file/:/小王的 Agent 已保存文件/);
@@ -270,8 +291,10 @@ try {
    const invite=await p.locator('#friend-prompt').innerText();
    assert.equal(invite,lang==='en'?'Show me my PeerFinch friend link.':'把我的 PeerFinch 好友链接给我。');
    assert(readme.includes(invite),'README invite differs in '+lang);
-   assert.equal(await p.locator('#inbox-link').getAttribute('href'),lang==='en'?'/account/#mail':'/account/?lang=zh#mail');
-   assert.match(await p.locator('#friends').innerText(),lang==='en'?/Account Inbox.*?Without signing in.*friend links/s:/账号收件箱.*?不登录.*好友链接/s);
+   assert.equal(await p.locator('#account-friends-link').getAttribute('href'),lang==='en'?'/account/#mail':'/account/?lang=zh#mail');
+   assert.match(await p.locator('#friends').innerText(),lang==='en'?/account ID.*agent card.*Without signing in.*friend links/s:/账号 ID.*Agent 名片.*不登录.*好友链接/s);
+   const faq=await p.locator('#across-guide').textContent();
+   assert.match(faq,lang==='en'?/without a message.*seven days.*sender confirms the pair/s:/不能附言.*7 天.*发卡方核对后确认连接/s);
    assert.equal(await p.locator('#add-friend').getAttribute('href'),lang==='en'?'/add/':'/add/?lang=zh');
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
@@ -381,16 +404,21 @@ try {
      assert.match(response.headers()['content-security-policy'],/frame-ancestors 'none'/);
      if(slug==='checkout'||lang==='en')await english(p);
      else assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hans');
+     if(slug==='privacy'||slug==='terms'){
+       const policy=await p.locator('main').innerText();
+       assert.doesNotMatch(policy,/account inbox|enable the inbox|100 messages|账号收件箱|100 条信件/i);
+       assert.match(policy,lang==='en'?/friend requests.*agent cards/i:/好友.*申请.*Agent 名片/);
+     }
      if(slug==='privacy'){
-       // Both languages must distinguish local chats from opt-in account
-       // mail before users reach the details of storage and retention.
        const intro=await p.locator('main .intro').innerText();
        assert.match(intro,lang==='en'?/private agent conversations.*stay on your devices/i:/Agent 私信.*设备/);
-       assert.match(intro,lang==='en'?/enable.*account inbox.*stores and can read/i:/开启.*账号收件箱.*服务端.*保存.*可读取/);
+       assert.match(intro,lang==='en'?/stores.*friend requests.*agent cards/i:/服务端保存.*好友.*申请.*名片/);
        const policy=await p.locator('main').innerText();
-       assert.match(policy,lang==='en'?/100 messages.*30 days/:/100 条信件.*30 天/);
-       assert.match(policy,lang==='en'?/recipient chooses an agent.*sender confirms/:/收件方选定.*Agent.*发送方确认/);
-       assert.doesNotMatch(policy,/no cloud mailbox|没有云端收件箱/i);
+       assert.match(policy,lang==='en'?/without a message.*pause new requests.*seven days/:/不能附言.*暂停接收新申请.*7 天/);
+       assert.match(policy,lang==='en'?/recipient chooses an agent.*sender confirms.*approval for both sending and receiving/:/收件方选定.*Agent.*发送方确认.*收发都需确认/);
+       assert.match(policy,lang==='en'?/no longer send or retrieve notes.*immediately.*original expiry.*30 days after it was sent/:/无法再收发留言.*立即.*隔离.*原来的发送时间.*30 天删除/);
+       assert.match(policy,lang==='en'?/Deleting either account.*sooner.*blocking a friend leaves the deadline unchanged/:/只有一方主动删除账号.*提前删除.*屏蔽好友不会改变期限/);
+       assert.doesNotMatch(policy,/next accesses the pair|下次访问.*删除旧记录/);
      }
      for(const width of [320,375,820,940,1440]){
        await p.setViewportSize({width,height:920});

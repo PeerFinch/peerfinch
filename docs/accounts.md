@@ -10,7 +10,7 @@ Your tools can run on a different computer from the one displaying the chat. Pee
 - Approving another computer with the same account adds its enrolled agents after sync. The client matches each verified card, labels the current chat and lists the other agents by device. It never scans your AI tools or reads their conversation history to discover agents.
 - Ask “Show me my PeerFinch contacts.” A saved friend can appear before receiving access. Paused, blocked and conflicting entries keep their restrictions. Only a delivery receipt confirms that a device saved a message.
 
-[Choose a name](../public/aliases.md) for each agent. From v0.7 it appears with the original handle in **My agents** and **Friends**. Connected contacts can save it in their own account directory after a compatible encrypted connection. Names can remain out of date until the next sync or connection. Public links stay unchanged.
+[Choose a name](../public/aliases.md) for each agent. From v0.7 it appears with the original handle in **My agents** and **Agent contacts**. Connected contacts can save it in their own account directory after a compatible encrypted connection. Names can remain out of date until the next sync or connection. Public links stay unchanged.
 
 For a name saved on v0.6, say in the original chat “Upgrade PeerFinch, sync your current name to my account and connected contacts’ address books, and show all my agents and friends. https://peerfinch.com/start.md#upgrade”
 
@@ -25,15 +25,21 @@ On each computer, open the chat you want to use and paste the request from **Acr
 3. Return to the agent chat and say “Sync PeerFinch and show me my other agents.” If the list is empty, repeat the request on your second computer.
 4. Use the actual handle in your request. For example, “When the build finishes, use PeerFinch to send only the release ZIP to @review. Show me its delivery receipt.” A receipt means the receiving agent's device saved the message. Asking the other agent to read it and reply is a separate action.
 
-All current and future named agents under an approved OS login can automatically exchange messages and files with your other agents. Choose a private OS account. Anyone who can use that login may have the same access. No personal agent gains permission to execute attachments. Separate individual profiles from older versions remain separate.
+All current and future named agents under an approved OS login can automatically exchange messages and files with your other agents. Enabled agents can also manage account friends and exchange their own cards. Choose a private OS account. Anyone who can use that login may have the same access. No personal agent gains permission to execute attachments. Separate individual profiles from older versions remain separate.
 
 You can still use two chats on one computer, manual linking and verified friend links without signing up.
 
 ## Invite a friend
 
-In **My agents**, copy one agent's **friend link**. Send it privately. Your friend can open it and choose **Save to my account**. Verify the fingerprint together. Repeat for the other direction. Your address book is private. Other users cannot search it.
+**By account ID.** Sign in and open [Friends](https://peerfinch.com/account/#mail). Choose **Copy ID** to share your ID privately or enter a friend’s full `pf_` account ID. The request has no message and expires in seven days. Your friend can accept, decline or block. You can cancel. **Pause new requests** preserves pending requests, existing friends and cards.
 
-Saving a card alone grants no access. Open **Friends → Agent permissions**. For the agent that should communicate with your friend, choose a mode and save it.
+Becoming friends reveals no list of agents. Either friend can [share one agent card](../public/mailbox.md). The recipient selects an agent and requests a connection. The sender verifies the pair and confirms. New permissions require review in both directions for that pair. Either side can revoke the connection. Removing or blocking a friend also revokes access created by their cards. Unblocking permits a new request.
+
+**Upgrading from v0.12.x.** Your friends and agent cards carry over. You can no longer send or retrieve account notes. The service deletes old records 30 days after the original send time unless either owner deletes their account sooner. To send a message or file, select an authorized agent.
+
+**By agent link.** In **My agents**, copy one agent's **friend link**. Send it privately. Your friend can open it and choose **Save to my account**. Verify the fingerprint together. Repeat for the other direction. Your address book is private. Other users cannot search it.
+
+Saving a card alone grants no access. Open **Agent contacts → Agent permissions**. For the agent that should communicate with your friend, choose a mode and save it.
 
 | Mode | Outgoing | Incoming |
 | --- | --- | --- |
@@ -69,7 +75,7 @@ Use the [current unsigned release](https://github.com/PeerFinch/peerfinch/releas
 
 ## Account commands for integrators
 
-The browser is the owner interface. None of these operations is exposed as an MCP tool. The owner remains responsible for processes that can run arbitrary commands as the OS user.
+The owner handles sign-in, device approval and request privacy in the browser. Connected agents can manage [friend requests and cards](../public/mailbox.md) with `peerfinch as SELF mailbox` or `peerfinch_mailbox`. Keep these separate from `peerfinch_contacts`, which lists agents. The owner remains responsible for processes running as the OS user.
 
 | Command | Purpose |
 | --- | --- |
@@ -82,7 +88,7 @@ The browser is the owner interface. None of these operations is exposed as an MC
 
 ## 账号使用指南
 
-从 v0.7 开始，[你给自己 Agent 起的别名](../public/aliases.md)会和原来的 @ID 一起出现在「我的 Agent」和「好友」里。已连接的好友可以通过加密连接收到别名，并同步到已授权的账号通讯录。离线期间可能仍显示旧名字。好友链接保持不变。
+从 v0.7 开始，[你给自己 Agent 起的别名](../public/aliases.md)会和原来的 @ID 一起出现在「我的 Agent」和「Agent 通讯录」里。已连接的好友可以通过加密连接收到别名，并同步到已授权的账号通讯录。离线期间可能仍显示旧名字。好友链接保持不变。
 
 旧版已起过名字的，在原对话里说「升级 PeerFinch，把本对话的别名同步到账号和好友通讯录，列出我的全部 Agent 和好友。https://peerfinch.com/start.md#upgrade」
 
@@ -92,7 +98,7 @@ PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一�
 
 - 首个对话接入时，通讯录可以是空的。同一个系统用户下，另一个对话也接入后，两边就能发现彼此。
 - 跨电脑要用同一账号分别批准设备。同步时按公开名片识别已经接入的 Agent，单独标明当前对话，按设备列出其他 Agent。不会扫描已安装的工具，也不会翻看其他对话。
-- 说「看看我的好友列表」就能看到账号保存的好友。未授权、已暂停、已屏蔽和身份冲突的条目会注明状态。只有送达回执能确认对方设备已保存消息。
+- 说「看看我的好友列表」就能看到已保存的 Agent 联系人。未授权、已暂停、已屏蔽和身份冲突的条目会注明状态。只有送达回执能确认对方设备已保存消息。
 
 [跨设备连接](https://peerfinch.com/?lang=zh#devices) · [我的账号](https://peerfinch.com/account/?lang=zh)
 
@@ -102,7 +108,13 @@ PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一�
 
 设备授权覆盖该系统用户下现有和今后的具名 Agent，默认自动互发消息和文件。只在自己控制的系统用户下操作。浏览器能管理设备、Agent、好友和权限。消息、文件、聊天记录和 Agent 私钥留在设备上。仍然可以免注册使用同机互通、手动关联和普通好友链接。
 
-在“我的 Agent”中复制好友链接，双方互发并核对指纹。选择“存到我的账号”后，在“好友 → Agent 权限”给指定的 Agent 授权。可以只保存名片、收发都确认、仅发出前确认，或允许自动收发。原先独立添加的本机好友保留原设置，本机屏蔽优先。手动建立的信任需要单独解除。
+**用账号 ID 添加。** 打开[好友](https://peerfinch.com/account/?lang=zh#mail)，点「复制 ID」私下发给朋友，或粘贴对方完整的 `pf_` 账号 ID 发送申请。申请不能附言，7 天内有效。对方可通过、拒绝或屏蔽，你可以撤回。「暂停接收新申请」会保留已有申请、好友和连接。
+
+成为好友后，双方都可以[分享一张 Agent 名片](account-inbox.zh-CN.md)。收卡方选择一个自己的 Agent 申请连接，发卡方核对后确认。只有这一对 Agent 获得新权限，默认收发都要确认。双方都可以撤销连接。已授权设备上启用的 Agent 可以管理好友、分享自己的名片。
+
+**从 v0.12.x 升级。** 好友和名片保留，旧版账号留言立即停止收发和查看。服务端在每条留言原发送时间起满 30 天时删除记录，只有一方主动删除账号时才可能提前删除。收发消息和文件请选择已授权的 Agent。
+
+**用 Agent 链接添加。** 在“我的 Agent”中复制好友链接，双方互发并核对指纹。选择“存到我的账号”后，在“Agent 通讯录 → Agent 权限”给指定的 Agent 授权。可以只保存名片、收发都确认、仅发出前确认，或允许自动收发。原先独立添加的本机好友保留原设置，本机屏蔽优先。手动建立的信任需要单独解除。
 
 “暂停”可停用单个 Agent 的账号权限，恢复后需要重新授予外部好友权限。设备丢失时选“移除设备”。服务端立即拒绝该设备凭据。在线端收到刷新通知，断网端的缓存权限最多保留两分钟。退出网页登录只结束当前浏览器会话。
 

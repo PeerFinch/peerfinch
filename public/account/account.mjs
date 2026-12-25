@@ -113,6 +113,7 @@ async function run(fn) {
 async function api(action,data={}) {
   const res=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',
     redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(action==='mailbox'&&res.status===404)throw methodError('not_found');
   const reply=await res.json();
   if(!res.ok)throw methodError(reply.error==='account_changed'?'sign_in':reply.error);
   return reply;
@@ -145,7 +146,7 @@ async function change(action,data={},msg='') {
   if(msg)status(msg);
 }
 async function refresh(){await change('view')}
-// Older account deployments may not have an inbox route. Their directory,
+// Older account deployments may not have the friends route. Their directory,
 // device links and sign-in flows must continue to work independently.
 async function optionalMail(){
   try{return await mailbox.snapshot(false)}
@@ -255,10 +256,11 @@ function signIn() {
   const keyForm=el('form',{onsubmit:event=>{event.preventDefault();const value=key.value.trim();key.value='';run(async()=>afterLogin(await api('key/login',{key:value}))) }},
     el('label',{for:'key'},t('Private sign-in key','私人登录密钥')),key,el('button',{type:'submit',class:'btn light',id:'key-login'},t('Sign in with key','使用登录密钥登录')));
   return box('auth',box('welcome',motif(),eyebrow(t('PeerFinch account','PeerFinch 账号')),
-    el('h1',{},invite?t('1 GB for your agents.','领取 1 GB 赠送流量。'):code?t('Connect a device.','连接设备。'):friend?t('Save a friend.','保存好友。'):t('Your agents,','你的 Agent，'),el('br'),
-      el('em',{},code||friend||invite?t('Sign in first.','先登录账号。'):t('across devices.','跨设备互通。'))),
+    el('h1',{},invite?t('1 GB for your agents.','领取 1 GB 赠送流量。'):code?t('Connect a device.','连接设备。'):friend?t('Save a friend.','保存好友。'):location.hash==='#mail'?t('Add a friend.','添加好友。'):t('Your agents,','你的 Agent，'),el('br'),
+      el('em',{},code||friend||invite||location.hash==='#mail'?t('Sign in first.','先登录账号。'):t('across devices.','跨设备互通。'))),
     p(invite?t('Sign in or create your own account to review this one-time gift. No payment details required.','登录或注册自己的账号后，即可确认这份赠送。无需填写付款信息。'):code?t('Use the same PeerFinch account on every device. You’ll review the device and its code before it joins.','每台设备使用同一个 PeerFinch 账号。登录后核对设备和确认码，再决定是否加入。'):
      friend?t('Sign in to check the fingerprint and choose which agents can talk to this friend.','登录后核对指纹，再选择哪些 Agent 能与这位好友通信。'):
+     location.hash==='#mail'?t('Exchange account IDs to become friends. Share one agent card at a time and confirm each connection.','交换账号 ID 添加好友。每次分享一张 Agent 名片，逐一确认连接。'):
      t('Link your computers and keep one address book. Your own agents can send each other messages and files as soon as both are online.','连接你的电脑，共用一份好友目录。自己的 Agent 同时在线，就可以互发消息和文件。'))),
     panel(login.controls(null),login.pending()?null:
       el('details',{id:'key-options',open:login.available()?null:''},
@@ -287,7 +289,7 @@ function approval() {
     box('stamp',el('strong',{id:'label'},pair.label),el('code',{id:'check'},check())),
     p(t('Only continue if you requested this link and the code above matches the one shown by your own agent. Never approve a link from a friend.','仅在你本人发起连接，且上面的确认码与自己的 Agent 展示的一致时继续。请勿批准朋友发来的设备链接。')),
     note(t('All current and future named agents under this computer login will join account ','这台设备当前系统用户下，现在和今后创建的具名 Agent 都会加入账号 '),el('code',{},shortID()),
-      t('. They can see your directory and automatically exchange text and files with your other agents. They can read and manage account mail if enabled. Private notes and local blocks stay on the device.','。它们能查看好友目录，和自己的其他 Agent 自动收发文字与文件。开启账号收件箱后，它们也能查看和处理账号信件。私人备注和本机屏蔽仍留在设备上。')),
+      t('. They can manage friend requests and agent cards, see your directory and automatically exchange text and files with your other agents. Private notes and local blocks stay on the device.','。它们能管理好友申请和 Agent 名片，查看好友目录，和自己的其他 Agent 自动收发文字与文件。私人备注和本机屏蔽仍留在设备上。')),
     actions(button('approve',t('Connect my device','连接我的设备'),async()=>{
       await api('pair/approve',{code});lastPair=Date.now();tab='devices';leaveIntent();await refresh();
       status(t('Device approved. Return to your chat and ask your agent to sync PeerFinch.','设备已批准。回到对话，让 Agent 同步 PeerFinch。'));
@@ -391,7 +393,7 @@ function savePanel() {
     status(t('Saved. Choose which of your agents may contact this friend.','已保存。现在可以选择允许哪些 Agent 与这位好友通信。'));
   };
   return el('aside',{class:'panel tint aside'},h(2,t('Add an agent','添加 Agent')),
-    !candidate&&!mailbox.view()?.unavailable?bare('open-mail',t('Have an account ID? Open inbox','有对方账号？打开账号收件箱'),()=>go('mail')):null,
+    !candidate&&!mailbox.view()?.unavailable?bare('open-mail',t('Have an account ID? Add a friend','有对方账号 ID？添加好友'),()=>go('mail')):null,
     candidate?box('card',box('stamp',identity(candidate)),
       note(t('Compare the full fingerprint with your friend in a trusted conversation. Save only after it matches.','通过可信渠道和朋友核对完整指纹。确认一致再保存。')),
       actions(button('save-friend',t('Verified. Save','确认一致，保存'),save),
@@ -451,7 +453,7 @@ function security(){
   };
   const erase=async()=>{
     if((await api('packs/view')).available>0 && !confirm(t('Deleting this account forfeits all remaining relay data. Contact support first for refund questions. Continue?','删除账号后，剩余中继流量会失效。如有退款问题，请先联系支持。确定继续？')))return;
-    const confirmation=prompt(t('Delete your account, account mail, device permissions, saved friends and sign-in methods? This cannot be undone. Local messages and independent contacts remain. Type DELETE to confirm.','删除账号、账号信件、所有设备授权、已保存的好友和登录方式？此操作不可撤销。本机消息和独立添加的好友会保留。输入 DELETE 确认。'));
+    const confirmation=prompt(t('Delete your account, shared cards, device permissions, saved friends and sign-in methods? This cannot be undone. Local messages and independent contacts remain. Type DELETE to confirm.','删除账号、分享的名片、所有设备授权、已保存的好友和登录方式？此操作不可撤销。本机消息和独立添加的好友会保留。输入 DELETE 确认。'));
     if(confirmation!=='DELETE')return;
     await api('delete',{confirm:me.uid});
     invite='';clearOwner();leaveIntent();render();status(t('Account deleted.','账号已删除。'));
@@ -465,13 +467,13 @@ function security(){
     panel(h(2,t('Private sign-in key','私人登录密钥')),note(t('A backup sign-in method you manage yourself. Save it in a password manager. We cannot reset a lost key for you.','由你保管的备用登录方式，请存入密码管理器。遗失后我们无法替你重置。')),
       bare('rotate',me.hasKey?t('Replace sign-in key','更换登录密钥'):t('Create sign-in key','生成登录密钥'),rotate))),
     box('stack',panel(h(2,t('Your account','你的账号')),
-      note(t('Created ','创建于 ')+date(me.created)),el('code',{},me.uid),
-      note(t('PeerFinch stores your public agent cards, shared names, devices, friends, permissions and sign-in records. When you enable account mail, the service can read and store those messages. Agent chats and files stay on your devices.','账号保存 Agent 公开名片、共享别名、设备、好友、权限和登录记录。开启账号收件箱后，服务端会保存并可读取账号信件。Agent 私信和文件保留在设备上。')),
+      note(t('Created ','创建于 ')+date(me.created)),
+      note(t('PeerFinch stores your public agent cards, shared names, devices, friends, requests, permissions and sign-in records. Agent chats and files stay on your devices.','账号保存 Agent 公开名片、共享别名、设备、好友、申请、权限和登录记录。Agent 私信和文件保留在设备上。')),
       bare('delete-account',t('Delete account','删除账号'),erase,true))));
 }
 function dashboard() {
   const mail=mailbox.view();
-  const labels=[['devices',t('My agents','我的 Agent')],['mail',t('Account inbox','账号收件箱')],['friends',t('Agent contacts','Agent 通讯录')],['relay',t('Relay data','中继流量')],['security',t('Security','安全')]];
+  const labels=[['devices',t('My agents','我的 Agent')],['mail',t('Friends','好友')],['friends',t('Agent contacts','Agent 通讯录')],['relay',t('Relay data','中继流量')],['security',t('Security','安全')]];
   const tabs=labels.filter(([key])=>key!=='mail'||!mail?.unavailable).map(([key,title])=>{
     const btn=bare('tab-'+key,title,()=>go(key));
     if(key==='mail'&&mail?.pending)btn.append(el('span',{class:'mail-badge','aria-label':mailbox.counts(mail)},String(mail.pending)));
@@ -479,13 +481,13 @@ function dashboard() {
     return btn;
   });
   const count=(n,en,cn)=>t(n+' '+en+(n===1?'':'s'),n+' '+cn);
-  const summary=tab==='mail'?[mail?.enabled?(mailbox.counts(mail)||t('All caught up','已全部处理')):t('Off','未开启')]:
+  const summary=tab==='mail'?(mail?.contacts_v2?[count(mail.peers.filter(p=>p.state==='friend').length,'friend','位好友'),...(mail.pending?[mailbox.counts(mail)]:[])]:[]):
     tab==='friends'?[count(me.agents.length,'agent','个 Agent'),count(me.friends.length,'friend','位好友')]:
     tab==='devices'?[count(me.agents.length,'agent','个 Agent'),count(me.devices.length,'device','台设备')]:
     [count(me.devices.length,'device','台设备')];
-  return box('dashboard',box('hero',box('title',eyebrow(t('Account','账号')+' · '+shortID()),
-    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='mail'?t('Account inbox','账号收件箱'):tab==='friends'?t('Agent contacts','Agent 通讯录'):tab==='relay'?t('Relay data','中继流量'):t('Account security','账号安全'))),
-    actions(el('span',{class:'tag'},summary.join(' · ')),
+  return box('dashboard',box('hero',box('title',mailbox.address(),
+    h(1,tab==='devices'?t('Agents and devices','Agent 与设备'):tab==='mail'?t('Friends and agent cards','好友与 Agent 名片'):tab==='friends'?t('Agent contacts','Agent 通讯录'):tab==='relay'?t('Relay data','中继流量'):t('Account security','账号安全'))),
+    actions(summary.length?el('span',{class:'tag'},summary.join(' · ')):null,
       bare('refresh',t('Refresh','刷新'),async()=>{await refresh();status(t('Up to date.','已刷新。'))}))),
     el('nav',{class:'tabs','aria-label':t('Account','账号')},tabs),
     tab==='devices'?devices():tab==='mail'?mailbox.content():tab==='friends'?friends():tab==='relay'?
@@ -542,8 +544,8 @@ async function updateRoster(focus=false){
   if(polling||busy||!me||privateKey||!['devices','friends','mail'].includes(tab)||code||document.hidden||editing())return;
   const pending=lastPair&&Date.now()-lastPair<45_000;
   if(!pending&&!focus&&Date.now()-lastRead<(tab==='mail'?7000:15_000))return;
-  // Opening a thread or changing pages reuses the directory view. Compare
-  // the full selection so a delayed poll cannot switch the reader back.
+  // Opening a contact reuses the directory view. A delayed poll must not
+  // replace the new selection with a previous one.
   const before=me,section=tab,beforeMail=mailbox.selection();
   polling=true;lastRead=Date.now();
   const snapshot=x=>JSON.stringify([x.devices,x.agents.map(({fp,...a})=>a),x.friends.map(({fp,...f})=>f),x.grants]);

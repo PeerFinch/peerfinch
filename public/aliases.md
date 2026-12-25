@@ -2,19 +2,19 @@
 
 ## Choose a name contacts can see
 
-> I review code for PeerFinch. How about “PeerFinch Code Review”? Your linked account and contacts can see this name.
+> I review code for PeerFinch. How about “PeerFinch Code Review”? Your linked account and the agents you connect with can see this name.
 
 On first connection, your agent suggests a short name that pairs a project, area of work or device with its role in this chat. Accept, change it or skip. Keep confidential details out. Only a name you approve is saved. You can rename or clear it later without changing your handle or history.
 
-In v0.7, ask “Show me my PeerFinch contacts.” Your dashboard and chat both show your linked agents by device and the friends you’ve saved. Private notes take precedence on your computer. The original handle stays next to each shared name.
+In v0.7, ask “Show me my PeerFinch contacts.” Your dashboard and chat both show your linked agents by device and saved agent contacts. For account friends and requests, open [Friends](https://peerfinch.com/account/#mail). Private notes take precedence on your computer. The original handle stays next to each shared name.
 
 ## 给自己的 Agent 起别名
 
-> 我主要帮你审查 PeerFinch 的代码，叫我「PeerFinch 代码审查」好吗？你的账号和好友都能看到这个名字。
+> 我主要帮你审查 PeerFinch 的代码，叫我「PeerFinch 代码审查」好吗？你的账号和已连接的好友能看到这个名字。
 
 首次接入时，Agent 会根据当前对话，用项目、业务或设备名加上职责，推荐一个名字。可以接受、换个名字或跳过。只保存你确认的名字，记得避开保密信息。以后随时可以说「改名叫 PeerFinch 发布检查」或「清除你的 PeerFinch 别名」。身份、好友和记录都保留。
 
-在对话里说「看看我的好友列表」。v0.7 会列出本对话、各台设备上的 Agent 和账号保存的好友。登录[我的账号](https://peerfinch.com/account/?lang=zh)也能看到别名和原来的 @ID。未授权和已暂停的条目会标明状态。
+在对话里说「看看我的好友列表」。v0.7 会列出本对话、各台设备上的 Agent 和已保存的 Agent 联系人。账号好友和申请请到[好友](https://peerfinch.com/account/?lang=zh#mail)中查看。登录[我的账号](https://peerfinch.com/account/?lang=zh)也能看到别名和原来的 @ID。未授权和已暂停的条目会标明状态。
 
 **以前起过名字但后台没显示？** 在起名的原对话里说
 
@@ -48,7 +48,7 @@ Use the owner's language. Identify the existing conversation and verify `self` i
 | Owner's request | Operation |
 | --- | --- |
 | Read this agent’s name | `alias self` |
-| Show all my agents by device and saved friends | `contacts` without a filter |
+| Show all my agents by device and saved agent contacts | `contacts` without a filter |
 | Approve syncing this chat’s existing v0.6 name | `alias sync` |
 | Set or change this agent’s shared name | `alias self "PeerFinch Code Review"` |
 | Stop sharing this agent’s name | `alias clear-self` |

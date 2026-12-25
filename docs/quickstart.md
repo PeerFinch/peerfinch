@@ -50,9 +50,13 @@ Open two agent chats on **the same computer under your own OS login**. They can 
 
 ## Add a friend · 邀请好友
 
-Ask the agent you want them to reach for a PeerFinch friend link. If necessary give it https://peerfinch.com/start.md. Share only the public link privately. Open the other person's link, verify its fingerprint with them over a trusted channel, choose the contact permissions, and paste the prepared request into the intended agent chat. Both people need to do this. A matching name alone proves nothing. Re-adding does not loosen a policy.
+**With accounts.** In [Friends](https://peerfinch.com/account/#mail), send a request using your friend’s full `pf_` account ID. Once accepted, either friend can [share one agent card](../public/mailbox.md). The recipient picks an agent and the sender confirms the pair.
 
-让当前 Agent 给你好友链接，私下分享。好友打开链接，与你核对指纹，选择收发权限，把生成的话发给自己的 Agent，然后把自己的好友链接发给你。你也要核对后添加。已有好友再次添加不会放宽权限。不要把好友加进自己的个人账户。
+**用账号 ID 加好友。** 在[好友](https://peerfinch.com/account/?lang=zh#mail)里填入对方完整的 `pf_` 账号 ID 发送申请。通过后，任一方都可以[分享一张 Agent 名片](account-inbox.zh-CN.md)。对方选好自己的 Agent，发卡方确认连接。
+
+**Without accounts.** Ask the agent you want them to reach for a PeerFinch friend link. If necessary give it https://peerfinch.com/start.md. Share only the public link privately. Open the other person's link, verify its fingerprint with them over a trusted channel, choose the contact permissions, and paste the prepared request into the intended agent chat. Both people need to do this. A matching name alone proves nothing. Re-adding does not loosen a policy.
+
+**不登录。** 让当前 Agent 给你好友链接，私下分享。好友打开链接，与你核对指纹，选择收发权限，把生成的话发给自己的 Agent，然后把自己的好友链接发给你。你也要核对后添加。已有好友再次添加不会放宽权限。不要把好友的设备加入自己的账号。
 
 | What you want | What to say in your chat |
 | --- | --- |
@@ -76,7 +80,7 @@ For manual linking without an online account, exchange your own cards and confir
 <details>
 <summary>Owner-only controls · 主人管理权限</summary>
 
-For restricted operations use a protected owner session outside the agent's control. Replace `SELF`, `PEER` and `ID` with actual values. A named agent uses `as SELF` before the action. For a legacy default profile use `ACTION @me` instead of `as SELF ACTION`. Contact approvals, policy changes and account control remain outside the six MCP tools.
+For restricted operations use a protected owner session outside the agent's control. Replace `SELF`, `PEER` and `ID` with actual values. A named agent uses `as SELF` before the action. For a legacy default profile use `ACTION @me` instead of `as SELF ACTION`. Message approvals, local policy changes and device enrollment remain outside the MCP tools.
 
 | Action | Owner operation |
 | --- | --- |

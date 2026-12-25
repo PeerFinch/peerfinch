@@ -163,8 +163,9 @@ The [large-file check](large-files.md) is opt-in. It exercises real WebRTC over 
 Queue two incoming messages that require approval. Approve only the second one. It must arrive even while the first remains pending. Change the contact to free mode. The earlier pending message must remain held. Drop one acknowledgment after storage and reconnect. The sender must recover the receipt and the receiver must still have exactly one entry for that message ID.
 
 
-## Account inbox and one-to-one tasks
+## Account friends, agent cards and one-to-one tasks
 
-- Run `npm run test:mail-client` for two disposable accounts, three independent device profiles and five agents. The test verifies that inbox status follows the account and access follows the chosen pair.
-- Run `npm run test:mail-ui` for real browser sessions, stale tabs, mobile layout, withdrawal, opt-out and revocation. Use `node --test tests/mailbox*.test.mjs` for storage, authorization, replay and expiry checks.
+- See the [migration and rollback guide](account-friends-rollout.md) for synthetic records, interrupted writes and the optional checksum-verified v0.12.3 Linux x64 compatibility test.
+- Run `npm run test:mail-client` for two disposable accounts, three independent device profiles and five agents. Check that friend requests sync across devices and only the chosen agent pair gains access.
+- Run `npm run test:mail-ui` for browser sessions, stale tabs, mobile layout, pausing requests and revoking cards. Run `node --test tests/mailbox*.test.mjs tests/contacts-migration.test.mjs` for authorization, replay, expiry and isolation of earlier account notes until their original deletion deadlines. Run `npm run test:site` for bilingual onboarding, link and privacy copy checks.
 - Run `npm run test:private-tasks` on Linux for same-computer, direct and relayed assignments. This uses a local, checksum-verified v0.11.0 Linux amd64 ZIP if available in `public/downloads`, or builds the prior client from the local `v0.11.0` Git tag. It needs neither live accounts nor a model.

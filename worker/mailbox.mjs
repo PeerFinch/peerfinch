@@ -1,5 +1,5 @@
-// Only the explicit mailbox routes can reach the shared account inbox. A
-// directory sync never uploads local chats and never returns mailbox text.
+// Keep the original URLs so an old client cannot escape the same protocol
+// checks. Account relationships carry no message body or invitation note.
 import {allowedKeys, identifier, requireThat as check} from './paddle.mjs';
 import {equalDigest, invoke, uidOK} from './directory.mjs';
 
@@ -7,71 +7,102 @@ const address = uid => 'pf_' + uid;
 const pairID = (a,b) => [a,b].sort().join(':');
 const minute = 60000;
 const validAddress = s => typeof s === 'string' && s.startsWith('pf_') && uidOK(s.slice(3));
-const publicSummary = ({peer,state,id,updated,unread,pending}) => ({peer,state,id,updated,unread,pending});
+const publicSummary = ({peer,state,id,updated,pending}) => ({peer,state,id,updated,unread:0,pending});
 const fields = {
-  view:[],enable:[],disable:[],claim:[],request:['peer'],thread:['peer'],
+  view:[],requests:['accepting'],claim:[],request:['peer'],thread:['peer'],
   accept:['peer','id'],reject:['peer','id'],cancel:['peer','id'],remove:['peer','id'],
-  block:['peer','id'],unblock:['peer','id'],read:['peer','id'],done:['peer','id'],
-  delete:['peer','id'],send:['peer','text','nonce'],share:['peer','key'],
+  block:['peer','id'],unblock:['peer','id'],share:['peer','key'],
   apply:['peer','id','key'],confirm:['peer','id'],revoke:['peer','id']
 };
+const retired = new Set(['enable','disable','read','done','delete','send']);
+
+export function checkFriendOperation(op) {
+  check(!retired.has(op),'account_mail_retired',410);
+  check(typeof op==='string' && Object.hasOwn(fields,op));
+}
+
 function validate(input,auth) {
   const {op}=input;
-  check(typeof op==='string' && Object.hasOwn(fields,op));
+  checkFriendOperation(op);
   const keys=['op',...fields[op]];
   if (auth.device) keys.push('agent');
+  // V2 clients require a round trip so a V1 server rejects their mutations.
+  if (Object.hasOwn(input,'contacts_v2')) {
+    keys.push('contacts_v2');
+    check(input.contacts_v2===true);
+  }
   if (Object.hasOwn(input,'account')) {
     keys.push('account');
     check(input.account===address(auth.uid),'account_changed',409);
   }
-  if (op==='thread' && Object.hasOwn(input,'before')) keys.push('before');
-  if (op==='send' && Object.hasOwn(input,'reply_to')) keys.push('reply_to');
   check(allowedKeys(input,keys));
   if (keys.includes('peer')) check(validAddress(input.peer) && input.peer!==address(auth.uid));
-  for (const k of ['id','nonce','reply_to','before']) if (keys.includes(k)) check(uidOK(input[k]));
+  if (keys.includes('id')) check(uidOK(input.id));
   for (const k of ['agent','key']) if (keys.includes(k)) check(typeof input[k]==='string' && input[k].length===44);
-  if (op==='send') {
-    const {text}=input;
-    check(typeof text==='string' && text.trim() && new TextEncoder().encode(text).length<=2000 &&
-      !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\uD800-\uDFFF]/u.test(text));
-  }
-  check(op!=='disable' || !auth.device,'not_permitted',403);
   check(op!=='claim' || auth.device,'not_permitted',403);
+  if (op==='requests') {
+    check(!auth.device,'not_permitted',403);
+    check(typeof input.accepting==='boolean' && input.account===address(auth.uid));
+  }
 }
 
-// No owner object holds an input gate while talking to another owner.
-// Different devices and both directions choose the same pair serializer.
+// Only the authenticated owner may switch *new* requests on or off. Existing
+// links, blocks, pending requests and card grants use the original epoch.
 export async function mailboxAPI(env,auth,data) {
   validate(data,auth);
-  const {op,peer,agent,key}=data;
+  const {op,peer,agent,key,accepting}=data;
   const {uid}=auth;
-  const permit=await invoke(env,'owner',uid,'mail/access',{...auth,op,peer,agent,key});
-  if (['view','enable','disable'].includes(op)) return permit;
+  // Optional rollout restriction. A pilot can only address another pilot.
+  // Normal authentication, ownership and card checks still apply. Retired
+  // operations have already failed, including when the rollout is paused.
+  if (env.ACCOUNT_CARDS_PILOT !== undefined) {
+    const allowed=new Set(String(env.ACCOUNT_CARDS_PILOT).split(',').filter(uidOK));
+    check(allowed.has(uid) && (!peer || allowed.has(peer.slice(3))),'not_found',404);
+  }
+  const access=(method=op)=>invoke(env,'owner',uid,'mail/access',{...auth,op:method,peer,agent,key,accepting});
+  let permit=await access();
+  // No owner lock may be held while visiting another owner's directory.
+  if (permit.refresh) {
+    await reconcile(env,uid,permit.refresh);
+    permit=await access(op==='requests'?'view':op);
+    check(!permit.refresh,'sync_required',409);
+  }
+  if (op==='view'||op==='requests') return permit;
   const {waiting,...ticket}=permit;
-  const run=(to,action)=>invoke(env,'thread',pairID(uid,to),'act',{
+  const run=(to,action)=>invoke(env,'thread',pairID(uid,to),'contacts',{
     uid,to,permit:ticket,actor:{...auth,agent},action
   });
-  if (op!=='claim') return run(peer.slice(3),data);
+  if (op!=='claim') {
+    // Route only action-specific fields. Never pass an untrusted request through.
+    const action={op};
+    for (const k of fields[op]) if (k!=='key') action[k]=data[k];
+    return run(peer.slice(3),action);
+  }
   const items=[];
   for (const p of waiting) {
     if (items.length===20) break;
     const page=await run(p.slice(3),{op,limit:20-items.length});
-    items.push(...page.items);
+    for (const {peer,kind,id} of page.items) {
+      check(peer===p && uidOK(id) && ['request','card'].includes(kind),'sync_required',409);
+      items.push({peer,kind,id});
+    }
   }
-  return {account:address(uid),items};
+  return {account:address(uid),items,contacts_v2:true};
 }
 
 function overview(uid,box) {
-  const peers=(box?.peers||[]).map(publicSummary).sort((a,b)=>b.updated-a.updated);
-  return {enabled:!!box,account:address(uid),peers,
-    unread:peers.reduce((n,x)=>n+x.unread,0),pending:peers.reduce((n,x)=>n+x.pending,0)};
+  const peers=box.peers.map(publicSummary).sort((a,b)=>b.updated-a.updated);
+  return {enabled:true,accepting:box.accepting!==false,account:address(uid),peers,
+    unread:0,pending:peers.reduce((n,x)=>n+x.pending,0)};
 }
 
-// Count attempts (including unknown target IDs) before opening a pair. Finite
-// quotas are per sender, not a shared pool of incoming messages.
+export const newRelationships=()=>({epoch:identifier(),peers:[],created:[]});
+export const staleRelationships=box=>(box?.peers||[]).filter(p=>!p.contacts_v2).map(p=>p.peer);
+
+// Unknown addresses count toward the sender's quota.
 function consume(box,op,now) {
-  const kind=op==='request'?'requests':op==='send'?'sends':'cards';
-  const [window,limit]=kind==='requests'?[60*minute,20]:kind==='sends'?[minute,60]:[minute,12];
+  const kind=op==='request'?'requests':'cards';
+  const [window,limit]=kind==='requests'?[60*minute,20]:[minute,12];
   const times=(box[kind]||[]).filter(t=>t>now-window);
   check(times.length<limit,'slow_down',429);
   times.push(now);
@@ -138,13 +169,14 @@ function project(a,input) {
   if (!summary && (!old || old.id!==id || box.epoch!==epoch)) return false;
   check(box && box.epoch===epoch,'not_found',404);
   if (!old && summary) {
+    check(summary.state!=='incoming'||box.accepting!==false,'not_found',404);
     check(box.peers.length<64 && (summary.state!=='incoming' ||
       box.peers.filter(p=>p.state==='incoming').length<24),'limit',409);
   }
   const oldSeals=old?.seals||[];
   dropSeals(a,oldSeals.filter(s=>!cards.some(c=>c.id===s.id)));
   const seals=cards.map(c=>sealFor(a,c,oldSeals.find(x=>x.id===c.id)));
-  if (old && summary && JSON.stringify(publicSummary(old))===JSON.stringify(publicSummary(summary)) &&
+  if (old?.contacts_v2 && summary && JSON.stringify(publicSummary(old))===JSON.stringify(publicSummary(summary)) &&
       old.available===summary.available && JSON.stringify(oldSeals)===JSON.stringify(seals)) return false;
   box.peers=box.peers.filter(x=>x!==old);
   if (summary) box.peers.push({...summary,seals});
@@ -153,12 +185,19 @@ function project(a,input) {
 
 // Called only by CloudAccount, under its existing serialization gate.
 export function ownerMail(a,op,input) {
-  const box=a?.mail;
+  let box=a?.mail;
   const {peer,uid}=input;
   if (input.actor) authorize(a,input.actor);
   if (op==='mail/status') {
+    // A pre-upgrade account may have no container. Never create an owner
+    // for an unknown ID, or replace an existing epoch.
+    let changed=false;
+    if (a && !box && input.initialize) {
+      box=a.mail=newRelationships();
+      changed=true;
+    }
     const match=box?.peers.find(x=>x.peer===peer);
-    return {result:box?{epoch:box.epoch,dead:(match?.seals||[]).filter(s=>s.dead).map(s=>s.id)}:{}};
+    return {changed,result:box?{epoch:box.epoch,accepting:box.accepting!==false,stale:!!match && !match.contacts_v2,dead:(match?.seals||[]).filter(s=>s.dead).map(s=>s.id)}:{removed:!a}};
   }
   if (op==='mail/preview') {
     project(structuredClone(a),input);
@@ -170,19 +209,20 @@ export function ownerMail(a,op,input) {
   }
   check(op==='mail/access');
   const member=authorize(a,input);
-  let changed=false;
-  if (input.op==='enable' && !box) {
-    a.mail={epoch:identifier(),peers:[],created:[]};
+  checkFriendOperation(input.op);
+  let changed=!box;
+  if (!box) box=a.mail=newRelationships();
+  if (Object.hasOwn(box,'sends')) { delete box.sends; changed=true; }
+  if (input.op==='requests') {
+    check(!member && typeof input.accepting==='boolean','not_permitted',403);
+    box.accepting=input.accepting;
     changed=true;
   }
-  if (input.op==='disable' && box) {
-    dropSeals(a,box.peers.flatMap(x=>x.seals));
-    delete a.mail;
-    changed=true;
+  if (['view','requests','claim'].includes(input.op)) {
+    const refresh=staleRelationships(box);
+    if (refresh.length) return {result:{refresh},changed};
+    if (input.op!=='claim') return {result:overview(uid,box),changed};
   }
-  if (['view','enable','disable'].includes(input.op))
-    return {result:overview(uid,a.mail),changed,notify:changed};
-  check(box,'disabled',409);
   const permit={epoch:box.epoch,...(member?{member:{name:member.name,key:member.key}}:{})};
   if (input.op==='claim') {
     permit.waiting=box.peers.filter(p=>p.available).map(p=>p.peer);
@@ -196,7 +236,7 @@ export function ownerMail(a,op,input) {
     check(m && (!member || member.key===m.key),'not_permitted',403);
     permit.card={name:m.name,key:m.key};
   }
-  if (['request','share','apply','send'].includes(input.op)) {
+  if (['request','share','apply'].includes(input.op)) {
     consume(box,input.op,Date.now());
     changed=true;
   }

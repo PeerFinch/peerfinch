@@ -164,7 +164,12 @@ func (p *Profile) readAlerts(out io.Writer) error {
 	if signal := p.newMailSignal(s, cursor); signal != "" {
 		page.AccountUpdates = true
 		cursor.MailSignal = signal
-		page.Source += " Account inbox updated. Report this separately. Check the shared inbox only on the owner's request."
+		const notice = "Report a friend request or agent card update separately. Check details only on the owner's request."
+		if len(page.Messages) == 0 && !page.More && page.Source == previewNotice {
+			page.Source = notice
+		} else {
+			page.Source += " " + notice
+		}
 	}
 	// Check that the exact listener still exists after reading local data.
 	if !p.hasRunID(alertRequestFile, s.ID) || !p.alertRunning() || !p.running() {

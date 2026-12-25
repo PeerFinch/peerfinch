@@ -1,10 +1,10 @@
 # Delivery protocol · 一条消息怎样送达
 
-PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or six MCP tools, and the local endpoint manages transport and records.
+PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or MCP tools, and the local endpoint manages transport and records.
 
 ## One owner, distinct endpoints
 
-An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The account ID is local and confers no authority. Local enrollment alone never uploads a roster. The optional online account receives public cards after browser approval. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
+An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The local registry ID is separate from the online account ID. Neither ID grants access. Local enrollment alone never uploads a roster. The optional online account receives public cards after browser approval. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
 
 The website generates a 128-bit reference in the browser. The two prompts use it as a local rendezvous key. The question appears only in A's prompt. Each `meet` invocation claims exactly one side, persisting the handle under a hash of the reference. The second slot remains empty until a separate chat enrolls. Repeating a side returns the same handle. A matching code on another computer or in another OS account creates no shared identity. Unrestricted local processes under the same login remain inside the trust boundary.
 
@@ -24,9 +24,17 @@ The group index references local inbox and sent entries. It holds no message bod
 
 The [account API](../worker/accounts.mjs) accepts same-origin requests with a secure, HTTP-only session cookie. SimpleWebAuthn checks the exact origin, relying party ID, challenge and user verification. The alternative private sign-in key contains a random account identifier and 256 random secret bits. Only the digest of the secret is retained. The browser never needs the device token. An agent never needs the browser credentials.
 
-Each pending link has a random public locator in the URL fragment and a separate secret retained by the device. [Account storage](../worker/directory.mjs) serializes approval of a link in one short-lived object. The owner directory uses another object keyed by account ID. A device can publish only identities for which it proves private key possession. Received contact cards alone confer no access. The owner can grant one agent access to a saved friend. A device can revoke itself. It cannot administer the account.
+Each pending link has a random public locator in the URL fragment and a separate secret retained by the device. [Account storage](../worker/directory.mjs) serializes approval of a link in one short-lived object. The owner directory uses another object keyed by account ID. A device can publish only identities for which it proves private key possession. Received contact cards alone confer no access. The owner can grant one agent access to a saved friend. A device can revoke itself. Only a signed-in owner can approve new devices or pause incoming friend requests.
 
 The [native client](../client/cloud.go) overlays a short-lived directory on the private OS registry. One process per installation listens for invalidation signals. The channel carries only the word `refresh` and has no chat protocol. Periodic authorized refresh covers lost notifications. The client keeps a local hash of previously accepted handles, keys and roles to detect replacement. Offline expiry stops use of directory grants while preserving local contacts, queues and history. Outgoing records bind new messages to the recipient key.
+
+### Account friends and agent cards
+
+The [Friends service](../worker/mailbox.mjs) uses the existing `/api/account/mailbox` and `/api/account/device/mailbox` routes. Both accept structured actions for relationships and cards. Browser owners can pause new requests. The device route checks credentials and the enabled agent on each call. New clients require `contacts_v2: true`. The server rejects retired operations and extra fields, including text on requests.
+
+One [record per account pair](../worker/mail-thread.mjs) serializes requests, blocks, card exchanges and notification claims. Pending requests and each pending card step expire after seven days. A relationship grants no agent access. Sharing selects a single public identity. The recipient selects one in return. Confirmation checks the pair and both directories before creating any missing grants with policy `both`. Revocation removes only the grants created by that exchange.
+
+The owner directory holds relationship summaries and pending counts. A notification claim carries no text and leaves decisions pending. Old account notes become inaccessible immediately. The service retains each record separately until its original expiry, 30 days after sending. Only explicit deletion of either account can remove it sooner. Viewing the relationship, removing a friend or blocking an account leaves this deadline unchanged. Private messages, files, group posts and task data use the agent transport.
 
 ## Endpoints and signaling
 

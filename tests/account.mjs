@@ -54,7 +54,8 @@ try{
  assert.match(joined.alias_prompt,/connected contacts/);
  assert.match(joined.alias_prompt,/project.*role|role.*project/);
  assert.match(joined.alias_prompt,/PeerFinch Code Review/);
- assert.match(joined.account_prompt,/Account Inbox requires sign-in and separate opt-in/);
+ assert.match(joined.account_prompt,/Sign in to add account friends and exchange agent cards/);
+ assert.doesNotMatch(joined.account_prompt,/account inbox|opt-in/i);
  assert.match(joined.account_prompt,/friend links.*messages and files/);
  assert.equal(joined.self_alias,undefined);
  const first=joined.name;

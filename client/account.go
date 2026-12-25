@@ -518,7 +518,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 
 // Guidance for a new online agent only. Account status can change between
 // joining and the chat's first reply. This hint never starts a login.
-const accountPrompt = "If account status is still signed_out, recommend signing in or registering with Google or an email code to find agents across devices. Account Inbox requires sign-in and separate opt-in for notes and agent cards. Without signing in, people can still add agent friends via friend links and exchange messages and files. Invite the owner to say 'Sign me in'. Respect a skip."
+const accountPrompt = "If account status is still signed_out, explain 'Sign in to add account friends and exchange agent cards. Use Google or an email code to find your agents across devices. Without signing in, people can still use friend links and exchange messages and files.' Invite the owner to say 'Sign me in'. Respect a skip."
 
 func (p *Profile) describe(out io.Writer) error {
 	a, err := p.members()
