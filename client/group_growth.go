@@ -250,7 +250,8 @@ func (p *Profile) queueTaskHistory(id string) bool {
 			}
 			past := h
 			past.Kind = "past"
-			unlock, err := p.lockOutbox()
+			// The receiver retries this durable job on its next pass.
+			unlock, err := p.tryLockOutbox()
 			if err != nil {
 				return false
 			}

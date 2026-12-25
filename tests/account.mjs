@@ -63,7 +63,7 @@ try{
  assert.equal((await local('agents')).agents[0].self_alias,nickname);
  assert.deepEqual(await ownPeers(first),[]);
  assert.equal((await local('account','status')).status,'signed_out');
- const second=(await local('join','--online')).name;
+ const sender=await local('join','--online'),second=sender.name;
  assert.deepEqual(await ownPeers(second),[first]);
  assert.equal((await local('as',second,'contacts')).contacts[0].display_name,nickname);
  assert.equal((await local('as',second,'contacts')).self_alias,undefined);
@@ -87,6 +87,26 @@ try{
  await local('as',third,'policy',first,'blocked');
  assert.deepEqual(await ownPeers(third),[second]);
  console.log('✓ Plain connection, real sibling discovery, friend exclusion, no setup mail, restart and blocks');
+ // Each send is a separate process sharing one outbox. Snapshotting the same
+ // attachment makes the writes overlap without relying on a timed sleep.
+ writeFileSync(join(sender.share_directory,'brief.bin'),randomBytes(256*1024));
+ const recipients=[first,third];
+ const batch=Array.from({length:8},(_,i)=>({to:recipients[i%recipients.length],text:'Brief '+i}));
+ const results=await Promise.allSettled(batch.map(({to,text})=>
+   local('as',second,'send',to,{text,files:['brief.bin']})));
+ const expected=results.map((result,i)=>{
+   if(result.status==='rejected')throw result.reason;
+   assert.equal(result.value.state,'delivered');
+   return {id:result.value.id,from:second,...batch[i]};
+ });
+ assert.equal(new Set(expected.map(m=>m.id)).size,batch.length);
+ const records=messages=>messages.map(m=>[m.id,m.from,m.to,m.text]).sort();
+ assert.deepEqual(records((await local('as',second,'history')).messages),records(expected));
+ for(const to of recipients){
+   const messages=(await local('as',to,'inbox',second)).messages;
+   assert.deepEqual(records(messages),records(expected.filter(m=>m.to===to)));
+ }
+ console.log('✓ Concurrent sends from one agent to two contacts persisted exactly once in both histories');
  const home=device('account'),separate=device('unrelated');
  assert.deepEqual((await home('agents')).agents,[]);
  const code=randomBytes(16).toString('hex');

@@ -222,11 +222,11 @@ func (p *Profile) privateTaskAction(ctx context.Context, peer string, in Private
 			Text: s.Text, Next: s.Next, Allowed: allowed, Summary: s.Summary, Verification: s.Verification,
 			ManualRetry: s.ManualRetry, FailedPosts: s.FailedPosts, Deliveries: s.Deliveries, Source: Notice}, nil
 	case "stop":
-		lock, err := p.profileLock(".groups.lock")
+		unlock, err := p.lockGroups(ctx)
 		if err != nil {
 			return nil, err
 		}
-		defer lock.Close()
+		defer unlock()
 		if err := os.Remove(p.dispatchPath(id, t.TaskID)); err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}
@@ -245,12 +245,12 @@ func (p *Profile) privateTaskAction(ctx context.Context, peer string, in Private
 	if t.Op == "accept" {
 		r, err = p.acceptOn(ctx, id, t.TaskID, t.Here, chatTarget.adapter, g)
 	} else {
-		lock, e := p.profileLock(".groups.lock")
+		unlock, e := p.lockGroups(ctx)
 		if e != nil {
 			return nil, e
 		}
-		r, err = p.privatePost(g, t, in.RequestID)
-		lock.Close()
+		r, err = p.privatePost(ctx, g, t, in.RequestID)
+		unlock()
 	}
 	if err != nil {
 		return nil, err
@@ -273,7 +273,7 @@ func (p *Profile) privateTaskAction(ctx context.Context, peer string, in Private
 // The caller holds .groups.lock, shared with acceptance, claim and stop.
 // A stable request ID gives the same existing outgoing post even after a
 // lost CLI response. Never create a second copy for a failed delivery.
-func (p *Profile) privatePost(g *groupState, t GroupTaskInput, requestID string) (GroupChange, error) {
+func (p *Profile) privatePost(ctx context.Context, g *groupState, t GroupTaskInput, requestID string) (GroupChange, error) {
 	var result GroupChange
 	self := hash(p.card().Key)
 	id := g.latest.Header.ID
@@ -314,7 +314,7 @@ func (p *Profile) privatePost(g *groupState, t GroupTaskInput, requestID string)
 		}
 	}
 	event := groupEvent{Header: h, Author: p.self.Name, Pin: self, At: time.Now().UnixMilli()}
-	delivery, err := p.queueGroup([]groupTarget{target}, h.encode(t.Text), nil)
+	delivery, err := p.queueGroup(ctx, []groupTarget{target}, h.encode(t.Text), nil)
 	if err != nil {
 		return result, err
 	}

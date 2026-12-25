@@ -92,7 +92,7 @@ func TestAliasesOnlyInLocalViews(t *testing.T) {
 	if pin != hash(b.card().Key) {
 		t.Fatal("no key binding")
 	}
-	entry, e := a.queuePinned(target, pin, "hello", nil)
+	entry, e := a.queuePinned(t.Context(), target, pin, "hello", nil)
 	must(t, e)
 	if entry.Message.To != "second" || entry.State != "awaiting_owner" {
 		t.Fatal("policy changed", entry)
@@ -135,11 +135,11 @@ func TestAliasesOnlyInLocalViews(t *testing.T) {
 	want(o, []string{id}, `{"kind":"file"}`)
 	o.Event = true
 	want(o, []string{id}, "file")
-	if _, e := a.queuePinned(target, hash(c.card().Key), "test", nil); !errors.Is(e, errBlocked) {
+	if _, e := a.queuePinned(t.Context(), target, hash(c.card().Key), "test", nil); !errors.Is(e, errBlocked) {
 		t.Fatal("wrong pin accepted")
 	}
 	must(t, a.policy("second", Blocked))
-	if _, e := a.queuePinned(target, pin, "test", nil); !errors.Is(e, errBlocked) {
+	if _, e := a.queuePinned(t.Context(), target, pin, "test", nil); !errors.Is(e, errBlocked) {
 		t.Fatal("block bypassed")
 	}
 	if _, ok := a.noticeFor(o, []string{id}); ok {

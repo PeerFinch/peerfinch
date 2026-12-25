@@ -107,8 +107,11 @@ func tools(p *Profile) *mcp.Server {
 				return nil, SendOutput{}, err
 			}
 			in.To = peer
-			e, err := p.queuePinned(in.To, pin, in.Text, in.Files)
+			e, err := p.queuePinned(ctx, in.To, pin, in.Text, in.Files)
 			if err != nil {
+				if err == errWriteTimeout || err == errWriteCanceled || err == context.DeadlineExceeded {
+					return nil, SendOutput{}, err
+				}
 				return nil, SendOutput{}, errors.New("could not queue message. Check recipient, permissions, content and share directory")
 			}
 			if p.owner != "" && e.State == "queued" {

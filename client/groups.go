@@ -220,6 +220,18 @@ func (p *Profile) uniqueGroupName(name, exclude string) error {
 	return nil
 }
 
+// Group changes and task transitions take this lock before the outbox lock.
+// Release both before waiting for delivery receipts.
+func (p *Profile) lockGroups(ctx context.Context) (func(), error) {
+	return waitWriteLock(ctx, func() (func(), error) {
+		lock, err := p.profileLock(".groups.lock")
+		if err != nil {
+			return nil, err
+		}
+		return func() { lock.Close() }, nil
+	})
+}
+
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 	if (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
 		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
@@ -253,7 +265,7 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 		case "claim":
 			return p.claimDispatch(ctx, in.Group, in.Task.TaskID)
 		case "status", "list", "allow", "stop":
-			return p.localTask(in.Group, *in.Task)
+			return p.localTask(ctx, in.Group, *in.Task)
 		}
 	}
 	if in.Action == "show" || in.Action == "history" {
@@ -271,12 +283,12 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 	if p.owner != "" && p.running() && p.connectorVersion() == "" {
 		return nil, errors.New("refresh this agent's existing receiver to the current version before using groups")
 	}
-	lock, err := p.profileLock(".groups.lock")
+	unlock, err := p.lockGroups(ctx)
 	if err != nil {
 		return nil, err
 	}
-	result, err := p.changeGroup(in)
-	lock.Close()
+	result, err := p.changeGroupLocked(ctx, in)
+	unlock()
 	if err != nil {
 		return nil, err
 	}
@@ -339,7 +351,7 @@ func (p *Profile) editGroupMembers(list []groupMember, in GroupInput, rev int) (
 	}
 	return list, nil
 }
-func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
+func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupChange, error) {
 	var out GroupChange
 	self := groupMember{p.self.Name, hash(p.card().Key), 1}
 	var g *groupState
@@ -441,7 +453,7 @@ func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
 		}
 	}
 	event := groupEvent{Header: h, At: time.Now().UnixMilli(), Author: self.Name, Pin: self.Pin}
-	event.Deliveries, err = p.queueGroup(recipients, h.encode(in.Text), in.Files)
+	event.Deliveries, err = p.queueGroup(ctx, recipients, h.encode(in.Text), in.Files)
 	if err != nil {
 		return out, err
 	}

@@ -296,7 +296,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
 			return errors.New("supply a JSON object with text and/or files on standard input")
 		}
-		entry, err := p.queuePinned(recipient, pin, body.Text, body.Files)
+		entry, err := p.queuePinned(ctx, recipient, pin, body.Text, body.Files)
 		if err != nil {
 			return err
 		}

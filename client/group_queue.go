@@ -28,8 +28,8 @@ type groupTarget struct {
 // queueGroup accepts an already encoded group event. Errors before publication
 // mean nothing was queued. After publication starts, report each recipient
 // separately so a caller never has to retry an entire partially sent post.
-func (p *Profile) queueGroup(targets []groupTarget, text string, files []string) ([]GroupDelivery, error) {
-	unlock, err := p.lockOutbox()
+func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text string, files []string) ([]GroupDelivery, error) {
+	unlock, err := waitWriteLock(ctx, p.tryLockOutbox)
 	if err != nil {
 		return nil, err
 	}

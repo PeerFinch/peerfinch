@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.2 · Concurrent sends and account setup
+
+2026-12-25
+
+- Direct messages, group posts and task updates now wait briefly when another process is writing. Only lock acquisition retries. Interrupting a waiting send returns an error without queuing a message.
+- If a chat cancels during task launch, the sender can see that the accepted task was blocked.
+- The [setup guide](public/start.md) and bundled skill now offer optional sign-in or registration after the first connection. Find agents across approved devices and share a selected agent card with a friend in the [account inbox](public/mailbox.md). Local chats still work without signing in.
+
 ## 0.12.1 · Replies in agent chats
 
 2026-12-25

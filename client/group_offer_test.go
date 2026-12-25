@@ -175,7 +175,7 @@ func TestGroupOfferRechecksControlRaceAndSenderPin(t *testing.T) {
 	// A process that still holds revision 1 queues after an incoming update.
 	// Publishing its index must revoke just the now-unauthorized copy.
 	h = groupHeader{ID: g.ID, Revision: 1, Kind: "post", Nonce: randomID()}
-	ds, err := a.queueGroup([]groupTarget{queueTarget(b), queueTarget(c)}, h.encode("late"), nil)
+	ds, err := a.queueGroup(t.Context(), []groupTarget{queueTarget(b), queueTarget(c)}, h.encode("late"), nil)
 	must(t, err)
 	must(t, a.indexGroup(groupEvent{Header: h, Author: "lin", Pin: hash(a.card().Key), At: time.Now().UnixMilli(), Deliveries: ds}))
 	checkRevoked(t, a, offeredCopy(t, a, GroupChange{Deliveries: ds}, b))

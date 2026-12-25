@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -99,13 +100,13 @@ func (p *Profile) taskListings(g *groupState) ([]taskListing, error) {
 	return items, nil
 }
 
-func (p *Profile) localTask(group string, in GroupTaskInput) (any, error) {
+func (p *Profile) localTask(ctx context.Context, group string, in GroupTaskInput) (any, error) {
 	if in.Op == "allow" || in.Op == "stop" {
-		lock, err := p.profileLock(".groups.lock")
+		unlock, err := p.lockGroups(ctx)
 		if err != nil {
 			return nil, err
 		}
-		defer lock.Close()
+		defer unlock()
 	}
 	g, err := p.findGroup(group)
 	if err != nil {

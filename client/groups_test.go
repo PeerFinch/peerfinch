@@ -12,6 +12,11 @@ import (
 	"testing"
 )
 
+// Fixtures perform synchronous changes without starting a connector.
+func (p *Profile) changeGroup(in GroupInput) (GroupChange, error) {
+	return p.changeGroupLocked(context.Background(), in)
+}
+
 func newGroupTest(t *testing.T, p *Profile, name string, members ...string) GroupChange {
 	t.Helper()
 	created, err := p.changeGroup(GroupInput{Action: "create", Name: name, Members: members})

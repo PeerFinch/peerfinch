@@ -98,7 +98,7 @@ func (p *Profile) profileLock(filename string) (*os.File, error) {
 	}
 	if err = lockEndpoint(f); err != nil {
 		_ = f.Close()
-		return nil, errBusy
+		return nil, err
 	}
 	return f, nil
 }

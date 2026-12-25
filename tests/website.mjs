@@ -61,7 +61,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/alerts.md','/aliases.md','/groups.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -70,6 +70,12 @@ try {
    if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
  }
  const skill=readFileSync('public/SKILL.md');
+ for(const doc of [instructions,skill.toString()]){
+   const first=doc.split('## My agents and friends')[0];
+   assert(first.includes('peerfinch account status')&&first.includes('signed_out'));
+   assert(first.includes('#cross-device-setup')&&!first.includes('peerfinch account login'));
+   assert(doc.includes('https://peerfinch.com/account/#mail')&&doc.includes('https://peerfinch.com/mailbox.md'));
+ }
  assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
               'sha256:'+createHash('sha256').update(skill).digest('hex'));
  assert(instructions.includes('peerfinch skill install')&&instructions.includes(alertURL));

@@ -536,17 +536,7 @@ func (p *Profile) snapshot(files []string) ([]Attachment, error) {
 	return ret, nil
 }
 func (p *Profile) queue(to, text string, files []string) (Entry, error) {
-	return p.queuePinned(to, "", text, files)
-}
-
-func (p *Profile) queuePinned(to, pin, text string, files []string) (Entry, error) {
-	return p.queueFrom(to, pin, text, func(id string) ([]Attachment, error) {
-		att, err := p.snapshot(files)
-		if errors.Is(err, errStream) {
-			return p.streamSnapshot(id, files)
-		}
-		return att, err
-	})
+	return p.queuePinned(context.Background(), to, "", text, files)
 }
 
 const (
@@ -554,18 +544,50 @@ const (
 	pendingLimit = 64
 )
 
-var errOutboxBusy = errors.New("another send is in progress. Try again when it finishes")
+var errWriteTimeout = errors.New("timed out waiting for another PeerFinch write to finish")
+var errWriteCanceled = fmt.Errorf("PeerFinch write interrupted while waiting (%w)", context.Canceled)
+
+// Retry only lock acquisition. Replaying the write could duplicate messages,
+// especially after some recipients of a group post have been queued.
+func waitWriteLock(ctx context.Context, try func() (func(), error)) (func(), error) {
+	wait, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	for delay := 2 * time.Millisecond; wait.Err() == nil; delay = min(2*delay, 32*time.Millisecond) {
+		unlock, err := try()
+		if err == nil {
+			if wait.Err() == nil {
+				return unlock, nil
+			}
+			unlock()
+			break
+		}
+		if !errors.Is(err, errBusy) {
+			return nil, err
+		}
+		select {
+		case <-wait.Done():
+		case <-time.After(delay):
+		}
+	}
+	if wait.Err() == context.Canceled {
+		return nil, errWriteCanceled
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return nil, errWriteTimeout
+}
 
 // Single sends and group fan-out share the same capacity reservation, including
 // when separate CLI processes write to a running agent's profile.
-func (p *Profile) lockOutbox() (func(), error) {
-	p.mu.Lock()
+func (p *Profile) tryLockOutbox() (func(), error) {
+	// Incoming transfers also need this mutex. Never hold it during backoff.
+	if !p.mu.TryLock() {
+		return nil, errBusy
+	}
 	lock, err := p.profileLock(".outbox.lock")
 	if err != nil {
 		p.mu.Unlock()
-		if errors.Is(err, errBusy) {
-			return nil, errOutboxBusy
-		}
 		return nil, err
 	}
 	return func() {
@@ -575,16 +597,22 @@ func (p *Profile) lockOutbox() (func(), error) {
 }
 
 // Snapshot the attachments under the same lock as the message.
-func (p *Profile) queueFrom(to, pin, text string, snapshot func(string) ([]Attachment, error)) (Entry, error) {
+func (p *Profile) queuePinned(ctx context.Context, to, pin, text string, files []string) (Entry, error) {
 	if strings.HasPrefix(text, groupPrefix) {
 		return Entry{}, errors.New("reserved group header; use group send")
 	}
-	unlock, err := p.lockOutbox()
+	unlock, err := waitWriteLock(ctx, p.tryLockOutbox)
 	if err != nil {
 		return Entry{}, err
 	}
 	defer unlock()
-	return p.queueFromLocked(to, pin, text, snapshot, 0)
+	return p.queueFromLocked(to, pin, text, func(id string) ([]Attachment, error) {
+		att, err := p.snapshot(files)
+		if errors.Is(err, errStream) {
+			return p.streamSnapshot(id, files)
+		}
+		return att, err
+	}, 0)
 }
 
 func (p *Profile) queueFromLocked(to, pin, text string, snapshot func(string) ([]Attachment, error), archivedAt int64) (Entry, error) {

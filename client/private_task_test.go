@@ -23,7 +23,7 @@ func privateSendTest(t *testing.T, p *Profile, peer string, in PrivateTaskInput)
 	must(t, err)
 	task, err := in.task(g.privatePeer)
 	must(t, err)
-	post, err := p.privatePost(g, task, in.RequestID)
+	post, err := p.privatePost(t.Context(), g, task, in.RequestID)
 	must(t, err)
 	if post.TaskID == "" || len(post.Deliveries) != 1 || post.Deliveries[0].To != g.privatePeer {
 		t.Fatal("invalid private recipient", post)
@@ -102,7 +102,7 @@ func TestPrivateTaskApprovedWorkflow(t *testing.T) {
 	if page := worker.read(t); len(page.Messages) != 0 || !slices.Equal(page.PrivateExecutions, accepted.Executions) || len(page.Executions) != 0 {
 		t.Fatal("missing authorized claim on an empty page", page)
 	}
-	if _, err := p.privatePost(g, GroupTaskInput{Op: "begin", TaskID: id, Text: "starting"}, ""); !errors.Is(err, errTaskPermission) {
+	if _, err := p.privatePost(t.Context(), g, GroupTaskInput{Op: "begin", TaskID: id, Text: "starting"}, ""); !errors.Is(err, errTaskPermission) {
 		t.Fatal("begin before claim", err)
 	}
 	for _, first := range []bool{true, false} {
@@ -178,7 +178,7 @@ func TestPrivateTaskIsolation(t *testing.T) {
 		if _, err := p.changeGroup(GroupInput{Action: "add", Group: id, Members: []string{"qing"}}); err == nil {
 			t.Fatal("added a third participant")
 		}
-		if _, err := p.localTask(id, GroupTaskInput{Op: "status", TaskID: root.TaskID}); err == nil {
+		if _, err := p.localTask(t.Context(), id, GroupTaskInput{Op: "status", TaskID: root.TaskID}); err == nil {
 			t.Fatal("group could read private task")
 		}
 		if len(names(p.historyWorkDir())) > 0 || !p.queueTaskHistory(id) {

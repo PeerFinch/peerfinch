@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -119,26 +118,11 @@ func (p *Profile) claimOn(ctx context.Context, group, id string, pair *groupStat
 	var claim dispatchClaim
 	// A fast host may read its wakeup before emit returns. Wait for the
 	// acceptance to commit or roll back, then recheck the grant under lock.
-	wait, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	for {
-		if err := wait.Err(); err != nil {
-			return claim, err
-		}
-		lock, err := p.profileLock(".groups.lock")
-		if err == nil {
-			defer lock.Close()
-			break
-		}
-		if !errors.Is(err, errBusy) {
-			return claim, err
-		}
-		select {
-		case <-wait.Done():
-			return claim, wait.Err()
-		case <-time.After(35 * time.Millisecond):
-		}
+	unlock, err := p.lockGroups(ctx)
+	if err != nil {
+		return claim, err
 	}
+	defer unlock()
 	g, s, err := p.snapshotOn(group, id, pair)
 	if err != nil {
 		return claim, err
@@ -186,11 +170,11 @@ func (p *Profile) acceptDispatch(ctx context.Context, group, id string, here boo
 }
 
 func (p *Profile) acceptOn(ctx context.Context, group, id string, here bool, adapter func(chatTarget, context.Context) (chatAdapter, error), pair *groupState) (GroupChange, error) {
-	lock, err := p.profileLock(".groups.lock")
+	unlock, err := p.lockGroups(ctx)
 	if err != nil {
 		return GroupChange{}, err
 	}
-	defer lock.Close()
+	defer unlock()
 	t, err := boundWorker(p)
 	if err != nil {
 		return GroupChange{}, err
@@ -208,17 +192,18 @@ func (p *Profile) acceptOn(ctx context.Context, group, id string, here bool, ada
 	if p.running() && p.connectorVersion() != version {
 		return GroupChange{}, errTaskPermission
 	}
-	post := func(op, text string) (GroupChange, error) {
+	post := func(writeCtx context.Context, op, text string) (GroupChange, error) {
 		in := GroupTaskInput{Op: op, TaskID: id, Text: text, launching: true}
 		if g.privatePeer != "" {
-			return p.privatePost(g, in, "")
+			return p.privatePost(writeCtx, g, in, "")
 		}
-		return p.changeGroup(GroupInput{Action: "task", Group: s.GroupID, Task: &in})
+		return p.changeGroupLocked(writeCtx, GroupInput{Action: "task", Group: s.GroupID, Task: &in})
 	}
 	path := p.dispatchPath(s.GroupID, id)
+	rollback := ctx
 	fail := func(reason string) (GroupChange, error) {
 		_ = os.Remove(path)
-		r, err := post("block", reason)
+		r, err := post(rollback, "block", reason)
 		r.Launch = "blocked"
 		r.Reason = reason
 		return r, err
@@ -251,10 +236,13 @@ func (p *Profile) acceptOn(ctx context.Context, group, id string, here bool, ada
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return fail(failure)
 	}
-	r, err := post("accept", accepted)
+	r, err := post(wait, "accept", accepted)
 	if err != nil {
 		return r, err
 	}
+	// Acceptance is durable now. If the host cancels during launch we must
+	// still record the rollback. The outbox lock keeps its own deadline.
+	rollback = context.WithoutCancel(ctx)
 	if err = writeJSON(path, grant); err != nil {
 		return fail(failure)
 	}

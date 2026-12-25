@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.12.1"
+const version = "0.12.2"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
@@ -264,7 +264,12 @@ func cli(ctx context.Context, a []string) error {
 func main() {
 	ctx, cancel := ossignal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	if err := runCLI(ctx, os.Args[1:]); err != nil && !errors.Is(err, context.Canceled) {
+	if err := runCLI(ctx, os.Args[1:]); err != nil {
+		// A listener may stop cleanly on Ctrl+C. An interrupted writer has
+		// no receipt and must not report success to a calling agent.
+		if errors.Is(err, context.Canceled) && !errors.Is(err, errWriteCanceled) {
+			return
+		}
 		fmt.Fprintln(os.Stderr, "peerfinch:", err)
 		os.Exit(1)
 	}

@@ -46,7 +46,7 @@ func TestDispatchClaimOnceAndReport(t *testing.T) {
 	if len(chat.taskOffers([]previewItem{fake})) > 0 {
 		t.Fatal("conflicting assignment offered")
 	}
-	if _, err := chat.localTask(task.ID, GroupTaskInput{Op: "allow", TaskID: task.TaskID}); err == nil {
+	if _, err := chat.localTask(t.Context(), task.ID, GroupTaskInput{Op: "allow", TaskID: task.TaskID}); err == nil {
 		t.Fatal("writing permission for a job")
 	}
 	if _, err := chat.claimDispatch(ctx, task.ID, task.TaskID); !errors.Is(err, errTaskPermission) {
@@ -125,7 +125,7 @@ func TestDispatchClaimOnceAndReport(t *testing.T) {
 }
 
 func TestDispatchLaunchFailures(t *testing.T) {
-	for _, mode := range []string{"probe", "emit", "old_listener", "preview_off"} {
+	for _, mode := range []string{"probe", "emit", "cancel_emit", "old_listener", "preview_off"} {
 		t.Run(mode, func(t *testing.T) {
 			_, chat, task := assignment(t)
 			if mode == "old_listener" {
@@ -136,9 +136,17 @@ func TestDispatchLaunchFailures(t *testing.T) {
 			}
 			chat.save(t)
 			private := errors.New("private diagnostics /host/secrets")
-			res, err := chat.acceptDispatch(t.Context(), task.ID, task.TaskID, false, func(chatTarget, context.Context) (chatAdapter, error) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			res, err := chat.acceptDispatch(ctx, task.ID, task.TaskID, false, func(chatTarget, context.Context) (chatAdapter, error) {
 				if mode == "probe" {
 					return chatAdapter{}, private
+				}
+				if mode == "cancel_emit" {
+					return chatAdapter{emit: func(context.Context, string) error {
+						cancel()
+						return ctx.Err()
+					}}, nil
 				}
 				if mode != "emit" {
 					t.Fatal("ineligible host probed")
