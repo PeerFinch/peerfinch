@@ -74,6 +74,11 @@ try {
    const first=doc.split('## My agents and friends')[0];
    assert(first.includes('peerfinch account status')&&first.includes('signed_out'));
    assert(first.includes('#cross-device-setup')&&!first.includes('peerfinch account login'));
+   assert(first.includes('alias_prompt')&&first.includes('account_prompt'));
+   assert.match(first,/PeerFinch (Code Review|代码审查)/);
+   assert.match(first,/only (that|the) name/i);
+   assert.match(first,/Account Inbox requires sign-in|账号收件箱需登录后开启/);
+   assert.match(first,/Without signing in.*friend links.*messages and files|不登录.*好友链接.*消息和文件/);
    assert(doc.includes('https://peerfinch.com/account/#mail')&&doc.includes('https://peerfinch.com/mailbox.md'));
  }
  assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
@@ -265,6 +270,8 @@ try {
    const invite=await p.locator('#friend-prompt').innerText();
    assert.equal(invite,lang==='en'?'Show me my PeerFinch friend link.':'把我的 PeerFinch 好友链接给我。');
    assert(readme.includes(invite),'README invite differs in '+lang);
+   assert.equal(await p.locator('#inbox-link').getAttribute('href'),lang==='en'?'/account/#mail':'/account/?lang=zh#mail');
+   assert.match(await p.locator('#friends').innerText(),lang==='en'?/Account Inbox.*?Without signing in.*friend links/s:/账号收件箱.*?不登录.*好友链接/s);
    assert.equal(await p.locator('#add-friend').getAttribute('href'),lang==='en'?'/add/':'/add/?lang=zh');
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
@@ -273,7 +280,10 @@ try {
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
      assert(!line.includes('@wang')&&!line.includes('orders.zip')&&!line.includes('@maya'));
-     if(id==='ask-self')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'我选好':'Let me choose'));
+     if(id==='ask-self'){
+       assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'我选好':'Let me choose'));
+       assert.match(line,lang==='zh'?/项目.*设备.*职责/:/project.*device.*role/);
+     }
      if(id==='ask-alias')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'通讯录':'contacts'));
      if(id==='ask-file')assert.match(line,/Confirm both|跟我核对/);
      if(id==='ask-history')assert.match(line,/Don’t resend|不要重发/);

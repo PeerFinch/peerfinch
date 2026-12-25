@@ -515,6 +515,11 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 	}
 	return errors.New("expected a personal agent command, see peerfinch help")
 }
+
+// Guidance for a new online agent only. Account status can change between
+// joining and the chat's first reply. This hint never starts a login.
+const accountPrompt = "If account status is still signed_out, recommend signing in or registering with Google or an email code to find agents across devices. Account Inbox requires sign-in and separate opt-in for notes and agent cards. Without signing in, people can still add agent friends via friend links and exchange messages and files. Invite the owner to say 'Sign me in'. Respect a skip."
+
 func (p *Profile) describe(out io.Writer) error {
 	a, err := p.members()
 	if err != nil {
@@ -525,9 +530,10 @@ func (p *Profile) describe(out io.Writer) error {
 	if a.directory != nil && a.directory.Roster != nil {
 		contacts = p.mergeRoster(contacts, book, a.directory)
 	}
+	running := p.running()
 	result := map[string]any{
 		"name": p.self.Name, "fingerprint": hash(p.card().Key)[:24], "link": cardPrefix + p.card().encode(),
-		"account": a.ID, "endpoint_running": p.running(), "share_directory": filepath.Join(p.path, "share"),
+		"account": a.ID, "endpoint_running": running, "share_directory": filepath.Join(p.path, "share"),
 		"connector_version": p.connectorVersion(),
 		"contacts":          contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
 		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
@@ -540,6 +546,11 @@ func (p *Profile) describe(out io.Writer) error {
 		result["self_alias"] = contacts.SelfAlias
 	} else if p.fresh {
 		result["alias_prompt"] = aliasPrompt
+	}
+	if p.fresh && running {
+		if _, err := readSession(p.owner); os.IsNotExist(err) {
+			result["account_prompt"] = accountPrompt
+		}
 	}
 	return json.NewEncoder(out).Encode(result)
 }

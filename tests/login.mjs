@@ -381,6 +381,19 @@ async function ui() {
     await embedded.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
       value: {writeText: async (s) => { window.copied = s; }},
     }));
+    const inbox = origin + '/account/?lang=zh#mail';
+    await embedded.goto(inbox);
+    await embedded.click('#copy-login-url');
+    const inboxHandoff = await embedded.evaluate(() => window.copied);
+    assert.equal(inboxHandoff, inbox);
+    await page.goto(inboxHandoff);
+    await page.click('#login-google');
+    await to('#mail-enable');
+    assert.equal(page.url(), inbox);
+    assert.equal(await page.evaluate(() => sessionStorage.length), 0);
+    await page.click('#signout');
+    await to('#login-google');
+    console.log('✓ Google returns to the requested inbox without enabling it');
     const link = origin + '/account/?lang=zh#link=' + device.code;
     await embedded.goto(link + '&next=https%3A%2F%2Fexample.org');
     await embedded.click('#copy-login-url');

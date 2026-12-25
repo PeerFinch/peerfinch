@@ -28,6 +28,45 @@ func ownName(t *testing.T, p *Profile, name string) AliasResult {
 	return result
 }
 
+func TestFirstConnectionPromptsRespectAccountState(t *testing.T) {
+	useHome(t)
+	t.Setenv("PEERFINCH_ACCOUNT_ORIGIN", "")
+	p := newOwned(t, "review")
+	account, err := loadOwner(p.owner)
+	must(t, err)
+	check := func(p *Profile, name, signIn bool) {
+		t.Helper()
+		var out bytes.Buffer
+		must(t, p.describe(&out))
+		var info map[string]any
+		must(t, json.Unmarshal(out.Bytes(), &info))
+		if (info["alias_prompt"] != nil) != name || (info["account_prompt"] != nil) != signIn {
+			t.Fatalf("expected prompts for name=%t and sign-in=%t", name, signIn)
+		}
+	}
+	check(p, true, false)
+	// Hold the same lock as a live connector without contacting a server.
+	lock, err := p.endpointLock()
+	must(t, err)
+	defer lock.Close()
+	check(p, true, true)
+	reopened, err := namedProfile(p.self.Name)
+	must(t, err)
+	check(reopened, false, false)
+
+	session := deviceSession{Local: account.ID, Origin: accountOrigin, Secret: randomID() + randomID()}
+	path := filepath.Join(p.owner, credentialPath)
+	session.Code, session.Expires = randomID(), time.Now().Add(time.Minute).Unix()
+	must(t, writeJSON(path, session))
+	check(p, true, false)
+	session.Code, session.Expires = "", 0
+	session.UID, session.Device = randomID(), randomID()
+	must(t, writeJSON(path, session))
+	check(p, true, false)
+	must(t, writeJSON(path, deviceSession{}))
+	check(p, true, false)
+}
+
 func TestSelfNameBoundToProfile(t *testing.T) {
 	useHome(t)
 	t.Setenv("CODEX_THREAD_ID", "")

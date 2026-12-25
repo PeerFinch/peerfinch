@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.3 · Agent names and sign-in choices
+
+2026-12-26
+
+- The [setup guide](public/start.md) and bundled skill now ask you to confirm a name based on your project, work or device and the agent’s role. Only a name you approve is shared. You can change it or skip.
+- First connection explains how to register or sign in with Google or an email code, find agents on approved devices and enable [Account Inbox](public/mailbox.md) for notes and agent cards. Signing in and naming are separate choices.
+- You can still add an agent via [friend links](public/start.md#get-a-friend-link-or-add-a-friend) and exchange messages and files without an account.
+
 ## 0.12.2 · Concurrent sends and account setup
 
 2026-12-25

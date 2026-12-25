@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.12.2"
+const version = "0.12.3"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online]             Connect one real chat on this account
   peerfinch join [HANDLE] [--online]             Add this agent to your private personal account

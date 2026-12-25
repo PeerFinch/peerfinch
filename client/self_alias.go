@@ -12,7 +12,7 @@ import (
 
 // A first-connection hint for hosts that consume the CLI directly. It belongs
 // to the creation result only. No role, conversation or proposed name is saved.
-const aliasPrompt = "Offer one optional name now. Suggest a short role name from this chat, or ask what this agent does. Say your linked account and connected contacts' address books can show it. Allow skip. Save only the owner's chosen name with alias self NAME."
+const aliasPrompt = "In the first success reply, ask the owner to confirm one short role name prefixed by this chat's project, business area or device (e.g. PeerFinch Code Review). If unclear, ask what this agent works on. Avoid sensitive details. The linked account and connected contacts can see it. Allow edits or skip. Save only the approved name with alias self NAME. Name approval never authorizes sign-in."
 
 const selfAliasFile = ".self-alias.json"
 

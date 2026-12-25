@@ -13,6 +13,7 @@ let me=null,tab='devices',busy=false,privateKey='',pair=null,linkError=false,can
 let verifiedFriend='',lastPair=0;
 const params=new URLSearchParams(back?.intent||location.hash.slice(1));
 if(back?.relay)history.replaceState(null,'',location.pathname+location.search+'#relay');
+else if(back?.mail)history.replaceState(null,'',location.pathname+location.search+'#mail');
 let code=params.get('link')||'';
 let friend=params.get('friend')||'';
 let invite=params.get('invite')||'',relayData=null;
@@ -246,7 +247,7 @@ const login=loginControls({
       else if(friend)values.set('friend',friend);
       else if(invite)values.set('invite',invite);
     }
-    return {intent:values.toString(),relay:location.hash==='#relay'};
+    return {intent:values.toString(),relay:location.hash==='#relay',mail:location.hash==='#mail'};
   }
 });
 function signIn() {

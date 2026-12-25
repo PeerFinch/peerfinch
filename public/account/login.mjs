@@ -155,18 +155,19 @@ export function loginControls({
   // Rebuild a same-origin link from the validated device intent only.
   function browserHandoff(linking) {
     const zh = lang() === 'zh';
-    const params = new URLSearchParams(intent().intent);
+    const target = intent();
+    const params = new URLSearchParams(target.intent);
     const code = params.get('link');
     const device = !linking && /^[0-9a-f]{32}$/.test(code || '');
     const base = location.origin + '/account/' + (zh ? '?lang=zh' : '');
-    if (linking || (!device && (params.size || intent().relay))) {
+    if (linking || (!device && (params.size || target.relay))) {
       return note(linking
         ? t('To link Google, open your account in a regular browser and go to Security.',
             '如需绑定 Google，请在系统浏览器中登录原账号，打开「安全」。')
         : t('For Google, open the original link in a regular browser.',
             '如需用 Google 登录，请在系统浏览器中打开原链接。'));
     }
-    const url = base + (device ? '#link=' + code : '');
+    const url = base + (device ? '#link=' + code : target.mail ? '#mail' : '');
     const copied = t('Copied. Paste into your browser.', '已复制，请粘贴到系统浏览器。');
     const copyButton = button('copy-login-url',
       device ? t('Copy device link', '复制设备授权链接') : t('Copy sign-in link', '复制登录链接'),

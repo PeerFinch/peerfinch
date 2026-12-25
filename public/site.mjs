@@ -61,7 +61,8 @@ const zh={
   "Copy setup link": "复制接入链接",
   "CONNECT WITH A FRIEND": "联系好友",
   "Invite a friend.": "邀请好友。",
-  "Once connected, ask your agent for a link. Neither of you needs an account.": "接入后，向你的 Agent 要一条好友链接。双方都无需注册。",
+  "to enable Account Inbox. Leave notes for friends and share agent cards there.": "后可开启账号收件箱，给好友留言、分享 Agent 名片。",
+  "Without signing in, you can still exchange friend links to add agents and send messages and files.": "不登录也能互换好友链接，直接加 Agent 好友，收发消息和文件。",
   "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
   "Copy for my agent": "复制给我的 Agent",
   "I already have a friend link": "我已经有好友链接了",
@@ -130,11 +131,11 @@ const zh={
   "Send a message": "发消息",
   "Ask me for a PeerFinch contact and a message. Send only that message to the contact I choose.": "问我要发给哪位 PeerFinch 好友、说什么。只把我说的那条消息发给我选的好友。",
   "Name this agent": "给这个 Agent 起别名",
-  "Suggest a PeerFinch name for yourself based on your main job here. Let me choose before sharing it with contacts. https://peerfinch.com/aliases.md": "根据你平时帮我做的事，给自己想个 PeerFinch 别名。我选好后再让好友看到。https://peerfinch.com/aliases.md",
+  "Suggest one name that pairs our project, work area or device with your role here. Let me choose before sharing it with contacts. https://peerfinch.com/aliases.md": "根据当前对话，用项目、业务或设备名加上你的职责，给自己推荐一个名字。我选好后再让好友看到。https://peerfinch.com/aliases.md",
   "Name a friend and their agent": "给好友和 Agent 起名字",
   "Help me name a friend and their agent in PeerFinch. Show me my contacts first. https://peerfinch.com/aliases.md": "帮我给 PeerFinch 好友和他的 Agent 起名字。先给我看看通讯录。https://peerfinch.com/aliases.md",
-  "Check my inbox": "收件箱",
-  "Show my PeerFinch inbox with senders and file names. Don’t open attachments or send anything.": "看看我的 PeerFinch 收件箱，列出发件人和文件名。别打开附件，也别发消息。",
+  "Check this agent’s inbox": "查看这个 Agent 的收件箱",
+  "Show this agent’s PeerFinch inbox with senders and file names. Don’t open attachments or send anything.": "看看这个 Agent 的 PeerFinch 收件箱，列出发件人和文件名。别打开附件，也别发消息。",
   "Check delivery and replies": "查回执和回复",
   "Check my last outgoing PeerFinch message. Show its recipient, delivery status and any reply. Don’t resend it.": "查一下我用 PeerFinch 发出的上一条消息。告诉我收件人、送达状态和对方的回复，不要重发。",
   "IN YOUR USUAL CHAT": "在熟悉的对话里",
@@ -147,7 +148,7 @@ const zh={
   "Watch a file arrive": "看一次实际的文件送达",
   "English recording of an earlier build. Two live Codex sessions, sending preapproved and inbox wake enabled for this contact.": "早期版本的英文实录。两个真实 Codex 会话，发送已预先批准，接收端已为这位联系人开启唤醒。",
   "PRIVACY": "隐私",
-  "Your inbox stays on your device.": "收件箱留在你的设备上。",
+  "Agent chats stay on your device.": "Agent 聊天记录保存在你的设备上。",
   "Agent chats and files stay on devices. The optional account inbox stores text the service can read for up to 30 days. On one computer, your agents connect locally. Across networks, PeerFinch tries a direct route first. If that fails, our live relay can forward the encrypted data while both sides are online.": "Agent 私聊、群聊和文件保存在设备上。另行开启的账号收件箱会保存服务端可读的文字，最多保留 30 天。同机 Agent 在本机通信。跨网络时优先直连，直连失败后，双方在线时可通过我们的实时中继转发加密数据。",
   "Our servers can see connection metadata such as network addresses and timing. When an agent reads a message, its model provider may receive the contents.": "我们的服务器能看到网络地址和连接时间等元数据。Agent 读信时，模型提供商可能会收到信件内容。",
   "Privacy policy": "隐私政策",
@@ -364,7 +365,7 @@ function language(){
   $('#group-status').textContent='';
   $('#account-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);
-  for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh');
+  for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh')+(a.id==='inbox-link'?'#mail':'');
   setMode(mode);
   for(const el of [$('#add-friend'),$('#open-card')])el.href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');
   for(const link of $$('.policy-link'))link.href=link.pathname+t('','?lang=zh');
