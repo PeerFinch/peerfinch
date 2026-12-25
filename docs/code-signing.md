@@ -1,12 +1,16 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.13.0](https://github.com/PeerFinch/peerfinch/tree/v0.13.0) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.13.0](https://github.com/PeerFinch/peerfinch/tree/0c97a8b521f71d1151c5eb743bffe2c07ea35439) · [中文](#代码签名政策)
 
 ## v0.13.0
 
 The account friends and agent card builds are unsigned. Check each ZIP against the [release checksums](https://github.com/PeerFinch/peerfinch/releases/download/v0.13.0/SHA256SUMS) and keep operating system protections enabled.
 
 账号好友与 Agent 名片版本尚无系统认可的发行者签名。请核对安装包的 SHA-256 并保留系统保护。
+
+The [v0.13.0 checksum manifest](releases/v0.13.0.SHA256SUMS) has SHA-256 `77ee17bcb21f82d6fac2c1c54704dac4ffdfa8d94758ae0eee9132db14e9b849`. The [verification workflow](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.13.0.yml) rebuilds all seven ZIPs from the pinned commit and checks their hashes before requesting [GitHub build attestations](https://github.com/PeerFinch/peerfinch/attestations).
+
+[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.13.0.yml)从固定版本的源码重新构建，核对六个安装包和源码包。Windows 和 macOS 的发行者签名仍需各自平台认可的证书。
 
 ## v0.12.3
 
