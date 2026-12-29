@@ -27,6 +27,7 @@
     "source": "node scripts/source.mjs",
     "predev": "npm run source",
     "prebuild": "npm run source",
+    "test:review": "node tests/review.mjs",
     "test:site": "node tests/website.mjs",
     "summary": "node scripts/summary.mjs",
     "release:devices": "node scripts/devices.mjs",

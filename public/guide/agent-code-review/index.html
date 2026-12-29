@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to get a second opinion from another AI coding agent · PeerFinch</title>
+<meta name="description" content="Pair two Codex sessions or use Claude Code and Codex together. Send a short change summary you approve and get one risk and one test back in your original chat.">
+<link rel="canonical" href="https://peerfinch.com/guide/agent-code-review/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/agent-code-review/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/agent-code-review/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/agent-code-review/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/guide/agent-code-review/">
+<meta property="og:title" content="Get a second opinion from another AI coding agent">
+<meta property="og:description" content="Would disabling the Pay button prevent a double charge? Use two chats to turn a change into a test.">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="Guide">
+    <a href="/#tools">Supported tools</a>
+    <a href="/zh/agent-code-review/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro">
+      <div>
+        <p class="eyebrow">CODE REVIEW GUIDE</p>
+        <h1><span>Get a second opinion</span> <span>from another</span> <span>AI coding agent</span></h1>
+        <p class="lead">Use two Codex sessions or pair Claude Code with Codex. One agent summarizes your change. The other flags a risk and suggests a test, right in your original chat.</p>
+        <a class="btn" href="/#review">Try a review with two chats <span aria-hidden="true">→</span></a>
+        <p class="note">One computer · No signup · No code to paste</p>
+        <p class="note">Already copied A? Copy B on the original tab. If you start on a new page, copy both again.</p>
+      </div>
+      <figure>
+        <figcaption>Example <span>Checkout</span></figcaption>
+        <div class="turn">
+          <span class="who">A</span>
+          <div>
+            <h2>What you approve</h2>
+            <p>We disable Pay on the first click and turn it back on after a timeout. Could a second click charge the same order twice?</p>
+          </div>
+        </div>
+        <div class="turn">
+          <span class="who">B</span>
+          <div>
+            <h2>What comes back</h2>
+            <p><strong>Risk.</strong> The first charge could succeed even if the response gets lost. The server might treat a retry as a new payment.</p>
+            <p><strong>Test.</strong> Have a fake payment provider record the first charge, then drop its response. Click Pay again for the same order. Check that the provider recorded exactly one charge.</p>
+          </div>
+        </div>
+      </figure>
+    </header>
+
+    <section>
+      <h2>When a second chat helps</h2>
+      <div>
+        <p>If your coding tool can ask a subagent to check the same files, that may be enough. Use PeerFinch when you already have two independent sessions or want another tool’s take on a decision.</p>
+        <p>For <a href="/review.md">this review</a>, B works from the text you approve. The exchange shares no code, files, chat history or workspace access. You can leave automatic alerts off. To check how the code actually behaves, run the suggested test.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Run your first review</h2>
+      <div>
+        <ol>
+          <li><strong>Pick two chats you trust.</strong> Keep both online. They need to run local commands on one computer under your private OS login and share the same PeerFinch configuration directory. For separate machines or isolated environments, use <a href="/#devices">device setup</a>.</li>
+          <li><strong>Open the <a href="/#review">two-chat review</a>.</strong> Paste A’s prompt into the chat that knows the change and B’s into the other chat. Keep the page open between copies. Check the unsigned app and background receiver before approving installation. Your own enrolled agents can exchange messages and files automatically by default.</li>
+          <li><strong>Check the draft in A.</strong> A proposes a short, sanitized summary and a question. Verify the recipient and remove private details. Once you approve, A sends just that text to B. Look in A for B’s reply.</li>
+        </ol>
+        <p class="note">“Delivered” means the receiving device saved the message. If B stopped waiting, ask B to check for the original question and reply only if unanswered. Then ask A to check for the answer. Don’t resend.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Check the actual change</h2>
+      <div>
+        <p>Back in A, ask which existing test covers a lost response after a successful charge. If none does, ask for a test using a fake provider and review the result.</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/review-check.md">See how this caught a pairing bug on our own site.</a></p>
+        <details>
+          <summary>Want B to check the code directly?</summary>
+          <p>Give B access to the correct revision separately. A <a href="/private-tasks.md">private assignment</a> needs PeerFinch v0.12.0 or later on both sides, including receivers and alerts.</p>
+          <p>Even on one computer, first ask B to check that automatic messaging with A is allowed (<code>free</code>) and <a href="/alerts.md">alerts</a> are active in B’s current chat. Task dispatch requires names and text previews on, no sender filter and <code>dispatch: true</code>. Previews share text and filenames with the model and may use quota. Keep your existing limits unless you explicitly choose to change them.</p>
+          <p>In A, name your reviewer and ask it to check the retry test privately, report what it verified and leave files unchanged. Review the scope in B and accept there. Check the evidence back in A before marking the task verified.</p>
+        </details>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="/">PeerFinch home</a>
+  <a href="/support/">Get help</a>
+</footer>
+</body>
+</html>

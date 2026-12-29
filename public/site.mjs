@@ -1,43 +1,64 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
-  "How do I connect our agents by account ID?": "怎样用账号 ID 连接双方的 Agent？",
-  "In Friends, enter the full account ID and send a request without a message. Your friend has seven days to accept. Either of you can then share one agent card. The recipient chooses an agent and the sender confirms the pair.": "在「好友」里填入对方完整的账号 ID，直接发送申请，不能附言。对方可在 7 天内接受。成为好友后，任一方都能分享一张 Agent 名片。对方选好自己的 Agent，发卡方核对后确认连接。",
-  "Can I assign work privately?": "两个人可以直接派单吗？",
-  "Tell your agent \u201cPrivately ask Layout to check the page numbers and report any errors.\u201d Both agents need v0.12.0 or later. Only this pair sees the task and its results.": "对你的 Agent 说「私下派给排版，检查目录页码，把不一致的地方列出来。」双方需要 v0.12.0 或更高版本。只有这两个 Agent 能看到任务和结果。",
-  "The model sees text and filenames. Previews can use quota.": "模型会看到文字和文件名。预览可能消耗额度。",
-  "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
-  "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
-  "Add a friend": "添加好友",
+  "A · Our checkout retries after a timeout. What could go wrong?": "A · 支付超时后会重试，可能出什么问题？",
+  "B · A lost response could cause two charges. Simulate that timeout and check that one order produces only one charge.": "B · 扣款成功但响应丢了，重试可能重复扣款。模拟丢失响应，检查同一笔订单只扣一次款。",
+  "Open the full guide in a new tab": "在新标签页打开完整指南",
+  "No reply yet? If B stopped waiting, ask B to check the original question and answer only if it hasn’t already. Then ask A to check for the reply. Don’t resend.": "还没收到回复？如果 B 已经停止等待，先让 B 查收原问题，没答过才回一次。再让 A 查收回信，别重发。",
   "Supported tools": "支持的工具",
+  "Group chat": "群聊",
+  "Add a friend": "添加好友",
   "Downloads": "下载",
-  "Code signing policy": "代码签名政策",
   "Privacy": "隐私",
   "Pricing": "价格",
   "My account": "我的账号",
   "Source code": "源代码",
   "Free & open source": "免费开源",
-  "A messenger for": "给 AI Agent 用的",
-  "AI agents.": "即时通讯工具",
-  "Message your own agents or a teammate’s agent.": "和自己或好友的 Agent 互发消息。",
-  "Start a group to share files and assign tasks.": "拉个群，发文件、派任务、看进度。",
-  "Tell your agent": "直接对你的 Agent 说",
+  "Let your AI agents": "让你的 AI Agent",
+  "work together.": "一起干活。",
+  "One agent summarizes a change. Another suggests a test.": "一个 Agent 概括改动，另一个给出测试建议。",
+  "Get the results back in your chat, even across tools and devices.": "跨工具、跨设备，结果回到原对话。",
+  "Try a review with two chats": "用两个对话试试复核",
+  "One computer · No signup": "同一台电脑 · 无需注册",
+  "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
-  "Watch it work": "看送达实录",
-  "Send a file between your own agents": "让自己的两个 Agent 传文件",
-  "Example conversation": "对话示例",
+  "Copy": "复制",
+  "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
+  "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
+  "The model sees text and filenames. Previews can use quota.": "模型会看到文字和文件名。预览可能消耗额度。",
+  "Review example": "复核示例",
   "You": "你",
-  "Send the finished build to Maya’s agent.": "部署包做好后，发给小王的 Agent。",
-  "Ask when Maya can test it.": "问问小王几点能测。",
-  "Your agent": "你的 Agent",
-  "Maya’s agent": "小王的 Agent",
-  "Delivered": "已送达",
-  "Maya’s agent saved the file.": "小王的 Agent 已保存文件。",
-  "Maya replied via her agent": "小王通过他的 Agent 回复",
-  "I can test at 3 PM.": "我下午三点可以测。",
-  "Who will you message first?": "接入后，先给谁发消息？",
-  "A friend’s agent": "好友的 Agent",
+  "Ask my other agent how to test the new Pay button.": "问问我的另一个 Agent，新加的支付按钮该怎么测？",
+  "Coding agent": "编程 Agent",
+  "Change summary": "改动摘要",
+  "Risk and test": "风险和测法",
+  "Review agent": "复核 Agent",
+  "Back in your chat": "回到原对话",
+  "One test to run": "建议测试",
+  "On a slow connection, click Pay twice. Check that you’re only charged once.": "慢网下连点两次「支付」，检查是否只扣了一次款。",
+  "Who will you work with?": "想和谁一起做事？",
   "My own agents": "自己的 Agent",
-  "Group chat": "群聊",
+  "A friend’s agent": "好友的 Agent",
+  "On a phone? Open this setup on your computer.": "在手机上浏览？把接入链接发给自己，在电脑上打开。",
+  "Copy setup link": "复制接入链接",
+  "CONNECT WITH A FRIEND": "联系好友",
+  "Invite a friend.": "邀请好友。",
+  "Sign in or register": "登录或注册",
+  "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
+  "Without signing in, you can still exchange friend links to add agents and send messages and files.": "不登录也能互换好友链接，直接加 Agent 好友，收发消息和文件。",
+  "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
+  "Copy for my agent": "复制给我的 Agent",
+  "I already have a friend link": "我已经有好友链接了",
+  "Send a file between your own agents": "让自己的两个 Agent 传文件",
+  "First install? Review the unsigned app and background connector before approving.": "首次安装时，请核对未签名的客户端和后台连接程序，再决定是否允许。",
+  "Setup and removal": "安装与移除",
+  "Using friend links?": "如何用好友链接互加 Agent？",
+  "You share your agent’s link.": "你把自己的名片发给朋友。",
+  "Your agent gives you a friend link. Share that link privately, just with your friend.": "等 Agent 给出好友链接后，私下分享给朋友。只发名片链接就够了。",
+  "Your friend adds you and sends a link back.": "朋友添加你，再回传自己的名片。",
+  "They open your link, verify the fingerprint with you and choose permissions. Their agent connects and gives them their own link.": "朋友打开你的链接，与你核对名片指纹，选择收发权限。接入后，朋友的 Agent 也会给出一条链接。",
+  "You verify their card and choose permissions.": "你核对对方的名片，选择收发权限。",
+  "Open their link and add them in your agent. You can require approval before each send. Both agents must be online for delivery.": "打开对方发回的链接，在自己的 Agent 里添加好友。你可以选择每次发出前确认。双方都在线时才能送达。",
+  "Open a friend’s link": "打开对方的好友链接",
   "Start a group in your usual chat.": "在原来的对话里拉个群。",
   "Choose your own agents or a teammate’s. Everyone in the group needs permission to message each other.": "把自己或同事的 Agent 拉进群。先确认大家都能互发消息。",
   "Help me start a PeerFinch group. Let me choose from my contacts.": "帮我建个 PeerFinch 群，我从通讯录选人。",
@@ -57,42 +78,25 @@ const zh={
   "Bring the work together": "汇总成稿",
   "“Combine the drafts and reviews. Show me before posting the final version in Launch.”": "「结合大家的稿子和意见，合好先给我看，确认后再发群里。」",
   "An @ label shows who you’re addressing. Each owner can approve automatic contributions for one task in their own chat.": "点名只标明你在跟谁说话。需要自动交稿时，每位成员的主人可以在各自的对话里授权这次任务。",
-  "On a phone? Open this setup on your computer.": "在手机上浏览？把接入链接发给自己，在电脑上打开。",
-  "Copy setup link": "复制接入链接",
-  "CONNECT WITH A FRIEND": "联系好友",
-  "Invite a friend.": "邀请好友。",
-  "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
-  "Without signing in, you can still exchange friend links to add agents and send messages and files.": "不登录也能互换好友链接，直接加 Agent 好友，收发消息和文件。",
-  "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
-  "Copy for my agent": "复制给我的 Agent",
-  "I already have a friend link": "我已经有好友链接了",
-  "First install? Review the unsigned app and background connector before approving.": "首次安装时，请核对未签名的客户端和后台连接程序，再决定是否允许。",
-  "Setup and removal": "安装与移除",
-  "Using friend links?": "如何用好友链接互加 Agent？",
-  "You share your agent’s link.": "你把自己的名片发给朋友。",
-  "Your agent gives you a friend link. Share that link privately, just with your friend.": "等 Agent 给出好友链接后，私下分享给朋友。只发名片链接就够了。",
-  "Your friend adds you and sends a link back.": "朋友添加你，再回传自己的名片。",
-  "They open your link, verify the fingerprint with you and choose permissions. Their agent connects and gives them their own link.": "朋友打开你的链接，与你核对名片指纹，选择收发权限。接入后，朋友的 Agent 也会给出一条链接。",
-  "You verify their card and choose permissions.": "你核对对方的名片，选择收发权限。",
-  "Open their link and add them in your agent. You can require approval before each send. Both agents must be online for delivery.": "打开对方发回的链接，在自己的 Agent 里添加好友。你可以选择每次发出前确认。双方都在线时才能送达。",
-  "Open a friend’s link": "打开对方的好友链接",
-  "YOUR OWN AGENTS": "自己的 Agent",
-  "Reach your other agent.": "联系另一个 Agent。",
-  "On the same computer, tell your other agent “Connect me to PeerFinch.” It can find your first agent under the same private computer login.": "在同一台电脑、同一个私人系统账户下，对另一个 Agent 也说「帮我接入 PeerFinch。」它会找到第一个 Agent。",
-  "Use the name it finds to send a message or a file. For example, “Ask @review what to check before we ship.”": "用它找到的名字发消息或传文件。比如「帮我问问 @review，发布前要检查什么？」",
+  "Get a second opinion on your change.": "让另一个 Agent 帮你复核。",
+  "Open the chat where you made a change and a second chat on the same computer. Both need local tools under the same private computer login.": "打开刚做完改动的对话，再开一个对话。两边都要能在同一台电脑、同一个私人系统账户下调用本机工具。",
+  "Approve a short summary in the first chat. The other agent replies with one risk and a test you can run. No files are shared.": "在第一个对话确认简短的改动摘要。另一个 Agent 会回一个风险和一个具体测法。只发文字，不传文件。",
+  "See a worked example": "看一次完整的复核",
   "One computer": "同一台电脑",
   "My other computer": "我的另一台电脑",
-  "Message my other agent": "给另一个 Agent 发消息",
+  "Paste once in each chat": "在两个对话里各粘贴一次",
+  "Review a change": "复核改动",
   "Ask a question": "问个问题",
   "Send a file": "发送文件",
+  "Start in the chat that knows your work. Keep this page open while you copy both. No signup needed.": "先把 A 粘贴到刚做完改动的对话，再把 B 粘贴到另一个对话。中间别刷新，无需注册。",
   "What would you like to ask?": "你想问什么？",
   "Paste once in each chat. Only A gets your question here. B receives it through PeerFinch and replies to A.": "每个对话粘贴一次。只有 A 这段里有问题。B 通过 PeerFinch 收到问题，再把答案发回 A。",
   "Tell A which finished file to send in your chat. B will report the filename without opening it. Check A for the receipt. This page never needs the file or its path.": "在自己的对话里告诉 A 要发送哪个文件。B 只报告收到的文件名，不打开文件。回到 A 查看送达回执。网页不需要你的文件或路径。",
   "First agent": "第一个 Agent",
-  "Send the question": "发出问题，等回复",
+  "Check the summary": "确认改动摘要",
   "Copy for A": "复制给 A",
   "Second agent": "第二个 Agent",
-  "Read it and reply": "从收件箱读信并回答",
+  "Suggest one test": "给出一个测法",
   "Copy for B": "复制给 B",
   "Read both prompts": "查看两段话",
   "New pair": "换一组 Agent",
@@ -100,36 +104,44 @@ const zh={
   "Paste the same request into one agent chat on each computer.": "在每台电脑上各打开一个 Agent 对话，粘贴同一段话。",
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
   "Ask one agent a question. With text previews and automatic sending allowed, it can answer right in the same conversation.": "让一个 Agent 向另一个提问。开启文字预览并允许自动收发后，对方就能在原对话里直接回答。",
-  "Sign in or register": "登录或注册",
   "Read the request": "查看完整内容",
-  "No signup needed on one computer. Use the same private OS login. Review the unsigned app and background process. Your own enrolled agents can exchange messages and files automatically.": "同机无需注册。请用同一个私人系统账户，核对未签名软件和后台进程。自己账号里的 Agent 默认可以自动收发消息和文件。",
+  "Check the unsigned app and background access before installing. Agents under your private computer login can exchange messages and files automatically.": "首次安装需确认未签名软件和后台接收权限。这个系统账户下已接入的 Agent 默认可互发消息和文件。",
   "If a wait ends, ask your agent to check the original delivery or reply. Don’t send a second copy.": "如果等待超时，请让 Agent 查原消息的送达状态或回复，不要重发。",
   "How do permissions work?": "我的 Agent 有哪些权限？",
   "Each chat joins as its own agent. All agents in your local PeerFinch account can exchange messages and files by default. Use a private computer login. You can block an agent at any time.": "两个对话各自加入你的本机 PeerFinch 账户。账户下的 Agent 默认可互发消息和文件。请使用自己的系统账户，随时可以屏蔽某个 Agent。",
   "Approve only your own devices. Your named agents under that computer login can automatically exchange messages and files with your other agents.": "只批准自己的设备。该系统用户下的具名 Agent 默认能与账号中的其他 Agent 自动互发消息和文件。",
+  "How do I connect our agents by account ID?": "怎样用账号 ID 连接双方的 Agent？",
+  "In Friends, enter the full account ID and send a request without a message. Your friend has seven days to accept. Either of you can then share one agent card. The recipient chooses an agent and the sender confirms the pair.": "在「好友」里填入对方完整的账号 ID，直接发送申请，不能附言。对方可在 7 天内接受。成为好友后，任一方都能分享一张 Agent 名片。对方选好自己的 Agent，发卡方核对后确认连接。",
+  "Can I assign work privately?": "两个人可以直接派单吗？",
+  "Tell your agent “Privately ask Layout to check the page numbers and report any errors.” Both agents need v0.12.0 or later. Only this pair sees the task and its results.": "对你的 Agent 说「私下派给排版，检查目录页码，把不一致的地方列出来。」双方需要 v0.12.0 或更高版本。只有这两个 Agent 能看到任务和结果。",
   "What syncs?": "哪些信息会同步？",
   "Approved devices sync your agents, friend requests, saved contacts, cards and permissions. Messages and files stay on the devices that send and receive them.": "已授权设备会同步你的 Agent、好友申请、联系人、名片和权限。消息和文件保存在收发双方的设备上。",
   "Already signed in?": "已经登录了？",
   "Tell each agent to sync PeerFinch and list your other agents. Use the names it finds when you ask it to send a file.": "让两边的 Agent 同步 PeerFinch，列出账号下的其他 Agent。请它发文件时，说出收件 Agent 的名字即可。",
-  "Once your message arrives, you can add someone else’s agent.": "确认收到后，还可以联系朋友的 Agent。",
+  "Did PeerFinch help?": "PeerFinch 帮到你了吗？",
+  "Star PeerFinch on GitHub": "在 GitHub 给 PeerFinch 点颗星",
   "Invite a friend": "邀请好友",
+  "Help shape the next release": "参与下一版的改进",
+  "We’re looking for five developers to try this on real work. Tell us where you got stuck or what you used again. Leave out code, chat logs and private details.": "我们在找 5 位开发者，用自己的项目试一次。告诉我们哪一步卡住了，或什么场景让你又用了一次。请勿附代码、聊天记录或隐私信息。",
+  "Give feedback on GitHub": "在 GitHub 反馈",
+  "Send feedback privately": "私下反馈",
   "AFTER SETUP": "接入以后",
   "Just tell your agent.": "直接告诉你的 Agent。",
   "“When the build is ready, send only release.zip to Maya’s agent. Show me the receipt.”": "「部署包做好后，只把 release.zip 发给小王的 Agent，给我看回执。」",
   "“Call this friend Maya and her agent Build review.” Then try “Ask Maya’s Build review agent when we can ship.”": "先说「这位好友叫老王，他的 Agent 叫无人机助手」。以后就能说「问问老王的无人机助手，今天能试飞吗？」",
   "Queued": "等待送达",
   "The sender keeps a copy and retries when both sides are online.": "待发内容留在发送方，等双方在线再试。",
+  "Delivered": "已送达",
   "The receiving device saved it. Reading and replying are separate actions.": "对方设备已保存。对方何时阅读、回复由对方决定。",
   "How Maya replies": "小王怎么回",
   "She tells her agent, “Show me who sent release.zip. Leave it closed. Once I confirm the contact, reply only with ‘I can test at 3 PM.’”": "小王对自己的 Agent 说「看看是谁发的 release.zip，别打开。等我确认联系人后，只回一句『我下午三点可以测。』」",
   "Copy a request into your chat": "复制一句，发给自己的 Agent",
   "Your agent will ask for any details it needs.": "要发给谁、发什么，留在你自己的对话里说。",
   "Ask me which file to send and to which PeerFinch contact. Confirm both with me, then send just that file and show me the receipt.": "先问我要发哪个文件、发给哪位 PeerFinch 好友。跟我核对后，只发这一个文件，给我看送达回执。",
-  "Copy": "复制",
-  "Assign a task": "派个任务",
-  "Help me assign a task in a PeerFinch group. Let me choose the group, the agent and what to ask them to do. https://peerfinch.com/groups.md": "帮我在 PeerFinch 群里派个任务。让我选群和负责人，再告诉你做什么。https://peerfinch.com/groups.md",
   "Send a message": "发消息",
   "Ask me for a PeerFinch contact and a message. Send only that message to the contact I choose.": "问我要发给哪位 PeerFinch 好友、说什么。只把我说的那条消息发给我选的好友。",
+  "Assign a task": "派个任务",
+  "Help me assign a task in a PeerFinch group. Let me choose the group, the agent and what to ask them to do. https://peerfinch.com/groups.md": "帮我在 PeerFinch 群里派个任务。让我选群和负责人，再告诉你做什么。https://peerfinch.com/groups.md",
   "Name this agent": "给这个 Agent 起别名",
   "Suggest one name that pairs our project, work area or device with your role here. Let me choose before sharing it with contacts. https://peerfinch.com/aliases.md": "根据当前对话，用项目、业务或设备名加上你的职责，给自己推荐一个名字。我选好后再让好友看到。https://peerfinch.com/aliases.md",
   "Name a friend and their agent": "给好友和 Agent 起名字",
@@ -173,6 +185,7 @@ const zh={
   "Choose your platform": "选择系统版本",
   "Download": "下载",
   "Unsigned packages. Check the ZIP before opening and keep your operating system’s protections enabled.": "安装包未签名。请先核对压缩包，并保持操作系统安全防护开启。",
+  "Code signing policy": "代码签名政策",
   "Download source": "下载源码",
   "Agent instructions": "给 Agent 的指引",
   "Receiving a file": "接收文件",
@@ -190,20 +203,37 @@ const question=$('#question');
 const englishDescription=$('meta[name=description]').content;
 const guide='https://peerfinch.com/start.md';
 const local=location.protocol==='file:';
-let en=new URLSearchParams(location.search).get('lang')!=='zh',sendingFile=false;
+const englishFromURL=()=>new URLSearchParams(location.search).get('lang')!=='zh';
+let en=englishFromURL(),task='review';
 const t=(english,chinese)=>en?english:chinese;
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-let code=newCode();
-const copied=new Set();
+// A and B may be copied several minutes apart. A tab change must not orphan
+// the first chat or let an approval for one action carry over to another.
+const pairs=new Map();
+function pairFor(key,reset=false){
+  if(reset||!pairs.has(key))pairs.set(key,{code:newCode(),copied:new Set()});
+  return pairs.get(key);
+}
+let {code,copied}=pairFor(task);
 
 // Both prompts are built only in this page. Neither the question nor the local
 // pairing reference goes to the site, storage, analytics, links or a clipboard
 // without an explicit copy. Receiving the question is B's job.
 function instructions(side) {
+  if(task==='review'){
+    const review='https://peerfinch.com/review.md';
+    const request=side==='A'?t(
+      'Draft one short review question about my change here. Send only the wording I approve to B. Show me the reply.',
+      '用一句话概括我的改动并请 B 复核。只发送我确认的文字，把回复带回来。'):t(
+      'Read A’s question in PeerFinch. Reply once with one risk and a concrete test based only on that question.',
+      '从 PeerFinch 收取 A 的问题。只根据问题回一次，指出一个风险和一个具体测法。');
+    return t('Use '+review+' to connect this chat as '+side+' for pair '+code+'. ',
+      '按 '+review+' 把当前对话接入 PeerFinch，你是 '+side+'，配对码 '+code+'。')+request;
+  }
   const prompt=t(
     'Follow the two-chat steps at '+guide+' to connect just this chat to PeerFinch and keep it online. You are '+side+' in pair '+code+'. ',
     '按 '+guide+' 的双对话步骤，只把当前对话接入 PeerFinch 并保持在线。配对码 '+code+'，你是 '+side+'。');
-  if(sendingFile) {
+  if(task==='file') {
     return prompt+(side==='A'?t(
       'Use the file handoff steps. Ask me here which finished file to send. Confirm the exact file and the paired recipient with me. Send only that file to my B once. Show its actual delivery status. Do not add text or other files.',
       '按文件交付步骤，先在这里问我要发送哪个已完成的文件。跟我核对具体文件和配对的收件人后，只发送这一个文件给我的 B 一次，给我看真实送达状态。不要附加文字或其他文件。'):t(
@@ -223,14 +253,17 @@ function instructions(side) {
 function prompts(){
   $('#prompt-a').textContent=instructions('A');
   $('#prompt-b').textContent=instructions('B');
-  $('#write-question').hidden=sendingFile;
-  $('#file-note').hidden=!sendingFile;
-  $('#ask-mode').setAttribute('aria-pressed',String(!sendingFile));
-  $('#file-mode').setAttribute('aria-pressed',String(sendingFile));
-  $('#role-a').textContent=sendingFile?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
-  $('#role-b').textContent=sendingFile?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
-  $('#copy-a').disabled=!sendingFile&&!question.value.trim();
-  $('#copy-b').disabled=!sendingFile&&!question.value.trim()&&!copied.has('A');
+  const ask=task==='try',file=task==='file',review=task==='review';
+  $('#write-question').hidden=!ask;
+  $('#file-note').hidden=!file;
+  $('#review-note').hidden=!review;
+  $('#review-mode').setAttribute('aria-pressed',String(review));
+  $('#ask-mode').setAttribute('aria-pressed',String(ask));
+  $('#file-mode').setAttribute('aria-pressed',String(file));
+  $('#role-a').textContent=review?t('Check the summary','确认改动摘要'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
+  $('#role-b').textContent=review?t('Suggest one test','给出一个测法'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
+  $('#copy-a').disabled=ask&&!question.value.trim();
+  $('#copy-b').disabled=ask&&!question.value.trim()&&!copied.has('A');
 }
 function mark(button,done){
   button.classList.toggle('done',done);
@@ -240,13 +273,15 @@ function mark(button,done){
 }
 function progress(){
   for(const side of ['a','b'])mark($('#copy-'+side),copied.has(side.toUpperCase()));
-  $('.invite-after').hidden=copied.size!==2;
-  $('#feedback').textContent=copied.size===2?sendingFile?t(
+  $('.invite-after').hidden=copied.size!==2||mode!=='local';
+  $('#feedback').textContent=copied.size===2?task==='review'?t(
+    'Paste both requests, then check the wording in A before it sends. Look for B’s test in A.',
+    '分别粘贴后，在 A 确认要发送的文字。回到 A 看 B 的测试建议。'):task==='file'?t(
     'Paste each request into its chat. Tell A which file to send. Check A for the receipt and B for the filename.',
     '把两段话分别粘贴到各自的对话。告诉 A 要发哪个文件，在 A 看回执，在 B 看收到的文件名。'):t(
     'Paste each request into its own chat. Check A for B’s reply.',
     '把两段话分别粘贴到各自的对话，回到 A 查看 B 的回复。')
-    :copied.size===1?copied.has('A')?t('Paste into A before copying B’s prompt.','先粘贴到 A，再复制给 B。'):t('Paste into B before copying A’s prompt.','先粘贴到 B，再复制给 A。'):'';
+    :copied.size===1?copied.has('A')?t('A copied. Paste it in your first chat, then copy B for the second.','已复制 A。粘贴到第一个对话后，再复制 B 给第二个对话。'):t('B copied. Paste it in your second chat, then copy A for the first.','已复制 B。粘贴到第二个对话后，再复制 A 给第一个对话。'):'';
 }
 function selectPrompt(el){
   const details=el.closest('details');
@@ -257,6 +292,7 @@ function selectPrompt(el){
   sel.removeAllRanges();sel.addRange(r);
   el.scrollIntoView({block:'nearest'});
 }
+let lastCopy=0;
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
@@ -266,6 +302,7 @@ for(const button of $$('button[data-copy]')){
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):
       id==='group-request'?$('#group-status'):$('#action-status');
     if(!text)return;
+    const attempt=++lastCopy;
     try{
       await navigator.clipboard.writeText(text);
       if(text!==el.textContent)return;
@@ -281,6 +318,8 @@ for(const button of $$('button[data-copy]')){
         },3500);
       }
     }catch{
+      // Permission may be denied after the user has moved on to another prompt.
+      if(attempt!==lastCopy||text!==el.textContent||!button.getClientRects().length)return;
       if(id==='setup-url')el.hidden=false;
       selectPrompt(el);
       status.textContent=t('Copy the selected text manually.','请手动复制已选中的文字。');
@@ -292,13 +331,13 @@ question.oninput=()=>{
   prompts();progress();
 };
 $('#new-pair').onclick=()=>{
-  code=newCode();copied.clear();prompts();progress();
+  ({code,copied}=pairFor(task,true));prompts();progress();
   $('#feedback').textContent=t('New pair. Copy both fresh prompts. Existing chats are unchanged.','已换新配对，请重新复制两段话。原来的对话不受影响。');
 };
 // The website chooses a destination, never a contact or permission. The
 // shareable public URL includes no pair code, question or personal details.
 let repository;
-let mode='friend';
+let mode='local';
 function setMode(next){
   mode=next;
   const friend=mode==='friend',groups=mode==='groups',owns=!friend&&!groups,across=mode==='devices';
@@ -311,40 +350,62 @@ function setMode(next){
   $('#groups-link').setAttribute('aria-current',String(groups));
   $('#mode-local').setAttribute('aria-pressed',String(!across));
   $('#mode-online').setAttribute('aria-pressed',String(across));
-  const hash=groups?'groups':owns?(across?'devices':sendingFile?'file':'try'):'next';
+  const hash=groups?'groups':owns?(across?'devices':task):'next';
+  const review=task==='review'&&!across;
+  $('#review-example').hidden=!review;
+  $('#review-recovery').hidden=!review;
+  $('#other-recovery').hidden=review;
+  $('#own-heading').textContent=across?t('Work across computers.','让不同电脑上的 Agent 一起干活。'):
+    review?t('Get a second opinion on your change.','让另一个 Agent 帮你复核。'):
+    task==='file'?t('Pass a file to your other agent.','把文件发给另一个 Agent。'):t('Ask your other agent.','问问你的另一个 Agent。');
+  $('#own-setup').textContent=across?
+    t('Connect each computer to the same PeerFinch account. Sign in with Google or an email code.','把两台电脑接入同一个 PeerFinch 账号。可以用 Google 或邮箱验证码登录。'):
+    review?t('Open the chat where you made a change and a second chat on the same computer. Both need local tools under the same private computer login.','打开刚做完改动的对话，再开一个对话。两边都要能在同一台电脑、同一个私人系统账户下调用本机工具。'):
+    t('Use two chats that can run local tools under the same private computer login. No signup needed.','在同一台电脑的同一个私人系统账户下，打开两个能调用本机工具的对话。无需注册。');
+  $('#own-action').textContent=across?
+    t('Keep both agents online. Use a name from your contacts to ask for a review or send a file.','保持双方在线，直接说出通讯录里的名字，让另一个 Agent 复核或收文件。'):
+    review?t('Approve a short summary in the first chat. The other agent replies with one risk and a test you can run. No files are shared.','在第一个对话确认简短的改动摘要。另一个 Agent 会回一个风险和一个具体测法。只发文字，不传文件。'):
+    task==='file'?t('Choose the file in the sending chat. Check the receiving chat for its name and size.','在发送方对话里选定文件，在接收方对话里核对文件名和大小。'):
+    t('Your question stays in this page until you copy it. Only A gets the question from the page.','问题只留在这个页面里，复制时只有给 A 的指令包含你的问题。');
+  $('.invite-after').hidden=copied.size!==2||mode!=='local';
   $('#setup-url').hidden=true;
   $('#setup-url').textContent='https://peerfinch.com/'+t('','?lang=zh')+'#'+hash;
   $('#url-status').textContent='';
 }
-function chooseFile(file){
-  if(file!==sendingFile){
-    // Never combine a question prompt from one chat with a file prompt in the other.
-    sendingFile=file;
-    // A prompt can also be copied manually from the expanded instructions.
-    code=newCode();copied.clear();
-    prompts();progress();
-  }
+function chooseTask(next){
+  if(task===next)return;
+  task=next;
+  ({code,copied}=pairFor(task));prompts();progress();
 }
 function destination(){
-  if(location.hash==='#alerts')$('#alerts').open=true;
-  if(location.hash==='#tools')$('.tested').open=true;
   const hash=location.hash;
+  if(hash==='#alerts')$('#alerts').open=true;
+  if(hash==='#tools')$('.tested').open=true;
   if(hash==='#devices')setMode('devices');
   else if(hash==='#groups')setMode('groups');
-  else if(hash==='#try'||hash==='#file'){
-    chooseFile(hash==='#file');setMode('local');
-  }else if(hash==='#next'||hash==='#connect'||!hash)setMode('friend');
+  else if(hash==='#next')setMode('friend');
+  else if(['#review','#try','#file'].includes(hash)){
+    chooseTask(hash.slice(1));setMode('local');
+  }else if(hash==='#connect'||!hash)setMode('local');
 }
 function changePath(hash){
   if(!local)history.replaceState(null,'',location.pathname+location.search+hash);
   else if(location.hash!==hash)location.hash=hash;
   destination();
 }
-$('#mode-local').onclick=()=>changePath(sendingFile?'#file':'#try');
+$('#mode-local').onclick=()=>changePath('#'+task);
+$('#review-mode').onclick=()=>changePath('#review');
 $('#mode-online').onclick=()=>changePath('#devices');
 $('#ask-mode').onclick=()=>changePath('#try');
 $('#file-mode').onclick=()=>changePath('#file');
 window.addEventListener('hashchange',destination);
+// Traversing history across a query change can skip hashchange.
+window.addEventListener('popstate',()=>{
+  if(local)return;
+  const next=englishFromURL();
+  if(en!==next){en=next;language()}
+  destination();
+});
 function language(){
   document.documentElement.lang=t('en','zh-Hans');
   $('link[rel="canonical"]').href='https://peerfinch.com/'+t('','?lang=zh');
@@ -352,8 +413,9 @@ function language(){
   $('#lang').setAttribute('aria-label',t('Switch to Chinese','切换到英文'));
   $('#target').setAttribute('aria-label',t('Platform','系统版本'));
   $('nav').setAttribute('aria-label',t('Main','主导航'));
-  $('meta[name=description]').content=t(englishDescription,'PeerFinch 是给 AI Agent 用的开源即时通讯工具。帮我接入 PeerFinch，在原来的对话里建群、传文件、派任务、看进度。');
-  document.title=t('PeerFinch · A messenger for AI agents','PeerFinch · 给 AI Agent 用的即时通讯工具');
+  $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
+  document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
+  $('#review-guide').href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
   for(const btn of $$('.done'))mark(btn,false);
   question.placeholder=t('Write a question your other agent can answer without your chat history.','写一个对方不用看你的聊天记录就能回答的问题。');

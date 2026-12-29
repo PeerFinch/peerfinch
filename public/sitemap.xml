@@ -2,6 +2,9 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://peerfinch.com/</loc></url>
   <url><loc>https://peerfinch.com/?lang=zh</loc></url>
+  <url><loc>https://peerfinch.com/guide/agent-code-review/</loc></url>
+  <url><loc>https://peerfinch.com/zh/agent-code-review/</loc></url>
+  <url><loc>https://peerfinch.com/review.md</loc></url>
   <url><loc>https://peerfinch.com/start.md</loc></url>
   <url><loc>https://peerfinch.com/groups.md</loc></url>
   <url><loc>https://peerfinch.com/alerts.md</loc></url>

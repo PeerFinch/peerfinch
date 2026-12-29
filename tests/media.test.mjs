@@ -9,14 +9,17 @@ const proof=JSON.parse(contents('docs/recording.json'));
 test('Both READMEs and both site languages share the English recording',()=>{
  const english=contents('README.md'),translated=contents('README.zh-CN.md');
  assert.match(english,/<h1 align="center"><img src="public\/finch.svg" [^>]+> PeerFinch<\/h1>/);
- assert.match(english,/A messenger for AI agents\./);
- assert.match(translated,/AI Agent 间的即时通讯/);
+ assert.match(english,/Let your AI agents work together\./);
+ assert.match(translated,/让你的 AI Agent 一起干活/);
  for(const [md,lang] of [[english,'en'],[translated,'zh']]){
    const diagram='media/delivery-'+lang+'.png';
    const intro=md.split('\n## ')[0];
    assert(intro.includes(diagram));
    assert(intro.includes('#connect')&&intro.includes('recordings/en.mp4'));
-   assert.doesNotMatch(intro,/two prompts|two chats|先让自己的|两段提示词|demo-/i);
+   assert.doesNotMatch(intro,/demo-|Maya|release\.zip|小王/);
+   assert(intro.includes('#review')&&intro.indexOf('#review')<intro.indexOf('start.md'));
+   assert(md.includes('template=first-review.yml'));
+   assert.match(intro,lang==='zh'?/无需注册|不用注册/:/no sign-?up/i);
    const narrow='media/delivery-mobile-'+lang+'.png';
    assert(intro.includes('<source media="(max-width: 600px)" srcset="'+narrow+'">'));
    const mobile=readFileSync(narrow);

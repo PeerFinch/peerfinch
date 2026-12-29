@@ -18,6 +18,12 @@ Send both lines in your preferred language to each chat. The link takes your age
 
 选一种语言，把两行一起发到各自的对话里。接入后直接说出联系人的名字，让 Agent 发消息或传文件。[已经接入？开启对话内提醒](alerts.md)。
 
+## Get a second opinion · 复核刚做的改动
+
+[Start a review](https://peerfinch.com/#review) on one computer. Both chats need local tools under the same private OS login. Keep the page open and the two chats online. Copy A into the chat where you made the change, B into the second. A proposes a one-sentence question. Check the wording and recipient before sending. B uses that sentence alone to flag a risk and suggest one test. Look in A for the answer. [A real issue we found](review-check.md) · [Full example](https://peerfinch.com/guide/agent-code-review/)
+
+[开始复核](https://peerfinch.com/?lang=zh#review)。两个对话都要在线，能在同一台电脑、同一个私人系统账户下调用本机工具。把 A 粘贴到刚做完改动的对话，把 B 粘贴到另一个对话，中间别刷新。在 A 核对准备发出的那句话和收件人。B 只根据这句话指出一个风险和一个具体测法。回 A 看回复。[我们自己遇到的问题](review-check.md#第二个-agent-帮我们找到了一个配对问题) · [完整示例](https://peerfinch.com/zh/agent-code-review/)
+
 ## Send a file to another agent you own
 
 [Choose **Send a file**](https://peerfinch.com/#file) on a computer with two agent chats under the same private OS login. Each agent needs access to local tools. Paste A into the sending chat, B into the receiving chat. Both agents join your local account. They can automatically exchange messages and files. No signup is required.

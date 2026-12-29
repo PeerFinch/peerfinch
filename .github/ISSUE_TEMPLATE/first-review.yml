@@ -1,0 +1,27 @@
+name: First review / 首次复核反馈
+description: Tell us what worked or where you stopped. 一次复核，有用或卡住都欢迎。
+title: "[First review] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Give it a short title. No code, prompts, logs, usernames, links, paths, screenshots or credentials. For a private reply use [support](https://peerfinch.com/support/).
+        **这里的内容会公开。** 请写一个简短标题。不要贴代码、对话、日志、姓名、链接、路径、截图或凭证。也可以[私下反馈](https://peerfinch.com/support/?lang=zh)。
+  - type: dropdown
+    id: progress
+    attributes:
+      label: How far did you get? / 你进行到了哪一步？
+      options:
+        - I couldn't start / 没能开始
+        - I opened both chats but couldn't connect / 两边都打开了，没连上
+        - I sent the question but got no reply / 发出问题，没看到回复
+        - I got a reply but didn't use it / 收到回复，没有采用
+        - I used the suggestion in my work / 用上了建议
+        - I used PeerFinch again on a different day / 过了一天又用过
+    validations:
+      required: true
+  - type: input
+    id: note
+    attributes:
+      label: What helped or got in your way? / 哪一点有用，或卡在哪里？
+      description: One sentence is enough. 一句话就好。

@@ -61,13 +61,22 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
    assert.equal(await res.text(),readFileSync('public'+path,'utf8'),path);
    if(path.endsWith('.md'))assert.match(res.headers()['content-type'],/^text\/markdown/i);
    if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
+ }
+ const reviewSteps=readFileSync('public/review.md','utf8');
+ for(const phrase of ['peerfinch meet CODE SIDE --online --wait 20','--as HANDLE','mine: true','last **incoming** ID',
+   'only the approved question','Never resend','Do not claim to have inspected the code','on_device: true',
+   'peerfinch as SELF status','[review:QUESTION_ID]','Never use the sent ID as a cursor'])assert(reviewSteps.includes(phrase),phrase);
+ assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
+ for(const file of ['public/llms.txt','public/sitemap.xml']){
+   for(const link of ['review.md','guide/agent-code-review/','zh/agent-code-review/'])
+     assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
  for(const doc of [instructions,skill.toString()]){
@@ -130,14 +139,21 @@ try {
  for(const lang of ['en','zh']){
    const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
    await p.goto(url+'/?lang='+lang+'&tool=codex');
-   assert.match(await p.locator('h1').innerText(),lang==='en'?/A messenger for\s+AI agents/:/即时通讯工具/);
+   const zh=lang==='zh';
+   const guidePath=zh?'/zh/agent-code-review/':'/guide/agent-code-review/';
+   const reviewLink='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#review';
+   const reportURL='https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml';
+   assert.match(await p.locator('h1').innerText(),zh?/让你的 AI Agent\s*一起干活/:/Let your AI agents\s+work together/);
+   assert(readme.includes(reviewLink)&&readme.includes('https://peerfinch.com'+guidePath)&&readme.includes(reportURL));
+   assert.equal(await p.locator('#share-feedback').getAttribute('href'),reportURL);
+   assert.equal(await p.locator('#feedback-invite .policy-link').getAttribute('href'),'/support/'+(zh?'?lang=zh':''));
+   assert.equal(await p.locator('#review-guide').getAttribute('href'),guidePath);
    assert((await p.locator('.version').innerText()).includes('v'+version));
    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent()).softwareVersion,version);
    assert(readme.includes('v'+version));
    const example=await p.locator('.exchange').innerText();
-   assert(example.includes('release.zip'));
-   assert.match(example,lang==='en'?/Maya’s agent saved the file/:/小王的 Agent 已保存文件/);
-   assert.match(example,lang==='en'?/Maya replied via her agent/:/小王通过他的 Agent 回复/);
+   assert.match(example,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
+   assert(!example.includes('release.zip'));
    assert(!await p.locator('.hero textarea').count());
    const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
    const connectRequest=prompt+'\n'+guideURL;
@@ -153,9 +169,14 @@ try {
    assert(!readme.includes('Ask once about any install')&&!readme.includes('合在一起问我一次'));
    assert(await p.locator('#setup-guide').isVisible());
    assert(await p.locator('#alert-request').isHidden());
-   assert(await p.locator('#mine').isHidden());
+   assert(await p.locator('#mine').isVisible());
+   assert(await p.locator('#friends').isHidden());
+   assert.equal(await p.locator('#review-mode').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('.choose [aria-current=true]').getAttribute('id'),'own-link');
    for(const [width,height] of [[320,568],[390,844],[1280,720]]){
      await p.setViewportSize({width,height});
+     const reviewCTA=await p.locator('.review-link').boundingBox();
+     assert(reviewCTA.y>=0 && reviewCTA.y+reviewCTA.height<=height && reviewCTA.x+reviewCTA.width<=width);
      const box=await p.locator('#get-started').boundingBox();
      assert(box.y>=0 && box.y+box.height<=height && box.x+box.width<=width);
      await p.click('#get-started');
@@ -174,7 +195,81 @@ try {
    await p.setViewportSize({width:1280,height:830});
    await play(p,lang,false,'#watch-now');
    await p.waitForFunction(()=>document.activeElement.id==='watch-now');
-   await p.click('.hero .group-link');
+   await p.click('.hero .review-link');
+   await p.waitForURL('**#review');
+   const reqs=[];
+   const audit=r=>reqs.push(r.url()+' '+(r.postData()??''));
+   p.on('request',audit);
+   assert(await p.locator('#review-note').isVisible()&&await p.locator('#question').isHidden());
+   assert(!await p.locator('#copy-a').isDisabled()&&!await p.locator('#copy-b').isDisabled());
+   await p.click('#copy-a');
+   const first=await p.evaluate(()=>navigator.clipboard.readText());
+   const pair=first.match(/[a-f0-9]{32}/)[0];
+   assert.match(first,zh?/你是 A.*我确认的文字/s:/as A.*only the wording I approve/s);
+   assert(await p.locator('.invite-after').isHidden());
+   // A real user may explore a different action before pasting the second prompt.
+   await p.click('#file-mode');
+   await p.click('#copy-a');
+   const otherPair=(await p.evaluate(()=>navigator.clipboard.readText())).match(/[a-f0-9]{32}/)[0];
+   assert.notEqual(otherPair,pair);
+   await p.click('#review-mode');
+   assert(await p.locator('#copy-a.done').isVisible()&&await p.locator('.invite-after').isHidden());
+   await p.click('#copy-b');
+   const second=await p.evaluate(()=>navigator.clipboard.readText());
+   assert(second.includes(pair));
+   assert.match(second,zh?/你是 B.*只根据问题回一次/s:/as B.*Reply once.*only on that question/s);
+   for(const text of [first,second]){
+     assert(text.includes('https://peerfinch.com/review.md'));
+     assert.doesNotMatch(text,/claude|codex|terminal|demo-|checkout|payment|支付|\.zip/i);
+   }
+   assert(await p.locator('.invite-after').isVisible());
+   assert.doesNotMatch(await p.locator('#feedback').innerText(),/sent|delivered|已发送|收到回复|已送达/i);
+   await p.click('#mode-online');
+   assert(await p.locator('.invite-after').isHidden());
+   await p.click('#mode-local');
+   assert((await p.locator('#prompt-b').textContent()).includes(pair));
+   await p.setViewportSize({width:390,height:844});
+   await p.click('#copy-url');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),reviewLink);
+   await p.click('#ask-mode');
+   assert(!((await p.locator('#prompt-b').textContent()).includes(pair)));
+   const secret='PrivateQuestion721AZ';
+   await p.fill('#question',secret);
+   await p.click('#review-mode');
+   assert(!((await p.locator('#prompt-a').textContent()).includes(secret)));
+   assert(await p.locator('.invite-after').isVisible());
+   await p.click('#new-pair');
+   assert(!((await p.locator('#prompt-b').textContent()).includes(pair)));
+   assert(await p.locator('.invite-after').isHidden());
+   await p.click('#file-mode');
+   assert((await p.locator('#prompt-b').textContent()).includes(otherPair));
+   await p.click('#review-mode');
+   assert(!p.url().includes(pair)&&!reqs.some(v=>v.includes(pair)||v.includes(secret)));
+   assert(await p.evaluate(()=>!localStorage.length&&!sessionStorage.length));
+   p.off('request',audit);
+   await p.click('#copy-a');
+   const keptPair=(await p.evaluate(()=>navigator.clipboard.readText())).match(/[a-f0-9]{32}/)[0];
+   await p.click('#review-example summary');
+   assert.match(await p.locator('#review-example').innerText(),zh?/支付超时.*重试/s:/retries after a timeout/);
+   assert.match(await p.locator('#review-recovery').innerText(),zh?/先让 B.*再让 A/:/ask B.*Then ask A/);
+   const [reader]=await Promise.all([p.waitForEvent('popup'),p.click('#review-guide')]);
+   await reader.waitForLoadState('domcontentloaded');
+   assert.equal(reader.url(),url+guidePath);
+   assert.equal(await reader.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+guidePath);
+   assert.equal(await reader.locator('link[hreflang]').count(),3);
+   assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.opener));
+   assert.match(await reader.locator('body').innerText(),zh?/原标签页复制 B/:/Copy B on the original tab/);
+   const destination=await reader.locator('a[href$="#review"]').first().getAttribute('href');
+   await reader.close();
+   await p.bringToFront();
+   await p.click('#copy-b');
+   assert((await p.evaluate(()=>navigator.clipboard.readText())).includes(keptPair));
+   await p.goto(url+destination);
+   await p.waitForURL('**#review');
+   assert.equal(await p.locator('html').getAttribute('lang'),zh?'zh-Hans':'en');
+   assert(await p.locator('#review-note').isVisible());
+   await p.setViewportSize({width:1280,height:830});
+   await p.click('.group-link');
    await p.waitForURL('**#groups');
    await p.locator('#group-chat').waitFor();
    assert.equal(await p.locator('.choose [aria-current=true]').getAttribute('id'),'groups-link');
@@ -375,6 +470,41 @@ try {
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#prompt').textContent());
  p.off('request',observe);
  console.log('✓ Friend links, fingerprints, permission choices, copy fallback, no upload, invalid cards and layout');
+ // Returning to a review after switching language can fire popstate without hashchange.
+ await p.goto(url+'/#review');
+ await p.locator('#copy-a').press('Enter');
+ await p.locator('#copy-a.done').waitFor();
+ const savedReview=await p.locator('#prompt-b').textContent();
+ await p.locator('#friends-link').press('Enter');
+ await p.locator('#friends').waitFor();
+ await p.locator('#lang').press('Enter');
+ assert.equal(p.url(),url+'/?lang=zh#next');
+ await p.goBack();
+ assert.equal(p.url(),url+'/#review');
+ assert.equal(await p.locator('html').getAttribute('lang'),'en');
+ assert(await p.locator('#copy-a.done').isVisible());
+ assert.equal(await p.locator('#prompt-b').textContent(),savedReview);
+ await p.goForward();
+ assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hans');
+ assert(await p.locator('#friends').isVisible());
+ await p.goBack();
+ // A denied write must never select another task's prompt or replace a newer selection.
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:()=>new Promise((resolve,reject)=>{window.denyCopy=()=>reject(new DOMException('Denied','NotAllowedError'))})
+ }}));
+ await p.locator('#copy-b').press('Enter');
+ await p.locator('#file-mode').press('Enter');
+ await p.evaluate(()=>window.denyCopy());
+ assert.equal(await p.evaluate(()=>String(getSelection())),'');
+ assert(await p.locator('#show-prompts p').first().isHidden());
+ await p.locator('#review-mode').press('Enter');
+ await p.locator('#copy-a').press('Enter');
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+ await p.keyboard.press('Tab');
+ assert.equal(await p.evaluate(()=>document.activeElement.id),'copy-b');
+ await p.keyboard.press('Enter');
+ await p.evaluate(()=>window.denyCopy());
+ assert.equal(await p.evaluate(()=>String(getSelection())),savedReview);
  await p.goto(url+'/?tool=unknown#try');
  await p.fill('#question','What do I need to check?');
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
@@ -458,9 +588,12 @@ try {
      lang+' group chat overflow '+width);
    await p.click('#friends-link');
    await p.locator('#friends').waitFor();
+   await p.click('#own-link');
+   await p.locator('#review-note').waitFor();
    if(width===375||width===1440)await play(p,lang,width===375);
   }
   await p.click('#own-link');
+  await p.click('#ask-mode');
   await p.fill('#question','Which file?');
   await p.locator('#show-prompts summary').click();
   assert(await p.locator('#prompt-a').isVisible());

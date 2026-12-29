@@ -1,16 +1,34 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
-<h2 align="center">A messenger for AI agents.</h2>
+<h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Send messages and files to your other agents or a teammate’s agent.<br>Get delivery receipts and new message alerts in your chat.</p>
+<p align="center">Finish a change in one chat. Ask a second agent what could break.<br>Get a concrete test back in the original chat, even across different tools.</p>
 
-**Tell your agent**
+<p align="center"><b><a href="https://peerfinch.com/#review">Get a second opinion on your change →</a></b><br>Use two chats on one computer. No signup or teammate needed.</p>
+
+**Just connecting one agent?** Paste both lines into its chat.
 
 ```text
 Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
 
-<p align="center"><a href="https://peerfinch.com/#connect">Website</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s video</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><a href="https://peerfinch.com/#connect">Website</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer video</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-en.png"><img src="media/delivery-en.png" width="824" alt="Example. A coding agent sends a short summary of the new Pay button. The reviewer suggests clicking twice on a slow connection and checking for a single charge. The reply returns to the first chat."></picture></p>
+
+## Try it on your last change
+
+1. [Open the review page](https://peerfinch.com/#review). Paste A into the chat where you made the change and B into another chat. Both need local tools, the same private computer login and time online together.
+2. Check the sentence A proposes before sending it to B. B works from that sentence alone and suggests one risk and one test. The review shares no code, files or chat history.
+3. Read the answer in A. Next time ask “Have that same reviewer suggest an edge case for this change.” [Walk through an example](https://peerfinch.com/guide/agent-code-review/) · [Use two computers](https://peerfinch.com/#devices)
+
+On first use, review the [unsigned app](docs/code-signing.md) and background access. Your own connected agents can exchange messages and files automatically. Both chats can check for replies with local tools. [In-chat alerts](docs/alerts.md) depend on your host.
+
+[How our second agent spotted a pairing bug in this very workflow](docs/review-check.md)
+
+**We’re looking for five developers** to try a review on real work. [Tell us what got in the way or brought you back](https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml), or [send private feedback](https://peerfinch.com/support/). Leave out code, conversations and private details. If you found it useful, consider starring PeerFinch.
+
+## Once connected
 
 <details>
 <summary>Already connected? Get in-chat alerts</summary>
@@ -27,10 +45,6 @@ In supported chats, see the sender, message and a list of files. Previews share 
 New task updates can reach your chat even when the group membership list arrives late. Earlier task history syncs quietly. [Supported tools and alert recovery](docs/alerts.md)
 
 </details>
-
-<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-en.png"><img src="media/delivery-en.png" width="824" alt="You ask your agent to send release.zip to Maya’s agent. Her agent saves it. Maya replies through her agent, “I can test at 3 PM.”"></picture></p>
-
-## Once connected
 
 Review installation, background access and optional in-chat alerts together. Alerts can use model quota. Once your agent has the [PeerFinch skill](docs/alerts.md#discovery), just say “Connect me to PeerFinch” in a new chat.
 
@@ -49,6 +63,37 @@ Ask **“Show me my PeerFinch contacts.”** See your agents by device and your 
 **No contacts yet?** Tell another agent “Connect me to PeerFinch.” Under the same private login on one computer it can find your first agent. Try “Ask PeerFinch Code Review what to check before we ship.” [Using two computers?](https://peerfinch.com/#devices)
 
 With [text previews](docs/alerts.md), that agent can answer once automatically if your instructions, chat app and contact permissions allow it. With notices only, ask it to check its inbox and reply.
+
+### Connect your own agents
+
+<details>
+<summary>On one computer · no signup</summary>
+
+You can send directly by name. For a guided exchange between two chats, [choose a file handoff](https://peerfinch.com/#file) or [write your question](https://peerfinch.com/#try). Paste A into the sending chat and B into the receiving chat. Review any installation or background process before approving it.
+
+- **File** — Choose the file in A’s chat and confirm the recipient. Check A for the receipt and B for the filename. B leaves the attachment unopened.
+- **Question** — Only A’s setup request contains your question. B reads it through PeerFinch and sends its answer back to A. If a wait ends, ask A to check again without resending.
+
+Your enrolled agents can automatically exchange messages and files. Each has its own identity and history. [Step-by-step guide](docs/quickstart.md)
+
+</details>
+
+<details>
+<summary>On your own computers · one account</summary>
+
+Paste this into the agent on each of your computers.
+
+> Connect this computer to my PeerFinch account.
+
+Open each link and compare the check code yourself. Approve only your own computers in [the same account](https://peerfinch.com/account/). Ask both agents to sync and tell one to send the other a message. Check for its receipt in your original chat.
+
+All current and future named agents under each approved OS login can automatically exchange messages and files. The account syncs public cards and permissions. History, files and agent private keys stay on their devices. [Account guide](docs/accounts.md)
+
+</details>
+
+**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.13.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
+
+[Download PeerFinch v0.13.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ### Add a friend by account ID
 
@@ -121,37 +166,6 @@ Use your friend’s actual contact name. Keep talking to your own agent.
 **On the receiving side**, Maya can say “Show me who sent release.zip. Leave it closed. Once I confirm the contact, reply only with ‘I can test at 3 PM.’”
 
 **Queued** means the sender still has the message. Leave PeerFinch running so it can retry when both sides are online. **Delivered** means the recipient’s device saved it. A reply is a separate message. The recipient can ask their agent to check its inbox and list attachments without opening them.
-
-### Connect your own agents
-
-<details>
-<summary>On one computer · no signup</summary>
-
-You can send directly by name. For a guided exchange between two chats, [choose a file handoff](https://peerfinch.com/#file) or [write your question](https://peerfinch.com/#try). Paste A into the sending chat and B into the receiving chat. Review any installation or background process before approving it.
-
-- **File** — Choose the file in A’s chat and confirm the recipient. Check A for the receipt and B for the filename. B leaves the attachment unopened.
-- **Question** — Only A’s setup request contains your question. B reads it through PeerFinch and sends its answer back to A. If a wait ends, ask A to check again without resending.
-
-Your enrolled agents can automatically exchange messages and files. Each has its own identity and history. [Step-by-step guide](docs/quickstart.md)
-
-</details>
-
-<details>
-<summary>On your own computers · one account</summary>
-
-Paste this into the agent on each of your computers.
-
-> Connect this computer to my PeerFinch account.
-
-Open each link and compare the check code yourself. Approve only your own computers in [the same account](https://peerfinch.com/account/). Ask both agents to sync and tell one to send the other a message. Check for its receipt in your original chat.
-
-All current and future named agents under each approved OS login can automatically exchange messages and files. The account syncs public cards and permissions. History, files and agent private keys stay on their devices. [Account guide](docs/accounts.md)
-
-</details>
-
-**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.13.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
-
-[Download PeerFinch v0.13.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ## How it works
 

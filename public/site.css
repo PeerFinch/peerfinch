@@ -7,7 +7,7 @@ button:disabled{cursor:not-allowed}
 p,h1,h2,h3,figure{margin:0}
 .top{height:90px}
 nav,.navside,.get,.links,.version,footer,.policies{display:flex;align-items:center}
-nav{gap:clamp(20px,2.7vw,38px);font-size:15px;font-weight:550}
+nav{gap:clamp(14px,5vw - 34px,36px);font-size:15px;font-weight:550}
 .navside{gap:17px;font-size:14px;font-weight:600}
 #lang{padding:9px}
 .get{gap:6px;border-radius:40px;border:1px solid #b1cbc0;padding:10px 17px}
@@ -187,25 +187,28 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 #lang{min-width:42px;justify-content:center}
 .top{height:90px}
 .wrap{width:min(88%,1224px)}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:5.6%;align-items:center;padding:clamp(52px,7vh,88px) 0 clamp(66px,10vh,126px)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:5.6%;align-items:center;padding:clamp(36px,5vh,76px) 0 clamp(48px,7vh,100px)}
 .intro{min-width:0}
 .version{font-size:14px}
-h1,:lang(zh-Hans) h1{font-size:clamp(47px,5.12vw,73px);line-height:1.055;font-weight:710;letter-spacing:-.061em;margin:23px 0 25px}
-h1 em{color:var(--green);font-style:normal}
-:lang(zh-Hans) h1{line-height:1.15;letter-spacing:-.056em}
-.lede{max-width:25.8em;font-size:clamp(18px,1.46vw,21px);color:#385850;line-height:1.56;letter-spacing:-.01em;text-wrap:pretty}
-:lang(zh-Hans) .lede{line-height:1.66;text-wrap:balance}
-.group-link{display:inline-block;color:var(--green);text-decoration:underline;text-decoration-color:#87b9a7;text-underline-offset:4px}
-.group-link:hover{color:var(--ink);text-decoration-color:currentColor}
-.actions,.actions button,.solo,.exchange,.exchange figcaption,.route,.packet,.saved,.bubble.reply,.choose,.setup-head,.task-pick{display:flex;align-items:center}
-.quick-start{margin-top:27px;max-width:445px}
+.hero h1{font-size:clamp(45px,5.05vw,71px);line-height:1.055;font-weight:710;letter-spacing:-.061em;margin:20px 0}
+.hero h1 em{display:block;color:var(--green);font-style:normal}
+:lang(zh-Hans) .hero h1{line-height:1.15;letter-spacing:-.045em}
+.lede{max-width:27em;font-size:clamp(18px,1.42vw,20px);color:#385850;line-height:1.52;letter-spacing:-.01em;text-wrap:balance}
+:lang(zh-Hans) .lede{line-height:1.65}
+.actions,.actions button,.solo,.exchange,.route,.review-cta,.result-head,.choose,.setup-head,.task-pick{display:flex;align-items:center}
+.review-cta{margin-top:22px;flex-wrap:wrap;gap:10px 16px}
+.review-link{font-size:16px;min-height:51px;gap:16px;padding:12px 20px;box-shadow:0 5px 13px -7px #034e43a1}
+.review-link .icon{width:20px;height:20px}
+.review-cta>span{font-size:14px;font-weight:550;color:var(--soft)}
+.quick-start{margin-top:25px;max-width:455px}
 #first-label{font-size:15px;font-weight:600;margin-bottom:9px}
-.say{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 19px;background:#fff;border:1px solid #98cabc;box-shadow:0 5px 15px -7px #11433422;border-radius:18px}
+.say{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 19px;background:#fff;border:1px solid #b7d0c6;box-shadow:0 5px 15px -7px #11433422;border-radius:18px}
 #first-request,#alert-request{min-width:0;white-space:pre-line;user-select:all;line-height:1.38}
 #setup-guide,#alert-request a{font-size:clamp(12px,1.06vw,14px);line-height:1.4;letter-spacing:-.015em;color:#496960;overflow-wrap:anywhere}
 #setup-guide:hover,#alert-request a:hover{color:var(--green);text-decoration:underline}
 #first-prompt{font-size:clamp(18px,1.5vw,21px);font-weight:550;letter-spacing:-.02em;line-height:1.4}
-#get-started{flex:none;min-width:108px;gap:8px;padding:10px 14px}
+#get-started{flex:none;min-width:108px;gap:8px;padding:10px 14px;background:#e0f5eb;color:#06624e}
+#get-started:hover{background:#cff0e1}
 #get-started.done{background:#e0f6ea;color:#075b49}
 .find-guide,#first-status{font-size:14px;color:var(--soft);line-height:1.5}
 .find-guide summary{color:inherit;width:fit-content;font-weight:500;padding:10px 0}
@@ -222,34 +225,29 @@ h1 em{color:var(--green);font-style:normal}
 .solo{gap:6px;min-height:44px;width:fit-content;margin-top:5px;color:var(--green);font-size:15px;font-weight:600}
 .solo .icon{width:17px}
 .exchange{
-  padding:29px clamp(32px,3.1vw,50px) 38px;position:relative;isolation:isolate;flex-direction:column;
-  background:radial-gradient(ellipse at 65% 80%,#c3edde,transparent 75%),linear-gradient(132deg,#e3f7ea,#ddf2e7);
+  padding:30px clamp(32px,3.1vw,50px) 40px;position:relative;isolation:isolate;flex-direction:column;
+  background:radial-gradient(ellipse 63% 62% at 97% 27%,#ffebceab,transparent),radial-gradient(ellipse at 65% 80%,#c3edde,transparent 75%),linear-gradient(132deg,#e3f7ea,#ddf2e7);
   border-radius:32px;box-shadow:inset 0 0 0 1px #a9d5c470
 }
 .exchange:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#00604524 .8px,transparent 1px) 0 0/17px 17px;mask-image:linear-gradient(33deg,#0005,#000 56%,#0005)}
-.exchange figcaption{gap:8px;color:#426b60;font-size:13px;font-weight:550;align-self:flex-start;margin:0 0 16px 2px}
+.exchange figcaption{color:#396255;font-size:14px;font-weight:600;align-self:flex-start;margin:0 0 16px 2px}
 .bubble{background:#fff;max-width:min(94%,398px);border-radius:19px 19px 19px 5px;box-shadow:0 8px 19px #173e2f08,0 2px 3px #164b3514;padding:16px 22px 19px;align-self:flex-start}
 .bubble strong{display:block;color:var(--green);font-size:14px;line-height:1.4;font-weight:650;margin:0 0 4px}
 .bubble p{font-size:clamp(17px,1.37vw,20px);font-weight:500;line-height:1.42;letter-spacing:-.016em;text-wrap:pretty}
+.request p{text-wrap:balance}
 :lang(zh-Hans) .bubble p{line-height:1.55;letter-spacing:.005em;text-wrap:balance}
-.route{justify-content:space-between;align-self:stretch;gap:11px;margin:25px -8px 17px}
+.route{justify-content:space-between;align-self:stretch;gap:11px;margin:31px -8px}
 .agent{flex:none;display:grid;justify-items:center;gap:3px;width:108px}
 .bot{width:88px;height:auto;filter:drop-shadow(0 5px 0 #174d4024)}
 .agent strong{white-space:nowrap;font-size:15px;line-height:1.44}
-.line{flex:1;display:grid;justify-items:center;min-width:0;gap:17px;margin-top:-16px}
-.packet{background:#fff;box-shadow:0 3px 4px #173c3612,0 9px 22px #173c360b;gap:8px;font-size:15px;font-weight:620;line-height:1;letter-spacing:-.012em;padding:11px 14px;border-radius:12px}
-.packet .icon{color:#11755b;width:21px;height:21px}
-.airway{height:11px;width:100%;position:relative}
-.airway:before{content:"";position:absolute;top:5px;border-top:2px dashed #26957b;left:0;right:0}
-.airway:after{content:"";position:absolute;top:0;right:0;width:10px;height:10px;border:solid #087962;border-width:2px 2px 0 0;transform:rotate(45deg)}
-.airway i{position:absolute;top:2px;background:#158168;border-radius:50%;width:8px;height:8px}
-.airway img{position:absolute;height:auto;width:34px;left:52%;top:50%;transform:translate(-50%,-50%)}
-.saved{gap:7px;font-size:14px;line-height:1.48;color:#315749}
-.saved strong{white-space:nowrap;color:#005f4c;font-weight:650}
-.saved .icon{color:#047056;stroke-width:2.5;width:20px;height:20px}
-.bubble.reply{display:block;align-self:flex-end;margin-top:24px;background:#0b5045;border-radius:19px 19px 5px 19px;color:#fff}
-.bubble.reply strong{color:#a1f6d2}
-.bubble.reply p{font-size:18px}
+.line{flex:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-width:0;gap:3px;margin-top:-7px;color:#215f50;font-size:14px;font-weight:600;line-height:1.35;text-align:center}
+.airway{display:grid;place-items:center;width:100%;color:#208a72}
+.airway svg,.airway img{grid-area:1/1}
+.airway svg{width:100%;height:58px}
+.airway img{width:38px;height:auto}
+.bubble.reply{align-self:flex-end;max-width:min(95%,423px);background:#0b5045;border-radius:19px 19px 5px 19px;color:#fff}
+.result-head{justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:7px;font-size:13px;color:#d3f8e8}
+.result-head strong{color:#a1f6d2;margin:0}
 /* Choosing the person comes before choosing the device. */
 .setup{position:relative;border-top:1px solid var(--line);padding:clamp(44px,5vw,78px) 0 clamp(62px,6vw,92px)}
 .anchor{position:absolute;top:0;left:0}
@@ -297,20 +295,35 @@ h1 em{color:var(--green);font-style:normal}
 .states dd{margin:3px 0;color:#436259}
 #action-status:empty{display:none}
 .copy-example{min-height:44px}
+@media(max-width:1260px){
+ .top nav{font-size:14px;gap:15px}
+}
+@media(min-width:961px) and (max-width:1100px){
+ .top{gap:10px}.top nav{font-size:13px;gap:12px}
+ .top .navside{gap:6px}.top .navside .get{padding-inline:12px}
+ .top .brand{font-size:22px;gap:6px}.top .brand img{width:36px}
+}
+@media(min-width:961px) and (max-width:999px){.top .get .icon{display:none}}
 @media(max-width:1160px){
  .wrap{width:92%}.hero{gap:4%}
+ .review-cta{gap:8px 12px}.review-cta>span{font-size:13px}
+ .review-link{font-size:15px;padding:11px 15px;gap:11px}
  .actions{gap:0 13px}.actions button{font-size:14px}
- .agent{width:95px}.bot{width:79px}.agent strong{font-size:14px}.route{gap:8px}.packet{font-size:14px;padding:10px}
+ .agent{width:95px}.bot{width:79px}.agent strong{font-size:14px}.route{gap:8px}
  .exchange{padding:26px 32px 30px}
 }
 @media(min-width:901px) and (max-width:1030px){.actions time{display:none}.airway img{width:27px}}
+@media(min-width:901px) and (max-width:990px){
+ .review-cta{gap:8px}.review-link{font-size:14px;padding-inline:12px;gap:6px}
+ .review-cta>span{font-size:12px}
+}
 @media(max-width:960px){.top nav{display:none}}
 @media(max-width:900px){
  .hero,.split{width:min(90%,660px);grid-template-columns:minmax(0,1fr)}
  .setup{width:min(90%,660px)}.setup .split{width:100%;margin:26px 0 0}.setup-head{display:grid;justify-content:stretch}
  .choose a{flex:1;min-width:0;text-align:center}
  .top{height:76px}.hero{padding:31px 0 51px;gap:22px}
- h1,:lang(zh-Hans) h1{font-size:clamp(45px,8vw,63px);margin:16px 0 17px}
+ .hero h1{font-size:clamp(45px,8vw,63px);margin:16px 0 17px}
  .lede{max-width:29em;font-size:19px}
  .quick-start{margin-top:21px}
  .exchange{padding:24px 37px 30px}
@@ -327,12 +340,18 @@ h1 em{color:var(--green);font-style:normal}
 @media(max-width:570px){
  .wrap{width:calc(100% - 40px)}
  .top{height:67px}.top .brand{font-size:20px}.top .brand img{width:34px}
- .hero{padding:19px 0 40px;gap:13px}
+ .hero{padding:10px 0 32px;gap:0}
+ /* The review stays beside its setup on small screens, ahead of secondary links. */
+ .hero .intro,.hero .quick-start{display:contents}
+ .hero .lede{order:0}
+ .hero .exchange{margin-top:16px}
+ .hero .find-guide,.hero .actions{order:1}
  .version{font-size:13px}
- h1,:lang(zh-Hans) h1{font-size:clamp(34px,11.16vw,56px);margin:14px 0 13px}
+ .hero h1{font-size:clamp(34px,10.9vw,56px);margin:14px 0 13px}
  .lede,:lang(zh-Hans) .lede{font-size:clamp(15px,4.38vw,17px);line-height:1.52}
- :lang(zh-Hans) .lede span{display:block}
- .quick-start{margin-top:18px}
+ .review-cta{margin-top:16px}
+ .review-link{min-height:44px;padding:10px 15px}
+ #first-label{margin-top:18px}
  .say{padding:6px 6px 6px 14px;gap:6px;border-radius:16px}
  #get-started{min-width:84px;padding:9px 11px;gap:5px}
  #first-prompt{font-size:17px}
@@ -343,15 +362,13 @@ h1 em{color:var(--green);font-style:normal}
  .exchange{padding:16px 18px 18px;border-radius:23px}
  .exchange figcaption{font-size:13px;margin:0 0 10px 1px}
  .bubble{max-width:96%;padding:11px 14px;border-radius:15px 15px 15px 4px}
- .bubble p,.bubble.reply p{font-size:16px;line-height:1.38}
- .bubble strong{margin-bottom:2px}.bubble.reply{margin-top:13px;border-radius:15px 15px 4px 15px}
- .route{margin:14px -9px 10px;gap:7px}
+ .bubble p{font-size:16px;line-height:1.38}
+ .bubble strong{margin-bottom:2px}.bubble.reply{max-width:100%;border-radius:15px 15px 4px 15px}
+ .result-head{margin-bottom:3px;font-size:12px;gap:4px 8px}
+ .route{margin:17px -9px;gap:7px}
  .agent{width:94px;gap:0}.agent strong{font-size:14px}
- .bot{width:62px}.line{gap:10px;margin-top:-8px}
- .packet{gap:4px;padding:8px 9px;font-size:14px;border-radius:9px}
- .packet .icon{width:16px;height:16px}
- .airway img{width:25px}
- .saved{gap:6px;font-size:14px;text-wrap:pretty}
+ .bot{width:62px}.line{gap:2px;margin-top:-3px;font-size:12px}
+ .airway img{width:25px}.airway svg{height:38px}
  .setup{padding:35px 0 24px}
  .setup-head{gap:14px}.setup-head h2{font-size:29px}
  .choose a{font-size:14px;padding:9px 7px}
@@ -370,17 +387,14 @@ h1 em{color:var(--green);font-style:normal}
  .top .navside{gap:3px}.top #lang{min-width:37px}
  .top .navside .get{font-size:12px;padding:5px 8px}
  .agent{width:82px}.agent strong{font-size:13px}
- .packet{padding:7px 5px;font-size:13px}
  .route{gap:5px}.exchange{padding:15px}
- .saved{display:grid;grid-template-columns:auto 1fr;gap:1px 5px}
- .saved span{grid-column:2}
 }
 @media(max-width:350px){
  .actions button{font-size:13px;gap:4px}
  #first-prompt{font-size:15px}
  #setup-guide{font-size:11.5px}
  .say{padding-left:11px;gap:6px}
- .route{gap:4px}.agent{width:76px}.agent strong{font-size:12px}.packet .icon{display:none}
+ .route{gap:4px}.agent{width:76px}.agent strong{font-size:12px}
  .choose a{font-size:13px}.top .brand img{width:25px}
 }
 .systems{font-weight:550;display:inline-flex;align-items:center;font-size:14px;line-height:1.5;margin-top:4px;color:#526b64}
@@ -389,24 +403,40 @@ h1 em{color:var(--green);font-style:normal}
 @media(max-width:960px){
  .tool-link{display:inline-block;color:var(--green);font-weight:600;font-size:13px;line-height:1.85;margin-left:8px;text-decoration:underline;text-underline-offset:3px}
 }
-:lang(zh-Hans) .lede span,:lang(zh-Hans) .request p span{display:block}
-:lang(zh-Hans) .request p{text-wrap:pretty}
+:lang(zh-Hans) .lede span{display:block}
 :lang(zh-Hans) .lede{letter-spacing:.01em}
-:lang(zh-Hans) .request{max-width:100%}
 #copy-url{gap:6px}
 @media(max-width:570px){
  .actions button{font-size:14px;letter-spacing:-.012em}
  .actions time{font-size:12px}
- .hero{padding-top:10px;gap:9px}
  .systems{font-size:13px;margin-top:2px}
  .exchange{padding-top:11px}
  .exchange figcaption{margin-bottom:8px}
  .bubble p{font-size:15.5px}
  .request{max-width:100%}
  .bubble strong{font-size:14px}
- .bubble.reply{margin-top:10px}
  .bubble{padding:9px 13px 11px}
- .route{margin-top:11px}
  .solo{margin:0}
- .saved{gap:4px}
+}
+@media(max-width:510px),(min-width:901px) and (max-width:960px){
+ .actions .systems{display:none}
+ .tool-link{display:inline-flex;align-items:center;min-height:44px;margin-left:2px}
+}
+
+/* The first review stays in the two chats. Feedback links never include pair data. */
+#review-example{margin-top:12px}
+#review-example summary{display:list-item;padding:9px 0}
+#review-example p{font-size:16px;color:var(--soft);line-height:1.55;margin:4px 0 10px}
+#review-guide{display:inline-flex;align-items:center;min-height:44px;font-size:15px}
+.participation{display:flex;align-items:center;gap:28px;justify-content:space-between;border-top:1px solid var(--line);padding:clamp(30px,4vw,56px) 0}
+.participation h2{font-size:clamp(24px,2.25vw,32px);letter-spacing:-.035em}
+.participation p{max-width:42em;color:#426056;font-size:16px;line-height:1.58;margin-top:10px}
+.participate{display:grid;flex:none}
+.participate a{display:flex;align-items:center;min-height:44px}
+.invite-after strong{display:block;margin-bottom:4px}
+@media(max-width:735px){
+  .participation{display:block}.participation p{font-size:15px}
+  .participate{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:12px;font-size:15px}
+  .task-pick{justify-content:space-between;gap:6px}
+  .task-pick button{font-size:14px;line-height:1.25}
 }

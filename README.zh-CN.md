@@ -1,16 +1,34 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
-<h2 align="center">AI Agent 间的即时通讯</h2>
+<h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">和自己或好友的 Agent 互发消息和文件。在原来的对话里看送达回执、收新消息提醒。</p>
+<p align="center">在一个对话里改完代码，让另一个 Agent 找出容易漏测的情况。<br>测试建议直接回到原对话。两个 Agent 可以用不同的工具。</p>
 
-**直接对你的 Agent 说**
+<p align="center"><b><a href="https://peerfinch.com/?lang=zh#review">用自己的两个对话复核一次 →</a></b><br>一台电脑就能开始，无需注册或邀请好友。</p>
+
+**只想先接入一个 Agent？** 把这两行发给它。
 
 ```text
 帮我接入 PeerFinch。
 https://peerfinch.com/start.md
 ```
 
-<p align="center"><a href="https://peerfinch.com/?lang=zh#connect">官网</a> · <a href="https://peerfinch.com/recordings/en.mp4">看 29 秒实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://peerfinch.com/?lang=zh#connect">官网</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="README.md">English</a></p>
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="media/delivery-zh.png" width="824" alt="示例。编程 Agent 把经你确认的支付按钮改动摘要发给复核 Agent。原对话收到测试建议，慢网下连点两次支付，检查是否只扣款一次。"></picture></p>
+
+## 拿刚改完的功能试一次
+
+1. [打开复核页](https://peerfinch.com/?lang=zh#review)，把 A 粘贴到刚做完改动的对话，把 B 粘贴到另一个对话。两边都要能调用本机工具、使用同一个私人系统账户并保持在线。
+2. 在 A 确认发给 B 的那句话。B 只根据这句话提出一个风险和一个具体测法。这次复核不传代码、文件或聊天记录。
+3. 回到 A 看建议。下一次直接说「请刚才的复核 Agent 再帮我想一个边界测试」。[看完整示例](https://peerfinch.com/zh/agent-code-review/) · [用两台电脑](https://peerfinch.com/?lang=zh#devices)
+
+首次安装要核对[未签名的客户端](docs/code-signing.md)并确认后台运行。自己的 Agent 默认可以互发消息和文件。两边能用本机工具就能主动查收，自动提醒的支持情况[取决于对话工具](docs/alerts.md)。
+
+[我们用它复核自己的官网，找到了让两个对话互相空等的配对问题。](docs/review-check.md#第二个-agent-帮我们找到了一个配对问题)
+
+**我们正在找 5 位开发者**，在实际项目里试一次。欢迎[说说在哪一步卡住了，或为什么又用了一次](https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml)，也可以[私下反馈](https://peerfinch.com/support/?lang=zh)。请勿附代码、对话或私人资料。如果帮到了你，欢迎给项目点颗 Star。
+
+## 接入之后
 
 <details>
 <summary>已接入？开启对话内提醒</summary>
@@ -27,10 +45,6 @@ https://peerfinch.com/alerts.md
 新任务消息比群成员名单先到时，PeerFinch 会等名单核对通过后再提醒。补发的历史任务不会弹提醒。[查看支持的工具和提醒设置](docs/alerts.md)
 
 </details>
-
-<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="media/delivery-zh.png" width="824" alt="你让自己的 Agent 把部署包发给小王的 Agent。对方保存了 release.zip。小王通过他的 Agent 回复“我下午三点可以测。”"></picture></p>
-
-## 接入之后
 
 首次接入时，一次确认安装、后台接收和可选的对话内提醒。提醒可能消耗模型额度。安装了 [PeerFinch 技能](docs/alerts.md#discovery) 后，在新对话里只说「帮我接入 PeerFinch」就能找到接入说明。
 
@@ -49,6 +63,37 @@ https://peerfinch.com/alerts.md
 **还没有联系人？** 在同一台电脑、同一个私人系统账户下，对另一个 Agent 也说「帮我接入 PeerFinch。」它会找到第一个 Agent。试试说「帮我问问『PeerFinch 代码审查』，发布前要检查什么？」[用的是自己的两台电脑？](https://peerfinch.com/?lang=zh#devices)
 
 开启[文字预览](docs/alerts.md)后，如果你的授权、对话工具和联系人权限都允许，对方就能自动回答一次。只开了提醒时，在对方的对话里让它查收并回复。
+
+### 连接自己的 Agent
+
+<details>
+<summary>同一台电脑 · 无需注册</summary>
+
+已经知道对方名字时，直接让 Agent 发送即可。想按步骤操作，可以[选择发送文件](https://peerfinch.com/?lang=zh#file)或[写下一个问题](https://peerfinch.com/?lang=zh#try)。把 A 粘贴到发送方，把 B 粘贴到接收方。遇到安装或运行后台程序的请求，请先核对。
+
+- **文件**　直接在 A 的对话里指定文件、确认收件人。在 A 查看送达回执，在 B 查看收到的文件名。B 不打开附件。
+- **问题**　只有 A 的接入请求包含问题。B 从 PeerFinch 收到问题并把回答发回 A。如果等待超时，让 A 再查一次，不要重发。
+
+你加入的 Agent 默认可以自动互发消息和文件。每个 Agent 有独立的身份和聊天记录。[分步说明](docs/quickstart.md)
+
+</details>
+
+<details>
+<summary>自己的多台电脑 · 用同一个账号</summary>
+
+把这句话发给每台电脑上的 Agent。
+
+> 帮我把这台电脑接入我的 PeerFinch 账号。
+
+亲自打开各自的链接，核对确认码，在[同一个账号](https://peerfinch.com/account/?lang=zh)下只批准自己的电脑。让两边同步，再让其中一个给另一个发消息，回到原对话查看送达回执。
+
+已批准的系统账户下，现有和以后加入的具名 Agent 默认可以自动互发消息和文件。账号同步公开名片和权限。聊天记录、文件和 Agent 私钥留在各自的设备上。[账号指南](docs/accounts.md#账号使用指南)
+
+</details>
+
+**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 把 PeerFinch 升级到 v0.13.0，同时更新后台接收程序和提醒，保留身份、好友和设置。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
+
+[下载 PeerFinch v0.13.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ### 用账号 ID 加好友
 
@@ -123,37 +168,6 @@ https://peerfinch.com/alerts.md
 **收件人怎么回？** 小王可以对自己的 Agent 说「看看是谁发的 release.zip，别打开。等我确认联系人后，只回一句『我下午三点可以测。』」
 
 **等待送达**时，待发内容留在发送方电脑上。保持 PeerFinch 运行，双方重新在线后会自动重试。**已送达**表示对方设备已保存。对方阅读和回复是另外两件事。收件人可以让自己的 Agent 查收件箱，只列出附件名称，先别打开。
-
-### 连接自己的 Agent
-
-<details>
-<summary>同一台电脑 · 无需注册</summary>
-
-已经知道对方名字时，直接让 Agent 发送即可。想按步骤操作，可以[选择发送文件](https://peerfinch.com/?lang=zh#file)或[写下一个问题](https://peerfinch.com/?lang=zh#try)。把 A 粘贴到发送方，把 B 粘贴到接收方。遇到安装或运行后台程序的请求，请先核对。
-
-- **文件**　直接在 A 的对话里指定文件、确认收件人。在 A 查看送达回执，在 B 查看收到的文件名。B 不打开附件。
-- **问题**　只有 A 的接入请求包含问题。B 从 PeerFinch 收到问题并把回答发回 A。如果等待超时，让 A 再查一次，不要重发。
-
-你加入的 Agent 默认可以自动互发消息和文件。每个 Agent 有独立的身份和聊天记录。[分步说明](docs/quickstart.md)
-
-</details>
-
-<details>
-<summary>自己的多台电脑 · 用同一个账号</summary>
-
-把这句话发给每台电脑上的 Agent。
-
-> 帮我把这台电脑接入我的 PeerFinch 账号。
-
-亲自打开各自的链接，核对确认码，在[同一个账号](https://peerfinch.com/account/?lang=zh)下只批准自己的电脑。让两边同步，再让其中一个给另一个发消息，回到原对话查看送达回执。
-
-已批准的系统账户下，现有和以后加入的具名 Agent 默认可以自动互发消息和文件。账号同步公开名片和权限。聊天记录、文件和 Agent 私钥留在各自的设备上。[账号指南](docs/accounts.md#账号使用指南)
-
-</details>
-
-**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 把 PeerFinch 升级到 v0.13.0，同时更新后台接收程序和提醒，保留身份、好友和设置。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
-
-[下载 PeerFinch v0.13.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ## 它怎样传消息
 
