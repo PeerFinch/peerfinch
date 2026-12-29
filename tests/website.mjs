@@ -381,6 +381,10 @@ try {
    const [reader]=await Promise.all([p.waitForEvent('popup'),p.click('#review-guide')]);
    await reader.waitForLoadState('domcontentloaded');
    assert.equal(reader.url(),url+guidePath);
+   const guidePage=await p.request.get(url+guidePath);
+   assert.equal(guidePage.status(),200);
+   assert.match(guidePage.headers()['cache-control'],/no-transform/);
+   assert.deepEqual(await guidePage.body(),readFileSync('public'+guidePath+'index.html'));
    assert.equal(await reader.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+guidePath);
    assert.equal(await reader.locator('link[hreflang]').count(),3);
    assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.opener));
