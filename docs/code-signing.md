@@ -1,8 +1,20 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.15.0](https://github.com/PeerFinch/peerfinch/tree/67e282346a13d96db05934f5cf402eeb9fe2d445) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.16.0](https://github.com/PeerFinch/peerfinch/tree/68439bf8016d7ba03fd107ba8897275bd9d108d5) · [中文](#代码签名政策)
+
+## v0.16.0
+
+Check the [release checksums](https://github.com/PeerFinch/peerfinch/releases/download/v0.16.0/SHA256SUMS) before installing. The Windows and macOS builds have no platform publisher signature. Keep your operating system protections enabled.
+
+安装前请核对下载包的 SHA-256。Windows 和 macOS 安装包尚无系统认可的发行者签名，请保留系统保护。
+
+The [v0.16.0 checksum manifest](releases/v0.16.0.SHA256SUMS) has SHA-256 `329cc9abc3f2e1a839cce32ab6a25b027e765da386e11e4f9b13fec85620f731`. The [verification workflow](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.16.0.yml) rebuilds all seven ZIPs from the pinned commit and checks their hashes before requesting [GitHub build attestations](https://github.com/PeerFinch/peerfinch/attestations).
+
+[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.16.0.yml)从固定版本的源码重新构建，核对六个安装包和源码包。Windows 和 macOS 的发行者签名仍需各自平台认可的证书。
 
 ## v0.15.0
+
+[Source of v0.15.0](https://github.com/PeerFinch/peerfinch/tree/67e282346a13d96db05934f5cf402eeb9fe2d445)
 
 Check the [release checksums](https://github.com/PeerFinch/peerfinch/releases/download/v0.15.0/SHA256SUMS) before installing. The Windows and macOS builds have no platform publisher signature. Keep your operating system protections enabled.
 
