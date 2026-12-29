@@ -259,16 +259,29 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
-		if len(args) > 2 {
+		if len(args) > 3 || len(args) == 3 && args[0] != "history" {
 			break
 		}
 		var peer string
-		if len(args) == 2 {
+		if len(args) >= 2 {
 			var err error
 			peer, err = p.resolvePeer(args[1])
 			if err != nil {
 				return err
 			}
+		}
+		if len(args) == 3 {
+			var history History
+			var err error
+			if args[2] == "--sent-files" {
+				history, err = p.sentFiles(peer)
+			} else {
+				history, err = p.sentHistory(peer, args[2])
+			}
+			if err != nil {
+				return err
+			}
+			return emit(history)
 		}
 		return emit(History{Notice, p.log(peer, 20, args[0] == "inbox")})
 	case "send":
@@ -288,15 +301,16 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			return errProtocol
 		}
 		var body struct {
-			Text  string   `json:"text"`
-			Files []string `json:"files"`
+			Text    string     `json:"text"`
+			Files   []string   `json:"files"`
+			ReplyTo messageRef `json:"reply_to"`
 		}
 		reader := json.NewDecoder(strings.NewReader(string(data)))
 		reader.DisallowUnknownFields()
 		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
-			return errors.New("supply a JSON object with text and/or files on standard input")
+			return errors.New("supply a JSON object with text and/or files and optional reply_to on standard input")
 		}
-		entry, err := p.queuePinned(ctx, recipient, pin, body.Text, body.Files)
+		entry, err := p.queueDirect(ctx, recipient, pin, body.Text, body.Files, string(body.ReplyTo))
 		if err != nil {
 			return err
 		}
@@ -317,13 +331,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			cancel()
 			<-done
 		}
-		return emit(struct {
-			To    string `json:"to"`
-			ID    string `json:"id"`
-			State string `json:"state"`
-			Route string `json:"route"`
-			PeerNames
-		}{recipient, entry.Message.ID, entry.State, entry.Route, p.peerNames(p.localNames(), recipient, entry.PeerFingerprint)})
+		return emit(p.sendOutput(entry))
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
 }

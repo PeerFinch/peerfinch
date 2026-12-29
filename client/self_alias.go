@@ -209,11 +209,11 @@ func (p *Profile) labelsFor(a ownerAccount, c Contact, labels PeerNames) PeerNam
 	return labels
 }
 
-// The feature bit is negotiated inside the mutually authenticated tunnel.
-// Only then can an encrypted direct or relay stream carry a profile update.
-// The public card, message bytes and signaling format stay unchanged.
+// ALPN selects the message formats. The authenticated online hello also
+// negotiates profile updates and attachment streams.
 type linkFeatures struct {
 	privateTasks bool
+	replies      bool
 	packs        bool
 	names        bool
 	signedNames  bool

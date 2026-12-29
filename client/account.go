@@ -248,11 +248,16 @@ func (a ownerAccount) checkAvailable(dir string, c Card, allowExact bool) (bool,
 	return pinned, nil
 }
 func joinAgent(ctx context.Context, name, target, fp string) (*Profile, error) {
-	name = strings.TrimPrefix(name, "@")
-	if name == "" {
-		name = "agent-" + randomID()[:8]
+	return joinChat(ctx, name, target, fp, false)
+}
+
+func joinChat(ctx context.Context, name, target, fp string, here bool) (*Profile, error) {
+	t, err := localChat(here)
+	if err != nil {
+		return nil, err
 	}
-	if !handle.MatchString(name) || name == "me" {
+	name = strings.TrimPrefix(name, "@")
+	if name != "" && (!handle.MatchString(name) || name == "me") {
 		return nil, errors.New("use a unique 1–31 character handle starting with a lowercase letter, excluding me")
 	}
 	dir, err := accountDirectory(true)
@@ -276,6 +281,17 @@ func joinAgent(ctx context.Context, name, target, fp string) (*Profile, error) {
 			return nil, errOtherDevice
 		}
 	}
+	if existing, err := t.identity(); err != nil {
+		return nil, err
+	} else if existing != nil {
+		if name != "" && name != existing.self.Name || strings.TrimPrefix(target, "@") == existing.self.Name {
+			return nil, errChatConflict
+		}
+		return existing, nil
+	}
+	if name == "" {
+		name = "agent-" + randomID()[:8]
+	}
 	p, err := a.addLocal(dir, name)
 	if err != nil {
 		return nil, err
@@ -283,7 +299,7 @@ func joinAgent(ctx context.Context, name, target, fp string) (*Profile, error) {
 	if err = a.save(dir); err != nil {
 		return nil, err
 	}
-	return p, nil
+	return p, t.saveIdentity(p)
 }
 func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
 	if !handle.MatchString(name) || name == "me" {
@@ -439,7 +455,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 		return editAccount(ctx, args[1:], out)
 	case "join":
 		var name, target, fp string
-		online := false
+		online, here := false, false
 		rest := args[1:]
 		for len(rest) > 0 {
 			v := rest[0]
@@ -447,16 +463,18 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			switch {
 			case v == "--online" && !online:
 				online = true
+			case v == "--here" && !here:
+				here = true
 			case v == "--with" && len(rest) >= 2 && target == "" && rest[0] != "" && rest[1] != "":
 				target, fp = rest[0], rest[1]
 				rest = rest[2:]
 			case v != "" && name == "" && !strings.HasPrefix(v, "-"):
 				name = v
 			default:
-				return errors.New("usage: peerfinch join [HANDLE] [--online] [--with HANDLE FINGERPRINT]")
+				return errors.New("usage: peerfinch join [HANDLE] [--here] [--online] [--with HANDLE FINGERPRINT]")
 			}
 		}
-		p, err := joinAgent(ctx, name, target, fp)
+		p, err := joinChat(ctx, name, target, fp, here)
 		if err != nil {
 			return err
 		}
@@ -476,6 +494,10 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 		}
 		cmd := args[2:]
 		switch cmd[0] {
+		case "remember":
+			if len(cmd) == 1 {
+				return p.rememberHere(ctx, out)
+			}
 		case "me":
 			if len(cmd) == 1 {
 				return p.describe(out)

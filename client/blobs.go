@@ -511,7 +511,7 @@ func (t *transfer) manifest(f frame) error {
 	}
 	m, err := parseEnvelope(t.recv.Bytes(), f, t.peer.Name, t.p.self.Name)
 	t.recv = bytes.Buffer{}
-	if err != nil || !m.streamed() {
+	if err != nil || !m.streamed() || !t.supportsMessage(m) {
 		return errProtocol
 	}
 	offset, err := t.openPartial(m, f)

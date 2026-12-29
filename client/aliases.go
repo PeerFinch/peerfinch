@@ -158,6 +158,17 @@ func (b aliasBook) view(p *Profile, e Entry) View {
 		return v
 	}
 	v.PeerNames = p.peerNames(b, peer, e.PeerFingerprint)
+	// display_name has always labelled the other contact in both directions.
+	// Preserve that lookup for older clients, and identify the speaker too.
+	if v.From == p.self.Name {
+		v.Direction, v.SenderName = "outgoing", p.selfAlias()
+	} else {
+		v.Direction, v.SenderName = "incoming", v.DisplayName
+	}
+	if v.SenderName == "" {
+		v.SenderName = "@" + v.From
+	}
+	v.ReplyTo = p.directReference(e)
 	return p.groupView(e, v)
 }
 

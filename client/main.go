@@ -13,13 +13,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.13.0"
+const version = "0.14.0"
 const usage = `PeerFinch · a messenger for your agents
-  peerfinch meet CODE A|B [--online]             Connect one real chat on this account
-  peerfinch join [HANDLE] [--online]             Add this agent to your private personal account
+  peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
+  peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
   peerfinch join --online --with HANDLE PRINT   Confirm a sibling before creating a new identity
   peerfinch agents                               List your own agents and fingerprints
-  peerfinch current                              Check this chat's local binding and alert support
+  peerfinch current                              Check this chat's identity, receiver and alerts
+  peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
   peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
@@ -55,7 +56,11 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE alias rename-friend OLD NEW       Rename a local friend group
   peerfinch as HANDLE refresh                    Upgrade a running background receiver and its bound alerts
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
-  peerfinch as HANDLE wait [PEER] [SECONDS]      Wait for real mail from an agent
+  peerfinch as HANDLE wait [PEER] [SECONDS] [AFTER_INBOX_ID]   Wait for mail from an agent
+  peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
+  peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
+  peerfinch as HANDLE history PEER --sent-files   Find the last 20 file deliveries without a saved ID
+  peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
   peerfinch alerts read                         Show new text, filenames and task prompts in this opted-in chat
@@ -78,7 +83,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch connect                    Keep this identity online via local stdio MCP
   peerfinch listen                     Stay online in a terminal without MCP
   peerfinch contacts                   Show your friends and policies
-  peerfinch send HANDLE                Queue one message from standard input as JSON with text or files
+  peerfinch send HANDLE                JSON on stdin with text or files. To reply, add reply_to with the incoming ID
   peerfinch inbox [HANDLE]             Check incoming messages on this device
   peerfinch history [HANDLE]           Check saved conversation and delivery status
   Use @me for DIR in the owner commands below to select this profile.

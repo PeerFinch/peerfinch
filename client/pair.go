@@ -297,7 +297,7 @@ func pairTransfer(ctx context.Context, p *Profile, host bool, data []byte) error
 		if err = os.WriteFile(filepath.Join(p.path, "share", pairFile), data, 0600); err != nil {
 			return err
 		}
-		if err = send(SendInput{"wang", pairNote, []string{pairFile}}); err != nil {
+		if err = send(SendInput{To: "wang", Text: pairNote, Files: []string{pairFile}}); err != nil {
 			return err
 		}
 	}

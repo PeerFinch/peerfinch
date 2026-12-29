@@ -137,7 +137,7 @@ func (t *transfer) startPack(f frame, m Message, body []byte) (bool, error) {
 	}
 	t.jobs.sending = true
 	t.outgoing = frame{}
-	sub := &transfer{p: t.p, peer: t.peer, via: "prepaid", packID: ticket.ID, outgoing: f, body: body, hold: m}
+	sub := &transfer{p: t.p, peer: t.peer, via: "prepaid", replies: t.replies, packID: ticket.ID, outgoing: f, body: body, hold: m}
 	t.jobs.launch(sub, m.ID, ticket.Send, release)
 	return true, nil
 }
@@ -149,7 +149,7 @@ func (t *transfer) receivePack(f frame) error {
 	}
 	t.incoming = frame{}
 	t.jobs.receiving = true
-	sub := &transfer{p: t.p, peer: t.peer, via: "prepaid", packID: id, incoming: f.as("offer")}
+	sub := &transfer{p: t.p, peer: t.peer, via: "prepaid", replies: t.replies, packID: id, incoming: f.as("offer")}
 	t.jobs.launch(sub, f.ID, capability, nil)
 	return nil
 }
@@ -211,6 +211,8 @@ func (t *transfer) runPack(ctx context.Context, capability string, sender bool) 
 		return false, false, err
 	}
 	cancel()
+	// A separate file stream must also negotiate the reply envelope.
+	t.replies = t.replies && supportsReplies(tunnel)
 	return t.pipe(tunnel, sender)
 }
 
@@ -252,6 +254,12 @@ func (t *transfer) pipe(c net.Conn, sender bool) (finished, retry bool, err erro
 			finished = true
 		}
 		return write(b)
+	}
+	if sender && !t.supportsMessage(t.hold) {
+		if err := t.state(t.outgoing, "awaiting_peer_upgrade"); err != nil {
+			return false, false, err
+		}
+		return false, true, t.send(t.outgoing.as("abort"))
 	}
 	count := 0
 	for {

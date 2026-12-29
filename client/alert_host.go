@@ -59,28 +59,66 @@ type chatOwner struct {
 	Pin  string `json:"pin"`
 }
 
-func (t chatTarget) boundProfile() (*Profile, error) {
-	if t.digest() == "" {
-		return nil, nil
+func readChatOwner(path string) (chatOwner, error) {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return chatOwner{}, nil
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 512 {
+		return chatOwner{}, errChatIdentity
+	}
+	var c chatOwner
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &c) != nil || !handle.MatchString(c.Name) || !validHash.MatchString(c.Pin) {
+		return chatOwner{}, errChatIdentity
+	}
+	return c, nil
+}
+
+// An older client may have bound alerts without checking the newer
+// identity-only pointer. Require both to agree before exposing a profile.
+// Only an actual alert binding can enable previews or task operations.
+func (t chatTarget) binding() (profile *Profile, alerts bool, err error) {
+	id := t.digest()
+	if id == "" {
+		return nil, false, nil
 	}
 	dir, err := accountDirectory(false)
 	if os.IsNotExist(err) {
-		return nil, nil
+		return nil, false, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, errChatIdentity
 	}
-	var c chatOwner
-	err = readJSON(filepath.Join(dir, ".chat-"+t.digest()+".json"), &c)
-	if os.IsNotExist(err) {
-		return nil, nil
+	base := filepath.Join(dir, ".chat-"+id)
+	bound, err := readChatOwner(base + ".json")
+	if err != nil {
+		return nil, false, err
 	}
-	if err != nil || !handle.MatchString(c.Name) {
-		return nil, errMembership
+	c, err := readChatOwner(base + identitySuffix + ".json")
+	if err != nil {
+		return nil, false, err
+	}
+	if bound.Name != "" {
+		if c.Name != "" && c != bound {
+			return nil, false, errChatConflict
+		}
+		c = bound
+	}
+	if c.Name == "" {
+		return nil, false, nil
 	}
 	p, err := namedProfile(c.Name)
 	if err != nil || hash(p.card().Key) != c.Pin {
-		return nil, errMembership
+		return nil, false, errChatIdentity
+	}
+	return p, bound.Name != "", nil
+}
+
+func (t chatTarget) boundProfile() (*Profile, error) {
+	p, alerts, err := t.binding()
+	if !alerts {
+		return nil, err
 	}
 	return p, nil
 }
@@ -95,15 +133,17 @@ func (t chatTarget) remember(p *Profile) error {
 	if t.digest() == "" || p.owner == "" {
 		return errNoChat
 	}
-	path := filepath.Join(p.owner, ".chat-"+t.digest()+".json")
-	if name, err := t.saved(); err != nil {
+	other, bound, err := t.binding()
+	if err != nil {
 		return err
-	} else if name != "" {
-		if name == p.self.Name {
-			return nil
-		}
-		return errors.New("this chat is already linked to a different agent")
 	}
+	if other != nil && !other.card().Key.Equal(p.card().Key) {
+		return errChatConflict
+	}
+	if bound {
+		return nil
+	}
+	path := filepath.Join(p.owner, ".chat-"+t.digest()+".json")
 	return writeJSON(path, chatOwner{p.self.Name, hash(p.card().Key)})
 }
 
@@ -111,7 +151,8 @@ func currentChat(out io.Writer) error {
 	t, e := detectChat("")
 	result := map[string]any{"host": t.Host, "in_chat_alerts": false}
 	if e == nil {
-		p, err := t.boundProfile()
+		result["can_bind_here"] = true
+		p, bound, err := t.binding()
 		if err != nil {
 			return err
 		}
@@ -119,6 +160,17 @@ func currentChat(out io.Writer) error {
 			result["name"] = p.self.Name
 			if v := p.selfAlias(); v != "" {
 				result["self_alias"] = v
+			}
+			// in_chat_alerts is a host capability. Report the independently
+			// verified receiver and this chat's listener separately.
+			running := p.running()
+			result["endpoint_running"] = running
+			result["alerts_active"] = false
+			if running && bound {
+				if s, active := p.alertState(); active && s.Host == t.Host && s.Session == t.digest() {
+					result["alerts_active"] = true
+					result["preview"] = s.previewMode()
+				}
 			}
 		}
 		_, e = t.adapter(context.Background())

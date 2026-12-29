@@ -8,13 +8,16 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 )
 
 // Waiting is a read on the calling agent's own inbox. No message is consumed,
 // no reply is generated and no model or application is started on its behalf.
 func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after string, seconds int) (History, error) {
+	return p.awaitInbox(ctx, peer, owned, after, "", seconds)
+}
+
+func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int) (History, error) {
 	empty := History{Notice, []View{}}
 	if seconds < 1 || seconds > 300 || peer != "" && !handle.MatchString(peer) || after != "" && !validID.MatchString(after) {
 		return empty, errProtocol
@@ -22,13 +25,27 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 	if owned && p.owner == "" {
 		return empty, errMembership
 	}
-	var last View
+	// An outgoing message ID selects one question, not a position in the
+	// inbox. Pin the whole wait to the contact that received that question.
+	var pin string
+	dir := filepath.Join(p.path, "inbox")
+	if replyTo != "" {
+		if peer == "" || owned || after != "" {
+			return empty, errReplyWait
+		}
+		c, err := p.get(peer)
+		if err != nil || c.Policy == Blocked || !p.directParent("sent", replyTo, peer, hash(c.Key)) {
+			return empty, errReplyWait
+		}
+		pin = hash(c.Key)
+	}
+	var last mailRow
 	if after != "" {
 		var e Entry
 		if readJSON(p.file("inbox", after), &e) != nil || e.Message.ID != after || e.Message.To != p.self.Name || e.State != "received" || peer != "" && (e.Message.From != peer || groupOnly(e.Message.Text)) {
 			return empty, errors.New("cursor must be a saved incoming message for this conversation")
 		}
-		last = e.view()
+		last = e.mailRow("inbox")
 	}
 	timer := time.NewTimer(time.Duration(seconds) * time.Second)
 	defer timer.Stop()
@@ -36,24 +53,62 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 	defer tick.Stop()
 	// Index filenames once, then check only arrivals. The cursor is an inbox
 	// message ID, so a sender's own clock cannot move the waiting window.
+	match := func(e Entry) bool {
+		return !e.Historical && e.Message.To == p.self.Name && e.State == "received" &&
+			(peer == "" || e.Message.From == peer && !groupOnly(e.Message.Text)) &&
+			(replyTo == "" || e.Message.ReplyTo == replyTo && e.PeerFingerprint == pin)
+	}
 	checked := map[string]bool{}
 	for {
-		var found []View
-		var book aliasBook
-		for _, id := range names(filepath.Join(p.path, "inbox")) {
+		if pin != "" {
+			c, err := p.get(peer)
+			if err != nil || c.Policy == Blocked || hash(c.Key) != pin {
+				return empty, errBlocked
+			}
+		}
+		var found []mailRow
+		for _, id := range names(dir) {
+			select {
+			case <-ctx.Done():
+				return empty, ctx.Err()
+			case <-timer.C:
+				return empty, nil
+			default:
+			}
 			if checked[id] || !validID.MatchString(id) || id == after {
 				continue
 			}
-			var e Entry
-			if readJSON(p.file("inbox", id), &e) != nil {
+			e, ok := p.mailHeader("inbox", id)
+			if !ok {
 				continue
 			}
 			checked[id] = true
-			if e.Message.ID != id || e.Message.To != p.self.Name || e.State != "received" || peer != "" && (e.Message.From != peer || groupOnly(e.Message.Text)) {
+			if !match(e) {
+				continue
+			}
+			r := e.mailRow("inbox")
+			if after == "" || r.compare(last) > 0 {
+				found = append(found, r)
+			}
+		}
+		slices.SortFunc(found, mailRow.compare)
+		if after == "" {
+			slices.Reverse(found)
+		}
+		for _, r := range found {
+			select {
+			case <-ctx.Done():
+				return empty, ctx.Err()
+			case <-timer.C:
+				return empty, nil
+			default:
+			}
+			e, ok := r.load(p)
+			if !ok || !match(e) {
 				continue
 			}
 			c, err := p.get(e.Message.From)
-			if err != nil || c.Policy == Blocked {
+			if err != nil || c.Policy == Blocked || e.PeerFingerprint != "" && e.PeerFingerprint != hash(c.Key) {
 				continue
 			}
 			if owned {
@@ -61,34 +116,11 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 					continue
 				}
 			}
-			v := e.view()
-			if e.PeerFingerprint == hash(c.Key) {
-				if book == nil {
-					book = p.localNames()
-				}
-				v.PeerNames = p.peerNames(book, c.Name, e.PeerFingerprint)
-			}
-			if after != "" && (v.Created < last.Created || v.Created == last.Created && v.ID <= last.ID) {
+			v := p.localNames().view(p, e)
+			if replyTo != "" && v.ReplyTo != replyTo {
 				continue
 			}
-			found = append(found, p.groupView(e, v))
-		}
-		if len(found) > 0 {
-			slices.SortFunc(found, func(x, y View) int {
-				if x.Created < y.Created {
-					return -1
-				}
-				if x.Created > y.Created {
-					return 1
-				}
-				return strings.Compare(x.ID, y.ID)
-			})
-			if after == "" {
-				found = found[len(found)-1:]
-			} else {
-				found = found[:1]
-			}
-			return History{Notice, found}, nil
+			return History{Notice, []View{v}}, nil
 		}
 		select {
 		case <-ctx.Done():
@@ -100,9 +132,16 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 	}
 }
 func (p *Profile) waitCommand(ctx context.Context, args []string, out io.Writer) error {
-	var peer, after string
+	var peer, after, replyTo string
 	owned := true
 	seconds := 90
+	if len(args) >= 2 && args[len(args)-2] == "--reply-to" {
+		replyTo = args[len(args)-1]
+		args = args[:len(args)-2]
+		if len(args) < 1 || len(args) > 2 || args[0] == "--mine" || !validID.MatchString(replyTo) {
+			return errReplyWait
+		}
+	}
 	if len(args) > 0 && args[0] != "--mine" {
 		owned = false
 		var err error
@@ -122,9 +161,9 @@ func (p *Profile) waitCommand(ctx context.Context, args []string, out io.Writer)
 		after = args[2]
 	}
 	if len(args) > 3 {
-		return errors.New("use wait [--mine|PEER] [1..300 seconds] [AFTER_INBOX_ID]")
+		return errors.New("use wait [--mine|PEER] [1..300 seconds] [AFTER_INBOX_ID] or wait PEER [SECONDS] --reply-to SENT_ID")
 	}
-	history, err := p.awaitMail(ctx, peer, owned, after, seconds)
+	history, err := p.awaitInbox(ctx, peer, owned, after, replyTo, seconds)
 	if err != nil {
 		return err
 	}

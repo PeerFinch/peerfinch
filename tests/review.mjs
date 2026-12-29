@@ -28,11 +28,13 @@ function meet(code,side,existing){
 const history=({self,peer})=>cli(['as',self,'history',peer]).messages;
 const wait=({self,peer},cursor,seconds=5)=>
   cli(['as',self,'wait',peer,String(seconds),...cursor?[cursor]:[]]).messages;
+const linked=({self,peer},id,seconds=5)=>
+  cli(['as',self,'wait',peer,String(seconds),'--reply-to',id]).messages;
 const replyTo=(text,id)=>text+'\n[review:'+id+']';
 const questionId=message=>message.text.match(/\n\[review:([0-9a-f]{32})\]$/)?.[1];
-function send(sender,recipient,text,cursor){
-  const sent=cli(['as',sender.self,'send',recipient.self],{text});
-  const messages=wait(recipient,cursor);
+function send(sender,recipient,text,cursor,parent){
+  const sent=cli(['as',sender.self,'send',recipient.self],{text,reply_to:parent});
+  const messages=parent?linked(recipient,parent):wait(recipient,cursor);
   assert.equal(messages.length,1);
   const [received]=messages;
   assert.equal(received.from,sender.self);
@@ -41,7 +43,17 @@ function send(sender,recipient,text,cursor){
   assert.equal(received.state,'received');
   assert.equal(received.route,'local');
   assert(!received.files?.length);
-  assert.equal(history(sender).find(m=>m.id===sent.id)?.state,'delivered');
+  const outgoing=history(sender).find(m=>m.id===sent.id);
+  assert.equal(outgoing?.state,'delivered');
+  if(received.direct_replies || parent){
+    assert.equal(outgoing.direct_replies,true);
+    assert.equal(received.direct_replies,true);
+    assert.equal(received.reply_to,parent);
+    assert.equal(outgoing.reply_to,parent);
+    assert.equal(received.direction,'incoming');
+    assert.equal(outgoing.direction,'outgoing');
+    assert.equal(received.sender_name,outgoing.sender_name);
+  }
   return received.id;
 }
 function pair(previous){
@@ -68,7 +80,9 @@ function review(question,reply,previous){
   // On reuse A's cursor is B's previous reply, never A's outgoing question.
   const q=send(a,b,question,previous?.q);
   if(previous)assert.deepEqual(wait(a,previous.r,1),[]);
-  const r=send(b,a,previous?replyTo(reply,q):reply,previous?.r);
+  const direct=history(a).find(m=>m.id===q).direct_replies;
+  if(!process.env.PEERFINCH_BINARY)assert.equal(direct,true);
+  const r=send(b,a,!direct&&previous?replyTo(reply,q):reply,previous?.r,direct?q:undefined);
   assert.notEqual(q,r);
   for(const me of [a,b]){
     const current=history(me).filter(m=>m.created>=me.created);
@@ -87,8 +101,10 @@ function delayedReply(previous){
   assert.equal(resumed.peer,a.self);
   assert.deepEqual(history(resumed).filter(m=>m.id===q).map(m=>m.state),['received']);
   assert.equal(cli(['as',a.self,'stop']).endpoint_running,false);
+  const direct=history(resumed).find(m=>m.id===q).direct_replies;
+  const text='Retry once and verify one record.';
   const queued=cli(['as',resumed.self,'send',a.self],
-    {text:replyTo('Retry once and verify one record.',q)});
+    direct?{text,reply_to:q}:{text:replyTo(text,q)});
   assert.equal(queued.state,'queued');
 
   // Old mail can arrive during a new meeting. Match each reply to its question ID.
@@ -96,6 +112,17 @@ function delayedReply(previous){
   const nextQ=send(nextA,nextB,'Can the cache go stale?',q);
   const [late]=wait(nextA,previous.r);
   assert.equal(late?.id,queued.id);
+  if(direct){
+    assert.equal(late.text,text);
+    assert.equal(late.reply_to,q);
+    assert.deepEqual(linked(nextA,nextQ,1),[]);
+    const answer='Change the source and verify the next read.';
+    const nextR=send(nextB,nextA,answer,null,nextQ);
+    assert.equal(linked(nextA,q)[0]?.id,queued.id);
+    assert.equal(linked(nextA,nextQ)[0]?.id,nextR);
+    assert.equal(history(nextA).filter(m=>m.reply_to===nextQ).length,1);
+    return;
+  }
   assert.equal(questionId(late),q);
   assert.notEqual(questionId(late),nextQ);
   assert.deepEqual(wait(nextA,late.id,1),[]);

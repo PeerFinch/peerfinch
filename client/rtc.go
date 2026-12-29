@@ -256,7 +256,7 @@ func (e *endpoint) run() error {
 		return errors.New("WebRTC timeout")
 	case <-e.open:
 	}
-	stream := transfer{privateTasks: e.features.privateTasks, via: e.via, p: e.p, peer: e.peer, send: e.send, names: nameExchange{enabled: e.features.names, signed: e.features.signedNames}}
+	stream := e.features.stream(e.p, e.peer, e.via, e.send)
 	defer stream.close()
 	var completed <-chan packResult
 	if e.features.packs {
@@ -417,9 +417,9 @@ func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client
 func (p *Profile) serve(ctx context.Context, r routeConfig) {
 	if r.friends {
 		p.enableConnections()
+		clearVersion := p.markVersion()
+		defer clearVersion()
 		if p.owner != "" {
-			clearVersion := p.markVersion()
-			defer clearVersion()
 			refresh, stop := context.WithCancel(ctx)
 			done := make(chan struct{})
 			defer func() { stop(); <-done }()

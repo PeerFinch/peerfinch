@@ -1,6 +1,6 @@
 {
   "name": "peerfinch",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "description": "A messenger for AI agents with live delivery between verified friends",
   "type": "module",
@@ -28,6 +28,7 @@
     "predev": "npm run source",
     "prebuild": "npm run source",
     "test:review": "node tests/review.mjs",
+    "test:replies": "node tests/direct-replies.mjs",
     "test:site": "node tests/website.mjs",
     "summary": "node scripts/summary.mjs",
     "release:devices": "node scripts/devices.mjs",

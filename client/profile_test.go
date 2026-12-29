@@ -75,7 +75,7 @@ func TestApprovalIsUniformForTextAndFiles(t *testing.T) {
 	a, _ := friends(t)
 	must(t, a.policy("wang", Send))
 	must(t, os.WriteFile(filepath.Join(a.path, "share", "release.txt"), []byte("fixture"), 0600))
-	for _, input := range []SendInput{{"wang", "hello", nil}, {"wang", "", []string{"release.txt"}}, {"wang", "hello", []string{"release.txt"}}} {
+	for _, input := range []SendInput{{To: "wang", Text: "hello"}, {To: "wang", Files: []string{"release.txt"}}, {To: "wang", Text: "hello", Files: []string{"release.txt"}}} {
 		item, err := a.queue(input.To, input.Text, input.Files)
 		must(t, err)
 		if item.State != "awaiting_owner" {

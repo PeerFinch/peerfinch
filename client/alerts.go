@@ -286,10 +286,10 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		if e != nil {
 			return e
 		}
-		if name, err := target.saved(); err != nil {
+		if other, err := target.identity(); err != nil {
 			return err
-		} else if name != "" && name != p.self.Name {
-			return errors.New("this chat is already linked to a different agent")
+		} else if other != nil && !other.card().Key.Equal(p.card().Key) {
+			return errChatConflict
 		}
 	}
 	if p.alertRunning() {

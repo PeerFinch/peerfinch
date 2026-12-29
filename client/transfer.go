@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -29,6 +30,7 @@ func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest 
 
 type transfer struct {
 	privateTasks       bool
+	replies            bool
 	names              nameExchange
 	via                string
 	txFile, rxFile     fileTransfer
@@ -36,6 +38,7 @@ type transfer struct {
 	packID             string
 	hold               Message
 	deferred           map[string]time.Time
+	awaitingUpgrade    map[string]bool
 	p                  *Profile
 	peer               Contact
 	incoming, outgoing frame
@@ -44,6 +47,24 @@ type transfer struct {
 	body               []byte
 	deadline           time.Time
 	send               func(frame) error
+}
+
+func (f linkFeatures) stream(p *Profile, peer Contact, via string, send func(frame) error) transfer {
+	return transfer{
+		p: p, peer: peer, via: via, send: send,
+		privateTasks: f.privateTasks, replies: f.replies,
+		names: nameExchange{enabled: f.names, signed: f.signedNames},
+	}
+}
+
+func (t *transfer) supportsMessage(m Message) bool {
+	return (m.ReplyTo == "" || t.replies) && (t.privateTasks || !isPrivateTask(m.Text))
+}
+
+// Record the negotiated capability in local metadata. Keep it outside the
+// message body and never offer ordinary reply actions for groups or tasks.
+func (t *transfer) directReplies(m Message) bool {
+	return t.replies && !strings.HasPrefix(m.Text, groupPrefix)
 }
 
 func (p *Profile) isCancelled(id string) bool {
@@ -100,7 +121,7 @@ func (t *transfer) state(f frame, s string) error {
 	if err != nil {
 		return err
 	}
-	if e.State == s && (s != "awaiting_receipt" || e.Route == t.via) {
+	if e.State == s && (s != "awaiting_receipt" || e.Route == t.via && e.Replies == t.directReplies(e.Message)) {
 		return nil
 	}
 	if e.State == "delivered" || t.p.isCancelled(f.ID) {
@@ -113,9 +134,14 @@ func (t *transfer) state(f frame, s string) error {
 		return nil
 	}
 	e.State = s
+	// A retry can collect a lost receipt on a different protocol. Record
+	// support on the connection that sent the body, not the later ACK.
 	if s == "awaiting_receipt" {
+		e.Replies = t.directReplies(e.Message)
 		e.Route = t.via
 		e.RelayReceipt = t.packID != "" && originalBytes(e.Message) > 0
+	} else if s != "delivered" {
+		e.Replies = false
 	}
 	if err = writeJSON(t.p.file("sent", f.ID), e); err != nil {
 		return err
@@ -155,6 +181,9 @@ func (t *transfer) offer() error {
 		}
 	}
 	for _, q := range queue {
+		if t.awaitingUpgrade[q.Digest] {
+			continue
+		}
 		if until, ok := t.deferred[q.ID]; ok && time.Now().Before(until) {
 			continue
 		}
@@ -169,12 +198,18 @@ func (t *transfer) offer() error {
 		if err != nil || e.State == "delivered" {
 			continue
 		}
-		// No offer, pending request or body on a link predating private tasks.
+		// Do not offer an envelope a previous protocol cannot decode.
 		// Keep ordinary messages moving while this one waits for a reconnect.
-		if !t.privateTasks && isPrivateTask(e.Message.Text) {
-			if err := t.state(f, "awaiting_peer_upgrade"); err != nil {
+		if !t.supportsMessage(e.Message) {
+			if err := t.state(f, "awaiting_peer_upgrade"); err != nil && !errors.Is(err, errBlocked) {
 				return err
 			}
+			// Capabilities cannot change on this link. Avoid reloading a
+			// multi-megabyte attachment every tick while the peer upgrades.
+			if t.awaitingUpgrade == nil || len(t.awaitingUpgrade) >= outboxLimit {
+				t.awaitingUpgrade = make(map[string]bool)
+			}
+			t.awaitingUpgrade[q.Digest] = true
 			continue
 		}
 		if !t.p.groupOffer(e) || !t.p.rosterReady(e) {
@@ -296,7 +331,7 @@ func (t *transfer) receive(f frame) error {
 		if err != nil {
 			return err
 		}
-		if !t.p.groupOffer(e) || !t.privateTasks && isPrivateTask(e.Message.Text) {
+		if !t.p.groupOffer(e) || !t.supportsMessage(e.Message) {
 			t.outgoing = frame{}
 			return t.send(f.as("abort"))
 		}
@@ -333,7 +368,7 @@ func (t *transfer) receive(f frame) error {
 		} else {
 			m, failure = parseEnvelope(body, f, t.peer.Name, t.p.self.Name)
 		}
-		if failure != nil || streaming != m.streamed() || !t.privateTasks && isPrivateTask(m.Text) {
+		if failure != nil || streaming != m.streamed() || !t.supportsMessage(m) {
 			return errProtocol
 		}
 		t.p.mu.Lock()
@@ -343,6 +378,7 @@ func (t *transfer) receive(f frame) error {
 			return errProtocol
 		}
 		entry := Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay}
+		entry.Replies = t.directReplies(m)
 		if h, _, ok := parseGroup(m.Text); ok && h.Kind == "past" {
 			entry.Historical = true
 		}

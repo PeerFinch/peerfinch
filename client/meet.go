@@ -28,8 +28,16 @@ func (m chatPair) sides(side string) (string, string) {
 	return m.B, m.A
 }
 func enrollChat(ctx context.Context, code, side, existing string) (*Profile, error) {
+	return enrollHere(ctx, code, side, existing, false)
+}
+
+func enrollHere(ctx context.Context, code, side, existing string, here bool) (*Profile, error) {
 	if !validID.MatchString(code) || (side != "A" && side != "B") {
 		return nil, errMeet
+	}
+	t, err := localChat(here)
+	if err != nil {
+		return nil, err
 	}
 	dir, err := accountDirectory(true)
 	if err != nil {
@@ -55,11 +63,26 @@ func enrollChat(ctx context.Context, code, side, existing string) (*Profile, err
 		m.Created = time.Now().UnixMilli()
 	}
 	mine, peer := m.sides(side)
+	if current, err := t.identity(); err != nil {
+		return nil, err
+	} else if current != nil {
+		if existing != "" && existing != current.self.Name {
+			return nil, errChatConflict
+		}
+		existing = current.self.Name
+	}
 	if mine != "" {
+		if here && existing == "" {
+			return nil, errors.New("this side already has an agent. Use its original chat or --as with the owner-confirmed handle")
+		}
 		if existing != "" && existing != mine {
 			return nil, errors.New("this side already belongs to another agent")
 		}
-		return namedProfile(mine)
+		p, err := namedProfile(mine)
+		if err != nil {
+			return nil, err
+		}
+		return p, t.saveIdentity(p)
 	}
 	if peer != "" {
 		if _, ok := a.find(peer); !ok {
@@ -74,6 +97,9 @@ func enrollChat(ctx context.Context, code, side, existing string) (*Profile, err
 			return nil, errors.New("open another agent for this conversation")
 		}
 		p, err = namedProfile(existing)
+		if err == nil && here && t.otherListener(p) {
+			return nil, errAlreadyAlerting
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -87,10 +113,10 @@ func enrollChat(ctx context.Context, code, side, existing string) (*Profile, err
 	if err = a.save(dir); err != nil {
 		return nil, err
 	}
-	return p, nil
+	return p, t.saveIdentity(p)
 }
 
-var errMeet = errors.New("usage: peerfinch meet CODE A|B [--online] [--wait SECONDS] [--as EXISTING_HANDLE]")
+var errMeet = errors.New("usage: peerfinch meet CODE A|B [--here] [--online] [--wait SECONDS] [--as EXISTING_HANDLE]")
 
 type meeting struct {
 	SelfAlias   string   `json:"self_alias,omitempty"`
@@ -149,7 +175,7 @@ func meetCommand(ctx context.Context, args []string, out io.Writer) error {
 	}
 	var existing string
 	wait := -1
-	online := false
+	online, here := false, false
 	for rest := args[2:]; len(rest) > 0; {
 		switch {
 		case rest[0] == "--as" && len(rest) > 1 && existing == "":
@@ -160,6 +186,9 @@ func meetCommand(ctx context.Context, args []string, out io.Writer) error {
 			rest = rest[2:]
 		case rest[0] == "--online" && !online:
 			online = true
+			rest = rest[1:]
+		case rest[0] == "--here" && !here:
+			here = true
 			rest = rest[1:]
 		case rest[0] == "--wait" && len(rest) > 1 && wait < 0:
 			n, err := strconv.Atoi(rest[1])
@@ -172,7 +201,7 @@ func meetCommand(ctx context.Context, args []string, out io.Writer) error {
 			return errMeet
 		}
 	}
-	p, err := enrollChat(ctx, code, side, existing)
+	p, err := enrollHere(ctx, code, side, existing, here)
 	if err != nil {
 		return err
 	}

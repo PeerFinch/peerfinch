@@ -66,7 +66,7 @@ func localLink(ctx context.Context, p *Profile, c Contact) error {
 	}
 	p.setConnection(c.Name, "local")
 	defer p.setConnection(c.Name, "")
-	return runFramed(ctx, tunnel, p, c, "local", linkFeatures{privateTasks: supportsPrivateTasks(tunnel)})
+	return runFramed(ctx, tunnel, p, c, "local", messageFeatures(tunnel))
 }
 
 func (p *Profile) running() bool {
@@ -81,9 +81,9 @@ const startFile = ".background.json"
 const readyFile = ".background-ready.json"
 const connectorFile = ".connector-version.json"
 
-// Revision 3 indexes single-assignee work and its status events. A process built before
-// this extension can share a development version but cannot parse its posts.
-const connectorMarker = version + "/groups-5"
+// Revision 6 understands direct replies. An earlier development build can
+// share this version string but cannot send or store their envelopes.
+const connectorMarker = version + "/groups-6"
 
 func (p *Profile) connectorVersion() string {
 	var v string

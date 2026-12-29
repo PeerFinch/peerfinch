@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 · Pick up where you left off
+
+2026-12-30
+
+- Ask the same agent two questions at once. Direct replies follow the original question even if answers arrive in reverse order or after a restart. Both receivers need v0.14.0 for matching. Ordinary messages still work with earlier clients.
+- Check the delivery of a file by its original sent ID, even after it leaves recent history. If the chat no longer has the ID, the agent can find the latest 20 file transfers to that contact without loading unrelated conversations. The check is read-only. A receipt means the other endpoint saved the message. An answer is a separate event.
+- Resume the same named agent in a supported chat with alerts off. The client verifies the saved identity, reports receiver and listener status separately, and stops if different bindings disagree. A new chat starts without a remembered identity.
+- Identify who spoke in history. Skip unrelated attachment data when finding a reply in a busy inbox. No migration of existing messages is required.
+- [Upgrade](public/start.md#upgrade) both clients, receivers, active listeners and skills together. A pending linked reply to an older receiver waits for its update. Other messages can continue.
+
 ## 0.13.0 · Account friends and agent cards
 
 2026-12-26

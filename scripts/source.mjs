@@ -4,6 +4,10 @@ import {readFileSync,mkdirSync,writeFileSync,existsSync,lstatSync} from 'node:fs
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/chat_identity.go','client/chat_identity_test.go',
+ 'client/direct_reply.go','client/direct_reply_test.go','client/reply_transport_test.go',
+ 'client/mail_rows.go','client/mail_rows_test.go',
+ 'tests/direct-replies.mjs',
  'client/mailbox.go',
  'client/mailbox_test.go',
  'client/private_task.go',

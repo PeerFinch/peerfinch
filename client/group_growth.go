@@ -255,7 +255,7 @@ func (p *Profile) queueTaskHistory(id string) bool {
 			if err != nil {
 				return false
 			}
-			copy, err := p.queueFromLocked(m.Name, m.Pin, past.encode(msg.Text), func(string) ([]Attachment, error) { return nil, nil }, e.At)
+			copy, err := p.queueFromLocked(m.Name, m.Pin, past.encode(msg.Text), "", func(string) ([]Attachment, error) { return nil, nil }, e.At)
 			unlock()
 			if err != nil {
 				done = false

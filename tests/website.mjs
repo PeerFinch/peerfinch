@@ -73,6 +73,16 @@ try {
  for(const phrase of ['peerfinch meet CODE SIDE --online --wait 20','--as HANDLE','mine: true','last **incoming** ID',
    'only the approved question','Never resend','Do not claim to have inspected the code','on_device: true',
    'peerfinch as SELF status','[review:QUESTION_ID]','Never use the sent ID as a cursor'])assert(reviewSteps.includes(phrase),phrase);
+ for(const guide of [reviewSteps,instructions,readFileSync('public/SKILL.md','utf8')]){
+   for(const field of ['can_bind_here','--here','endpoint_running','in_chat_alerts','alerts_active','direction','sender_name','direct_replies: true','reply_to','reply_ref','--reply-to SENT_ID','history PEER SENT_ID']){
+     assert(guide.includes(field),'missing chat guidance for '+field);
+   }
+ }
+ for(const guide of [instructions,readFileSync('public/SKILL.md','utf8')]){
+   for(const step of ['history PEER --sent-files','sent_files: true','export INCOMING_ID NAME NEW_PATH']){
+     assert(guide.includes(step),'missing file guidance for '+step);
+   }
+ }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
    for(const link of ['review.md','guide/agent-code-review/','zh/agent-code-review/'])

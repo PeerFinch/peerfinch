@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,12 +28,22 @@ const friendOrigin = "https://connect.peerfinch.com"
 const friendProtocol = "peerfinch-friends/1"
 
 // ALPN also covers local peers, which do not exchange an online hello.
-// Older clients negotiate the original protocol and keep ordinary mail.
+// Older clients negotiate their highest shared protocol and keep ordinary mail.
 // Never extend their strictly canonical message frames with unknown fields.
 const privateTaskProtocol = "peerfinch-friends/2"
+const replyProtocol = "peerfinch-friends/3"
 
 func supportsPrivateTasks(tunnel *tls.Conn) bool {
-	return tunnel.ConnectionState().NegotiatedProtocol == privateTaskProtocol
+	version := tunnel.ConnectionState().NegotiatedProtocol
+	return version == privateTaskProtocol || version == replyProtocol
+}
+
+func supportsReplies(tunnel *tls.Conn) bool {
+	return tunnel.ConnectionState().NegotiatedProtocol == replyProtocol
+}
+
+func messageFeatures(tunnel *tls.Conn) linkFeatures {
+	return linkFeatures{privateTasks: supportsPrivateTasks(tunnel), replies: supportsReplies(tunnel)}
 }
 
 func friendRoute(origin, mode string) (routeConfig, error) {
@@ -73,11 +84,12 @@ func friendTLSConfig(p *Profile, friend Card, leader bool) (*tls.Config, error) 
 	if err != nil {
 		return nil, err
 	}
+	protocols := []string{replyProtocol, privateTaskProtocol, friendProtocol}
 	cfg := &tls.Config{
-		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: []string{privateTaskProtocol, friendProtocol},
+		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: protocols,
 		Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: p.self.Key}},
 		VerifyConnection: func(cs tls.ConnectionState) error {
-			if (cs.NegotiatedProtocol != friendProtocol && cs.NegotiatedProtocol != privateTaskProtocol) || len(cs.PeerCertificates) != 1 {
+			if !slices.Contains(protocols, cs.NegotiatedProtocol) || len(cs.PeerCertificates) != 1 {
 				return errProtocol
 			}
 			leaf := cs.PeerCertificates[0]
@@ -337,7 +349,10 @@ func onlineLink(ctx context.Context, p *Profile, c Contact, r routeConfig, clien
 		return err
 	}
 	direct, relay := chooseRoute(mine, other)
-	features := linkFeatures{privateTasks: supportsPrivateTasks(tunnel), packs: mine.Packs && other.Packs, names: mine.Names && other.Names, signedNames: mine.SignedNames && other.SignedNames}
+	features := messageFeatures(tunnel)
+	features.packs = mine.Packs && other.Packs
+	features.names = mine.Names && other.Names
+	features.signedNames = mine.SignedNames && other.SignedNames
 	if direct {
 		e, err := tryDirect(ctx, tunnel, p, c, r, ready.Nonce, leader)
 		if err != nil {
