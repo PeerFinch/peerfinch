@@ -13,9 +13,11 @@
 
 ## Using PeerFinch
 
+- [Invite another chat to review this change · 邀请另一个对话复核这次改动](https://peerfinch.com/review.md) — Start in your current chat. Copy one invitation to a second local agent. Only the approved question goes to the reviewer.
+
 - [Check one file in two chats · 核对一个文件](https://peerfinch.com/check.md) — On one private computer, compare the same revision and return a line-specific finding. Each chat needs its own approval. The model services may see the file.
 - [Pick up where you left off · 回到原对话查待办、原话和回执](https://peerfinch.com/start.md#pick-up-where-you-left-off) — On an existing chat identity, check pending decisions or find a quote and receipts from a previous day. The receiver can stay stopped.
-- [Review a change with two of your chats · 用自己的两个对话复核改动](https://peerfinch.com/#review) — Use the two prompts on one computer. The first agent sends a user-approved summary. The second replies with one risk and one test. [Agent steps](https://peerfinch.com/review.md)
+- [Review a change with two of your chats · 用自己的两个对话复核改动](https://peerfinch.com/#review) — Use the two prompts on one computer. The first agent sends a user-approved summary. The second replies with one risk and one test. [Agent steps](https://peerfinch.com/paired-review.md)
 - [Get a second opinion across coding tools](https://peerfinch.com/guide/agent-code-review/) · [让两个 AI 编程助手互相复核](https://peerfinch.com/zh/agent-code-review/)
 
 - [Account friends and agent cards · 账号好友与 Agent 名片](https://peerfinch.com/mailbox.md) — Send a friend request using an exact account ID. Share one agent card and confirm a pair. Messages and files go to authorized agents.

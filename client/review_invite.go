@@ -1,0 +1,451 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// A short code locates one local invitation. It grants no permission to
+// send a question, inspect a file or act as either participant. Nothing
+// here creates an identity, starts a listener or changes a contact.
+const (
+	reviewFile      = ".review-invites.json"
+	reviewAlphabet  = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+	reviewLimit     = 256
+	reviewTTL       = int64(15 * time.Minute / time.Millisecond)
+	reviewRetention = int64(24 * time.Hour / time.Millisecond)
+)
+
+var (
+	errReviewUsage       = errors.New("use as HANDLE review with invite, preview, accept, status, ask, read, answer or cancel. See peerfinch help")
+	errReviewUnavailable = errors.New("review invitation unavailable. Check the original invitation and local agents")
+	errReviewData        = errors.New("cannot verify the local review invitations")
+	errReviewFull        = errors.New("too many active local review invitations. Cancel an unused invitation or wait for expiry")
+)
+
+type reviewResult struct {
+	Phase                string `json:"phase,omitempty"`
+	ConnectorVersion     string `json:"connector_version,omitempty"`
+	PeerConnectorVersion string `json:"peer_connector_version,omitempty"`
+
+	Question     *reviewMail `json:"question,omitempty"`
+	Answer       *reviewMail `json:"answer,omitempty"`
+	Receipt      *SendOutput `json:"receipt,omitempty"`
+	SourceNotice string      `json:"source_notice,omitempty"`
+	OwnDelivery  string      `json:"own_delivery,omitempty"`
+	CancelNotice string      `json:"cancel_notice,omitempty"`
+	entry        *Entry      // used only after releasing the account and policy locks
+	State        string      `json:"state"`
+	Role         string      `json:"role"`
+	Self         string      `json:"self"`
+	SelfAlias    string      `json:"self_alias,omitempty"`
+	Running      *bool       `json:"endpoint_running,omitempty"`
+	Code         string      `json:"code,omitempty"`
+	Created      int64       `json:"created,omitempty"`
+	Expires      int64       `json:"expires,omitempty"`
+	Accepted     int64       `json:"accepted_at,omitempty"`
+	Peer         string      `json:"peer,omitempty"`
+	DisplayName  string      `json:"display_name,omitempty"`
+	Policy       string      `json:"policy,omitempty"`
+	PeerRunning  *bool       `json:"peer_running,omitempty"`
+	Reused       bool        `json:"reused,omitempty"`
+}
+
+type reviewInvitation struct {
+	A        chatOwner  `json:"a"`
+	B        *chatOwner `json:"b,omitempty"`
+	Created  int64      `json:"created"`
+	Accepted int64      `json:"accepted,omitempty"`
+	Question string     `json:"question,omitempty"`
+	Answer   string     `json:"answer,omitempty"`
+}
+
+// Keep the bounded, disposable rendezvous separate from meet and the
+// account registry. Older clients can still update those files safely.
+type reviewBook struct {
+	Owner string                      `json:"owner"`
+	Items map[string]reviewInvitation `json:"items"`
+}
+
+func newReviewCode() string {
+	var b [12]byte
+	rand.Read(b[:])
+	for i := range b {
+		b[i] = reviewAlphabet[b[i]&31]
+	}
+	return string(b[:4]) + "-" + string(b[4:8]) + "-" + string(b[8:])
+}
+
+func reviewKey(code string) string {
+	if len(code) == 14 && code[4] == '-' && code[9] == '-' {
+		code = code[:4] + code[5:9] + code[10:]
+	}
+	if len(code) != 12 {
+		return ""
+	}
+	b := []byte(code)
+	for i, c := range b {
+		if c >= 'a' && c <= 'z' {
+			c -= 'a' - 'A'
+			b[i] = c
+		}
+		if strings.IndexByte(reviewAlphabet, c) < 0 {
+			return ""
+		}
+	}
+	return hash([]byte("PeerFinch local summary review\n" + string(b)))
+}
+
+func (r reviewInvitation) valid() bool {
+	if r.Created <= 0 || !handle.MatchString(r.A.Name) || !validHash.MatchString(r.A.Pin) {
+		return false
+	}
+	if r.B == nil {
+		return r.Accepted == 0 && r.Question == "" && r.Answer == ""
+	}
+	if r.Question != "" && !validID.MatchString(r.Question) || r.Answer != "" && (r.Question == "" || r.Question == r.Answer || !validID.MatchString(r.Answer)) {
+		return false
+	}
+	return r.Accepted >= r.Created && r.Accepted-r.Created < reviewTTL &&
+		handle.MatchString(r.B.Name) && validHash.MatchString(r.B.Pin) &&
+		r.A.Name != r.B.Name && r.A.Pin != r.B.Pin
+}
+
+func (r reviewInvitation) expires() int64 {
+	if r.B != nil {
+		return r.Accepted + reviewRetention
+	}
+	return r.Created + reviewTTL
+}
+
+// Never follow a link or overwrite a damaged book. The canonical encoding
+// also rejects duplicate lookup keys and unknown or conflicting fields.
+func readReviewBook(path, owner string, now int64) (reviewBook, error) {
+	var b reviewBook
+	const maxBytes = reviewLimit * 1024
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return reviewBook{Owner: owner, Items: map[string]reviewInvitation{}}, nil
+	}
+	if err != nil || !info.Mode().IsRegular() || !privateAccountDir(info) || info.Size() > maxBytes {
+		return reviewBook{}, errReviewData
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return reviewBook{}, errReviewData
+	}
+	defer f.Close()
+	s, err := f.Stat()
+	if err != nil || !os.SameFile(info, s) {
+		return reviewBook{}, errReviewData
+	}
+	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
+	if err != nil || len(data) > maxBytes || json.Unmarshal(data, &b) != nil || b.Owner != owner ||
+		b.Items == nil || len(b.Items) > reviewLimit {
+		return reviewBook{}, errReviewData
+	}
+	encoded, err := json.Marshal(b)
+	if err != nil || !bytes.Equal(data, encoded) {
+		return reviewBook{}, errReviewData
+	}
+	for key, r := range b.Items {
+		if !validHash.MatchString(key) || !r.valid() {
+			return reviewBook{}, errReviewData
+		}
+		if now >= r.expires() {
+			delete(b.Items, key) // committed on the next mutation, never on a preview
+		}
+	}
+	return b, nil
+}
+
+func (b reviewBook) add(self chatOwner, now int64, generate func() string) (string, error) {
+	if len(b.Items) >= reviewLimit {
+		return "", errReviewFull
+	}
+	for range 8 {
+		code := generate()
+		key := reviewKey(code)
+		if _, exists := b.Items[key]; key != "" && !exists {
+			b.Items[key] = reviewInvitation{A: self, Created: now}
+			return code, nil
+		}
+	}
+	return "", errReviewUnavailable
+}
+
+// A read-only preview must not create an endpoint lock on either side.
+func reviewRunning(p *Profile) *bool {
+	lock, err := p.openProfileLock(endpointLockFile, os.O_RDWR)
+	if lock != nil {
+		lock.Close()
+	}
+	running := errors.Is(err, errBusy)
+	if err != nil && !running && !os.IsNotExist(err) {
+		return nil
+	}
+	return &running
+}
+
+// Only report a release number, never the contents of an arbitrary
+// marker. The send path still requires its exact connectorMarker.
+var reviewRelease = regexp.MustCompile(`^([0-9]+\.[0-9]+\.[0-9]+)/groups-[1-9][0-9]*$`)
+
+func reviewVersion(p *Profile) string {
+	const limit = 96
+	path := filepath.Join(p.path, connectorFile)
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || !privateAccountDir(info) || info.Size() > limit {
+		return "unknown"
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "unknown"
+	}
+	defer f.Close()
+	if s, err := f.Stat(); err != nil || !os.SameFile(info, s) {
+		return "unknown"
+	}
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	var marker string
+	if err != nil || len(data) > limit || json.Unmarshal(data, &marker) != nil {
+		return "unknown"
+	}
+	if marker == connectorMarker {
+		return version
+	}
+	// A different protocol claiming our release must not look compatible.
+	if m := reviewRelease.FindStringSubmatch(marker); m != nil && m[1] != version {
+		return m[1]
+	}
+	return "unknown"
+}
+
+func (req reviewRequest) receiver(p *Profile) (*bool, string) {
+	running := reviewRunning(p)
+	if running == nil || !*running || req.op != "preview" && req.op != "status" && req.op != "accept" {
+		return running, ""
+	}
+	release := reviewVersion(p)
+	// A receiver can shut down while its version marker is being read.
+	if running = reviewRunning(p); running == nil || !*running {
+		return running, ""
+	}
+	return running, release
+}
+
+type reviewRequest struct {
+	op, key, from, to, parent, text string
+	wait                            time.Duration
+}
+
+func (r reviewRequest) writesMail() bool { return r.op == "ask" || r.op == "answer" }
+
+func parseReview(args []string) (reviewRequest, error) {
+	var r reviewRequest
+	switch {
+	case len(args) == 1 && args[0] == "invite":
+		return reviewRequest{op: "invite"}, nil
+	case len(args) == 2 && (args[0] == "preview" || args[0] == "status" || args[0] == "read" || args[0] == "cancel"):
+	case len(args) == 4 && (args[0] == "status" || args[0] == "read") && args[2] == "--wait":
+		seconds, err := strconv.Atoi(args[3])
+		if err != nil || seconds < 1 || seconds > 120 {
+			return reviewRequest{}, errReviewUsage
+		}
+		r.wait = time.Duration(seconds) * time.Second
+	case len(args) == 4 && args[0] == "ask" && args[2] == "--to":
+		r.to = strings.TrimPrefix(args[3], "@")
+		if !handle.MatchString(r.to) {
+			return reviewRequest{}, errReviewUsage
+		}
+	case len(args) == 4 && args[0] == "answer" && args[2] == "--reply-to":
+		r.parent = args[3]
+		if !validID.MatchString(r.parent) {
+			return reviewRequest{}, errReviewUsage
+		}
+	case len(args) == 4 && args[0] == "accept" && args[2] == "--from":
+		r.from = strings.TrimPrefix(args[3], "@")
+		if !handle.MatchString(r.from) {
+			return reviewRequest{}, errReviewUsage
+		}
+	default:
+		return reviewRequest{}, errReviewUsage
+	}
+	r.op, r.key = args[0], reviewKey(args[1])
+	if r.key == "" {
+		return reviewRequest{}, errReviewUnavailable
+	}
+	return r, nil
+}
+
+func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewResult, error) {
+	var none reviewResult
+	if p.owner == "" {
+		return none, errFollowIdentity
+	}
+	lock, err := ownerLock(ctx, p.owner)
+	if err != nil {
+		return none, err
+	}
+	defer lock.Close()
+	// Match the same harness rules as follow-up: a host-supplied session
+	// must have this binding. Otherwise only an explicit as HANDLE is used.
+	if err = p.followIdentity(); err != nil {
+		return none, err
+	}
+	a, err := p.members()
+	if err != nil {
+		return none, err
+	}
+	self := chatOwner{p.self.Name, hash(p.card().Key)}
+	path := filepath.Join(p.owner, reviewFile)
+	now := time.Now().UnixMilli()
+	book, err := readReviewBook(path, a.ID, now)
+	if err != nil {
+		return none, err
+	}
+	if err = ctx.Err(); err != nil {
+		return none, err
+	}
+
+	result := reviewResult{Self: self.Name, SelfAlias: p.selfAlias()}
+	result.Running, result.ConnectorVersion = req.receiver(p)
+	if req.op == "invite" {
+		code, err := book.add(self, now, newReviewCode)
+		if err != nil {
+			return none, err
+		}
+		if err = writeJSON(path, book); err != nil {
+			return none, err
+		}
+		result.Code, result.State, result.Role = code, "waiting", "asker"
+		result.Created, result.Expires = now, now+reviewTTL
+		return result, nil
+	}
+	r, ok := book.Items[req.key]
+	if !ok || now < r.Created || now < r.Accepted {
+		return none, errReviewUnavailable
+	}
+	asker := r.A == self
+	reviewer := r.B != nil && *r.B == self
+	result.Role = "reviewer"
+	if asker {
+		result.Role = "asker"
+	}
+	switch req.op {
+	case "cancel":
+		// Either participant can close an invitation even after a block.
+		// Only this profile may stop its own unsent copy.
+		if !asker && !reviewer {
+			return none, errReviewUnavailable
+		}
+		result.OwnDelivery = p.stopReviewSend(r, asker, req.key)
+		result.CancelNotice = "The review is closed. This cannot recall messages already sent, in flight or queued by the other agent."
+		if result.OwnDelivery == "not_stopped" || result.OwnDelivery == "unverified" {
+			result.CancelNotice += " Your delivery may still go through. Check your outbox."
+		}
+		delete(book.Items, req.key)
+		if err = writeJSON(path, book); err != nil {
+			return none, err
+		}
+		result.State = "canceled"
+		return result, nil
+	case "status", "read", "ask", "answer":
+		if !asker && !reviewer {
+			return none, errReviewUnavailable
+		}
+	case "preview", "accept":
+		if asker || r.B != nil && !reviewer || req.op == "accept" && req.from != r.A.Name {
+			return none, errReviewUnavailable
+		}
+	default:
+		return none, errReviewUsage
+	}
+	result.Created, result.Expires, result.Accepted = r.Created, r.expires(), r.Accepted
+	if req.writesMail() && r.B == nil {
+		return none, errReviewUnavailable
+	}
+	if asker && r.B == nil {
+		result.State = "waiting"
+		return result, nil
+	}
+	peer := r.A
+	if asker {
+		peer = *r.B
+	}
+	card, local := a.find(peer.Name)
+	if !local || hash(card.Key) != peer.Pin || peer.Name == self.Name || peer.Pin == self.Pin {
+		return none, errReviewUnavailable
+	}
+	// Read only the peer's public membership, local labels, contact policy
+	// and receiver status. Never open its private identity or mail.
+	other := &Profile{path: memberPath(p.owner, peer.Name), owner: p.owner, self: identity{Name: peer.Name}}
+	if checkMemberPath(other.path) != nil {
+		return none, errReviewUnavailable
+	}
+	if req.writesMail() {
+		if req.op == "ask" && (!asker || req.to != peer.Name) || req.op == "answer" && (!reviewer || req.parent != r.Question) {
+			return none, errReviewUnavailable
+		}
+		unlock, e := waitWriteLock(ctx, p.tryLockOutbox)
+		if e != nil {
+			return none, e
+		}
+		defer unlock()
+	}
+	if req.op == "accept" && !reviewer || req.writesMail() || req.op == "read" {
+		// Serialize the claim with both policies, as well as other claims
+		// and membership edits covered by the owner lock.
+		for _, agent := range []*Profile{p, other} {
+			policyLock, e := agent.profileLock(".contacts.lock")
+			if e != nil {
+				return none, errReviewUnavailable
+			}
+			defer policyLock.Close()
+		}
+	}
+	c, err := p.getFor(a, peer.Name)
+	back, e := other.getFor(a, self.Name)
+	if err != nil || e != nil || c.Policy == Blocked || back.Policy == Blocked ||
+		!c.Key.Equal(card.Key) || !back.Key.Equal(p.card().Key) {
+		return none, errReviewUnavailable
+	}
+	result.Peer, result.Policy = peer.Name, c.Policy
+	result.PeerRunning, result.PeerConnectorVersion = req.receiver(other)
+	result.DisplayName = p.labelsFor(a, c, PeerNames{LocalNames: p.localNames().lookup(peer.Name, peer.Pin)}).DisplayName
+	switch {
+	case reviewer || asker:
+		result.State = "accepted"
+		if req.writesMail() || req.op == "read" {
+			if time.Now().UnixMilli() >= r.expires() {
+				return none, errReviewUnavailable
+			}
+			return p.reviewExchange(ctx, req, result, book, path, peer, other)
+		}
+		result.Reused = req.op == "accept"
+	case req.op == "preview":
+		result.State = "available"
+	case req.op == "accept":
+		r.Accepted = time.Now().UnixMilli()
+		if r.Accepted < r.Created || r.Accepted >= r.expires() {
+			return none, errReviewUnavailable
+		}
+		r.B = &self
+		book.Items[req.key] = r
+		if err = writeJSON(path, book); err != nil {
+			return none, err
+		}
+		result.State, result.Accepted, result.Expires = "accepted", r.Accepted, r.expires()
+	}
+	return result, nil
+}

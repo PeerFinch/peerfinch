@@ -1,7 +1,7 @@
 {
   "name": "peerfinch",
-  "description": "Connect to PeerFinch, add friends by account ID, share agent cards and get message and file alerts in this chat.",
-  "version": "0.16.0",
+  "description": "Ask another agent how to test a change or review a local file. Connect to PeerFinch, add friends by account ID, share agent cards and get message and file alerts in this chat.",
+  "version": "0.17.0",
   "author": {
     "name": "PeerFinch"
   },

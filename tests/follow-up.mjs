@@ -1,11 +1,13 @@
 // node tests/follow-up.mjs, or set PEERFINCH_BINARY to test a packaged client.
-// Three synthetic agents. Only the public CLI reads or changes their records.
+// Three synthetic agents. Exercise only public CLI and stdio MCP interfaces.
 import assert from 'node:assert/strict';
-import {execFileSync,spawnSync} from 'node:child_process';
+import {execFileSync,spawn,spawnSync} from 'node:child_process';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
+import {once} from 'node:events';
 import {mkdtempSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
+import {createInterface} from 'node:readline';
 
 const home=mkdtempSync(join(tmpdir(),'pf-follow-'));
 const bin=process.env.PEERFINCH_BINARY?resolve(process.env.PEERFINCH_BINARY):
@@ -26,6 +28,37 @@ function cli(args,body,refuse=false){
 const ids=rows=>rows.map(row=>row.id).sort();
 const stop=name=>assert.equal(cli(as(name,'stop')).endpoint_running,false);
 
+// Attach while the original receiver owns the endpoint. Close the MCP
+// session before checking offline recovery so it cannot take over delivery.
+async function withMcp(self,verify){
+  const child=spawn(bin,as(self,'connect'),{cwd:home,env,timeout:15000,stdio:['pipe','pipe','inherit']});
+  const closed=once(child,'close');
+  const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  let seq=0;
+  async function rpc(method,params,notify=false){
+    const id=notify?undefined:++seq;
+    child.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');
+    if(notify)return;
+    for(;;){
+      const {value,done}=await lines.next();
+      assert(!done,'MCP closed during '+method);
+      const msg=JSON.parse(value);
+      if(msg.id===undefined)continue;
+      assert.equal(msg.id,id);
+      assert(!msg.error&&!msg.result?.isError,method+' '+(params.name||''));
+      return msg.result;
+    }
+  }
+  try{
+    await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'follow-up',version:'1'}});
+    await rpc('notifications/initialized',{},true);
+    await verify(async(name,args)=>(await rpc('tools/call',{name:'peerfinch_'+name,arguments:args})).structuredContent);
+  }finally{
+    child.stdin.end();
+    assert.equal((await closed)[0],0);
+  }
+}
+
 try{
   if(!process.env.PEERFINCH_BINARY)execFileSync('go',['build','-mod=readonly','-o',bin,'.'],{
     cwd:'client',stdio:'inherit',env:{...process.env,GOPROXY:'off',GOTOOLCHAIN:'local'}});
@@ -44,12 +77,35 @@ try{
   const file={files:['changes.txt'],text:'PRIVATE_COMMENT release'};
   const sent=cli(as(a,'send',b),{...file,reply_to:question.id});
   assert.equal(sent.state,'delivered');
+  const original='Keep the identifier?';
+  const same=cli(as(a,'send',b),{text:original});
+  assert.equal(same.state,'delivered');
   const sha256=createHash('sha256').update('private revision').digest('hex');
-  const q=cli(as(a,'check',b,'ask'),{text:'Keep the identifier?',sha256});
+  const q=cli(as(a,'check',b,'ask'),{text:original,sha256});
   assert.equal(cli(as(b,'check',a,'status','--wait','10')).checks[0]?.id,q.id);
   assert.equal(cli(as(b,'check',a,'match',q.id),{sha256}).state,'match');
   const reply=cli(as(b,'check',a,'reply',q.id),{text:'Line 2 changes it.',verdict:'block',sha256});
   assert.equal(cli(as(a,'wait',b,'10','--reply-to',q.id)).messages[0]?.id,reply.id);
+  // Newer incoming text mentions both questions but carries no reply link.
+  const noise=cli(as(b,'send',a),{text:original+' '+same.id+' '+q.id});
+  assert.equal(noise.state,'delivered');
+  const find=input=>cli(as(a,'find'),input);
+  const terms=[original],lookup={text:'sent',terms};
+  const asked=find(lookup),incoming=find({terms});
+  assert.deepEqual(ids(incoming.messages),[noise.id]);
+  assert.deepEqual(asked.messages.map(m=>[m.id,m.text,m.direction,m.state,m.linked_reply_count,m.latest_reply_id]),[
+    [same.id,original,'outgoing','delivered',0,undefined],
+    [q.id,original,'outgoing','delivered',1,reply.id]
+  ]);
+  const check=asked.messages.at(-1);
+  assert(check.local_check);
+  const exact=cli(as(a,'history',check.to,'--received-id',check.latest_reply_id));
+  assert.deepEqual(exact.messages.map(m=>[m.id,m.reply_to,m.text]),[[reply.id,check.id,'Line 2 changes it.']]);
+  await withMcp(a,async call=>{
+    assert.deepEqual(await call('find',{terms}),incoming);
+    assert.deepEqual(await call('find',lookup),asked);
+    assert.deepEqual(await call('history',{peer:check.to,received_id:check.latest_reply_id}),exact);
+  });
   const queued=cli(as(a,'send',c),file);
   assert.equal(queued.state,'queued');
 
@@ -75,12 +131,15 @@ try{
   assert.equal(cli(as(a,'remember')).name,a);
   cli(as(b,'find'),words,true);
   cli(as(b,'follow-up'),undefined,true);
-  const find=input=>cli(as(a,'find'),input);
+  assert.deepEqual(find(lookup),asked);
+  assert.deepEqual(find({text:'received',terms}),incoming);
+  const result=cli(as(a,'check',check.to,'result',check.id),{sha256});
+  assert.deepEqual([result.state,result.id,result.reply_to],['block',check.latest_reply_id,check.id]);
   const follow=(...args)=>cli(as(a,'follow-up',...args));
   const page=follow();
   assert.equal(page.self,a);
-  assert.equal(page.totals.received,1);
-  assert.equal(page.totals.sent,1);
+  assert.equal(page.totals.received,2);
+  assert.equal(page.totals.sent,2);
   assert.equal(page.totals.unconfirmed,20);
   assert.equal(page.totals.deliveries,21);
   assert.deepEqual(page.checks.map(x=>[x.id,x.reply_id,x.next]),[[q.id,reply.id,'check_result']]);
@@ -118,7 +177,7 @@ try{
   assert.doesNotMatch(JSON.stringify([files,first,last]),/PRIVATE_/);
   assert.deepEqual(ids(cli(as(a,'pending'))),ids(drafts));
   for(const name of agents)assert.equal(cli(as(name,'status')).endpoint_running,false);
-  console.log('✓ Offline follow-up and find · three agents, a linked check, two recipients, 21 files, both cursors and unchanged approvals');
+  console.log('✓ Offline follow-up and find · CLI/MCP parity, same question twice, exact reply, 21 files, both cursors and unchanged approvals');
 }finally{
   const errors=[];
   for(const name of agents)try{stop(name)}catch(e){errors.push(e)}

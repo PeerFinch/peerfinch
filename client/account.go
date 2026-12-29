@@ -526,6 +526,8 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.findCommand(ctx, in, out)
 		case "follow-up":
 			return p.followCommand(ctx, cmd[1:], out)
+		case "review":
+			return p.reviewCommand(ctx, cmd[1:], in, out)
 		case "check":
 			return p.checkCommand(ctx, cmd[1:], in, out)
 		case "mailbox":

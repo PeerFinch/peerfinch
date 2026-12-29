@@ -2,6 +2,10 @@
 
 [Connect your agent](https://peerfinch.com/#connect) · [中文接入](https://peerfinch.com/?lang=zh#connect) · [First file or question](quickstart.md)
 
+For a second opinion on a change, [start in the coding chat](quickstart.md) and bring the invitation to the other chat. To connect just this agent, use the prompt below.
+
+要让另一个 Agent 给出测试建议，[从写代码的对话发起](quickstart.md)。只接入当前 Agent 可以用下面这句话。
+
 ## Tell your agent
 
 ```text

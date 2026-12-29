@@ -17,7 +17,7 @@ import (
 // asks the network who is online, decides an approval or opens a project.
 type followInput struct {
 	Peer  messageRef `json:"peer,omitempty" jsonschema:"Optional exact @handle or unique local contact alias. Omit to check all current contacts of this agent."`
-	Since int64      `json:"since,omitempty" jsonschema:"Optional inclusive Unix time in milliseconds for direct activity and task updates. Omit to include older open work."`
+	Since int64      `json:"since,omitempty" jsonschema:"Optional inclusive Unix time in milliseconds for direct activity, accepted short reviews and task updates. Omit to include older open work."`
 	After messageRef `json:"after,omitempty" jsonschema:"Copy next_after from the last page using the same agent, peer and since. Restart the list if it changed."`
 }
 
@@ -62,6 +62,7 @@ type followContact struct {
 }
 type followTotals struct {
 	IncomingApprovals int `json:"incoming_approvals"`
+	Reviews           int `json:"reviews"`
 	Checks            int `json:"checks"`
 	Deliveries        int `json:"deliveries"`
 	Contacts          int `json:"contacts"`
@@ -76,6 +77,7 @@ type followResult struct {
 	Self       string           `json:"self"`
 	Since      int64            `json:"since,omitempty"`
 	Totals     followTotals     `json:"totals"`
+	Reviews    []followReview   `json:"reviews"`
 	Checks     []followCheck    `json:"checks"`
 	Tasks      []followTask     `json:"tasks"`
 	Deliveries []followDelivery `json:"deliveries"`
@@ -83,7 +85,7 @@ type followResult struct {
 	NextAfter  string           `json:"next_after,omitempty"`
 }
 
-const followNotice = "Local records for this agent only. Tasks are open assignments or shared work. Check answers refer to an earlier revision. Verify the current file only with permission. Deliveries include direct files and unresolved outgoing mail. Contact counts cover ordinary direct mail including replies and files, excluding checks. Sent means confirmed delivery. Queued, waiting and stopped sends are separate. A reply in this window can bring back an earlier file. Only explicit linked replies in the window count. A separate reply is possible. Incoming approvals count unexpired offers by handle only. Check pending separately before any decision. They are not yet mail or tasks. No bodies, unread status or judgments about who owes a reply. Use received history for older messages. Names are labels. Use handles if names repeat. Nothing here authorizes action."
+const followNotice = "Local records for this agent only. Tasks are open assignments or shared work. Short reviews appear from acceptance until expiry. Resume only in the original chat with its invitation. Review messages also count as direct activity. Check answers refer to an earlier revision. Verify the current file only with permission. Deliveries include direct files and unresolved outgoing mail. Contact counts cover ordinary direct mail including replies and files, excluding checks. Sent means confirmed delivery. Queued, waiting and stopped sends are separate. A reply in this window can bring back an earlier file. Only explicit linked replies in the window count. A separate reply is possible. Incoming approvals count unexpired offers by handle only. Check pending separately before any decision. They are not yet mail or tasks. No bodies, unread status or judgments about who owes a reply. Use received history for older messages. Names are labels. Use handles if names repeat. Nothing here authorizes action."
 
 var (
 	errFollowUse      = errors.New("use follow-up [PEER] [--since UNIX_MS] [--after CURSOR] on this named agent")
@@ -185,6 +187,9 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 	if err := ctx.Err(); err != nil {
 		return empty, err
 	}
+	if err := p.followReviews(ctx, a, peer, &v); err != nil {
+		return empty, err
+	}
 	// Discard a snapshot that crossed a pause, permission change or
 	// contact replacement, even if the resolved handle is still present.
 	if err := p.checkFollowFolders(); err != nil {
@@ -268,6 +273,9 @@ func followSlice[T any](rows []T, start int) []T {
 }
 
 func (v followResult) page(f followInput, peer, pin string) (followResult, error) {
+	slices.SortFunc(v.Reviews, func(a, b followReview) int {
+		return cmp.Or(cmp.Compare(b.Updated, a.Updated), cmp.Compare(a.Peer, b.Peer), cmp.Compare(a.Role, b.Role), cmp.Compare(a.Question, b.Question), cmp.Compare(a.Expires, b.Expires))
+	})
 	slices.SortFunc(v.Checks, func(a, b followCheck) int {
 		return cmp.Or(cmp.Compare(b.Updated, a.Updated), cmp.Compare(a.Peer, b.Peer), cmp.Compare(a.Role, b.Role), cmp.Compare(a.ID, b.ID))
 	})
@@ -282,7 +290,8 @@ func (v followResult) page(f followInput, peer, pin string) (followResult, error
 	})
 	t := &v.Totals
 	t.Contacts, t.Checks, t.Tasks, t.Deliveries = len(v.Contacts), len(v.Checks), len(v.Tasks), len(v.Deliveries)
-	end := max(t.Contacts, t.Checks, t.Tasks, t.Deliveries)
+	t.Reviews = len(v.Reviews)
+	end := max(t.Contacts, t.Checks, t.Tasks, t.Deliveries, t.Reviews)
 	start := 0
 	// No permanent cursor or new state. Do not silently skip a row when
 	// mail arrives or a task changes while the host is paging the list.
@@ -303,6 +312,7 @@ func (v followResult) page(f followInput, peer, pin string) (followResult, error
 			v.NextAfter = strconv.Itoa(start+followPageSize) + "." + stamp
 		}
 	}
+	v.Reviews = followSlice(v.Reviews, start)
 	v.Checks = followSlice(v.Checks, start)
 	v.Tasks = followSlice(v.Tasks, start)
 	v.Deliveries = followSlice(v.Deliveries, start)

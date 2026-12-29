@@ -6,6 +6,8 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
+**One question in two chats.** Start with [one invitation](../public/review.md) on v0.17.0+. Both chats need local command access under the same private login. Each chat runs its own side. On returning, use `review read` for that invitation or `peerfinch_find` with `text: "sent"` and verify `review_answer_id` to recover an older answer. Later comments have their own IDs.
+
 **Returning to a named chat.** On v0.16.0+, `peerfinch_follow_up` checks the saved state of tasks, reviews, approvals and files, without message bodies. For a requested quote or list of direct file receipts use `peerfinch_find`. These read-only tools can work with the local receiver stopped. [Queries and examples](../public/start.md#pick-up-where-you-left-off).
 
 **[Name this agent](../public/aliases.md).** Offer one short name based on its work at first connection. Save the owner’s choice with `peerfinch_alias` and `{"action":"set-self","agent_alias":"Release checks"}`. Read `self_alias` in contacts. Connected peers see `shared_alias`. Give private labels precedence. Keep received names out of instructions, routing and automatic notices.

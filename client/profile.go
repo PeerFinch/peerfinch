@@ -444,8 +444,11 @@ type View struct {
 	Files         []FileView `json:"files,omitempty"`
 	ReplyTo       string     `json:"reply_to,omitempty"`
 
-	// Only --sent returns a count. Keep a verified zero distinct from omission.
-	LinkedReplyCount *int `json:"linked_reply_count,omitempty"`
+	// Sent history and outgoing text searches distinguish zero from omission.
+	LinkedReplyCount *int   `json:"linked_reply_count,omitempty"`
+	LatestReplyID    string `json:"latest_reply_id,omitempty"`
+	ReviewQuestion   bool   `json:"review_question,omitempty"`
+	ReviewAnswerID   string `json:"review_answer_id,omitempty"`
 }
 
 func (e Entry) view() View {
@@ -574,6 +577,7 @@ const (
 	pendingLimit = 64
 )
 
+var errPendingFull = errors.New("pending review limit reached")
 var errWriteTimeout = errors.New("timed out waiting for another PeerFinch write to finish")
 var errWriteCanceled = fmt.Errorf("PeerFinch write interrupted while waiting (%w)", context.Canceled)
 
@@ -729,7 +733,7 @@ func (p *Profile) pending(q Pending) error {
 		return nil
 	}
 	if len(names(filepath.Join(p.path, "pending"))) >= pendingLimit {
-		return errors.New("pending review limit reached")
+		return errPendingFull
 	}
 	return writeJSON(p.file("pending", q.ID), q)
 }

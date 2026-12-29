@@ -457,8 +457,9 @@ func (a *arrivalIndex) scan(now time.Time) ([]string, error) {
 }
 
 type arrival struct {
-	peer  Contact
-	files int
+	received int64
+	peer     Contact
+	files    int
 }
 
 func (p *Profile) inspectArrival(o alertOptions, id string) (arrival, bool) {
@@ -476,6 +477,7 @@ func (p *Profile) checkArrival(account ownerAccount, o alertOptions, id string) 
 		return arrival{}, false
 	}
 	var e struct {
+		Received   int64  `json:"received_at"`
 		Historical bool   `json:"task_history"`
 		Pin        string `json:"peer_key_sha256"`
 		State      string `json:"state"`
@@ -490,7 +492,7 @@ func (p *Profile) checkArrival(account ownerAccount, o alertOptions, id string) 
 		return arrival{}, false
 	}
 	c, ok := p.alertContact(account, o, e.Message.From, e.Pin)
-	return arrival{c, len(e.Message.Files)}, ok
+	return arrival{received: e.Received, peer: c, files: len(e.Message.Files)}, ok
 }
 
 func (p *Profile) alertContact(account ownerAccount, o alertOptions, from, pin string) (Contact, bool) {

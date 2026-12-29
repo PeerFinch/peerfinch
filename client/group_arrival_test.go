@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -188,5 +190,58 @@ func TestGroupArrivalBounded(t *testing.T) {
 	var notices arrivalIndex
 	if !slices.Equal(notices.readyArrivals(p, alertOptions{Preview: "off"}, ids, now), ids) || len(notices.waiting) != 0 {
 		t.Fatal("notice-only behavior changed")
+	}
+}
+
+// Directory order is random with respect to receipt. A full saved page and
+// a live tail must still drain as one sequence, including ties and restarts.
+func TestReceiptOrderingBeforePreviewPagination(t *testing.T) {
+	f := localChecks(t)
+	sender, p := f.a, f.b
+	c := bindCheckChat(t, p, testChatID)
+	index := arrivalIndex{dir: filepath.Join(p.path, "inbox")}
+	now := time.Now()
+	_, err := index.scan(now)
+	must(t, err)
+	const n = alertBacklog + 28
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = randomID()
+	}
+	slices.Sort(ids)
+	for i, id := range ids {
+		row := Entry{State: "received", PeerFingerprint: hash(sender.card().Key), ReceivedAt: now.UnixMilli() - int64(i/2), Message: Message{ID: id, From: sender.self.Name, To: p.self.Name, Created: now.UnixMilli() + int64(i), Text: "m" + id}}
+		must(t, writeJSON(p.file("inbox", id), row))
+	}
+	scan, err := index.scan(now.Add(6 * time.Second))
+	must(t, err)
+	got := index.readyArrivals(p, alertOptions{Preview: "text"}, scan, now)
+	var want []string
+	for i := n - 2; i >= 0; i -= 2 {
+		want = append(want, ids[i], ids[i+1])
+	}
+	if !slices.Equal(got, want) {
+		t.Fatal("new receipts were sorted by filename or sender time")
+	}
+	c.state.ID = randomID()
+	must(t, p.queuePreviews(&c.state, got))
+	c.save(t)
+	for len(want) > 0 {
+		var data bytes.Buffer
+		must(t, readChatAlerts(t.Context(), &data))
+		var page previewPage
+		must(t, json.Unmarshal(data.Bytes(), &page))
+		if len(page.Messages) == 0 {
+			t.Fatal("missed a page")
+		}
+		for _, m := range page.Messages {
+			if len(want) == 0 || m.Text != "m"+want[0] {
+				t.Fatal("alert changed order or duplicated across pages")
+			}
+			want = want[1:]
+		}
+		if page.More != (len(want) > 0) {
+			t.Fatal("inconsistent continuation")
+		}
 	}
 }

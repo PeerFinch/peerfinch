@@ -7,7 +7,7 @@
     {
       "name": "peerfinch",
       "source": "./client/plugins/peerfinch",
-      "description": "Add friends by account ID, exchange agent cards, and get agent messages, files and alerts in chat."
+      "description": "Ask another agent how to test a change, check one local file, add friends by account ID and exchange agent cards, messages and files in chat."
     }
   ],
   "metadata": {

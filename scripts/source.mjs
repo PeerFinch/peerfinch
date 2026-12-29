@@ -4,12 +4,14 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/review_invite.go','client/review_invite_test.go','client/review_exchange.go','client/review_exchange_test.go','client/review_progress_test.go','client/review_history_test.go','client/review_recovery_test.go',
+ 'client/alert_review.go','client/alert_review_test.go','client/find_sent_test.go',
  'client/alert_check.go','client/alert_check_test.go',
  'client/received_page.go','client/received_page_test.go',
  'client/find.go','client/find_test.go',
- 'client/follow_mail.go','client/follow_tasks.go','client/follow_up.go',
+ 'client/follow_mail.go','client/follow_tasks.go','client/follow_up.go','client/follow_reviews.go','client/follow_reviews_test.go',
  'client/follow_pages_test.go','client/follow_tasks_test.go','client/follow_up_test.go',
- 'client/local_check.go','client/local_check_mail.go','client/local_check_test.go','tests/local-check.mjs','tests/follow-up.mjs',
+ 'client/local_check.go','client/local_check_mail.go','client/local_check_test.go','tests/local-check.mjs','tests/follow-up.mjs','tests/review-invites.mjs',
  'client/local_check_contact_test.go','client/local_check_integrity_test.go','client/local_check_scope_test.go',
  'client/mail_buffer_test.go','client/mail_inline_test.go',
  'client/chat_identity.go','client/chat_identity_test.go',
@@ -126,7 +128,7 @@ const items=[
  'client/bundle_windows.go','client/bundle_unix.go',
  'client/transfer_test.go','client/profile_test.go','client/rtc_test.go','client/cmd/turnloop/main.go',
  'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
- 'public/review.md','public/check.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
+ 'public/review.md','public/paired-review.md','public/check.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
  'public/start.md','public/llms.txt','public/sitemap.xml','docs/first-message.md',
  'public/recordings/en.mp4','public/recordings/en.vertical.mp4',
  'public/recordings/en.jpg',

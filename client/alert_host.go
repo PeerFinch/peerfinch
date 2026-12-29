@@ -149,9 +149,8 @@ func (t chatTarget) remember(p *Profile) error {
 
 func currentChat(out io.Writer) error {
 	t, e := detectChat("")
-	result := map[string]any{"host": t.Host, "in_chat_alerts": false}
+	result := map[string]any{"host": t.Host, "in_chat_alerts": false, "can_bind_here": e == nil}
 	if e == nil {
-		result["can_bind_here"] = true
 		p, bound, err := t.binding()
 		if err != nil {
 			return err
@@ -175,7 +174,9 @@ func currentChat(out io.Writer) error {
 		}
 		_, e = t.adapter(context.Background())
 	}
-	if e != nil {
+	if errors.Is(e, errNoChat) {
+		result["reason"] = "No stable binding for this chat. Reuse the verified handle from this conversation. Only join once in a new chat. If unsure, ask the owner."
+	} else if e != nil {
 		result["reason"] = e.Error()
 	} else {
 		result["in_chat_alerts"] = true

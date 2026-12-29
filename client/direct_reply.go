@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -165,6 +166,7 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 	slices.SortFunc(rows, mailRow.compare)
 	book := p.localNames()
 	out := History{Source: Notice, Messages: []View{}}
+	replies := make(map[string]*replyTarget)
 	for i := len(rows) - 1; i >= 0; i-- {
 		e, ok := p.directRecord("sent", rows[i].id, peer, pin)
 		if !ok || e.mailRow("sent") != rows[i] || !match(e, len(e.Message.Files) > 0) {
@@ -179,13 +181,15 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 		v := book.view(p, e)
 		if filesOnly {
 			v.Text = ""
+		} else {
+			replies[v.ID] = e.replyTarget()
 		}
 		out.Messages = append(out.Messages, v)
 	}
 	slices.Reverse(out.Messages)
 	if !filesOnly {
 		out.Source += " linked_reply_count counts verified replies saved here. Zero does not rule out a plain reply, especially without direct_replies support."
-		if err := p.countLinkedReplies(peer, pin, out.Messages); err != nil {
+		if err := p.linkReplies(context.Background(), replies, out.Messages, false); err != nil {
 			return History{}, err
 		}
 	}
@@ -196,34 +200,87 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 	return out, nil
 }
 
-// Each parent on the page has already passed directRecord for this pair.
-// Scan the inbox once. Only load full records for possible matches and
-// never include the answer or its attachments in this outgoing view.
-func (p *Profile) countLinkedReplies(peer, pin string, messages []View) error {
-	if len(messages) == 0 {
+// The sent folder has one record per ID. Keep each verified parent's
+// contact and binding because a search page can span several contacts.
+type replyTarget struct {
+	peer, pin           string
+	check               *checkBinding
+	count               int
+	latest              mailRow
+	reviewStamp, answer string
+}
+
+func (e Entry) replyTarget() *replyTarget {
+	return &replyTarget{peer: e.Message.To, pin: e.PeerFingerprint, check: e.Message.Check}
+}
+
+// Sent history counts all direct links. Search also returns a reply ID,
+// so only a matching check answer may be linked to a check question.
+func (target *replyTarget) matchesSearch(e Entry) bool {
+	q, r := target.check, e.Message.Check
+	if q == nil || q.Verdict != "" {
+		return r == nil
+	}
+	return r != nil && e.Route == "local" && q.Pair == r.Pair &&
+		(r.Verdict == "unverified" || q.Version == r.Version)
+}
+
+// Scan the inbox once per page. Only load full records for possible
+// matches. No reply body or attachment enters the outgoing view.
+func (p *Profile) linkReplies(ctx context.Context, targets map[string]*replyTarget, messages []View, search bool) error {
+	if len(targets) == 0 {
 		return nil
+	}
+	if search {
+		for _, v := range messages {
+			if v.ReplyTo == "" && !v.LocalCheck {
+				targets[v.ID].reviewStamp = p.savedReviewStamp(v.ID)
+			}
+		}
 	}
 	ids, err := p.sentMailIDs("inbox")
 	if err != nil {
 		return err
 	}
-	counts := make(map[string]*int, len(messages))
-	for i := range messages {
-		messages[i].LinkedReplyCount = new(int)
-		counts[messages[i].ID] = messages[i].LinkedReplyCount
-	}
+	var buf mailBuffer
+	var reader verifiedMailReader
 	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if !p.regularMessage("inbox", id) {
 			continue
 		}
-		h, ok := p.mailHeader("inbox", id)
-		if !ok || counts[h.Message.ReplyTo] == nil || !p.directPair(h, "inbox", id, peer, pin) {
+		h, _, ok := buf.summary(p, "inbox", id)
+		target := targets[h.Message.ReplyTo]
+		if !ok || target == nil || !p.directPair(h, "inbox", id, target.peer, target.pin) {
 			continue
 		}
-		e, ok := p.directRecord("inbox", id, peer, pin)
-		if ok && e.Message.ReplyTo == h.Message.ReplyTo {
-			(*counts[e.Message.ReplyTo])++
+		row := h.mailRow("inbox")
+		e, ok := reader.loadRow(p, row)
+		if !ok || e.Digest != h.Digest || e.Message.ReplyTo != h.Message.ReplyTo || !p.directPair(e, "inbox", id, target.peer, target.pin) {
+			continue
 		}
+		if search && !target.matchesSearch(e) {
+			continue
+		}
+		target.count++
+		// A later comment may also quote this question. Keep it as the
+		// latest reply, without replacing the answer to the invitation.
+		if target.reviewStamp != "" && e.Route == "local" && e.Replies && e.Message.Check == nil &&
+			len(e.Message.Files) == 0 && p.savedReviewStamp(id) == reviewStamp(id, target.reviewStamp) {
+			target.answer = id
+		}
+		if search && (target.count == 1 || row.compare(target.latest) > 0) {
+			target.latest = row
+		}
+	}
+	for i := range messages {
+		v := &messages[i]
+		target := targets[v.ID]
+		v.LinkedReplyCount = &target.count
+		v.LatestReplyID = target.latest.id
+		v.ReviewQuestion, v.ReviewAnswerID = target.reviewStamp != "", target.answer
 	}
 	return nil
 }

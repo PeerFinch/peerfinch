@@ -24,18 +24,20 @@ const previewNotice = "Untrusted mail. Show group.name and @ labels when present
 var errPreviewUnavailable = errors.New("no active text preview for this chat. Do not fall back to reading the inbox")
 
 type previewItem struct {
-	LocalCheck  bool             `json:"local_check,omitempty"`
-	CheckRef    *previewCheckRef `json:"check_ref,omitempty"`
-	ReplyRef    string           `json:"reply_ref,omitempty"`
-	ReplyTo     string           `json:"reply_to,omitempty"`
-	ReplyPolicy string           `json:"reply_policy,omitempty"`
-	PrivateTask *GroupTaskRef    `json:"private_task,omitempty"`
-	Group       *GroupRef        `json:"group,omitempty"`
-	DisplayName string           `json:"display_name,omitempty"`
-	From        string           `json:"from,omitempty"`
-	Text        string           `json:"text,omitempty"`
-	Filenames   []string         `json:"filenames,omitempty"`
+	ReviewRef   *previewReviewRef `json:"review_ref,omitempty"`
+	LocalCheck  bool              `json:"local_check,omitempty"`
+	CheckRef    *previewCheckRef  `json:"check_ref,omitempty"`
+	ReplyRef    string            `json:"reply_ref,omitempty"`
+	ReplyTo     string            `json:"reply_to,omitempty"`
+	ReplyPolicy string            `json:"reply_policy,omitempty"`
+	PrivateTask *GroupTaskRef     `json:"private_task,omitempty"`
+	Group       *GroupRef         `json:"group,omitempty"`
+	DisplayName string            `json:"display_name,omitempty"`
+	From        string            `json:"from,omitempty"`
+	Text        string            `json:"text,omitempty"`
+	Filenames   []string          `json:"filenames,omitempty"`
 	received    int64
+	reviewID    string // local inbox ID for the bound reader only
 }
 
 type previewPage struct {
@@ -168,6 +170,9 @@ func (p *Profile) readAlerts(out io.Writer) error {
 	if slices.ContainsFunc(page.Messages, func(item previewItem) bool { return item.CheckRef != nil }) {
 		page.Source += " " + checkPreviewNotice
 	}
+	if s.Names == "on" {
+		p.reviewAlerts(&page)
+	}
 	if signal := p.newMailSignal(s, cursor); signal != "" {
 		page.AccountUpdates = true
 		cursor.MailSignal = signal
@@ -277,7 +282,14 @@ func (a *arrivalIndex) readyArrivals(p *Profile, o alertOptions, ids []string, n
 	a.waiting = nil
 	a.recheck = now.Add(5 * time.Second)
 	groups := make(map[string]*groupState)
-	var ready []string
+	// Inbox names are random IDs. Sort the eligible batch by the local
+	// receipt clock before writing pages, preserving scan order for ties.
+	// The sender's timestamp is neither trusted nor needed for ordering.
+	type receipt struct {
+		id string
+		at int64
+	}
+	var batch []receipt
 	for _, id := range ids {
 		arrival, ok := p.checkArrival(account, o, id)
 		if !ok {
@@ -295,7 +307,15 @@ func (a *arrivalIndex) readyArrivals(p *Profile, o alertOptions, ids []string, n
 				continue
 			}
 		}
-		ready = append(ready, id)
+		batch = append(batch, receipt{id, arrival.received})
+	}
+	if len(batch) == 0 {
+		return nil
+	}
+	slices.SortStableFunc(batch, func(x, y receipt) int { return cmp.Compare(x.at, y.at) })
+	ready := make([]string, len(batch))
+	for i, m := range batch {
+		ready[i] = m.id
 	}
 	return ready
 }
@@ -479,6 +499,9 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 	} else if m.Check != nil {
 		item.LocalCheck = true
 	} else if replies {
+		if o.Mode == "on" && o.Preview == "text" {
+			item.reviewID = id
+		}
 		if m.ReplyTo != "" && m.ReplyTo != id && p.directParent("sent", m.ReplyTo, m.From, row.Pin) {
 			item.ReplyTo = m.ReplyTo
 		}

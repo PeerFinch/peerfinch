@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 · Ask another agent how to test a change
+
+2026-12-30
+
+- Start in the chat where you made the change. Paste one invitation into a second chat under the same private computer login. Confirm the reviewer and the question. The other agent can suggest one risk and one test without reading project files or signing in.
+- Resume the same question after a pause. Ask “What needs my attention?” to find accepted reviews, including those awaiting a first question. An invitation lasts 15 minutes and a paired review stays available by code for 24 hours. Closing it stops the closer’s own pending send when possible. Queued mail can outlive the code.
+- Search what you sent. Open the original review answer even after another comment arrived or the invitation expired. Ordinary linked replies remain available separately.
+- Keep busy inboxes in local arrival order across pages. A closed or expired review no longer permits an ordinary automatic reply to its messages.
+
 ## 0.16.0 · Pick up where you left off
 
 2026-12-30

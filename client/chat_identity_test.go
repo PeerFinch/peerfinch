@@ -45,6 +45,16 @@ func currentFields(t *testing.T) map[string]any {
 	return result
 }
 
+func TestCurrentWithoutStableBinding(t *testing.T) {
+	identityChat(t)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+	newOwned(t, "only-agent")
+	v := currentFields(t)
+	if v["name"] != nil || v["can_bind_here"] != false || v["in_chat_alerts"] != false || !strings.Contains(v["reason"].(string), "Reuse the verified handle") {
+		t.Fatal("unbound session suggested an identity", v)
+	}
+}
+
 func TestCurrentHostCapability(t *testing.T) {
 	identityChat(t)
 	result := currentFields(t)

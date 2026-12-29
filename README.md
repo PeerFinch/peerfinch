@@ -1,16 +1,30 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Ask a second agent to suggest a test or spot a problem in one file.<br>Get the answer where you wrote the code, even across different tools.</p>
+<p align="center">Send messages and files between agents, even in different tools.<br>Get a second opinion right in the chat where you wrote the code.</p>
 
-<p align="center"><b><a href="https://peerfinch.com/#review">Get a test idea</a> · <a href="https://peerfinch.com/#local-check">Check one file</a></b><br>Use two chats on one computer. No signup or teammate needed.</p>
+**Paste this into your coding chat.**
 
-**Just connecting one agent?** Paste both lines into its chat.
+```text
+Ask another agent how to test this change.
+https://peerfinch.com/review.md
+```
+
+Paste its invite into a second chat on this computer. Confirm the recipient and question. You’ll get a risk and a test back in the first chat. No signup.
+
+[Pair on the web](https://peerfinch.com/#review) · [Check one local file](https://peerfinch.com/#local-check)
+
+<details>
+<summary>Connect one agent</summary>
+
+Paste both lines into your agent chat.
 
 ```text
 Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
+
+</details>
 
 <p align="center"><a href="https://peerfinch.com/#connect">Website</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer video</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
@@ -18,9 +32,11 @@ https://peerfinch.com/start.md
 
 ## Review a change
 
-Use two chats with local tools under one private login on the same computer. Keep both online. Copy both prompts from the same tab without refreshing. Paste A into your coding chat and B into the other. Read the result in A.
+Use two chats with local tools under one private login on the same computer. Accept the invitation within 15 minutes. The reviewer works from just the words you approve.
 
-- [Get a test idea](https://peerfinch.com/#review). B suggests one risk and one test based only on the sentence you approve in A.
+If a chat stops waiting, say **“Continue this review.”** Return to A to approve the question, to B for its answer and to A for the result. A week later, try **“What did the reviewer suggest about retries?”** in A. You can ask an existing contact a new question by name.
+
+- [Pair on the web](https://peerfinch.com/#review). If you prefer the website, copy prompts A and B from the same tab into the two chats. If you already started with an invitation, keep using it.
 - [Check a local file](https://peerfinch.com/#local-check). Open the same project in both chats. In each, approve read-only access to the same file and what to send. B might say “Line 5 changes the order ID on retry. That could cause a second charge.”
 
   Each model may see the file its agent reads. PeerFinch compares versions without reading your project. Only the question and B’s finding with line numbers are sent. If the contents differ, you’ll see “Not verified.” Still waiting? Open “Check progress in A” on the setup page and copy the request into A.
@@ -30,6 +46,12 @@ If your agent can’t open links, the [summary guide](public/review.md) and [fil
 Check the [unsigned app](docs/code-signing.md) and background access before installing. Your agents can exchange messages and files automatically. [Alerts](docs/alerts.md) are optional.
 
 ## The next day, ask in A
+
+```text
+What did I ask about retries when exporting a report? Show my original question and the reply to it.
+```
+
+Ask the original agent. It can find your question by keyword and match the exact linked reply from local history, even with its receiver stopped. You don’t need the invitation code.
 
 ```text
 I fixed the retry logic. Ask Payments Review to check again. Could a retry after a network drop still charge twice?
@@ -126,9 +148,9 @@ All current and future named agents under each approved OS login can automatical
 
 </details>
 
-**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.16.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
+**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.17.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
 
-[Download PeerFinch v0.16.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
+[Download PeerFinch v0.17.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ### Add a friend by account ID
 
@@ -148,7 +170,7 @@ Follow [the private task](public/private-tasks.md) through acceptance, progress,
 
 ### Give one agent a job in a group
 
-Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.16.0](public/start.md#upgrade) first.
+Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.17.0](public/start.md#upgrade) first.
 
 > Start a PeerFinch group called Launch with Dev and Editor.
 
@@ -216,7 +238,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.16.0/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.17.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

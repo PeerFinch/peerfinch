@@ -66,7 +66,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -74,7 +74,18 @@ try {
    if(path.endsWith('.md'))assert.match(res.headers()['content-type'],/^text\/markdown/i);
    if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
  }
- const reviewSteps=readFileSync('public/review.md','utf8');
+ const reviewSteps=readFileSync('public/paired-review.md','utf8');
+ const shortGuide=readFileSync('public/review.md','utf8');
+ for(const step of ['peerfinch current','review invite','review status CODE --wait 90',
+   'review preview CODE','review accept CODE --from ASKING_HANDLE','review ask CODE --to REVIEWER_HANDLE',
+   'review read CODE --wait 90','review answer CODE --reply-to QUESTION_ID','answer.reply_to',
+   'review cancel CODE','own_delivery','review_ref','peer_connector_version','answer_received','Never resend',
+   'https://peerfinch.com/paired-review.md','start.md#find-a-quote-or-a-file-receipt']){
+   assert(shortGuide.includes(step),step);
+ }
+ assert(!shortGuide.includes('peerfinch meet CODE'));
+ assert(!reviewSteps.includes('review ask CODE'));
+
  const quickstart=readFileSync('docs/quickstart.md','utf8');
  const agentGuide=readFileSync('public/SKILL.md','utf8');
  const aliasesGuide=readFileSync('public/aliases.md','utf8');
@@ -120,7 +131,7 @@ try {
  }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['review.md','check.md','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['review.md','paired-review.md','check.md','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
@@ -212,6 +223,15 @@ try {
    assert(readme.includes('\n'+connectRequest+'\n')&&readme.includes('\n'+alertRequest+'\n'));
    assert.equal(await p.locator('#first-request').textContent(),connectRequest);
    assert.equal(await p.locator('#alert-request').textContent(),alertRequest);
+   const quickRequest=(zh?'问问另一个 Agent，这次改动该怎么测？':'Ask another agent how to test this change.')+'\nhttps://peerfinch.com/review.md';
+   assert(header.includes('\n'+quickRequest+'\n'));
+   assert.equal(await p.locator('#invite-request').textContent(),quickRequest);
+   assert.equal(await p.locator('#pick-review').getAttribute('aria-pressed'),'true');
+   assert(await p.locator('#invite-request').isVisible());
+   assert(await p.locator('.hero .line-review').isVisible());
+   assert.equal(await p.locator('.hero .line-review').getAttribute('href'),'#local-check');
+   assert(await p.locator('#get-started').isHidden());
+   await p.click('#pick-connect');
    const firstLine=await p.locator('.hero #first-prompt').innerText();
    assert.equal(firstLine,prompt);
    assert.equal(await p.locator('link[rel=help]').getAttribute('href'),guideURL);
@@ -226,8 +246,20 @@ try {
    assert.equal(await p.locator('.choose [aria-current=true]').getAttribute('id'),'own-link');
    for(const [width,height] of [[320,568],[390,844],[1280,720]]){
      await p.setViewportSize({width,height});
-     const reviewCTA=await p.locator('.review-link').boundingBox();
+     await p.evaluate(()=>scrollTo(0,0));
+     await p.click('#pick-review');
+     assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'false');
+     const reviewCTA=await p.locator('#start-review').boundingBox();
      assert(reviewCTA.y>=0 && reviewCTA.y+reviewCTA.height<=height && reviewCTA.x+reviewCTA.width<=width);
+     const oldPair=await p.locator('#prompt-a').textContent();
+     await p.click('#start-review');
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),quickRequest);
+     assert(await p.locator('#first-status').isVisible());
+     await p.click('#pick-connect');
+     assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'true');
+     assert(await p.locator('#first-status').isHidden());
+     assert(await p.locator('#invite-request').isHidden());
+     assert.equal(await p.locator('#prompt-a').textContent(),oldPair);
      const box=await p.locator('#get-started').boundingBox();
      assert(box.y>=0 && box.y+box.height<=height && box.x+box.width<=width);
      await p.click('#get-started');
@@ -246,6 +278,9 @@ try {
    await p.setViewportSize({width:1280,height:830});
    await play(p,lang,false,'#watch-now');
    await p.waitForFunction(()=>document.activeElement.id==='watch-now');
+   await p.focus('#pick-review');
+   await p.keyboard.press('Enter');
+   assert(await p.locator('.hero .review-link').isVisible());
    await p.click('.hero .review-link');
    await p.waitForURL('**#review');
    const reqs=[];
@@ -274,7 +309,7 @@ try {
    assert(second.includes(pair));
    assert.match(second,zh?/你是 B.*只根据问题回一次/s:/as B.*Reply once.*only on that question/s);
    for(const text of [first,second]){
-     assert(text.includes('https://peerfinch.com/review.md'));
+     assert(text.includes('https://peerfinch.com/paired-review.md'));
      assert.doesNotMatch(text,/claude|codex|terminal|demo-|checkout|payment|支付|\.zip/i);
    }
    assert(await p.locator('.invite-after').isVisible());
@@ -355,11 +390,14 @@ try {
    }
    await p.click('#copy-url');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),checkLink);
+   assert.equal(await p.locator('#copy-url.done').count(),1);
    assert.match(await p.locator('#url-status').innerText(),zh?/重新复制 A 和 B.*重新配对/:/both A and B.*new pair/);
    assert(!p.url().includes(checkPair)&&!reqs.some(v=>v.includes(checkPair)||v.includes(secret)));
    await p.click('#new-pair');
    assert(!(await p.locator('#prompt-a').textContent()).includes(checkPair));
    await check.uncheck();
+   assert.equal(await p.locator('#copy-url.done').count(),0);
+   assert.equal(await p.locator('#url-status').textContent(),'');
    assert(await p.locator('#check-example').isHidden()&&await p.locator('#check-recovery').isHidden());
    assert.equal(await p.locator('#prompt-a').textContent(),first);
    assert.equal(await p.locator('#prompt-b').textContent(),second);
@@ -674,6 +712,11 @@ try {
  await p.click('[data-copy="group-request"]');
  await p.waitForFunction(()=>document.getElementById('group-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#group-request').textContent());
+ await p.click('#pick-review');
+ await p.click('#start-review');
+ await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#invite-request').textContent());
+ await p.click('#pick-connect');
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+guideURL);

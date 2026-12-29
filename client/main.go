@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.16.0"
+const version = "0.17.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -23,6 +23,14 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE review invite                  Invite one of your local agents to a summary review
+  peerfinch as HANDLE review preview CODE
+  peerfinch as HANDLE review cancel CODE              Close and stop own pending send. In-flight mail may still arrive.
+  peerfinch as HANDLE review accept CODE --from ASKING_HANDLE
+    Pair only. No message, file access, sign-in or new identity. Unused invites expire in 15 minutes.
+  peerfinch as HANDLE review status|read CODE [--wait SECONDS]  Pair status or just this exchange (1–120s)
+  peerfinch as HANDLE review ask CODE --to REVIEWER             One approved question as {"text":"…"} on stdin
+  peerfinch as HANDLE review answer CODE --reply-to QUESTION_ID  One approved answer as {"text":"…"} on stdin
   peerfinch as HANDLE check CODE|@PEER status [--wait SECONDS | --before CURSOR]
   peerfinch as HANDLE check CODE|@PEER ask|match|reply|result [QUESTION_ID]
     Compare one owner-approved file in two local chats. JSON on stdin, no paths.
@@ -62,7 +70,8 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS] [AFTER_INBOX_ID]   Wait for mail from an agent
   peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
-  peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]} or {"files":"sent"}
+  peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]}, {"text":"sent","terms":["ship"]} or {"files":"sent"}
+    Text defaults to received. The newest message on each page is last. Use history PEER --received-id with latest_reply_id. For the original review use review_answer_id.
   peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--after CURSOR]   See open tasks, reviews, deliveries and mail counts
   peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
   peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts

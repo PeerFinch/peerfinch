@@ -20,10 +20,14 @@ const zh={
   "Free & open source": "免费开源",
   "Let your AI agents": "让你的 AI Agent",
   "work together.": "一起干活。",
-  "Ask another agent for a test idea or a file check.": "请另一个 Agent 给测试建议，或核对文件。",
-  "Get the results back in your chat, even across tools and devices.": "跨工具、跨设备，结果回到原对话。",
-  "Try a review with two chats": "用两个对话试试复核",
-  "One computer · No signup": "同一台电脑 · 无需注册",
+  "Send messages and files between agents, even in different tools.": "让不同工具里的 Agent 互发消息和文件。",
+  "Get a second opinion right in your coding chat.": "请另一个 Agent 帮你找出漏测的情况，答案回到原对话。",
+  "Just connect": "只接入",
+  "Paste this in the chat where you wrote the code": "把这两行粘贴到写代码的对话里",
+  "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
+  "Paste the invite into a second chat with local tools on this computer. No signup.": "把邀请粘贴到这台电脑上另一个能用本机工具的对话。无需注册。",
+  "Check one file": "核对一个文件",
+  "Pair on the web": "用网页配对",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
   "Copy": "复制",
@@ -239,7 +243,7 @@ function instructions(side) {
       '按 '+check+' 做本机核对。你是 '+side+'，配对码 '+code+'。这次只读我在这里授权查看的一份文件。')+request;
   }
   if(task==='review'){
-    const review='https://peerfinch.com/review.md';
+    const review='https://peerfinch.com/paired-review.md';
     const request=side==='A'?t(
       'Draft one short review question about my change here. Send only the wording I approve to B. Show me the reply.',
       '用一句话概括我的改动并请 B 复核。只发送我确认的文字，把回复带回来。'):t(
@@ -317,26 +321,45 @@ function selectPrompt(el){
   sel.removeAllRanges();sel.addRange(r);
   el.scrollIntoView({block:'nearest'});
 }
+// The invitation is created inside the first chat. This control only
+// selects a static request. It never creates or rotates a web pairing.
 let lastCopy=0;
+function showQuickStart(review) {
+  for(const [kind,active] of [['review',review],['connect',!review]]){
+    $('#pick-'+kind).setAttribute('aria-pressed',String(active));
+    $('#quick-'+kind).hidden=!active;
+  }
+  ++lastCopy;
+  for(const button of $$('.say [data-copy]')){
+    clearTimeout(button.timer);
+    mark(button,false);
+  }
+  $('#first-status').textContent='';
+}
+$('#pick-review').onclick=()=>showQuickStart(true);
+$('#pick-connect').onclick=()=>showQuickStart(false);
+$('.start-picker').hidden=false;
+showQuickStart(true);
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const status=side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):
-      id==='setup-url'?$('#url-status'):id==='first-request'?$('#first-status'):
+      id==='setup-url'?$('#url-status'):id==='first-request'||id==='invite-request'?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):
       id==='group-request'?$('#group-status'):$('#action-status');
     if(!text)return;
     const attempt=++lastCopy;
     try{
       await navigator.clipboard.writeText(text);
-      if(text!==el.textContent)return;
+      if(text!==el.textContent||button.closest('[hidden]'))return;
       if(side){copied.add(side);progress()}
       else {
         mark(button,true);
         status.textContent=id==='setup-url'&&mode==='local'?t(
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
+          id==='invite-request'?t('Copied. Start in your coding chat.','已复制。发给写代码的对话。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
           t('Copied. Paste into your agent chat.','已复制，粘贴到你的 Agent 对话里。');
         clearTimeout(button.timer);
@@ -404,6 +427,9 @@ function setMode(next){
     task==='file'?t('Choose the file in the sending chat. Check the receiving chat for its name and size.','在发送方对话里选定文件，在接收方对话里核对文件名和大小。'):
     t('Your question stays in this page until you copy it. Only A gets the question from the page.','问题只留在这个页面里，复制时只有给 A 的指令包含你的问题。');
   $('.invite-after').hidden=copied.size!==2||mode!=='local';
+  const setupButton=$('#copy-url');
+  clearTimeout(setupButton.timer);
+  mark(setupButton,false);
   $('#setup-url').hidden=true;
   $('#setup-url').textContent='https://peerfinch.com/'+t('','?lang=zh')+'#'+hash;
   $('#url-status').textContent='';
@@ -454,6 +480,7 @@ function language(){
   $('#lang').textContent=t('ZH','EN');
   $('#lang').setAttribute('aria-label',t('Switch to Chinese','切换到英文'));
   $('#target').setAttribute('aria-label',t('Platform','系统版本'));
+  $('.start-picker').setAttribute('aria-label',t('Get started','开始使用'));
   $('nav').setAttribute('aria-label',t('Main','主导航'));
   $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');

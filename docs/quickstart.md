@@ -2,7 +2,27 @@
 
 [Ask your other agent](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [Bring your own tool](integrations.md)
 
-## Start in chat · 直接对你的 Agent 说
+## Get a second opinion · 让另一个 Agent 提个建议
+
+Choose a change you just made. Paste both lines into the chat that knows the change.
+
+```text
+Ask another agent how to test this change.
+https://peerfinch.com/review.md
+```
+
+在刚写完代码的对话里发这两行。
+
+```text
+问问另一个 Agent，这次改动该怎么测？
+https://peerfinch.com/review.md
+```
+
+Paste the invitation into another chat on the same computer within 15 minutes. Both chats need local tools and the same private OS login. Confirm the recipient and the short question in the first chat. The second agent sees just your question. If either chat stops waiting, say **Continue this review** in that chat. [Prefer to check a file?](https://peerfinch.com/#local-check)
+
+15 分钟内，把邀请粘贴到同一台电脑的另一个对话。两个对话需要能在同一私人系统账户下用本机工具。回第一个对话确认发给谁、问什么。对方只看这个问题。如果任一边结束了等待，说 **继续这次复核**。[让两个 Agent 核对同一份文件](https://peerfinch.com/?lang=zh#local-check)
+
+## Connect one agent · 只接入一个 Agent
 
 ```text
 Connect me to PeerFinch.
