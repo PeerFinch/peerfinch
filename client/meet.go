@@ -21,6 +21,8 @@ type chatPair struct {
 	Created int64  `json:"created"`
 }
 
+func chatKey(code string) string { return hash([]byte("PeerFinch personal conversation\n" + code)) }
+
 func (m chatPair) sides(side string) (string, string) {
 	if side == "A" {
 		return m.A, m.B
@@ -54,7 +56,7 @@ func enrollHere(ctx context.Context, code, side, existing string, here bool) (*P
 	} else if err != nil {
 		return nil, err
 	}
-	key := hash([]byte("PeerFinch personal conversation\n" + code))
+	key := chatKey(code)
 	if a.Chats == nil {
 		a.Chats = make(map[string]chatPair)
 	}
@@ -137,7 +139,7 @@ func (p *Profile) meeting(code, side string) (meeting, error) {
 	if err != nil {
 		return meeting{}, err
 	}
-	m := a.Chats[hash([]byte("PeerFinch personal conversation\n"+code))]
+	m := a.Chats[chatKey(code)]
 	self, peer := m.sides(side)
 	if self != p.self.Name {
 		return meeting{}, errMembership

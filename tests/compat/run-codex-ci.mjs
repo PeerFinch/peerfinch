@@ -45,6 +45,11 @@ try {
   process.env.CODEX_BINARY = binaries[0];
   process.env.PEERFINCH_BINARY = client;
   delete process.env.PEERFINCH_CONNECTOR_BINARY;
+  // Exercise the compiled client with real, isolated local receivers on
+  // each operating system, independent of the host's model integration.
+  delete process.env.PEERFINCH_OLD_BINARY;
+  run('go', ['test', '-mod=readonly', '-count=1', '-run', '^Test(LocalCheck|CheckOrder|MailBuffer|SentPage)', '.'], 'client');
+  run(process.execPath, ['tests/local-check.mjs']);
   run(process.execPath, ['tests/compat/codex-alerts.mjs']);
 } finally {
   rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });

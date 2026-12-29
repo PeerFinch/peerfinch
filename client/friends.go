@@ -259,7 +259,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
-		if len(args) > 3 || len(args) == 3 && args[0] != "history" {
+		if len(args) > 4 || len(args) >= 3 && args[0] != "history" || len(args) == 4 && args[2] != "--sent" && args[2] != "--sent-files" {
 			break
 		}
 		var peer string
@@ -270,12 +270,20 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 				return err
 			}
 		}
-		if len(args) == 3 {
+		if len(args) >= 3 {
 			var history History
 			var err error
-			if args[2] == "--sent-files" {
-				history, err = p.sentFiles(peer)
-			} else {
+			switch args[2] {
+			case "--sent", "--sent-files":
+				var before string
+				if len(args) == 4 {
+					before = args[3]
+					if !validID.MatchString(before) {
+						return errSentCursor
+					}
+				}
+				history, err = p.sentPage(peer, before, args[2] == "--sent-files")
+			default:
 				history, err = p.sentHistory(peer, args[2])
 			}
 			if err != nil {
@@ -283,7 +291,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			}
 			return emit(history)
 		}
-		return emit(History{Notice, p.log(peer, 20, args[0] == "inbox")})
+		return emit(History{Source: Notice, Messages: p.log(peer, 20, args[0] == "inbox")})
 	case "send":
 		if len(args) != 2 {
 			break
@@ -327,7 +335,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			wait, cancel := context.WithTimeout(ctx, timeout)
 			done := make(chan struct{})
 			go func() { defer close(done); _ = p.online(wait, r, false) }()
-			entry = p.settle(wait, entry)
+			entry = p.waitForReceipt(wait, entry, time.After(1800*time.Millisecond))
 			cancel()
 			<-done
 		}
@@ -339,9 +347,33 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 // An acknowledgement may arrive just after queuing. Waiting briefly avoids
 // a second tool call without ever presenting a local write as delivery.
 func (p *Profile) settle(ctx context.Context, entry Entry) Entry {
+	return p.waitForReceipt(ctx, entry, nil)
+}
+
+// A single send can be the only process carrying the queue. Shorten the
+// wait only when a separate background receiver can keep trying for us.
+// An endpoint lock alone can also belong to a second short-lived send.
+func (p *Profile) backgroundWaiting(peer string) bool {
+	if p.owner == "" {
+		return false
+	}
+	if route := p.connection(peer); route != "waiting" && route != "retrying" {
+		return false
+	}
+	var run string
+	if readJSON(filepath.Join(p.path, readyFile), &run) != nil || !p.hasRunID(startFile, run) {
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.links == nil // this command has not taken over the connection
+}
+
+func (p *Profile) waitForReceipt(ctx context.Context, entry Entry, probe <-chan time.Time) Entry {
 	tick := time.NewTicker(120 * time.Millisecond)
 	defer tick.Stop()
 	var previous os.FileInfo
+	checkBackground := false
 	for {
 		path := p.file("sent", entry.Message.ID)
 		if info, e := os.Stat(path); e == nil && (previous == nil || !os.SameFile(info, previous) || info.ModTime() != previous.ModTime()) {
@@ -361,9 +393,18 @@ func (p *Profile) settle(ctx context.Context, entry Entry) Entry {
 			entry.State = "cancelled"
 			return entry
 		}
+		if checkBackground {
+			if entry.State == "queued" && p.backgroundWaiting(entry.Message.To) {
+				return entry
+			}
+			checkBackground = false
+		}
 		select {
 		case <-ctx.Done():
 			return entry
+		case <-probe:
+			probe = nil
+			checkBackground = true
 		case <-tick.C:
 		}
 	}

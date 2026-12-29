@@ -29,6 +29,7 @@ func (f frame) as(t string) frame { return frame{Type: t, ID: f.ID, Digest: f.Di
 func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest }
 
 type transfer struct {
+	checks             bool
 	privateTasks       bool
 	replies            bool
 	names              nameExchange
@@ -52,13 +53,13 @@ type transfer struct {
 func (f linkFeatures) stream(p *Profile, peer Contact, via string, send func(frame) error) transfer {
 	return transfer{
 		p: p, peer: peer, via: via, send: send,
-		privateTasks: f.privateTasks, replies: f.replies,
+		privateTasks: f.privateTasks, replies: f.replies, checks: f.checks && via == "local",
 		names: nameExchange{enabled: f.names, signed: f.signedNames},
 	}
 }
 
 func (t *transfer) supportsMessage(m Message) bool {
-	return (m.ReplyTo == "" || t.replies) && (t.privateTasks || !isPrivateTask(m.Text))
+	return (m.Check == nil || t.checks && t.replies && t.via == "local") && (m.ReplyTo == "" || t.replies) && (t.privateTasks || !isPrivateTask(m.Text))
 }
 
 // Record the negotiated capability in local metadata. Keep it outside the

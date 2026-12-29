@@ -81,18 +81,24 @@ func (p *Profile) storageCommand(args []string, w io.Writer) error {
 	return json.NewEncoder(w).Encode(map[string]int64{"budget_bytes": p.storageLimit(), "reserved_bytes": used, "inline_limit_bytes": MaxFileBytes})
 }
 
+const endpointLockFile = ".peerfinch.lock"
+
 // Only one receiver can own a profile's partial writes at a time. Closing
 // the file or exiting the process releases the OS lock even after a crash.
 func (p *Profile) endpointLock() (*os.File, error) {
-	return p.profileLock(".peerfinch.lock")
+	return p.profileLock(endpointLockFile)
 }
 
 func (p *Profile) profileLock(filename string) (*os.File, error) {
+	return p.openProfileLock(filename, os.O_RDWR|os.O_CREATE)
+}
+
+func (p *Profile) openProfileLock(filename string, flags int) (*os.File, error) {
 	path := filepath.Join(p.path, filename)
 	if s, err := os.Lstat(path); !os.IsNotExist(err) && (err != nil || !s.Mode().IsRegular()) {
 		return nil, errBlocked
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0600)
+	f, err := os.OpenFile(path, flags, 0600)
 	if err != nil {
 		return nil, err
 	}

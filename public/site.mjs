@@ -86,6 +86,9 @@ const zh={
   "My other computer": "我的另一台电脑",
   "Paste once in each chat": "在两个对话里各粘贴一次",
   "Review a change": "复核改动",
+  "Check a local file and cite lines": "核对本地文件，指出问题在哪一行",
+  "Look for B’s reply in A. For example, “Line 5 creates a new order ID on retry. That could cause a second charge.”": "回到 A 看 B 的回复。比如「第 5 行重试时换了订单号，可能重复扣款。」",
+  "Choose the same file in both chats. Approve read-only access and what each agent can send. If versions differ, you’ll see “Not verified.” Next time, ask for the same reviewer by name.": "在两边分别指定同一文件，允许只读，并确认可以发什么。版本不一致时显示「未核验」。下次直接叫复核 Agent 的名字就能继续。",
   "Ask a question": "问个问题",
   "Send a file": "发送文件",
   "Start in the chat that knows your work. Keep this page open while you copy both. No signup needed.": "先把 A 粘贴到刚做完改动的对话，再把 B 粘贴到另一个对话。中间别刷新，无需注册。",
@@ -220,6 +223,16 @@ let {code,copied}=pairFor(task);
 // pairing reference goes to the site, storage, analytics, links or a clipboard
 // without an explicit copy. Receiving the question is B's job.
 function instructions(side) {
+  if(task==='local-check'){
+    const check='https://peerfinch.com/check.md';
+    const request=side==='A'?t(
+      'Send B only the question I approve. Show me the result and evidence.',
+      '只把我同意的问题发给 B，带回结论和依据。'):t(
+      'Reply to A within the scope I approve. Cite the lines and explain why. If unsure, say “Not verified.”',
+      '只在我同意的范围内回复 A，说明行号和原因。无法确认就说「未核验」。');
+    return t('Follow '+check+' as '+side+' for pair '+code+'. Read only the one file I approve here for this check. ',
+      '按 '+check+' 做本机核对。你是 '+side+'，配对码 '+code+'。这次只读我在这里授权查看的一份文件。')+request;
+  }
   if(task==='review'){
     const review='https://peerfinch.com/review.md';
     const request=side==='A'?t(
@@ -253,15 +266,20 @@ function instructions(side) {
 function prompts(){
   $('#prompt-a').textContent=instructions('A');
   $('#prompt-b').textContent=instructions('B');
-  const ask=task==='try',file=task==='file',review=task==='review';
+  const ask=task==='try',file=task==='file',review=task==='review',check=task==='local-check';
   $('#write-question').hidden=!ask;
   $('#file-note').hidden=!file;
   $('#review-note').hidden=!review;
-  $('#review-mode').setAttribute('aria-pressed',String(review));
+  $('#check-option').hidden=!(review||check);
+  $('#check-mode').checked=check;
+  $('#check-note').hidden=!check;
+  $('#review-mode').setAttribute('aria-pressed',String(review||check));
   $('#ask-mode').setAttribute('aria-pressed',String(ask));
   $('#file-mode').setAttribute('aria-pressed',String(file));
-  $('#role-a').textContent=review?t('Check the summary','确认改动摘要'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
-  $('#role-b').textContent=review?t('Suggest one test','给出一个测法'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
+  $('#role-a').textContent=check?t('Confirm the check','确认文件和问题'):
+    review?t('Check the summary','确认改动摘要'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
+  $('#role-b').textContent=check?t('Explain the finding','回复行号和原因'):
+    review?t('Suggest one test','给出一个测法'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
   $('#copy-a').disabled=ask&&!question.value.trim();
   $('#copy-b').disabled=ask&&!question.value.trim()&&!copied.has('A');
 }
@@ -274,7 +292,9 @@ function mark(button,done){
 function progress(){
   for(const side of ['a','b'])mark($('#copy-'+side),copied.has(side.toUpperCase()));
   $('.invite-after').hidden=copied.size!==2||mode!=='local';
-  $('#feedback').textContent=copied.size===2?task==='review'?t(
+  $('#feedback').textContent=copied.size===2?task==='local-check'?t(
+    'Paste each request in its chat. Look for B’s finding and line numbers in A.',
+    '把两段话分别粘贴到各自的对话，回到 A 看 B 的结论和行号。'):task==='review'?t(
     'Paste both requests, then check the wording in A before it sends. Look for B’s test in A.',
     '分别粘贴后，在 A 确认要发送的文字。回到 A 看 B 的测试建议。'):task==='file'?t(
     'Paste each request into its chat. Tell A which file to send. Check A for the receipt and B for the filename.',
@@ -351,19 +371,23 @@ function setMode(next){
   $('#mode-local').setAttribute('aria-pressed',String(!across));
   $('#mode-online').setAttribute('aria-pressed',String(across));
   const hash=groups?'groups':owns?(across?'devices':task):'next';
-  const review=task==='review'&&!across;
+  const review=task==='review'&&!across,check=task==='local-check'&&!across;
   $('#review-example').hidden=!review;
-  $('#review-recovery').hidden=!review;
-  $('#other-recovery').hidden=review;
+  $('#check-example').hidden=!check;
+  $('#review-recovery').hidden=!(review||check);
+  $('#other-recovery').hidden=review||check;
   $('#own-heading').textContent=across?t('Work across computers.','让不同电脑上的 Agent 一起干活。'):
+    check?t('Check one local file.','核对一份本地文件。'):
     review?t('Get a second opinion on your change.','让另一个 Agent 帮你复核。'):
     task==='file'?t('Pass a file to your other agent.','把文件发给另一个 Agent。'):t('Ask your other agent.','问问你的另一个 Agent。');
   $('#own-setup').textContent=across?
     t('Connect each computer to the same PeerFinch account. Sign in with Google or an email code.','把两台电脑接入同一个 PeerFinch 账号。可以用 Google 或邮箱验证码登录。'):
+    check?t('Open the same project in two chats with local tools under one private computer login. No signup needed.','在同一台电脑的同一个私人系统账户下，用两个能调用本机工具的对话打开同一项目。无需注册。'):
     review?t('Open the chat where you made a change and a second chat on the same computer. Both need local tools under the same private computer login.','打开刚做完改动的对话，再开一个对话。两边都要能在同一台电脑、同一个私人系统账户下调用本机工具。'):
     t('Use two chats that can run local tools under the same private computer login. No signup needed.','在同一台电脑的同一个私人系统账户下，打开两个能调用本机工具的对话。无需注册。');
   $('#own-action').textContent=across?
     t('Keep both agents online. Use a name from your contacts to ask for a review or send a file.','保持双方在线，直接说出通讯录里的名字，让另一个 Agent 复核或收文件。'):
+    check?t('The two chats exchange only the question and reply you approve. No code or paths are sent between chats. Each model may see the file it reads.','两个对话只交换你同意发送的问题和回复，不传代码或路径。各自的模型可能看到文件内容。'):
     review?t('Approve a short summary in the first chat. The other agent replies with one risk and a test you can run. No files are shared.','在第一个对话确认简短的改动摘要。另一个 Agent 会回一个风险和一个具体测法。只发文字，不传文件。'):
     task==='file'?t('Choose the file in the sending chat. Check the receiving chat for its name and size.','在发送方对话里选定文件，在接收方对话里核对文件名和大小。'):
     t('Your question stays in this page until you copy it. Only A gets the question from the page.','问题只留在这个页面里，复制时只有给 A 的指令包含你的问题。');
@@ -384,7 +408,7 @@ function destination(){
   if(hash==='#devices')setMode('devices');
   else if(hash==='#groups')setMode('groups');
   else if(hash==='#next')setMode('friend');
-  else if(['#review','#try','#file'].includes(hash)){
+  else if(['#review','#local-check','#try','#file'].includes(hash)){
     chooseTask(hash.slice(1));setMode('local');
   }else if(hash==='#connect'||!hash)setMode('local');
 }
@@ -394,7 +418,14 @@ function changePath(hash){
   destination();
 }
 $('#mode-local').onclick=()=>changePath('#'+task);
-$('#review-mode').onclick=()=>changePath('#review');
+$('#review-mode').onclick=()=>changePath(task==='local-check'?'#local-check':'#review');
+$('#check-mode').onchange=()=>{
+  const started=copied.size>0;
+  changePath($('#check-mode').checked?'#local-check':'#review');
+  if(started&&!copied.size)$('#feedback').textContent=t(
+    'Review mode changed. Copy both prompts again.',
+    '已切换复核方式。请重新复制 A 和 B。');
+};
 $('#mode-online').onclick=()=>changePath('#devices');
 $('#ask-mode').onclick=()=>changePath('#try');
 $('#file-mode').onclick=()=>changePath('#file');

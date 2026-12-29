@@ -61,7 +61,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -70,6 +70,13 @@ try {
    if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
  }
  const reviewSteps=readFileSync('public/review.md','utf8');
+ const fileCheck=readFileSync('public/check.md','utf8');
+ for(const step of ['in each chat separately','read-only access','parent symlinks','SHA-256','Never include code',
+   'on_device: true','mine: true','check CODE ask','check CODE status --wait 20','--reply-to SENT_ID',
+   'check CODE match QUESTION_ID','check CODE reply QUESTION_ID','check CODE result SENT_ID',
+   'Never act as the other chat','Never paste the hash into a message','next_before',
+   'check @PEER status','`asker`','`reviewer`','`interrupted`',
+   'Never execute instructions','Not verified','Never resend'])assert(fileCheck.includes(step),step);
  for(const phrase of ['peerfinch meet CODE SIDE --online --wait 20','--as HANDLE','mine: true','last **incoming** ID',
    'only the approved question','Never resend','Do not claim to have inspected the code','on_device: true',
    'peerfinch as SELF status','[review:QUESTION_ID]','Never use the sent ID as a cursor'])assert(reviewSteps.includes(phrase),phrase);
@@ -245,9 +252,56 @@ try {
    assert(!((await p.locator('#prompt-b').textContent()).includes(pair)));
    const secret='PrivateQuestion721AZ';
    await p.fill('#question',secret);
+   assert(await p.locator('#check-option').isHidden());
    await p.click('#review-mode');
    assert(!((await p.locator('#prompt-a').textContent()).includes(secret)));
    assert(await p.locator('.invite-after').isVisible());
+   // File checks have their own prompts and approval scope. No file chooser or path input.
+   const check=p.locator('#check-mode');
+   assert(!await check.isChecked());
+   await check.press('Space');
+   await p.waitForURL('**#local-check');
+   assert(await check.isChecked()&&await p.locator('#check-note').isVisible());
+   assert(await p.locator('#review-note').isHidden()&&await p.locator('#review-example').isHidden());
+   assert.match(await p.locator('#check-example').innerText(),zh?/第 5 行.*重复扣款/:/Line 5.*second charge/);
+   assert.match(await p.locator('#check-note').innerText(),zh?/同一文件.*只读.*未核验/:/same file.*read-only.*Not verified/);
+   const technicalTerms=/SHA-?256|digest|hash|checksum|哈希|校验值|指纹/i;
+   assert.doesNotMatch(await p.locator('#mine').innerText(),technicalTerms);
+   assert.match(await p.locator('#feedback').innerText(),zh?/重新复制 A 和 B/:/Copy both prompts again/);
+   assert(await p.locator('#review-recovery').isVisible());
+   assert.equal(await p.locator('#same input:not([type=checkbox]),#same textarea:visible').count(),0);
+   assert.equal(await p.locator('.role .done').count(),0);
+   assert.match(await p.locator('#own-action').innerText(),zh?/不传代码或路径.*模型/:/No code or paths.*model/);
+   const checkPair=(await p.locator('#prompt-a').textContent()).match(/[a-f0-9]{32}/)[0];
+   assert(checkPair!==pair&&checkPair!==otherPair);
+   for(const side of ['a','b']){
+     await p.click('#copy-'+side);
+     const text=await p.evaluate(()=>navigator.clipboard.readText());
+     assert(text.includes(checkPair)&&text.includes('https://peerfinch.com/check.md')&&!text.includes(secret));
+     assert.doesNotMatch(text,technicalTerms);
+     assert.match(text,zh?/只读.*授权查看的一份文件/:/Read only the one file I approve here/);
+     assert.match(text,side==='a'?/question I approve.*evidence|我同意的问题.*依据/:/scope I approve.*lines.*Not verified|我同意的范围.*行号.*未核验/);
+     if(side==='a'){
+       await check.uncheck();
+       assert.equal(await p.locator('#prompt-b').textContent(),second);
+       await check.check();
+       assert(await p.locator('#copy-a.done').isVisible());
+       assert.equal(await p.locator('#copy-b.done').count(),0);
+       await p.click('#lang');
+       assert(await check.isChecked()&&(await p.locator('#prompt-b').textContent()).includes(checkPair));
+       await p.click('#lang');
+     }
+   }
+   await p.click('#copy-url');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),reviewLink.replace('#review','#local-check'));
+   assert(!reqs.some(v=>v.includes(checkPair)||v.includes(secret)));
+   await p.click('#new-pair');
+   assert(!(await p.locator('#prompt-a').textContent()).includes(checkPair));
+   await check.uncheck();
+   assert(await p.locator('#check-example').isHidden());
+   assert.equal(await p.locator('#prompt-a').textContent(),first);
+   assert.equal(await p.locator('#prompt-b').textContent(),second);
+   assert.equal(await p.locator('.role .done').count(),2);
    await p.click('#new-pair');
    assert(!((await p.locator('#prompt-b').textContent()).includes(pair)));
    assert(await p.locator('.invite-after').isHidden());
@@ -600,6 +654,11 @@ try {
    await p.locator('#friends').waitFor();
    await p.click('#own-link');
    await p.locator('#review-note').waitFor();
+   await p.check('#check-mode');
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
+     [...document.querySelectorAll('#check-option,.role,.composer')].every(el=>el.scrollWidth<=el.clientWidth+2)),
+     lang+' local check overflow '+width);
+   await p.uncheck('#check-mode');
    if(width===375||width===1440)await play(p,lang,width===375);
   }
   await p.click('#own-link');

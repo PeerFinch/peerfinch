@@ -129,7 +129,7 @@ func storedAlert(t *testing.T, to, from *Profile, file bool) string {
 	if file {
 		m.Files = []Attachment{{Name: "dangerous-name.exe", Bytes: []byte("never open")}}
 	}
-	must(t, writeJSON(to.file("inbox", id), Entry{PeerFingerprint: hash(from.card().Key), Message: m, State: "received", ReceivedAt: time.Now().UnixMilli()}))
+	storePageEntry(t, to, "inbox", Entry{PeerFingerprint: hash(from.card().Key), Message: m, State: "received", ReceivedAt: time.Now().UnixMilli()})
 	return id
 }
 func TestAlertsIgnoreHistoryAndInvalidOrRevokedMail(t *testing.T) {

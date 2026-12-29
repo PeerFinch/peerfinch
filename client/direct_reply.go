@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -13,6 +12,8 @@ var (
 	errReplyTarget   = errors.New("reply_to must be a saved direct message from this contact")
 	errReplyReceiver = errors.New("refresh this agent's existing receiver or reconnect its standalone profile with the new client before sending a direct reply")
 	errReplyWait     = errors.New("use --reply-to with the ID of a direct message you sent to this contact")
+	errSentFolder    = errors.New("could not read this agent's saved mail. Check the local inbox and sent folders before retrying")
+	errSentCursor    = errors.New("use the next_before cursor from sent history for this contact")
 	errSentLookup    = errors.New("could not verify a sent message for this contact and ID. Check the original receipt before sending again")
 )
 
@@ -75,16 +76,13 @@ func (p *Profile) directPair(row Entry, folder, id, peer, pin string) bool {
 	return folder == "sent" && row.Message.From == p.self.Name && row.Message.To == peer
 }
 
-// Before sending an answer or showing an exact receipt, verify the complete
-// local message once. History and preview references need only its header.
+// Exact receipts and direct replies additionally require the pinned pair.
 func (p *Profile) directRecord(folder, id, peer, pin string) (Entry, bool) {
-	var row Entry
-	if !p.regularMessage(folder, id) || readJSON(p.file(folder, id), &row) != nil ||
-		!p.directPair(row, folder, id, peer, pin) || validate(row.Message) != nil {
+	e, ok := p.verifiedMail(folder, id)
+	if !ok || !p.directPair(e, folder, id, peer, pin) {
 		return Entry{}, false
 	}
-	raw, err := json.Marshal(row.Message)
-	return row, err == nil && hash(raw) == row.Digest
+	return e, true
 }
 
 // A file sent yesterday can fall out of both recent history windows.
@@ -99,43 +97,135 @@ func (p *Profile) sentHistory(peer, id string) (History, error) {
 		return History{}, errSentLookup
 	}
 	row.State = p.deliveryState(row)
-	return History{Notice, []View{p.localNames().view(p, row)}}, nil
+	return History{Source: Notice, Messages: []View{p.localNames().view(p, row)}}, nil
 }
 
 // A resumed chat might no longer have the receipt ID. Look through this
 // contact's outgoing files only. Do not surface surrounding conversation,
 // comments attached to a file, group posts or messages to another key.
 func (p *Profile) sentFiles(peer string) (History, error) {
+	return p.sentPage(peer, "", true)
+}
+
+// An unavailable folder must not look like an empty page or zero replies.
+func (p *Profile) sentMailIDs(folder string) ([]string, error) {
+	dir := filepath.Join(p.path, folder)
+	if st, err := os.Lstat(dir); err != nil || !st.IsDir() {
+		return nil, errSentFolder
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, errSentFolder
+	}
+	return regularJSONNames(entries), nil
+}
+
+// Use the same private, pinned delivery records for both views. A file
+// transfer may itself be a reply. An initiated conversation never is.
+func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error) {
+	const pageSize = 20
 	c, err := p.get(peer)
 	if err != nil || c.Policy == Blocked {
 		return History{}, errSentLookup
 	}
 	pin := hash(c.Key)
+	match := func(e Entry, files bool) bool {
+		if filesOnly {
+			return files
+		}
+		// A missing parent does not turn our own reply into a new question.
+		return e.Message.ReplyTo == ""
+	}
+	var cursor mailRow
+	if before != "" {
+		e, ok := p.directRecord("sent", before, peer, pin)
+		if !ok || !match(e, len(e.Message.Files) > 0) {
+			return History{}, errSentCursor
+		}
+		cursor = e.mailRow("sent")
+	}
+	ids, err := p.sentMailIDs("sent")
+	if err != nil {
+		return History{}, err
+	}
 	var rows []mailRow
-	for _, id := range names(filepath.Join(p.path, "sent")) {
+	for _, id := range ids {
 		if !p.regularMessage("sent", id) {
 			continue
 		}
 		e, files, ok := p.mailSummary("sent", id)
-		if ok && files && p.directPair(e, "sent", id, peer, pin) {
-			rows = append(rows, e.mailRow("sent"))
+		if !ok || !match(e, files) || !p.directPair(e, "sent", id, peer, pin) {
+			continue
+		}
+		r := e.mailRow("sent")
+		if before == "" || r.compare(cursor) < 0 {
+			rows = append(rows, r)
 		}
 	}
 	slices.SortFunc(rows, mailRow.compare)
 	book := p.localNames()
-	out := History{Notice, []View{}}
-	for i := len(rows) - 1; i >= 0 && len(out.Messages) < 20; i-- {
+	out := History{Source: Notice, Messages: []View{}}
+	for i := len(rows) - 1; i >= 0; i-- {
 		e, ok := p.directRecord("sent", rows[i].id, peer, pin)
-		if !ok || len(e.Message.Files) == 0 {
+		if !ok || e.mailRow("sent") != rows[i] || !match(e, len(e.Message.Files) > 0) {
 			continue
+		}
+		// Offer a cursor only if another verified record actually exists.
+		if len(out.Messages) == pageSize {
+			out.NextBefore = out.Messages[pageSize-1].ID
+			break
 		}
 		e.State = p.deliveryState(e)
 		v := book.view(p, e)
-		v.Text = ""
+		if filesOnly {
+			v.Text = ""
+		}
 		out.Messages = append(out.Messages, v)
 	}
 	slices.Reverse(out.Messages)
+	if !filesOnly {
+		out.Source += " linked_reply_count counts verified replies saved here. Zero does not rule out a plain reply, especially without direct_replies support."
+		if err := p.countLinkedReplies(peer, pin, out.Messages); err != nil {
+			return History{}, err
+		}
+	}
+	// A long scan must not return a contact that was replaced or blocked.
+	if current, err := p.get(peer); err != nil || current.Policy == Blocked || hash(current.Key) != pin {
+		return History{}, errSentLookup
+	}
 	return out, nil
+}
+
+// Each parent on the page has already passed directRecord for this pair.
+// Scan the inbox once. Only load full records for possible matches and
+// never include the answer or its attachments in this outgoing view.
+func (p *Profile) countLinkedReplies(peer, pin string, messages []View) error {
+	if len(messages) == 0 {
+		return nil
+	}
+	ids, err := p.sentMailIDs("inbox")
+	if err != nil {
+		return err
+	}
+	counts := make(map[string]*int, len(messages))
+	for i := range messages {
+		messages[i].LinkedReplyCount = new(int)
+		counts[messages[i].ID] = messages[i].LinkedReplyCount
+	}
+	for _, id := range ids {
+		if !p.regularMessage("inbox", id) {
+			continue
+		}
+		h, ok := p.mailHeader("inbox", id)
+		if !ok || counts[h.Message.ReplyTo] == nil || !p.directPair(h, "inbox", id, peer, pin) {
+			continue
+		}
+		e, ok := p.directRecord("inbox", id, peer, pin)
+		if ok && e.Message.ReplyTo == h.Message.ReplyTo {
+			(*counts[e.Message.ReplyTo])++
+		}
+	}
+	return nil
 }
 
 // A contact may have outlived our copy of the question. Keep their ordinary

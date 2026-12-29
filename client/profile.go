@@ -328,6 +328,9 @@ func (p *Profile) policy(name, mode string) error {
 }
 func names(dir string) []string {
 	entries, _ := os.ReadDir(dir)
+	return regularJSONNames(entries)
+}
+func regularJSONNames(entries []os.DirEntry) []string {
 	out := []string{}
 	for _, f := range entries {
 		if f.Type().IsRegular() && strings.HasSuffix(f.Name(), ".json") {
@@ -376,13 +379,14 @@ type Attachment struct {
 	Blocks string `json:"blocks,omitempty"`
 }
 type Message struct {
-	ID      string       `json:"id"`
-	From    string       `json:"from"`
-	To      string       `json:"to"`
-	Created int64        `json:"created"`
-	Text    string       `json:"text"`
-	Files   []Attachment `json:"files,omitempty"`
-	ReplyTo string       `json:"reply_to,omitempty"`
+	ID      string        `json:"id"`
+	From    string        `json:"from"`
+	To      string        `json:"to"`
+	Created int64         `json:"created"`
+	Text    string        `json:"text"`
+	Files   []Attachment  `json:"files,omitempty"`
+	ReplyTo string        `json:"reply_to,omitempty"`
+	Check   *checkBinding `json:"local_check,omitempty"`
 }
 type Entry struct {
 	Replies         bool    `json:"direct_replies,omitempty"`
@@ -413,6 +417,10 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
+	LocalCheck      bool             `json:"local_check,omitempty"`
+	Verdict         string           `json:"check_verdict,omitempty"`
+	PendingDelivery *PendingDelivery `json:"pending_delivery,omitempty"`
+
 	Direction   string        `json:"direction,omitempty"`
 	SenderName  string        `json:"sender_name,omitempty"`
 	Replies     bool          `json:"direct_replies,omitempty"`
@@ -430,11 +438,17 @@ type View struct {
 	Text          string     `json:"text"`
 	Files         []FileView `json:"files,omitempty"`
 	ReplyTo       string     `json:"reply_to,omitempty"`
+
+	// Only --sent returns a count. Keep a verified zero distinct from omission.
+	LinkedReplyCount *int `json:"linked_reply_count,omitempty"`
 }
 
 func (e Entry) view() View {
 	m := e.Message
 	v := View{ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, State: e.State, Replies: e.Replies}
+	if m.Check != nil {
+		v.LocalCheck, v.Verdict = true, m.Check.Verdict
+	}
 	v.Route = e.Route
 	v.RelayApproved = e.RelayReceipt
 	if e.State == "received" {
@@ -457,6 +471,9 @@ func safeName(n string) bool {
 		strings.IndexFunc(n, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }) < 0
 }
 func validate(m Message) error {
+	if m.Check != nil && !m.Check.valid(m) {
+		return errCheckData
+	}
 	if m.ReplyTo != "" && (!validID.MatchString(m.ReplyTo) || m.ReplyTo == m.ID || strings.HasPrefix(m.Text, groupPrefix)) {
 		return errReplyTarget
 	}
@@ -631,6 +648,9 @@ func (p *Profile) queueDirect(ctx context.Context, to, pin, text string, files [
 }
 
 func (p *Profile) queueFromLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64) (Entry, error) {
+	return p.queueMessageLocked(to, pin, text, replyTo, snapshot, archivedAt, nil)
+}
+func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding) (Entry, error) {
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
@@ -652,7 +672,7 @@ func (p *Profile) queueFromLocked(to, pin, text, replyTo string, snapshot func(s
 		return Entry{}, err
 	}
 	now := time.Now().UnixMilli()
-	m := Message{ID: id, From: p.self.Name, To: to, Created: now, Text: text, Files: att, ReplyTo: replyTo}
+	m := Message{ID: id, From: p.self.Name, To: to, Created: now, Text: text, Files: att, ReplyTo: replyTo, Check: check}
 	// The archived post keeps its original timestamp. Transport approval and
 	// expiry always use the time of this new delivery.
 	if archivedAt > 0 {
@@ -791,6 +811,11 @@ func (p *Profile) deliveryState(e Entry) string {
 	}
 	if p.isCancelled(id) {
 		return "cancelled"
+	}
+	if e.Message.Check != nil && (e.State == "queued" || e.State == "awaiting_owner") {
+		if state := p.checkQueueState(e); state != "" {
+			return state
+		}
 	}
 	if e.State == "awaiting_owner" {
 		var d Decision

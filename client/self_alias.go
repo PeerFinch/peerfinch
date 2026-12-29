@@ -212,6 +212,7 @@ func (p *Profile) labelsFor(a ownerAccount, c Contact, labels PeerNames) PeerNam
 // ALPN selects the message formats. The authenticated online hello also
 // negotiates profile updates and attachment streams.
 type linkFeatures struct {
+	checks       bool
 	privateTasks bool
 	replies      bool
 	packs        bool

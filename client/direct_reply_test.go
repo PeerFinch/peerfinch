@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -349,30 +350,55 @@ func TestSentFilesScopesResultsAndPreservesRevisions(t *testing.T) {
 	_, y := replyPipe(t, a, b)
 	deliver(t, y)
 	path := filepath.Join(a.path, "share", "plan.txt")
-	seen := make(map[string]string)
+	seen := make(map[string]FileView)
 	for count := 1; count <= 22; count++ {
 		data := bytes.Repeat([]byte("p"), count*500)
 		must(t, os.WriteFile(path, data, 0600))
 		e, err := a.queue("wang", "internal context", []string{"plan.txt"})
 		must(t, err)
-		seen[e.Message.ID] = hash(data)
+		seen[e.Message.ID] = FileView{"plan.txt", int64(len(data)), hash(data)}
 	}
 	_, err = a.queue("other", "elsewhere", []string{"plan.txt"})
 	must(t, err)
+	check := func(h History, n int) {
+		t.Helper()
+		if len(h.Messages) != n {
+			t.Fatal("wrong number of transfers", len(h.Messages))
+		}
+		for i, item := range h.Messages {
+			if item.Text != "" || item.Direction != "outgoing" || item.State != "queued" || item.To != "wang" ||
+				item.LinkedReplyCount != nil || len(item.Files) != 1 || item.Files[0] != seen[item.ID] {
+				t.Fatal("merged revisions, wrong sender or invalid metadata", item)
+			}
+			if i > 0 && h.Messages[i-1].Created > item.Created {
+				t.Fatal("file receipts out of order")
+			}
+			delete(seen, item.ID)
+		}
+	}
 	h, err := a.sentFiles("wang")
 	must(t, err)
-	if len(h.Messages) != 20 {
-		t.Fatal("expected twenty transfers", len(h.Messages))
+	check(h, 20)
+	if h.NextBefore != h.Messages[0].ID {
+		t.Fatal("missing cursor for older revisions")
 	}
-	for i, item := range h.Messages {
-		if item.Text != "" || item.Direction != "outgoing" || item.State != "queued" || item.To != "wang" ||
-			len(item.Files) != 1 || item.Files[0].SHA256 != seen[item.ID] || item.Files[0].Name != "plan.txt" {
-			t.Fatal("merged revisions, wrong sender or invalid metadata", item)
-		}
-		if i > 0 && h.Messages[i-1].Created > item.Created {
-			t.Fatal("file receipts out of order")
-		}
-		delete(seen, item.ID)
+
+	// Resume after restarting, even if a newer transfer arrived in between.
+	a, err = openProfile(a.path)
+	must(t, err)
+	_, err = a.queue("wang", "new revision", []string{"plan.txt"})
+	must(t, err)
+	var out bytes.Buffer
+	must(t, a.liveProfileCommand(t.Context(), []string{"history", "@wang", "--sent-files", h.NextBefore}, nil, &out))
+	var older, remote History
+	must(t, json.Unmarshal(out.Bytes(), &older))
+	client, err := probeClient(t.Context(), a)
+	must(t, err)
+	defer client.Close()
+	must(t, invoke(t.Context(), client, "history", map[string]any{"peer": "wang", "sent_files": true, "before": h.NextBefore}, &remote))
+	check(older, 2)
+	if !reflect.DeepEqual(older, remote) || older.NextBefore != "" || len(seen) != 0 || strings.Contains(out.String(), "internal context") {
+		t.Fatal("older revisions differ, leaked comments or retained a stale cursor")
 	}
 	must(t, a.policy("wang", Blocked))
 	if _, err = a.sentFiles("wang"); !errors.Is(err, errSentLookup) {

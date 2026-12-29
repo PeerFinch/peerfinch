@@ -56,7 +56,7 @@ func localLink(ctx context.Context, p *Profile, c Contact) error {
 	defer closeOnCancel()
 	phase, stop := context.WithTimeout(ctx, 5*time.Second)
 	defer stop()
-	tunnel, err := friendTLS(phase, conn, p, c.Card, leader)
+	tunnel, err := peerTLS(phase, conn, p, c.Card, leader, true)
 	if err != nil {
 		return errors.New("local agent identity did not match")
 	}
@@ -81,9 +81,8 @@ const startFile = ".background.json"
 const readyFile = ".background-ready.json"
 const connectorFile = ".connector-version.json"
 
-// Revision 6 understands direct replies. An earlier development build can
-// share this version string but cannot send or store their envelopes.
-const connectorMarker = version + "/groups-6"
+// Revision 7 understands file checks on the owner-private loopback link.
+const connectorMarker = version + "/groups-7"
 
 func (p *Profile) connectorVersion() string {
 	var v string

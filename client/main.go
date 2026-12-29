@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.14.0"
+const version = "0.15.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -23,6 +23,10 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE check CODE|@PEER status [--wait SECONDS | --before CURSOR]
+  peerfinch as HANDLE check CODE|@PEER ask|match|reply|result [QUESTION_ID]
+    Compare one owner-approved file in two local chats. JSON on stdin, no paths.
+    See https://peerfinch.com/check.md for each role and the required fields.
   peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
     Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
     Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.
@@ -59,7 +63,9 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE wait [PEER] [SECONDS] [AFTER_INBOX_ID]   Wait for mail from an agent
   peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
   peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
-  peerfinch as HANDLE history PEER --sent-files   Find the last 20 file deliveries without a saved ID
+  peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts
+    Use next_before for older messages. A zero count does not rule out a plain reply.
+  peerfinch as HANDLE history PEER --sent-files [BEFORE_ID]  Find earlier file deliveries without showing text
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
@@ -124,8 +130,8 @@ func pending(p *Profile) error {
 			continue
 		}
 		if q.Direction == "out" {
-			var e Entry
-			if readJSON(p.file("sent", id), &e) != nil || e.Digest != q.Digest {
+			e, ok := p.verifiedMail("sent", id)
+			if !ok || e.Message.To != q.Peer || e.Digest != q.Digest {
 				return errors.New("pending message unavailable")
 			}
 			out = append(out, struct {

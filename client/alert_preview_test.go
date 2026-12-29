@@ -94,7 +94,7 @@ func TestAlertPreviewBoundChat(t *testing.T) {
 			{Name: "汇报.pptx", Bytes: []byte("private-slide")},
 		}}
 	row := Entry{PeerFingerprint: o.Pin, Message: m, State: "received", ReceivedAt: time.Now().UnixMilli()}
-	must(t, writeJSON(p.file("inbox", id), row))
+	storePageEntry(t, p, "inbox", row)
 	select {
 	case text := <-cue:
 		if text != "📬 PeerFinch · 项目汇报发来新文件。（自动预览）" {

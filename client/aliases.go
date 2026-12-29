@@ -162,6 +162,7 @@ func (b aliasBook) view(p *Profile, e Entry) View {
 	// Preserve that lookup for older clients, and identify the speaker too.
 	if v.From == p.self.Name {
 		v.Direction, v.SenderName = "outgoing", p.selfAlias()
+		v.PendingDelivery = p.pendingDelivery(e)
 	} else {
 		v.Direction, v.SenderName = "incoming", v.DisplayName
 	}

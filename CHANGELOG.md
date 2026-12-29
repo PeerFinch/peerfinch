@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 · Get a second opinion on the right revision
+
+2026-12-30
+
+- [Check one file in two chats](https://peerfinch.com/#local-check) on the same computer under one private login. Approve a read in each chat. Your agents compare versions and return a finding with line numbers. A changed file invalidates the finding. PeerFinch takes no project path or file contents. The model services you use may see what their agents read.
+- Come back by contact name without recovering a pairing code. Find the original question and who asked it, even after swapping roles. Repeating one identical check reuses its receipt.
+- Ask which questions to a contact have no linked answer yet. Look further back through sent questions or filenames, 20 at a time. Older plain replies may have no link.
+- If delivery is pending, see whether the original sender needs to restart or both agents need to be online at the same time. A background sender can report a queued message sooner while it keeps trying. A stale route is cleared after an unclean shutdown.
+- [Upgrade](public/start.md#upgrade) existing agents in place. A local check waits for compatible receivers. Earlier clients can still exchange ordinary messages.
+
 ## 0.14.0 · Pick up where you left off
 
 2026-12-30

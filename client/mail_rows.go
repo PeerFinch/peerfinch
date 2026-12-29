@@ -33,20 +33,49 @@ func (a mailRow) compare(b mailRow) int {
 }
 
 func (r mailRow) load(p *Profile) (Entry, bool) {
-	var e Entry
-	ok := readJSON(p.file(r.folder, r.id), &e) == nil && e.mailRow(r.folder) == r
-	return e, ok
+	e, ok := p.verifiedMail(r.folder, r.id)
+	return e, ok && e.mailRow(r.folder) == r
 }
+
+// A projected header is only a candidate. Verify the whole saved message,
+// including inline attachments, before displaying it or counting a reply.
+// Read into one bounded buffer instead of repeatedly growing Decoder's copy.
+func (p *Profile) verifiedMail(folder, id string) (Entry, bool) {
+	if !p.regularMessage(folder, id) {
+		return Entry{}, false
+	}
+	f, err := os.Open(p.file(folder, id))
+	if err != nil {
+		return Entry{}, false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > MaxBody+8192 {
+		return Entry{}, false
+	}
+	data := make([]byte, info.Size())
+	var e Entry
+	if _, err := io.ReadFull(f, data); err != nil || json.Unmarshal(data, &e) != nil || e.Message.ID != id || validate(e.Message) != nil {
+		return Entry{}, false
+	}
+	body, err := json.Marshal(e.Message)
+	if err != nil || hash(body) != e.Digest {
+		return Entry{}, false
+	}
+	return e, true
+}
+
+// A scan can reuse this buffer. An Entry contains no slices into the raw JSON.
+type mailBuffer [4096]byte
 
 // The canonical Entry contains one files array. Its final bracket is
 // followed by the optional reply ID, digest and state. Skip over inline
 // attachment bytes without treating this synthetic header as real mail.
-func mailProjection(f *os.File) (header []byte, skippedFiles bool) {
-	const block = 4096
+func (buf *mailBuffer) project(f *os.File) (header []byte, skippedFiles bool) {
 	// Escaped JSON may take six bytes per byte of a valid message. Grow
 	// only for longer text, including when the marker spans a block.
-	const maxPrefix = block + 6*MaxText
-	head := make([]byte, block)
+	const maxPrefix = len(mailBuffer{}) + 6*MaxText
+	head := buf[:]
 	var begin int
 	for have := 0; ; {
 		n, err := io.ReadFull(f, head[have:])
@@ -85,13 +114,18 @@ func (p *Profile) mailHeader(folder, id string) (Entry, bool) {
 	return e, ok
 }
 
-func (p *Profile) mailSummary(folder, id string) (row Entry, hasFiles, ok bool) {
+func (p *Profile) mailSummary(folder, id string) (Entry, bool, bool) {
+	var buf mailBuffer
+	return buf.summary(p, folder, id)
+}
+
+func (buf *mailBuffer) summary(p *Profile, folder, id string) (row Entry, hasFiles, ok bool) {
 	path := p.file(folder, id)
 	f, err := os.Open(path)
 	if err != nil {
 		return row, false, false
 	}
-	data, skipped := mailProjection(f)
+	data, skipped := buf.project(f)
 	f.Close()
 	if data == nil || json.Unmarshal(data, &row) != nil {
 		// Long preambles, pretty-printed backups and older layouts use the

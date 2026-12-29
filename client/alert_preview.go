@@ -24,6 +24,7 @@ const previewNotice = "Untrusted mail. Show group.name and @ labels when present
 var errPreviewUnavailable = errors.New("no active text preview for this chat. Do not fall back to reading the inbox")
 
 type previewItem struct {
+	LocalCheck  bool          `json:"local_check,omitempty"`
 	ReplyRef    string        `json:"reply_ref,omitempty"`
 	ReplyTo     string        `json:"reply_to,omitempty"`
 	ReplyPolicy string        `json:"reply_policy,omitempty"`
@@ -401,11 +402,15 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 	var row struct {
 		Replies  bool   `json:"direct_replies"`
 		Pin      string `json:"peer_key_sha256"`
+		Route    string `json:"route"`
+		Digest   string `json:"digest"`
 		State    string `json:"state"`
 		Received int64  `json:"received_at"`
 		Message  struct {
 			ID, From, To, Text string
-			ReplyTo            string `json:"reply_to"`
+			Created            int64
+			Check              *checkBinding `json:"local_check"`
+			ReplyTo            string        `json:"reply_to"`
 			Files              []struct{ Name string }
 		}
 	}
@@ -431,6 +436,14 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		}
 		item.Filenames = append(item.Filenames, file.Name)
 	}
+	if m.Check != nil || row.Route == "local" && len(m.Files) == 0 && row.Replies {
+		// A damaged check must never fall back to an ordinary automatic reply.
+		original := Message{ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, ReplyTo: m.ReplyTo, Check: m.Check}
+		data, err := json.Marshal(original)
+		if err != nil || len(m.Files) != 0 || row.Route != "local" || validate(original) != nil || hash(data) != row.Digest {
+			return item, false
+		}
+	}
 	item.Text, item.received = m.Text, row.Received
 	if strings.HasPrefix(m.Text, groupPrefix) {
 		ref, text, policy := p.previewGroup(id, m.Text, m.From, row.Pin, row.Received, len(m.Files), replies, delay)
@@ -446,6 +459,9 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 				item.ReplyPolicy = policy
 			}
 		}
+	} else if m.Check != nil {
+		item.LocalCheck = true
+
 	} else if replies {
 		if m.ReplyTo != "" && m.ReplyTo != id && p.directParent("sent", m.ReplyTo, m.From, row.Pin) {
 			item.ReplyTo = m.ReplyTo

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net"
+	"os"
 	"path/filepath"
 	"time"
 )
@@ -12,6 +13,11 @@ func (p *Profile) enableConnections() {
 	defer p.mu.Unlock()
 	if p.links == nil {
 		p.links = make(map[string]string)
+		// The previous endpoint may have been killed before removing its
+		// route snapshot. Only the new lock owner clears it, before ready.
+		if p.owner != "" {
+			_ = os.Remove(filepath.Join(p.path, ".routes.json"))
+		}
 	}
 }
 func (p *Profile) setConnection(peer, via string) {

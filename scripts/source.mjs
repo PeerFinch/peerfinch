@@ -1,10 +1,14 @@
 // This manifest intentionally excludes local profiles, historical drafts,
 // credentials, development metadata and internal launch materials.
-import {readFileSync,mkdirSync,writeFileSync,existsSync,lstatSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} from 'node:fs';
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/local_check.go','client/local_check_mail.go','client/local_check_test.go','tests/local-check.mjs',
+ 'client/local_check_contact_test.go','client/local_check_integrity_test.go','client/local_check_scope_test.go',
+ 'client/mail_buffer_test.go',
  'client/chat_identity.go','client/chat_identity_test.go',
+ 'client/delivery_hint.go','client/delivery_hint_test.go','client/queued_send_test.go','client/sent_page_test.go',
  'client/direct_reply.go','client/direct_reply_test.go','client/reply_transport_test.go',
  'client/mail_rows.go','client/mail_rows_test.go',
  'tests/direct-replies.mjs',
@@ -115,7 +119,7 @@ const items=[
  'client/bundle_windows.go','client/bundle_unix.go',
  'client/transfer_test.go','client/profile_test.go','client/rtc_test.go','client/cmd/turnloop/main.go',
  'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
- 'public/review.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
+ 'public/review.md','public/check.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
  'public/start.md','public/llms.txt','public/sitemap.xml','docs/first-message.md',
  'public/recordings/en.mp4','public/recordings/en.vertical.mp4',
  'public/recordings/en.jpg',
@@ -128,6 +132,11 @@ const items=[
  'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/delivery-en.png','media/delivery-zh.png','media/delivery-mobile-en.png','media/delivery-mobile-zh.png','media/peerfinch.png'
 ];
 const files={};
+// Never add local files implicitly. A client change that misses the
+// reviewed source manifest must stop the package build.
+if(!process.argv.includes('--draft') && readdirSync('client').some(name=>name.endsWith('.go')&&!items.includes('client/'+name))){
+ throw Error('Unlisted Go source in client. Review the source manifest before release.');
+}
 const missing=items.filter(path=>!existsSync(path));
 if(missing.length && !process.argv.includes('--draft')) throw Error('Missing distribution inputs: '+missing.join(', '));
 for(const path of items) {

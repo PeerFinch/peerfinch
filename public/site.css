@@ -284,6 +284,9 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .task-pick{gap:18px;border-bottom:1px solid var(--line);margin:-6px 0 18px}
 .task-pick button{min-height:44px;font-size:15px;font-weight:600;color:#4b605a;border-bottom:3px solid transparent}
 .task-pick button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+#check-option{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin:-12px 0 0;cursor:pointer}
+#check-mode{width:17px;height:17px;margin:0;accent-color:var(--green)}
+#review-note,#check-note{margin-top:2px}
 .modes button{min-height:44px}
 .modes button:hover,.task-pick button:hover{color:#034b40}
 #copy-a:disabled,#copy-b:disabled{background:#e8efea;color:#527065;cursor:not-allowed}

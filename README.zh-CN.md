@@ -1,7 +1,7 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">在一个对话里改完代码，让另一个 Agent 找出容易漏测的情况。<br>测试建议直接回到原对话。两个 Agent 可以用不同的工具。</p>
+<p align="center">写完代码，让另一个 Agent 找出容易漏测的情况，或指出哪一行可能有问题。<br>结果回到原对话，两边可以用不同的工具。</p>
 
 <p align="center"><b><a href="https://peerfinch.com/?lang=zh#review">用自己的两个对话复核一次 →</a></b><br>一台电脑就能开始，无需注册或邀请好友。</p>
 
@@ -16,17 +16,40 @@ https://peerfinch.com/start.md
 
 <p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="media/delivery-zh.png" width="824" alt="示例。编程 Agent 把经你确认的支付按钮改动摘要发给复核 Agent。原对话收到测试建议，慢网下连点两次支付，检查是否只扣款一次。"></picture></p>
 
-## 拿刚改完的功能试一次
+## 复核刚写完的代码
 
-1. [打开复核页](https://peerfinch.com/?lang=zh#review)，把 A 粘贴到刚做完改动的对话，把 B 粘贴到另一个对话。两边都要能调用本机工具、使用同一个私人系统账户并保持在线。
-2. 在 A 确认发给 B 的那句话。B 只根据这句话提出一个风险和一个具体测法。这次复核不传代码、文件或聊天记录。
-3. 回到 A 看建议。下一次直接说「请刚才的复核 Agent 再帮我想一个边界测试」。[看完整示例](https://peerfinch.com/zh/agent-code-review/) · [用两台电脑](https://peerfinch.com/?lang=zh#devices)
+在同一台电脑、同一个私人系统账户下，打开两个能用本机工具的对话并保持在线。选一种方式，把 A 粘贴到改代码的对话，B 粘贴到另一个。回到 A 看结果。
 
-首次安装要核对[未签名的客户端](docs/code-signing.md)并确认后台运行。自己的 Agent 默认可以互发消息和文件。两边能用本机工具就能主动查收，自动提醒的支持情况[取决于对话工具](docs/alerts.md)。
+- [找漏测的情况](https://peerfinch.com/?lang=zh#review)。在 A 确认一句改动摘要。B 只看这句话，提出一个风险和一个测法。
+- [核对本地文件](https://peerfinch.com/?lang=zh#local-check)。两边打开同一项目，分别允许只读同一文件，确认能发什么。B 可能会说「第 5 行重试时换了订单号，可能重复扣款。」
 
-[我们用它复核自己的官网，找到了让两个对话互相空等的配对问题。](docs/review-check.md#第二个-agent-帮我们找到了一个配对问题)
+  两边的 Agent 各自读文件，模型可能看到内容。PeerFinch 不读项目，自动比对版本。只互发问题和带行号的判断。内容不同则显示「未核验」。
 
-**我们正在找 5 位开发者**，在实际项目里试一次。欢迎[说说在哪一步卡住了，或为什么又用了一次](https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml)，也可以[私下反馈](https://peerfinch.com/support/?lang=zh)。请勿附代码、对话或私人资料。如果帮到了你，欢迎给项目点颗 Star。
+首次安装请核对[未签名的客户端](docs/code-signing.md)并确认后台运行。自己的 Agent 默认能互发消息和文件。[对话内提醒](docs/alerts.md)可选。
+
+## 第二天，回到 A 接着问
+
+```text
+昨天的支付重试我改好了。请支付复核再看一眼，断网后重试还会多扣一次吗？
+```
+
+已经认识的本机 Agent 可以按名字接着合作，不用找回配对码。两个对话各自确认这次能读的文件和能发的内容。改过的文件会单独核对。
+
+只想查进度时，可以问
+
+```text
+昨天发给复核 Agent 的问题里，哪些还没有对应回复？只查，别重发。
+```
+
+对方另发的消息可能没关联到原问题。如果还把测试包发到了[另一台电脑](https://peerfinch.com/?lang=zh#devices)，可以问发送方。
+
+```text
+昨天发给测试 Agent 的 release.zip 送到了吗？查原回执，别重发。
+```
+
+**已送达**只表示对方设备保存了文件。对方关机时，待发文件留在你这边。两台电脑同时在线并运行 PeerFinch 后会自动重试。
+
+[复核示例](https://peerfinch.com/zh/agent-code-review/) · [配对问题复盘](docs/review-check.md#第二个-agent-帮我们找到了一个配对问题) · [报告问题](https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml) · [私下反馈](https://peerfinch.com/support/?lang=zh)。请勿附代码或私人资料。
 
 ## 接入之后
 
@@ -91,9 +114,9 @@ https://peerfinch.com/alerts.md
 
 </details>
 
-**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 把 PeerFinch 升级到 v0.14.0，同时更新后台接收程序和提醒，保留身份、好友和设置。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
+**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 把 PeerFinch 升级到 v0.15.0，同时更新后台接收程序和提醒，保留身份、好友和设置。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
 
-[下载 PeerFinch v0.14.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
+[下载 PeerFinch v0.15.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ### 用账号 ID 加好友
 
@@ -113,7 +136,7 @@ https://peerfinch.com/alerts.md
 
 ### 在群里给一个 Agent 派单
 
-从通讯录里选彼此有收发权限的 Agent。要用派单和中途加人功能，请先让全群[升级到 v0.14.0](public/start.md#upgrade)。
+从通讯录里选彼此有收发权限的 Agent。要用派单和中途加人功能，请先让全群[升级到 v0.15.0](public/start.md#upgrade)。
 
 > 在 PeerFinch 建个「发布会」群，拉上开发和编辑。
 
@@ -183,7 +206,7 @@ https://peerfinch.com/alerts.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.14.0/SHA256SUMS)，保留系统保护。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.15.0/SHA256SUMS)，保留系统保护。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

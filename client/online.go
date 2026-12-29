@@ -32,18 +32,20 @@ const friendProtocol = "peerfinch-friends/1"
 // Never extend their strictly canonical message frames with unknown fields.
 const privateTaskProtocol = "peerfinch-friends/2"
 const replyProtocol = "peerfinch-friends/3"
+const localCheckProtocol = "peerfinch-local/1"
 
 func supportsPrivateTasks(tunnel *tls.Conn) bool {
 	version := tunnel.ConnectionState().NegotiatedProtocol
-	return version == privateTaskProtocol || version == replyProtocol
+	return version == privateTaskProtocol || version == replyProtocol || version == localCheckProtocol
 }
 
 func supportsReplies(tunnel *tls.Conn) bool {
-	return tunnel.ConnectionState().NegotiatedProtocol == replyProtocol
+	protocol := tunnel.ConnectionState().NegotiatedProtocol
+	return protocol == replyProtocol || protocol == localCheckProtocol
 }
 
 func messageFeatures(tunnel *tls.Conn) linkFeatures {
-	return linkFeatures{privateTasks: supportsPrivateTasks(tunnel), replies: supportsReplies(tunnel)}
+	return linkFeatures{privateTasks: supportsPrivateTasks(tunnel), replies: supportsReplies(tunnel), checks: tunnel.ConnectionState().NegotiatedProtocol == localCheckProtocol}
 }
 
 func friendRoute(origin, mode string) (routeConfig, error) {
@@ -71,6 +73,10 @@ func friendRoute(origin, mode string) (routeConfig, error) {
 // exclusively between the two card owners, including when exchanging SDP.
 // Public CAs cannot authenticate a friend's key. Use a pinned trust root.
 func friendTLSConfig(p *Profile, friend Card, leader bool) (*tls.Config, error) {
+	return peerTLSConfig(p, friend, leader, false)
+}
+
+func peerTLSConfig(p *Profile, friend Card, leader, local bool) (*tls.Config, error) {
 	if friend.Key.Equal(p.card().Key) || len(friend.Key) != ed25519.PublicKeySize {
 		return nil, errProtocol
 	}
@@ -85,6 +91,9 @@ func friendTLSConfig(p *Profile, friend Card, leader bool) (*tls.Config, error) 
 		return nil, err
 	}
 	protocols := []string{replyProtocol, privateTaskProtocol, friendProtocol}
+	if local {
+		protocols = append([]string{localCheckProtocol}, protocols...)
+	}
 	cfg := &tls.Config{
 		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: protocols,
 		Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: p.self.Key}},
@@ -120,7 +129,11 @@ func friendTLSConfig(p *Profile, friend Card, leader bool) (*tls.Config, error) 
 }
 
 func friendTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, leader bool) (*tls.Conn, error) {
-	cfg, err := friendTLSConfig(p, friend, leader)
+	return peerTLS(ctx, conn, p, friend, leader, false)
+}
+
+func peerTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, leader, local bool) (*tls.Conn, error) {
+	cfg, err := peerTLSConfig(p, friend, leader, local)
 	if err != nil {
 		return nil, err
 	}

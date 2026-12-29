@@ -271,7 +271,7 @@ func TestWaitUsesOwnReceivedMailOnly(t *testing.T) {
 	must(t, p.add(outside.card()))
 	add := func(from string, when int64) string {
 		id := randomID()
-		must(t, writeJSON(p.file("inbox", id), Entry{Message: Message{ID: id, From: from, To: "planner", Text: "hello"}, State: "received", ReceivedAt: when}))
+		storePageEntry(t, p, "inbox", Entry{Message: Message{ID: id, From: from, To: "planner", Text: "hello"}, State: "received", ReceivedAt: when})
 		return id
 	}
 	cursor := add("review", 1)

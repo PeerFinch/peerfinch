@@ -18,7 +18,7 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 }
 
 func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int) (History, error) {
-	empty := History{Notice, []View{}}
+	empty := History{Source: Notice, Messages: []View{}}
 	if seconds < 1 || seconds > 300 || peer != "" && !handle.MatchString(peer) || after != "" && !validID.MatchString(after) {
 		return empty, errProtocol
 	}
@@ -120,7 +120,7 @@ func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after
 			if replyTo != "" && v.ReplyTo != replyTo {
 				continue
 			}
-			return History{Notice, []View{v}}, nil
+			return History{Source: Notice, Messages: []View{v}}, nil
 		}
 		select {
 		case <-ctx.Done():
