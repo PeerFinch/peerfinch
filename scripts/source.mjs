@@ -4,9 +4,14 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
- 'client/local_check.go','client/local_check_mail.go','client/local_check_test.go','tests/local-check.mjs',
+ 'client/alert_check.go','client/alert_check_test.go',
+ 'client/received_page.go','client/received_page_test.go',
+ 'client/find.go','client/find_test.go',
+ 'client/follow_mail.go','client/follow_tasks.go','client/follow_up.go',
+ 'client/follow_pages_test.go','client/follow_tasks_test.go','client/follow_up_test.go',
+ 'client/local_check.go','client/local_check_mail.go','client/local_check_test.go','tests/local-check.mjs','tests/follow-up.mjs',
  'client/local_check_contact_test.go','client/local_check_integrity_test.go','client/local_check_scope_test.go',
- 'client/mail_buffer_test.go',
+ 'client/mail_buffer_test.go','client/mail_inline_test.go',
  'client/chat_identity.go','client/chat_identity_test.go',
  'client/delivery_hint.go','client/delivery_hint_test.go','client/queued_send_test.go','client/sent_page_test.go',
  'client/direct_reply.go','client/direct_reply_test.go','client/reply_transport_test.go',

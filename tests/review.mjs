@@ -91,6 +91,23 @@ function review(question,reply,previous){
   return {a:a.self,b:b.self,q,r};
 }
 
+// An invite created inside A must not enroll a third, empty identity.
+// This host supplies no chat ID, so explicit identities matter on *both* sides.
+function inviteAgain({a,b}){
+  const ids=()=>[history({self:a,peer:b}),history({self:b,peer:a})].map(rows=>rows.map(m=>m.id));
+  const original=ids();
+  const invitation=meet('new','A',a);
+  assert.match(invitation.code,/^[a-f0-9]{32}$/);
+  assert.equal(invitation.state,'waiting_for_other_agent');
+  const peer=meet(invitation.code,'B',b);
+  assert.equal(peer.peer,a);
+  const resumed=meet(invitation.code,'A',a);
+  assert.equal(resumed.peer,b);
+  assert.equal(resumed.state,'ready');
+  assert.equal(resumed.created,invitation.created);
+  assert.deepEqual(ids(),original);
+}
+
 function delayedReply(previous){
   const {a,b,code}=pair(previous);
   assert.deepEqual(wait(b,previous.q,1),[]);
@@ -140,6 +157,7 @@ try{
   const second=review('Invitations expire after a week. What boundary matters?',
     'Risk: stale access. Advance the clock seven days and check acceptance fails.',first);
   delayedReply(second);
+  inviteAgain(second);
   assert.equal(cli(['agents']).agents.length,2);
   assert.equal(cli(['account','status']).status,'signed_out');
 }finally{

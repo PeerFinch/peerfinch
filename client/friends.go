@@ -259,7 +259,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
-		if len(args) > 4 || len(args) >= 3 && args[0] != "history" || len(args) == 4 && args[2] != "--sent" && args[2] != "--sent-files" {
+		if len(args) > 4 || len(args) >= 3 && args[0] != "history" {
 			break
 		}
 		var peer string
@@ -274,16 +274,32 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			var history History
 			var err error
 			switch args[2] {
-			case "--sent", "--sent-files":
+			case "--received-id":
+				if len(args) != 4 || !validID.MatchString(args[3]) {
+					return errReceivedLookup
+				}
+				history, err = p.receivedHistory(peer, args[3])
+			case "--sent", "--sent-files", "--received", "--received-files":
+				received := args[2] == "--received" || args[2] == "--received-files"
 				var before string
 				if len(args) == 4 {
 					before = args[3]
 					if !validID.MatchString(before) {
+						if received {
+							return errReceivedCursor
+						}
 						return errSentCursor
 					}
 				}
-				history, err = p.sentPage(peer, before, args[2] == "--sent-files")
+				if received {
+					history, err = p.receivedPage(peer, before, args[2] == "--received-files")
+				} else {
+					history, err = p.sentPage(peer, before, args[2] == "--sent-files")
+				}
 			default:
+				if len(args) != 3 {
+					return errSentLookup
+				}
 				history, err = p.sentHistory(peer, args[2])
 			}
 			if err != nil {

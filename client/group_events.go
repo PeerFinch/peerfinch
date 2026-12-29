@@ -225,12 +225,14 @@ func (p *Profile) indexIncoming(e Entry) error {
 }
 
 type groupState struct {
-	privatePeer string
-	latest      groupEvent
-	snapshots   map[int]groupEvent
-	departures  []groupEvent
-	active      []groupMember
-	status      string
+	// Set only on a private copy for a read-only task summary.
+	taskProjection func(groupEvent) (GroupMessage, error)
+	privatePeer    string
+	latest         groupEvent
+	snapshots      map[int]groupEvent
+	departures     []groupEvent
+	active         []groupMember
+	status         string
 }
 
 var errGroupState = errors.New("cannot verify group membership. Check the group ID and wait for the owner's update")

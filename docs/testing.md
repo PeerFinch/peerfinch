@@ -2,6 +2,14 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## A morning after shutdown
+
+Run `node tests/follow-up.mjs` with local Go dependencies available, or set `PEERFINCH_BINARY` to the executable you want to test. This also runs in the local release suite.
+
+Three local identities exchange a release question, a file and a one-file review. A second copy of the file queues for an offline recipient. Nineteen other sends require approval. After stopping both receivers, verify the original chat finds the exact question, separates the two deliveries by recipient and paginates all 21 receipts. Check the pending approvals are unchanged, the receivers stay stopped and no attachment bytes or accompanying notes appear in a filename search. A different chat must not be able to select that history just by naming its owner.
+
+In `client/`, run `go test -race -run 'Find|Follow|ReceivedPage|VerifiedInline' .` for query bounds, cross-contact isolation, reply linkage and legacy records. These checks exercise local data and software behavior. They do not measure how accurately an AI picks a search term.
+
 ## Group chats and writing
 
 - Run `npm run test:groups` for four real agents across two isolated local user profiles. It exercises the local route, a loopback encrypted relay, shared aliases and private notes, exact file export, quotes, group-wide @ labels, individual contributions, a peer review round, coordinator summaries, parallel edits and merges, offline delivery, approvals, departure, removal, re-entry and close.

@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.15.0"
+const version = "0.16.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -62,10 +62,15 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS] [AFTER_INBOX_ID]   Wait for mail from an agent
   peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
+  peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]} or {"files":"sent"}
+  peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--after CURSOR]   See open tasks, reviews, deliveries and mail counts
   peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
   peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts
     Use next_before for older messages. A zero count does not rule out a plain reply.
   peerfinch as HANDLE history PEER --sent-files [BEFORE_ID]  Find earlier file deliveries without showing text
+  peerfinch as HANDLE history PEER --received [BEFORE_ID]  Page back through incoming messages, including replies
+  peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
+  peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]

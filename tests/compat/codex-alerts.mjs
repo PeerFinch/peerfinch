@@ -20,7 +20,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { join, resolve, dirname, delimiter } from 'node:path';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 const windows = process.platform === 'win32';
 const home = mkdtempSync(join(tmpdir(), 'peerfinch-alert-')),
   cwd = join(home, 'project'),
@@ -529,6 +529,30 @@ try {
     assert.equal(replies[0].from, 'second');
     assert(!obs.some((x) => x.threadId === other.id));
     console.log('PASS Codex ordinary question · one authorized text reply to the original sender');
+
+    // Use exactly the ordinary auto-answer trigger above in both directions.
+    // The owner has granted this chat no permission to review a local file.
+    const sha256 = createHash('sha256').update('synthetic revision').digest('hex');
+    async function checkPreview(expected) {
+      const page = await nextPreview([readCommand]);
+      assert.equal(page.messages.length, 1);
+      const [item] = page.messages;
+      assert.equal(item.text, question);
+      assert.equal(item.local_check, true);
+      assert.deepEqual(item.check_ref, expected);
+      for (const field of ['reply_policy', 'reply_ref', 'reply_to']) assert(!(field in item));
+      assert.match(page.source_notice, /check\.md/u);
+      assert(!JSON.stringify(page).includes(sha256));
+      assert.deepEqual(cli(['alerts', 'read'], undefined, here).messages, []);
+    }
+    const ask = { text: question, sha256 };
+    const incomingCheck = cli(['as', 'first', 'check', '@second', 'ask'], ask);
+    await checkPreview({ role: 'reviewer', question_id: incomingCheck.id });
+    const outgoingCheck = cli(['as', 'second', 'check', '@first', 'ask'], ask, here);
+    const reply = cli(['as', 'first', 'check', '@second', 'reply', outgoingCheck.id],
+      { ...ask, verdict: 'pass' });
+    await checkPreview({ role: 'asker', question_id: outgoingCheck.id, reply_id: reply.id });
+    console.log('PASS Codex local checks · original roles and IDs · no ordinary auto-reply');
 
     cli(['as', 'first', 'group', 'send', room.id], { text: brief, mentions: ['second'] });
     const ordinary = await nextPreview();

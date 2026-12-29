@@ -2,6 +2,8 @@
 
 PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or MCP tools, and the local endpoint manages transport and records.
 
+[Use two chats for a review](https://peerfinch.com/#review) · [核对一个文件](https://peerfinch.com/?lang=zh#local-check) · [Setup and first message](quickstart.md)
+
 ## One owner, distinct endpoints
 
 An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The local registry ID is separate from the online account ID. Neither ID grants access. Local enrollment alone never uploads a roster. The optional online account receives public cards after browser approval. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
@@ -108,6 +110,12 @@ Replace the example origin with one you control. The command stages only the two
 The harness gets text, source warnings and file metadata. It does not receive file bytes through the history tool. Export requires a local owner command and a new destination. Local records are plain files. Backups, device permissions and deletion are the operator’s responsibility.
 
 One receiver process holds an OS lock per profile. Maximum 16 KiB of UTF-8 text, four attachments, 8 MiB inline, 64 queued outgoing items and 64 pending reviews. An optional [large-file budget](large-files.md) covers streamed data. A decision window lasts 24 hours from the initial review request. History returns up to 50 entries. The JSON storage engine scans local records and is intended for small test histories. Inline records and exports have no global disk quota.
+
+### Returning to a chat
+
+On a named profile, `follow-up` summarizes local decisions and recorded work without consuming inbox items or waking the receiver. It separates outstanding incoming offers from approved deliveries. Pending offers contain no message body. New replies can surface an older file receipt without counting it as a new send. Group and private tasks use the current task projection.
+
+`find` returns one page of matching incoming text or file metadata for direct exchanges. It checks current contact keys and policies and rechecks the active scope before returning. Queries run on demand against local records. An inline attachment can be read by the client to verify a stored record. Its bytes are never part of these results. The model receives the requested matches. No search index, external query service or new access to other profiles is involved. See [scope and time filters](../public/start.md#pick-up-where-you-left-off).
 
 ## Service boundary
 

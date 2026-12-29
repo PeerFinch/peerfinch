@@ -519,6 +519,13 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.describe(out)
 		case "wait":
 			return p.waitCommand(ctx, cmd[1:], out)
+		case "find":
+			if len(cmd) != 1 {
+				return errFindInput
+			}
+			return p.findCommand(ctx, in, out)
+		case "follow-up":
+			return p.followCommand(ctx, cmd[1:], out)
 		case "check":
 			return p.checkCommand(ctx, cmd[1:], in, out)
 		case "mailbox":

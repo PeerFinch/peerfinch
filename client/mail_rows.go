@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"os"
@@ -33,7 +34,12 @@ func (a mailRow) compare(b mailRow) int {
 }
 
 func (r mailRow) load(p *Profile) (Entry, bool) {
-	e, ok := p.verifiedMail(r.folder, r.id)
+	var reader verifiedMailReader
+	return reader.loadRow(p, r)
+}
+
+func (reader *verifiedMailReader) loadRow(p *Profile, r mailRow) (Entry, bool) {
+	e, ok := reader.read(p, r.folder, r.id)
 	return e, ok && e.mailRow(r.folder) == r
 }
 
@@ -41,6 +47,17 @@ func (r mailRow) load(p *Profile) (Entry, bool) {
 // including inline attachments, before displaying it or counting a reply.
 // Read into one bounded buffer instead of repeatedly growing Decoder's copy.
 func (p *Profile) verifiedMail(folder, id string) (Entry, bool) {
+	var reader verifiedMailReader
+	return reader.read(p, folder, id)
+}
+
+// One reader per scan, never shared or cached. Inline attachment bytes
+// belong to the reader and are valid until its next read.
+type verifiedMailReader struct {
+	raw, decoded []byte
+}
+
+func (r *verifiedMailReader) read(p *Profile, folder, id string) (Entry, bool) {
 	if !p.regularMessage(folder, id) {
 		return Entry{}, false
 	}
@@ -53,16 +70,101 @@ func (p *Profile) verifiedMail(folder, id string) (Entry, bool) {
 	if err != nil || !info.Mode().IsRegular() || info.Size() > MaxBody+8192 {
 		return Entry{}, false
 	}
-	data := make([]byte, info.Size())
-	var e Entry
-	if _, err := io.ReadFull(f, data); err != nil || json.Unmarshal(data, &e) != nil || e.Message.ID != id || validate(e.Message) != nil {
+	if int64(cap(r.raw)) < info.Size() {
+		r.raw = make([]byte, info.Size())
+	}
+	data := r.raw[:info.Size()]
+	if _, err := io.ReadFull(f, data); err != nil {
 		return Entry{}, false
 	}
-	body, err := json.Marshal(e.Message)
+	e, body, fast := r.canonicalInlineMail(data)
+	if !fast && json.Unmarshal(data, &e) != nil {
+		return Entry{}, false
+	}
+	if e.Message.ID != id || validate(e.Message) != nil {
+		return Entry{}, false
+	}
+	if body == nil {
+		body, err = json.Marshal(e.Message)
+	}
 	if err != nil || hash(body) != e.Digest {
 		return Entry{}, false
 	}
 	return e, true
+}
+
+// The local writer uses encoding/json and standard padded base64. Let the
+// standard decoders handle each directly, avoiding several JSON scans of
+// long base64 strings. A marker is only a candidate: after replacing the
+// payloads with empty strings the entire envelope must round-trip exactly.
+func (r *verifiedMailReader) canonicalInlineMail(data []byte) (Entry, []byte, bool) {
+	const marker = `,"bytes":"`
+	const maxHeader = 128 << 10
+	if len(data) < maxHeader {
+		return Entry{}, nil, false
+	}
+	var encoded [4][]byte
+	var small []byte
+	n := 0
+	rest := data
+	for {
+		at := bytes.Index(rest, []byte(marker))
+		if at < 0 {
+			break
+		}
+		at += len(marker)
+		if n == len(encoded) || len(small)+at > maxHeader {
+			return Entry{}, nil, false
+		}
+		small = append(small, rest[:at]...)
+		rest = rest[at:]
+		end := bytes.IndexByte(rest, '"')
+		if end < 0 || end%4 != 0 {
+			return Entry{}, nil, false
+		}
+		encoded[n] = rest[:end]
+		n++
+		rest = rest[end:]
+	}
+	if n == 0 || len(small)+len(rest) > maxHeader {
+		return Entry{}, nil, false
+	}
+	small = append(small, rest...)
+	var e Entry
+	if json.Unmarshal(small, &e) != nil || len(e.Message.Files) != n {
+		return Entry{}, nil, false
+	}
+	check, err := json.Marshal(e)
+	if err != nil || !bytes.Equal(small, check) {
+		return Entry{}, nil, false
+	}
+	// Only attachment strings have been shortened. Their full bytes
+	// are inside this single message; metadata before and after is unchanged.
+	msg, err := json.Marshal(e.Message)
+	start := bytes.Index(small, msg)
+	if err != nil || start < 0 {
+		return Entry{}, nil, false
+	}
+	body := data[start : start+len(msg)+len(data)-len(small)]
+	strict := base64.StdEncoding.Strict()
+	need := strict.DecodedLen(len(data) - len(small))
+	if cap(r.decoded) < need {
+		r.decoded = make([]byte, need)
+	}
+	left := r.decoded[:need]
+	for i, src := range encoded[:n] {
+		// Strict decoding still permits line breaks; JSON strings do not.
+		if e.Message.Files[i].Bytes == nil || len(e.Message.Files[i].Bytes) != 0 || bytes.IndexByte(src, '\n') >= 0 || bytes.IndexByte(src, '\r') >= 0 {
+			return Entry{}, nil, false
+		}
+		size, err := strict.Decode(left, src)
+		if err != nil {
+			return Entry{}, nil, false
+		}
+		e.Message.Files[i].Bytes = left[:size:size]
+		left = left[size:]
+	}
+	return e, body, true
 }
 
 // A scan can reuse this buffer. An Entry contains no slices into the raw JSON.

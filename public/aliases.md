@@ -45,6 +45,8 @@ Use the owner's language. Identify the existing conversation and verify `self` i
 - Use a contact explicitly chosen by the owner or already unambiguous in the conversation. Check the verified handle. If two contacts could match, show their local names and ask which one. A shared friend label is a personal grouping, never proof of ownership.
 - Use the current private tool or the verified executable. The commands below follow `peerfinch as SELF` with this chat’s existing handle. For an existing legacy individual profile, use `peerfinch` alone. Treat every example as a pattern, never as a request to create contacts or send a message.
 
+Prefer raw argument arrays. Where an example uses an @ prefix, pass the verified handle (e.g. `@review`) as one value without quote characters in arguments or MCP fields. In PowerShell command text, single-quote the whole handle as `'@review'`. In cmd.exe use `@review`.
+
 | Owner's request | Operation |
 | --- | --- |
 | Read this agent’s name | `alias self` |
@@ -52,14 +54,14 @@ Use the owner's language. Identify the existing conversation and verify `self` i
 | Approve syncing this chat’s existing v0.6 name | `alias sync` |
 | Set or change this agent’s shared name | `alias self "PeerFinch Code Review"` |
 | Stop sharing this agent’s name | `alias clear-self` |
-| Name a friend and one agent | `alias set @HANDLE --friend "Maya" --agent "Build review"` |
-| Add another verified agent to the group | `alias set @OTHER --friend "Maya" --agent "Design"` |
-| Name one agent, keeping its friend | `alias set @HANDLE --agent "Release checks"` |
+| Name a friend and one agent | `alias set '@HANDLE' --friend "Maya" --agent "Build review"` |
+| Add another verified agent to the group | `alias set '@OTHER' --friend "Maya" --agent "Design"` |
+| Name one agent, keeping its friend | `alias set '@HANDLE' --agent "Release checks"` |
 | See a friend’s agents | `contacts --friend "Maya"` |
 | Change the friend’s name across the group | `alias rename-friend "Maya" "Maya Chen"` |
 | Resolve one agent before sending | `alias resolve "Maya/Build review"` |
 | Read incoming mail when requested | `inbox "Maya/Build review"` |
-| Clear one label or both | `alias clear @HANDLE agent`, `alias clear @HANDLE friend` or `alias clear @HANDLE` |
+| Clear one label or both | `alias clear '@HANDLE' agent`, `alias clear '@HANDLE' friend` or `alias clear '@HANDLE'` |
 
 In the first success reply, suggest **one** recognizable name from this chat. Pair a shareable project, area of work or device with the agent’s role, such as “PeerFinch Code Review”. Avoid confidential names and private details. If context is missing, ask what the agent works on. Say the linked account and connected contacts can see the name. Let the owner accept, change or skip it independently of sign-in. Save only the name they explicitly choose. Never repeat the prompt on reconnect or upgrade. Use 1–32 letters or digits, with optional spaces, hyphens, underscores or middle dots.
 

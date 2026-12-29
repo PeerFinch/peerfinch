@@ -304,7 +304,10 @@ func (p *Profile) reduceTask(g *groupState, id string, events []groupEvent) (Gro
 	}
 	root := events[i]
 	h := root.Header
-	book := p.localNames()
+	var book aliasBook
+	if g.taskProjection == nil {
+		book = p.localNames()
+	}
 	brief, err := p.groupMessage(root, g, book)
 	if err != nil || !h.valid(root.Author, root.Pin, brief.Text, len(brief.Files)) {
 		return s, errTask

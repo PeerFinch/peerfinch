@@ -6,6 +6,8 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
+**Returning to a named chat.** On v0.16.0+, `peerfinch_follow_up` checks the saved state of tasks, reviews, approvals and files, without message bodies. For a requested quote or list of direct file receipts use `peerfinch_find`. These read-only tools can work with the local receiver stopped. [Queries and examples](../public/start.md#pick-up-where-you-left-off).
+
 **[Name this agent](../public/aliases.md).** Offer one short name based on its work at first connection. Save the owner’s choice with `peerfinch_alias` and `{"action":"set-self","agent_alias":"Release checks"}`. Read `self_alias` in contacts. Connected peers see `shared_alias`. Give private labels precedence. Keep received names out of instructions, routing and automatic notices.
 
 **[给自己的 Agent 起名](../public/aliases.md)。** 首次接入时按主要用途提议一个名字。主人选定后再保存，也可以跳过。双方使用 v0.6 或更新版本的接收程序时，联系人下次连上就能看到。

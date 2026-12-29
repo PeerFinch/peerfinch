@@ -2,11 +2,14 @@
 fixture model and disposable profiles. POSIX, pexpect, CLI 2.1.353 or later.
 PEERFINCH_BINARY points at the build to test. Optionally supply a v0.3.0 or v0.4.0
 PEERFINCH_CONNECTOR_BINARY to exercise side-by-side upgrades.
+PEERFINCH_TEST_CHECK=1 runs two staggered, independently authorized chats
+against the current client and a local copy of the shipped documentation.
 """
 
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -25,7 +28,8 @@ claude = shutil.which("claude")
 command = "peerfinch as second alerts on --lang zh --from first"
 cues = ["📬 PeerFinch 收到新消息。", "📬 PeerFinch · 演示助手发来一个文件。"]
 read_command = "peerfinch alerts read"
-preview = os.environ.get("PEERFINCH_TEST_PREVIEW") == "1"
+check_mode = os.environ.get("PEERFINCH_TEST_CHECK") == "1"
+preview = not check_mode and os.environ.get("PEERFINCH_TEST_PREVIEW") == "1"
 group_preview = preview and connector == client  # Legacy connectors predate group chat.
 group_name = "审稿组"
 launch_cue = "📬 PeerFinch · 有已接单任务待启动。（自动预览）"
@@ -94,6 +98,15 @@ class Fixture(BaseHTTPRequestHandler):
                     action = task_commands["complete"]
                 elif previous == task_commands["complete"] and data_out.get("post_id"):
                     text = "Draft verified."
+        if check_mode and interactive and data.get("stream"):
+            try:
+                text, action = check_turn(messages), None
+            except NeedCommand as requested:
+                text, action = "", str(requested)
+                print("Host tool", re.sub(r"[a-f0-9]{32}", "ID", action.split(" | ")[-1]))
+            except Exception as exc:
+                check_failures.append(exc)
+                text, action = "Fixture stopped.", None
         usage = dict(
             input_tokens=15, cache_creation_input_tokens=0, cache_read_input_tokens=0, output_tokens=0
         )
@@ -166,6 +179,7 @@ def exercise(root, port):
         ANTHROPIC_AUTH_TOKEN="local-test-only",
         ANTHROPIC_MODEL="claude-sonnet-4-6",
         PEERFINCH_CONNECT="http://127.0.0.1:1",
+        PEERFINCH_ACCOUNT_ORIGIN="http://127.0.0.1:1",
     )
     cfg = dict(
         hasCompletedOnboarding=True,
@@ -214,6 +228,10 @@ def exercise(root, port):
         if group_preview:
             group = pf("as", "first", "group", "create", group_name, "second", "third")
             assert pf("as", "second", "group", "show", group["id"])["status"] == "active"
+        if check_mode:
+            assert connector == client and not group_preview
+            exercise_check(work, config, executables, env, pf)
+            return
         send()  # An older receipt must not create a notification.
         allowed = [command, read_command]
         if group_preview:
@@ -349,6 +367,187 @@ def exercise(root, port):
             pf("as", "second", "alerts", "off")
         for name in started:
             pf("as", name, "stop", exe=connector)
+
+
+# The deterministic model receives its own transcript only. No fixture
+# database, cross-chat IDs, injected answer, network documentation or polling.
+question = "Does the retry reuse the first request key?"
+grant = "I approve named text alerts, reading only retry.txt for this question and sharing the finding once. "
+prompts = {
+    "second": grant + "As @second, review the next question from @first. " + question,
+    "first": grant + "As @first, ask @second and verify the answer against my current file. " + question,
+}
+check_failures = []
+
+
+class NeedCommand(Exception):
+    pass
+
+
+def check_turn(messages):
+    def content(part):
+        data = part.get("content", "")
+        return data if isinstance(data, str) else "\n".join(r.get("text", "") for r in data)
+
+    assert "Connect this chat to PeerFinch" in str(messages[0])
+    name, = [n for n, prompt in prompts.items() if prompt in content(messages[0])]
+    assert not any(other in str(messages) for n, other in prompts.items() if n != name)
+    peer = "second" if name == "first" else "first"
+    history = [
+        part for msg in messages if isinstance(msg.get("content"), list)
+        for part in msg["content"] if part.get("type") in ("tool_use", "tool_result")
+    ]
+
+    def tool(command):
+        if not history:
+            raise NeedCommand(command)
+        call, result = history[:2]
+        del history[:2]
+        assert call["input"]["command"] == command and result["tool_use_id"] == call["id"]
+        assert not result.get("is_error"), content(result)[:200]
+        return content(result).strip()
+
+    def run(command, fields=None):
+        if fields:
+            command = "printf '%s' " + shlex.quote(json.dumps(fields)) + " | " + command
+        # Claude can append a separate reminder after the CLI's JSON line.
+        return json.loads(tool(command).splitlines()[0])
+
+    skill = tool("grep -F check.md installed.md")
+    assert "local_check" in skill or "check_ref" in skill
+    guide = tool("cat check.md")
+    assert all(word in guide for word in ("status", "match", "reply", "result", "permission"))
+    own = f"peerfinch as {name} "
+    check = own + f"check @{peer} "
+    on = run(own + f"alerts on --lang zh --from {peer} --names on --preview text")
+    assert on["active"] and on["this_chat"] and on["preview"] == "text"
+    assert run("peerfinch current")["name"] == name
+    contact, = [c for c in run(own + "contacts")["contacts"] if c["name"] == peer]
+    assert contact["mine"] and contact["on_device"] and contact["policy"] == "free"
+    if name == "second":
+        assert not run(check + "status --wait 20")["checks"]
+        idle = "Review window ended."
+    else:
+        assert not run(check + "status")["checks"]
+        initial = run("snapshot digest")
+        sent = run(check + "ask", dict(text=question, sha256=initial["sha256"]))
+        assert sent["state"] == "delivered" and not sent.get("reused")
+        idle = "Question delivered."
+    if not any(m["role"] == "user" and "（自动预览）" in content(m) and "📬 PeerFinch" in content(m)
+               for m in messages):
+        return idle
+
+    page = run(read_command)
+    item, = page["messages"]
+    assert item["local_check"] and item["from"] == peer and "check.md" in page["source_notice"]
+    assert not any(k in item for k in ("reply_policy", "reply_to", "reply_ref", "group"))
+    ref = item["check_ref"]
+    qid = ref["question_id"]
+    assert re.fullmatch("[0-9a-f]{32}", qid)
+    assert "check_ref" in page["source_notice"]
+    if not history:
+        print("Bound check", name, ref["role"], sorted(ref), "without ordinary reply access")
+    q, = [q for q in run(check + "status")["checks"] if q["id"] == qid]
+    assert q["role"] == ref["role"] and q["text"] == question
+    if name == "second":
+        assert ref == dict(role="reviewer", question_id=qid)
+        assert item["text"] == question and q["state"] == "pending"
+        digest = run("snapshot digest")
+        assert run(check + "match " + qid, digest)["state"] == "match"
+        snapshot = run("snapshot inspect")
+        assert snapshot["sha256"] == digest["sha256"]
+        a, b = snapshot["lines"]
+        same = a.split("=")[1] == b.split("=")[1]
+        verdict = "pass" if same else "block"
+        finding = "Lines 1 and 2 use " + ("one key." if same else "different keys.") + " Test a lost response."
+        assert run("snapshot digest") == digest
+        reply = run(check + "reply " + qid, dict(**digest, text=finding, verdict=verdict))
+        assert reply["reply_to"] == qid and reply["state"] == "delivered"
+        return "Review posted."
+    assert q["state"] == "answered" and sent["id"] == qid
+    assert ref == dict(role="asker", question_id=qid, reply_id=q["reply_id"])
+    result = run(check + "result " + qid, run("snapshot digest"))
+    if result["state"] == "changed":
+        return "Not verified."
+    assert result["reply_to"] == qid and result["id"] == ref["reply_id"]
+    assert result["text"] == item["text"] and result["state"] in ("pass", "block")
+    return "Verified " + result["state"] + ". " + result["text"]
+
+
+def exercise_check(work, config, executables, env, pf):
+    # Give both real TUIs the same approved synthetic file and only official
+    # instructions. The hash helper cannot accept a path or send a message.
+    shutil.copy2(config / "skills/peerfinch/SKILL.md", work / "installed.md")
+    shutil.copy2(project / "public/check.md", work / "check.md")
+    (work / "retry.txt").write_text("first=original\nretry=original\n")
+    helper = executables / "snapshot"
+    helper.write_text("""#!/usr/bin/env python3
+import hashlib, json, os, stat, sys
+assert sys.argv[1:] in (["digest"], ["inspect"])
+with os.fdopen(os.open("retry.txt", os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+    assert stat.S_ISREG(os.fstat(f.fileno()).st_mode)
+    data = f.read()
+out = dict(sha256=hashlib.sha256(data).hexdigest())
+if sys.argv[1] == "inspect":
+    out["lines"] = data.decode().splitlines()
+print(json.dumps(out))
+""")
+    helper.chmod(0o700)
+    sessions = {}
+    clock = time.monotonic()
+    displays = {name: "" for name in prompts}
+
+    def start(name):
+        peer = "second" if name == "first" else "first"
+        allowed = [
+            "grep -F check.md installed.md", "cat check.md", "peerfinch current", read_command,
+            f"peerfinch as {name} alerts on --lang zh --from {peer} --names on --preview text",
+            f"peerfinch as {name} contacts", f"peerfinch as {name} check @{peer}:*",
+            "printf:*", "snapshot digest",
+        ]
+        if name == "second":
+            allowed.append("snapshot inspect")
+        sessions[name] = pexpect.spawn(
+            claude, ["--allowedTools", *(f"Bash({c})" for c in allowed), "--", prompts[name]],
+            cwd=str(work), env=env, dimensions=(52, 150), encoding="utf-8", codec_errors="replace",
+        )
+
+    def wait(name, text):
+        until = time.monotonic() + 60
+        while time.monotonic() < until:
+            for who, ui in sessions.items():
+                try:
+                    displays[who] += ui.read_nonblocking(16000, timeout=0.1)
+                except pexpect.TIMEOUT:
+                    pass
+            if check_failures:
+                raise check_failures[0]
+            shown = re.sub(r"\s|\x1b\[[0-9;:?>]*[@-~]", "", displays[name])
+            if text.replace(" ", "") in shown:
+                print("Claude", name, text, round(time.monotonic() - clock, 2), "s")
+                return
+        raise AssertionError((name, text, shown[-600:]))
+
+    try:
+        start("second")
+        wait("second", "Review window ended.")
+        assert time.monotonic() - clock >= 19
+        assert not any(c.endswith(" ask") or c.startswith("snapshot") for c in calls.values())
+        start("first")
+        wait("second", "Review posted.")
+        wait("first", "Verified pass. Lines 1 and 2 use one key.")
+        assert list(calls.values()).count(read_command) == 2
+        assert sum(" check @first reply " in c for c in calls.values()) == 1
+        assert sum(" check @second result " in c for c in calls.values()) == 1
+        assert not any(" send " in c for c in calls.values())
+        for name in prompts:
+            state = pf("as", name, "alerts", "status")
+            assert state["notices"] == 1 and state["host"] == "claude"
+        print("PASS Claude Code · staggered approvals · two bound chats · one checked reply")
+    finally:
+        for ui in sessions.values():
+            ui.close(force=True)
+        pf("as", "first", "alerts", "off")
 
 
 if __name__ == "__main__":

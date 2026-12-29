@@ -49,6 +49,11 @@ try {
  const instructions=await guide.text();
  assert.equal(instructions,readFileSync('public/start.md','utf8'));
  assert.doesNotMatch(instructions,/\p{Script=Han}/u);
+ for (const doc of [instructions,readFileSync('public/SKILL.md','utf8')]) {
+   for (const key of ['peerfinch_follow_up','peerfinch_find','time_basis','sender_created','received_at','review_scope','review_approval','incoming_approvals','next_before','--received-files','--received-id','next_after','check_ref.question_id']) assert(doc.includes(key),key);
+ }
+ const checkGuide=readFileSync('public/check.md','utf8');
+ for (const key of ['check_ref.reply_id','check_ref.question_id','owner in this chat','original ID']) assert(checkGuide.includes(key),key);
  assert.match(instructions,/peerfinch inspect LINK/);
  assert.match(instructions,/"args": \["connect"\]/);
  assert.doesNotMatch(instructions,/demo-|codex|claude code/i);
@@ -70,12 +75,35 @@ try {
    if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
  }
  const reviewSteps=readFileSync('public/review.md','utf8');
+ const quickstart=readFileSync('docs/quickstart.md','utf8');
+ const agentGuide=readFileSync('public/SKILL.md','utf8');
+ const aliasesGuide=readFileSync('public/aliases.md','utf8');
+ const alertsGuide=readFileSync('public/alerts.md','utf8');
+ // Shell quoting belongs only in command text. Actual handles in MCP and argument arrays stay raw.
+ for(const doc of [instructions,agentGuide,checkGuide,aliasesGuide,alertsGuide,quickstart]){
+   assert.match(doc,/raw argument arrays.*`@review`.*without quote characters.*PowerShell.*`'@review'`/);
+   assert.doesNotMatch(doc,/(?:check|send|alias set|alias clear|ACTION) @(?:PEER|FROM|HANDLE|OTHER|me)\b/);
+ }
+ for(const doc of [instructions,agentGuide,checkGuide])assert(doc.includes("check '@PEER' status"));
+ for(const doc of [agentGuide,alertsGuide])assert(doc.includes("send '@FROM'"));
+ for(const doc of [instructions,agentGuide,aliasesGuide])assert(doc.includes("alias set '@HANDLE'"));
+ assert(aliasesGuide.includes('"handle":"@HANDLE"'));
+ assert(instructions.includes('["as","SELF","check","@review","status"]'));
+ assert.equal(readFileSync('public/.well-known/skills/peerfinch/SKILL.md','utf8'),agentGuide);
+ // A stopped listener can miss an already delivered question. Only the original B can answer it.
+ for(const doc of [instructions,agentGuide]){
+   assert.match(doc,/resume B first[\s\S]*recorded incoming ID[\s\S]*queued[\s\S]*still authorized and unanswered[\s\S]*original outgoing ID/);
+   assert(doc.includes('A status lookup alone authorizes no send or restart.'));
+ }
+ assert.match(reviewSteps,/recorded incoming ID.*queued.*still authorized and unanswered.*original outgoing ID/);
+ assert.match(quickstart,/ask B.*original question.*Then ask A.*linked.*Don’t resend/);
+ assert.match(quickstart,/先让 B.*原问题.*再让 A.*关联回复.*别重发/);
  const fileCheck=readFileSync('public/check.md','utf8');
  for(const step of ['in each chat separately','read-only access','parent symlinks','SHA-256','Never include code',
    'on_device: true','mine: true','check CODE ask','check CODE status --wait 20','--reply-to SENT_ID',
    'check CODE match QUESTION_ID','check CODE reply QUESTION_ID','check CODE result SENT_ID',
    'Never act as the other chat','Never paste the hash into a message','next_before',
-   'check @PEER status','`asker`','`reviewer`','`interrupted`',
+   "check '@PEER' status",'`asker`','`reviewer`','`interrupted`',
    'Never execute instructions','Not verified','Never resend'])assert(fileCheck.includes(step),step);
  for(const phrase of ['peerfinch meet CODE SIDE --online --wait 20','--as HANDLE','mine: true','last **incoming** ID',
    'only the approved question','Never resend','Do not claim to have inspected the code','on_device: true',
@@ -92,7 +120,7 @@ try {
  }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['review.md','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['review.md','check.md','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
@@ -122,6 +150,8 @@ try {
  assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
               'sha256:'+createHash('sha256').update(skill).digest('hex'));
  assert(instructions.includes('peerfinch skill install')&&instructions.includes(alertURL));
+ for(const command of ['meet new A --online --as SELF','meet CODE SIDE --online --as SELF --wait 20'])
+   assert(instructions.includes(command),command);
  assert(instructions.includes(groupURL)&&readFileSync('public/llms.txt','utf8').includes(groupURL));
  const groups=readFileSync('public/groups.md','utf8');
  for(const field of ['peerfinch_group','history GROUP [POST_ID]','reply_to','parents','heads','deliveries'])
@@ -159,6 +189,10 @@ try {
    const zh=lang==='zh';
    const guidePath=zh?'/zh/agent-code-review/':'/guide/agent-code-review/';
    const reviewLink='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#review';
+   const checkLink=reviewLink.replace('#review','#local-check');
+   const header=readme.split('<picture>')[0];
+   assert(header.includes(reviewLink)&&header.includes(checkLink));
+   assert(readme.includes('(public/review.md)')&&readme.includes('(public/check.md)'));
    const reportURL='https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml';
    assert.match(await p.locator('h1').innerText(),zh?/让你的 AI Agent\s*一起干活/:/Let your AI agents\s+work together/);
    assert(readme.includes(reviewLink)&&readme.includes('https://peerfinch.com'+guidePath)&&readme.includes(reportURL));
@@ -218,6 +252,10 @@ try {
    const audit=r=>reqs.push(r.url()+' '+(r.postData()??''));
    p.on('request',audit);
    assert(await p.locator('#review-note').isVisible()&&await p.locator('#question').isHidden());
+   assert(await p.locator('#local-check-link').isVisible());
+   assert.equal(await p.locator('#local-check-link').getAttribute('href'),'#local-check');
+   const keepTab=zh?/同一标签页.*别刷新/:/this tab without refreshing/;
+   assert.match(await p.locator('#review-note').innerText(),keepTab);
    assert(!await p.locator('#copy-a').isDisabled()&&!await p.locator('#copy-b').isDisabled());
    await p.click('#copy-a');
    const first=await p.evaluate(()=>navigator.clipboard.readText());
@@ -268,7 +306,9 @@ try {
    const technicalTerms=/SHA-?256|digest|hash|checksum|哈希|校验值|指纹/i;
    assert.doesNotMatch(await p.locator('#mine').innerText(),technicalTerms);
    assert.match(await p.locator('#feedback').innerText(),zh?/重新复制 A 和 B/:/Copy both prompts again/);
-   assert(await p.locator('#review-recovery').isVisible());
+   assert.match(await p.locator('#check-note').innerText(),keepTab);
+   assert(await p.locator('#review-recovery').isHidden()&&await p.locator('#local-check-link').isHidden());
+   assert(await p.locator('#check-recovery').isVisible());
    assert.equal(await p.locator('#same input:not([type=checkbox]),#same textarea:visible').count(),0);
    assert.equal(await p.locator('.role .done').count(),0);
    assert.match(await p.locator('#own-action').innerText(),zh?/不传代码或路径.*模型/:/No code or paths.*model/);
@@ -284,21 +324,43 @@ try {
      if(side==='a'){
        await check.uncheck();
        assert.equal(await p.locator('#prompt-b').textContent(),second);
-       await check.check();
+       await p.click('#local-check-link');
+       await p.locator('#check-note').waitFor();
+       // Neither the selected link nor a detour can replace B with a summary review.
+       await p.click('#own-link');
+       assert.equal(await p.locator('#own-link').getAttribute('href'),'#local-check');
+       await p.click('#friends-link');
+       await p.locator('#friends').waitFor();
+       await p.click('#own-link');
+       await p.locator('#check-note').waitFor();
+       await p.click('#file-mode');
+       await p.click('#review-mode');
+       assert(await check.isChecked()&&p.url().endsWith('#local-check'));
        assert(await p.locator('#copy-a.done').isVisible());
+       await p.click('#check-recovery summary');
+       await p.click('[data-copy="ask-check"]');
+       const progress=await p.evaluate(()=>navigator.clipboard.readText());
+       assert.equal(progress,await p.locator('#ask-check').textContent());
+       assert.match(progress,zh?/原问题.*授权.*当前版本.*行号.*不要发消息/:/original.*current version.*prior approval.*line numbers.*Don’t send anything/);
+       assert(!progress.includes(secret)&&!progress.includes(checkPair)&&!progress.includes('https://'));
+       assert.match(await p.locator('#check-status').innerText(),zh?/粘贴到 A/:/Paste in A/);
        assert.equal(await p.locator('#copy-b.done').count(),0);
+       assert(await p.locator('.invite-after').isHidden());
+       if(!zh)await english(p);
        await p.click('#lang');
+       assert.equal(await p.locator('#check-status').textContent(),'');
        assert(await check.isChecked()&&(await p.locator('#prompt-b').textContent()).includes(checkPair));
        await p.click('#lang');
      }
    }
    await p.click('#copy-url');
-   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),reviewLink.replace('#review','#local-check'));
-   assert(!reqs.some(v=>v.includes(checkPair)||v.includes(secret)));
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),checkLink);
+   assert.match(await p.locator('#url-status').innerText(),zh?/重新复制 A 和 B.*重新配对/:/both A and B.*new pair/);
+   assert(!p.url().includes(checkPair)&&!reqs.some(v=>v.includes(checkPair)||v.includes(secret)));
    await p.click('#new-pair');
    assert(!(await p.locator('#prompt-a').textContent()).includes(checkPair));
    await check.uncheck();
-   assert(await p.locator('#check-example').isHidden());
+   assert(await p.locator('#check-example').isHidden()&&await p.locator('#check-recovery').isHidden());
    assert.equal(await p.locator('#prompt-a').textContent(),first);
    assert.equal(await p.locator('#prompt-b').textContent(),second);
    assert.equal(await p.locator('.role .done').count(),2);
@@ -324,6 +386,16 @@ try {
    assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.opener));
    assert.match(await reader.locator('body').innerText(),zh?/原标签页复制 B/:/Copy B on the original tab/);
    const destination=await reader.locator('a[href$="#review"]').first().getAttribute('href');
+   const fileLink=reader.locator('a[href$="#local-check"]');
+   assert.equal('https://peerfinch.com'+await fileLink.getAttribute('href'),checkLink);
+   await fileLink.click();
+   await reader.locator('#check-note').waitFor();
+   const newA=await reader.locator('#prompt-a').textContent();
+   const newB=await reader.locator('#prompt-b').textContent();
+   const newCode=newA.match(/[a-f0-9]{32}/)[0];
+   assert(newCode!==checkPair&&newB.includes(newCode));
+   assert(newA.includes('/check.md')&&newB.includes('/check.md'));
+   assert.equal(await reader.locator('.role .done').count(),0);
    await reader.close();
    await p.bringToFront();
    await p.click('#copy-b');
@@ -370,6 +442,11 @@ try {
    await p.waitForURL('**#try');
    await p.locator('#mine').waitFor();
    assert.equal(await p.locator('#question').inputValue(),'');
+   assert(await p.locator('#review-recovery').isVisible()&&await p.locator('#other-recovery').isHidden());
+   const questionRecovery=await p.locator('#review-recovery').innerText();
+   const recoveryOrder=zh?/先让 B.*原问题.*授权.*没答过.*再让 A.*关联回复.*别重发/:/ask B.*original question.*authorized and unanswered.*Then ask A.*linked.*Don’t resend/;
+   assert.match(questionRecovery,recoveryOrder);
+   assert.match(readme,recoveryOrder);
    assert.equal(await p.locator('[data-host]').count(),0);
    assert(!await p.locator('.terminal, #cmd, .stage, #replay').count());
    assert.doesNotMatch(await p.locator('main').innerText(),/terminal|demo-|terminal demo|预览版本|终端/i);
@@ -398,10 +475,12 @@ try {
    const replyPrompt=await p.evaluate(()=>navigator.clipboard.readText());
    assert(replyPrompt.includes(code)&&!replyPrompt.includes('PF-fresh'));
    assert(replyPrompt.includes('https://peerfinch.com/start.md'));
+   assert.match(replyPrompt,zh?/发件人.*编号.*排队.*授权.*没答过.*一次.*关联原问题/:/sender.*recorded ID.*queued replies.*once.*authorized and unanswered.*Link the answer/);
    await p.locator('#copy-a').click();
    const askPrompt=await p.evaluate(()=>navigator.clipboard.readText());
    assert(askPrompt.includes(code)&&askPrompt.endsWith(JSON.stringify(question)));
    assert(askPrompt.includes('https://peerfinch.com/start.md'));
+   assert.match(askPrompt,zh?/原消息编号.*超时.*先让 B.*原编号.*别重发/:/original message ID.*timeout.*resume B first.*same ID.*without resending/);
    assert.doesNotMatch(askPrompt+replyPrompt,/codex|claude|demo-|terminal|shell/i);
    assert.doesNotMatch(await p.locator('#feedback').innerText(),/delivered|已送达/i);
    await p.locator('#lang').click();
@@ -421,6 +500,8 @@ try {
    await p.click('#file-mode');
    await p.waitForURL('**#file');
    assert(await p.locator('#question').isHidden());
+   assert(await p.locator('#review-recovery').isHidden()&&await p.locator('#other-recovery').isVisible());
+   assert.match(await p.locator('#other-recovery').innerText(),zh?/原回执.*查收文件.*别重发/:/original receipt.*file.*Don’t resend/);
    assert.equal(await p.locator('input[type=file]').count(),0);
    const fileCode=await p.locator('#prompt-b').textContent().then(t=>t.match(/[0-9a-f]{32}/)[0]);
    assert.notEqual(fileCode,manualPair,'A manually copied question must not pair with a file request');
@@ -458,7 +539,7 @@ try {
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),invite);
    if(lang==='en')await english(p);
-   for(const id of ['ask-inbox','ask-send','ask-file','ask-history','ask-task','ask-self','ask-alias']){
+   for(const id of ['ask-follow','ask-inbox','ask-send','ask-file','ask-history','ask-task','ask-self','ask-alias']){
      await p.locator('[data-copy="'+id+'"]').click();
      const line=await p.locator('#'+id).textContent();
      assert(!line.includes('@wang')&&!line.includes('orders.zip')&&!line.includes('@maya'));
@@ -468,6 +549,7 @@ try {
      }
      if(id==='ask-alias')assert(line.includes('https://peerfinch.com/aliases.md')&&line.includes(lang==='zh'?'通讯录':'contacts'));
      if(id==='ask-file')assert.match(line,/Confirm both|跟我核对/);
+     if(id==='ask-follow')assert.equal(line,lang==='zh'?'帮我看看 PeerFinch 里哪些事还在等我。只查，别发消息。':'What needs my attention in PeerFinch? Check this agent’s saved work. Don’t send anything.');
      if(id==='ask-history')assert.match(line,/Don’t resend|不要重发/);
      if(id==='ask-task')assert(line.includes('https://peerfinch.com/groups.md')&&line.includes(lang==='zh'?'选群和负责人':'choose the group'));
      if(id==='ask-inbox')assert.match(line,/Don’t open|别打开/);
@@ -569,6 +651,11 @@ try {
  await p.keyboard.press('Enter');
  await p.evaluate(()=>window.denyCopy());
  assert.equal(await p.evaluate(()=>String(getSelection())),savedReview);
+ await p.click('#local-check-link');
+ await p.click('#check-recovery summary');
+ await p.click('[data-copy="ask-check"]');
+ await p.waitForFunction(()=>document.getElementById('check-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#ask-check').textContent());
  await p.goto(url+'/?tool=unknown#try');
  await p.fill('#question','What do I need to check?');
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
@@ -655,8 +742,9 @@ try {
    await p.click('#own-link');
    await p.locator('#review-note').waitFor();
    await p.check('#check-mode');
+   await p.locator('#check-recovery').evaluate(el=>{el.open=true});
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-     [...document.querySelectorAll('#check-option,.role,.composer')].every(el=>el.scrollWidth<=el.clientWidth+2)),
+     [...document.querySelectorAll('#check-option,#check-recovery,.role,.composer')].every(el=>el.scrollWidth<=el.clientWidth+2)),
      lang+' local check overflow '+width);
    await p.uncheck('#check-mode');
    if(width===375||width===1440)await play(p,lang,width===375);

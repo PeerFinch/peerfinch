@@ -283,6 +283,9 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
 }
 
 func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (GroupMessage, error) {
+	if g != nil && g.taskProjection != nil {
+		return g.taskProjection(ev)
+	}
 	h := ev.Header
 	row := GroupMessage{Task: h.taskRef(ev.Pin, p.self.Name), PostID: ev.postID(), From: ev.Author, Created: ev.postedAt(), Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
 	var e Entry

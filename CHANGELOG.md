@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.0 · Pick up where you left off
+
+2026-12-30
+
+- Keep the two prompts paired when you step away from a file check to look at the friend or file options. In A, check an existing review without sending the question again. If a regular question timed out, the receiving chat checks for an existing reply before answering.
+- Reduce repeated work when checking saved file receipts. Old formats still use the original reader.
+- Ask what needs your attention in the original chat. The read-only overview separates open tasks, one-file checks, unconfirmed deliveries, file receipts and pending incoming approvals. It works while the receiver is stopped.
+- Find who asked about a release even if you forgot their name. Search saved direct messages by phrase or list file receipts for a day across contacts, with a separate status for each send.
+- Find what a contact asked last night, including mail that first arrived after this morning’s restart. See the time recorded on each device.
+- Find older incoming messages and file replies after a busy day. Go back 20 at a time or open a specific saved message by ID. A file list leaves out the accompanying text.
+- When a reply arrives today about a file sent yesterday, see the original delivery alongside the reply reference. Pending and cancelled sends stay separate from confirmed deliveries.
+- Resume a local check when one chat finishes waiting before the other is ready. On supported chat previews a verified reference identifies the question and the role. Each chat still needs its own prior approval for that exact check.
+
 ## 0.15.0 · Get a second opinion on the right revision
 
 2026-12-30

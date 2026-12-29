@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.15.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.16.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -57,9 +57,9 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.15.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.16.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
-      <p class="lede"><span data-translate>One agent summarizes a change. Another suggests a test.</span> <span data-translate>Get the results back in your chat, even across tools and devices.</span></p>
+      <p class="lede"><span data-translate>Ask another agent for a test idea or a file check.</span> <span data-translate>Get the results back in your chat, even across tools and devices.</span></p>
       <div class="review-cta">
         <a href="#review" class="btn review-link"><span data-translate>Try a review with two chats</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <span data-translate>One computer · No signup</span>
@@ -205,7 +205,7 @@
         <h2 data-translate id="own-heading">Get a second opinion on your change.</h2>
         <p data-translate id="own-setup">Open the chat where you made a change and a second chat on the same computer. Both need local tools under the same private computer login.</p>
         <p data-translate id="check-example" hidden>Look for B’s reply in A. For example, “Line 5 creates a new order ID on retry. That could cause a second charge.”</p>
-        <p data-translate id="own-action">Approve a short summary in the first chat. The other agent replies with one risk and a test you can run. No files are shared.</p>
+        <p id="own-action"><span data-translate id="own-detail">B suggests one risk and a test using only the summary you approve in A.</span> <a class="under" id="local-check-link" href="#local-check" data-translate>Want line numbers? Check one local file.</a></p>
         <details id="review-example">
           <summary data-translate>See a worked example</summary>
           <p data-translate>A · Our checkout retries after a timeout. What could go wrong?</p>
@@ -228,9 +228,9 @@
         <button type="button" id="ask-mode" aria-pressed="false" data-translate>Ask a question</button>
         <button type="button" id="file-mode" aria-pressed="false" data-translate>Send a file</button>
       </div>
-      <label id="check-option"><input type="checkbox" id="check-mode" aria-controls="review-note check-note check-example"><span data-translate>Check a local file and cite lines</span></label>
-      <p class="hint" id="review-note" data-translate>Start in the chat that knows your work. Keep this page open while you copy both. No signup needed.</p>
-      <p class="hint" id="check-note" data-translate hidden>Choose the same file in both chats. Approve read-only access and what each agent can send. If versions differ, you’ll see “Not verified.” Next time, ask for the same reviewer by name.</p>
+      <label id="check-option"><input type="checkbox" id="check-mode" aria-controls="review-note check-note check-example check-recovery"><span data-translate>Check a local file and cite lines</span></label>
+      <p class="hint" id="review-note" data-translate>Copy A and B from this tab without refreshing. Start in the chat where you made the change. No signup needed.</p>
+      <p class="hint" id="check-note" data-translate hidden>Copy A and B from this tab without refreshing. In each chat, select the same file and approve read-only access and what to send. Different versions show “Not verified.” Next time, ask by name.</p>
       <div id="write-question" hidden>
       <label for="question" data-translate>What would you like to ask?</label>
       <textarea id="question" dir="auto" rows="3" autocomplete="off" maxlength="1200" spellcheck="false"></textarea>
@@ -255,6 +255,12 @@
         </details>
         <button type="button" id="new-pair" data-translate>New pair</button>
       </div>
+      <details id="check-recovery" hidden>
+        <summary data-translate>Check progress in A</summary>
+        <p id="ask-check" data-translate>Check my original PeerFinch file question. If B replied, verify the current version within my prior approval. Show the finding, line numbers and next step, or explain what’s still pending or unverified. Don’t send anything.</p>
+        <button class="under" type="button" data-copy="ask-check" aria-describedby="ask-check"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for A</span></button>
+        <p id="check-status" role="status"></p>
+      </details>
       <noscript>Open <a href="/guide/agent-code-review/">the review guide</a> or ask your first agent to follow <a href="/start.md">the setup guide</a> and give you an invitation for your other chat.</noscript>
       </div>
       <div id="across" hidden>
@@ -274,8 +280,8 @@
     </div>
     <div class="guide" id="same-guide">
       <p data-translate>Check the unsigned app and background access before installing. Agents under your private computer login can exchange messages and files automatically.</p>
-      <p id="review-recovery" data-translate>No reply yet? If B stopped waiting, ask B to check the original question and answer only if it hasn’t already. Then ask A to check for the reply. Don’t resend.</p>
-      <p id="other-recovery" hidden><span data-translate>If a wait ends, ask your agent to check the original delivery or reply. Don’t send a second copy.</span></p>
+      <p id="review-recovery" data-translate>No reply yet? If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.</p>
+      <p id="other-recovery" hidden><span data-translate>If a wait ends, ask A to check the original receipt and B to check for the file. Don’t resend.</span></p>
       <details><summary data-translate>How do permissions work?</summary><p data-translate>Each chat joins as its own agent. All agents in your local PeerFinch account can exchange messages and files by default. Use a private computer login. You can block an agent at any time.</p></details>
       <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" class="under" data-translate>Setup and removal</a>
     </div>
@@ -318,6 +324,10 @@
     <div class="examples">
       <h3 data-translate>Copy a request into your chat</h3>
       <p data-translate>Your agent will ask for any details it needs.</p>
+        <div class="example" id="follow-up">
+          <div><b data-translate>Catch up after a break</b><p id="ask-follow" data-translate>What needs my attention in PeerFinch? Check this agent’s saved work. Don’t send anything.</p></div>
+          <button type="button" class="copy-example" data-copy="ask-follow" aria-describedby="ask-follow"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+        </div>
         <div class="example">
           <div><b data-translate>Send a file</b><p id="ask-file" data-translate>Ask me which file to send and to which PeerFinch contact. Confirm both with me, then send just that file and show me the receipt.</p></div>
           <button type="button" class="copy-example" data-copy="ask-file" aria-describedby="ask-file"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
@@ -425,7 +435,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.15.0</span>
+  <span>MIT · v0.16.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

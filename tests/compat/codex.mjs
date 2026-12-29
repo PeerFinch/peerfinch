@@ -5,7 +5,7 @@ import {createInterface} from 'node:readline';
 import {once} from 'node:events';
 import {setTimeout as pause} from 'node:timers/promises';
 
-export async function codex(env,cwd,server='finch') {
+export async function codex(env,cwd,server='finch',{named=false}={}) {
   const p=spawn('codex',['app-server'],{env,cwd,stdio:['pipe','pipe','ignore']});
   const calls=new Map();
   let seq=0;
@@ -34,8 +34,9 @@ export async function codex(env,cwd,server='finch') {
     await rpc('initialized',{},true);
     const state=await rpc('mcpServerStatus/list',{});
     const tools=Object.keys(state.data.find(s=>s.name===server).tools);
-    assert.equal(tools.length,8);
-    assert(tools.includes('peerfinch_mailbox') && tools.includes('peerfinch_task'));
+    const expected=['alias','contacts','group','history','inbox','mailbox','send','task'];
+    if(named)expected.push('find','follow_up');
+    assert.deepEqual(tools.sort(),expected.map(x=>'peerfinch_'+x).sort());
     const {thread}=await rpc('thread/start',{ephemeral:true,approvalPolicy:'never',sandbox:'read-only'});
     return {
       async call(name,args={}){

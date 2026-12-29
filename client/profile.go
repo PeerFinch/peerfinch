@@ -417,6 +417,11 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
+	// Direct find results only. An offline device may receive a message
+	// hours after its sender recorded it. Existing timeline semantics stay put.
+	SenderCreated int64 `json:"sender_created,omitempty"`
+	ReceivedAt    int64 `json:"received_at,omitempty"`
+
 	LocalCheck      bool             `json:"local_check,omitempty"`
 	Verdict         string           `json:"check_verdict,omitempty"`
 	PendingDelivery *PendingDelivery `json:"pending_delivery,omitempty"`

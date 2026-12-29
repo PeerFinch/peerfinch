@@ -427,6 +427,10 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 }
 
 /* The first review stays in the two chats. Feedback links never include pair data. */
+#check-recovery{font-size:14px;line-height:1.55;margin-top:12px}
+#check-recovery summary{padding:11px 0}
+#check-recovery button{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+#check-status{color:var(--green)}
 #review-example{margin-top:12px}
 #review-example summary{display:list-item;padding:9px 0}
 #review-example p{font-size:16px;color:var(--soft);line-height:1.55;margin:4px 0 10px}

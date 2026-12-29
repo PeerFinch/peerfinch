@@ -55,8 +55,8 @@ try {
     const detail=cli('codex','mcp','get',name);
     assert(detail.includes(bin)&&detail.includes(role.mcp_args.join(' ')));
   }
-  asker=await codex(first,cwd,name);
-  responder=await codex(second,cwd,name);
+  asker=await codex(first,cwd,name,{named:true});
+  responder=await codex(second,cwd,name,{named:true});
   for(const [host,self,peer] of [[asker,a.self,b.self],[responder,b.self,a.self]]){
     const book=await host.call('contacts');
     assert.equal(book.self,self);
@@ -88,7 +88,16 @@ try {
   assert.equal(replies.messages[0].text,'Received '+question);
   await saved(responder,a.self,answer.id);
   await asker.close();asker=undefined;
-  asker=await codex(first,cwd,name);
+  asker=await codex(first,cwd,name,{named:true});
+  // After the App Server restarts the named profile keeps both the original
+  // receipt and the explicitly linked reply, with no new delivery or send.
+  const overview=await asker.call('follow_up',{peer:b.self});
+  assert.deepEqual(overview.deliveries.map(x=>[x.id,x.state,x.latest_reply_id]),[[sent.id,'delivered',answer.id]]);
+  assert.equal(overview.totals.unconfirmed,0);
+  const lookup=await asker.call('find',{files:'sent',terms:['build.txt']});
+  assert.deepEqual(lookup.messages.map(x=>[x.id,x.text]),[[sent.id,'']]);
+  const quotes=await asker.call('find',{terms:['Received '+question]});
+  assert.deepEqual(quotes.messages.map(x=>[x.id,x.reply_to]),[[answer.id,sent.id]]);
   const files=await asker.call('history',{peer:b.self,sent_files:true});
   assert.deepEqual(files.messages.map(m=>[m.files[0].name,m.state,m.text]),[['build.txt','delivered','']]);
   const receipt=await asker.call('history',{peer:b.self,sent_id:files.messages[0].id});
