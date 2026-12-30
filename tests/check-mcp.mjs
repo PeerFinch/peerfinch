@@ -73,7 +73,7 @@ async function connect({name,host,args}){
   assert.deepEqual(tool.inputSchema.required,['op']);
   assert.equal(tool.inputSchema.additionalProperties,false);
   assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(),
-    ['before','code','op','peer','question_id','sha256','text','verdict','wait_seconds']);
+    ['before','code','op','peer','previous_question_id','question_id','sha256','text','verdict','wait_seconds']);
   assert(tool.outputSchema?.properties.checks);
   assert(!tool.annotations?.readOnlyHint);
   async function call(tool,args={}){
