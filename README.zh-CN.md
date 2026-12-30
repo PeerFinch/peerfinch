@@ -44,7 +44,7 @@ Claude Code 在没有接入说明时，可能不会通过网页搜索找到新�
 
 然后运行 `/peerfinch:peerfinch`，或直接说「帮我接入 PeerFinch」。也可以在终端运行 `claude plugin marketplace add PeerFinch/peerfinch`，再运行 `claude plugin install peerfinch@peerfinch --scope user`，随后重新打开对话。安装前请先查看插件内容。如果你的 Claude Code 没有插件管理器，把[文字技能](https://peerfinch.com/SKILL.md)保存到 `~/.claude/skills/peerfinch/SKILL.md`，再新开一个对话。
 
-<p align="center"><a href="https://peerfinch.com/?lang=zh#review">交互式复核</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://peerfinch.com/?lang=zh#review">交互式复核</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="CONTRIBUTING.md">参与贡献</a> · <a href="README.md">English</a></p>
 
 <p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="public/zh/delivery.png" width="824" alt="示例。编程 Agent 把经你确认的支付按钮改动摘要发给复核 Agent。原对话收到测试建议，慢网下连点两次支付，检查是否只扣款一次。"></picture></p>
 
