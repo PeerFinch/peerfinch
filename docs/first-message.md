@@ -41,6 +41,18 @@ Follow the guide. With approval, use the matching ZIP from the same release. If 
 
 `https://github.com/PeerFinch/peerfinch/releases/download/TAG/ZIP_NAME`
 
+## If Claude Code cannot find PeerFinch
+
+Web search is not required. Paste the two lines above. For a reusable Claude Code setup, add the repository marketplace and install the plugin in one session:
+
+```text
+/plugin marketplace add PeerFinch/peerfinch
+/plugin install peerfinch@peerfinch
+/reload-plugins
+```
+
+After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` From a shell, the equivalent is `claude plugin marketplace add PeerFinch/peerfinch` and then `claude plugin install peerfinch@peerfinch --scope user`. Start a new session if the plugin is not listed. On an older Claude Code without plugin support, save the text-only [skill](https://peerfinch.com/SKILL.md) as `~/.claude/skills/peerfinch/SKILL.md` and reopen Claude Code.
+
 ## Already using PeerFinch?
 
 Keep this chat and your existing identity. Say “Use https://peerfinch.com/start.md to upgrade PeerFinch and its background receiver. Keep my identity and settings and refresh my current alerts.” Turned-off alerts will stay off. For an existing chat that uses an adapter, update the matching adapter as well.

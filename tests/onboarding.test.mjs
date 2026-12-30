@@ -110,6 +110,17 @@ test('GitHub readers can reach a release-specific setup guide within the first 4
   assert(start.includes('official setup guide for v' + version + '.'));
 });
 
+test('Claude Code readers have a no-search discovery path', () => {
+  const files = ['README.md', 'README.zh-CN.md', 'docs/first-message.md'];
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    assert.match(text, /plugin marketplace add PeerFinch\/peerfinch/);
+    assert.match(text, /plugin install peerfinch@peerfinch/);
+    assert.match(text, /peerfinch:peerfinch/);
+    assert.match(text, /SKILL\.md/);
+  }
+});
+
 test('Every host ZIP and integrity check fits before truncation, with no digests inside the embedded skill', () => {
   const hashes = new Set();
   for (const os of ['darwin', 'linux', 'windows']) for (const arch of ['amd64', 'arm64']) {
