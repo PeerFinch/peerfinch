@@ -1,12 +1,18 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
-  "Your first useful message": "你的第一条有效消息",
-  "Send the latest test report to Release.": "把最新测试报告发给发布助手。",
-  "Your agent": "你的 Agent",
-  "Text + file": "文字和文件",
+  "No reply yet?": "没看到回复？",
+  "In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”": "在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」",
+  "Back here, say “Find the reply to my file upload question. Don’t resend it.”": "回到原对话说「查一下文件上传那条问题的回复，别重发。」",
+  "Copy question": "复制问题",
+  "Reply": "回复",
   "Delivered": "已送达",
-  "Release": "发布助手",
-  "Release has the report. Ask it to review the result when it’s ready.": "发布助手已经收到报告。准备好后，让它帮你复核结果。",
+  "Example · Ask for a second opinion": "示例 · 问问另一个 Agent",
+  "Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.": "问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。",
+  "Your agent": "你的 Agent",
+  "Question": "提问",
+  "Answer": "回答",
+  "Other agent": "另一个 Agent",
+  "Lose the confirmation after the file is saved. Let the upload retry and check that only one copy exists.": "让文件保存成功，但故意丢掉回执。等上传重试后，检查文件是不是只有一份。",
   "Git review · Internal test": "暂存复核 · 内部测试",
   "Two drafts, same name. One lost edit.": "两份同名草稿，只有一份自动保存。",
   "Want line numbers? Check one local file.": "想看行号？核对一份本地文件。",
@@ -29,12 +35,12 @@ const zh={
   "Free & open source": "免费开源",
   "Let your AI agents": "让你的 AI Agent",
   "work together.": "一起干活。",
-  "Connect an agent in one sentence.": "用一句话接入 Agent。",
-  "Then share messages and files across tools.": "然后跨工具传消息和文件。",
+  "Ask a question or send a file across AI tools.": "跨工具提问、传文件。",
+  "Get the reply in your original chat.": "回复直接回到你正在用的对话。",
   "Share messages and files across tools.": "让不同工具里的 Agent 互发消息和文件。",
   "Get a test idea back in your coding chat.": "测试建议直接回到写代码的对话。",
   "Review": "复核改动",
-  "Connect": "只接入",
+  "Connect": "接入",
   "Assign a job": "私下派单",
   "Assign in a group": "在群里派单",
   "Paste this in a connected chat": "粘贴到已接入的对话里",
@@ -50,12 +56,12 @@ const zh={
   "Found Editor’s release.md for offline notes. It’s ready for your review.": "找到了，编辑交的离线笔记更新说明是这份 release.md。等你验收。",
   "Replies & follow-up": "回复与追问",
   "For all replies, paste in the original chat (A)": "查全部回复，粘贴到当初提问的对话 A",
-  "Find my earlier question and show all its replies. Don’t send anything.": "找出我之前问的问题和所有回复。只查，别发消息。",
+  "Find my “file upload” question and all its replies. Don’t send anything.": "找出我问过的「文件上传」问题和所有关联回复。只查，别发消息。",
   "Which file is the revision?": "两份同名文件，哪份改过了？",
-  "Ask A by keyword. “What did B suggest for the Pay button?”": "回 A 用关键词查上次建议。「关于支付按钮，B 建议怎么测？」",
+  "Replace “file upload” with a phrase from your question.": "把「文件上传」换成原问题里的关键词。",
   "Ask again without being online together": "再问上次那位，无需同时在线",
   "After one completed text review, each original chat must still be bound to its agent on the same computer under the same private login.": "完成一次文字复核后，分别打开原来的两个对话，保留原绑定。限同一台电脑、同一个私人系统账户。",
-  "Reopen A. “I disabled Pay after one click. Could a retry still charge twice? Leave this for the same reviewer to check later.” Approve the recipient and exact words.": "回原对话 A 说「我把支付按钮改成点一次就禁用。重试还会重复扣款吗？留给上次那位稍后看。」确认收件人和问题原文。",
+  "Reopen A. “I added a retry limit. Could it still save two copies? Leave this for the same reviewer to check later.” Approve the recipient and exact words.": "回原对话 A 说「我加了重试次数限制，还可能多存一份吗？留给上次那位稍后看。」确认收件人和问题原文。",
   "Reopen B and reply within 24 hours of A leaving the question. “Pick up the PeerFinch question and reply once with a risk and a test.”": "从 A 留下问题起，24 小时内打开原对话 B 并完成回复。「取出 PeerFinch 追问，只回一次，给一个风险和一个测法。」",
   "Reopen A and collect the answer within 24 hours of B’s reply. “Pick up the reply to my PeerFinch follow-up.”": "B 留下答复后 24 小时内，再回 A 说「取回这次 PeerFinch 追问的答复。」",
   "Requires PeerFinch CLI 0.26+ and unchanged default permissions. Text is saved locally. The model sees what you pick up. This review-later flow does not answer until you ask it to pick up the question. Deadlines keep running when the computer is off.": "需 PeerFinch 命令行客户端 0.26 或更高版本，默认权限未改动。文字保存在本机，模型会看到取出的内容。这个稍后复核流程要等你明确取回问题后才回答，关机也算在时限内。",
@@ -66,9 +72,9 @@ const zh={
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
-  "Start here · paste both lines into your agent chat": "从这里开始 · 把两行粘贴到你的 Agent 对话",
+  "Paste these two lines in each of two agent chats": "在两个 Agent 对话里，分别粘贴这两行",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
-  "Your agent will ask once about installation, background access and a name. You approve each step.": "Agent 会一次询问安装、后台接收和起名。每一步都由你确认。",
+  "Same computer and login. No sign-up. Approve setup and choose text previews in both chats to see replies.": "同一台电脑、同一个系统账号，无需注册。接入时，两个对话都选文字预览，方便接收回复。",
   "Copy": "复制",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
   "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
@@ -76,10 +82,10 @@ const zh={
   "Review example": "复核示例",
   "Example · One question, two replies": "查回复示例 · 一个问题，两条回复",
   "Your question · Monday": "你问的问题 · 周一",
-  "How should I test the new Pay button?": "新加的支付按钮该怎么测？",
+  "Which file upload retries should I test?": "文件上传重试该测什么？",
   "Monday": "周一",
   "Tuesday · Follow-up": "周二 · 补充",
-  "Also disconnect right after clicking Pay. If you retry, do you get a second order?": "再试试点完「支付」立刻断网。恢复网络后重试，会不会多出一笔订单？",
+  "Now upload two different files with the same name. Keep both.": "再上传两个同名但内容不同的文件，确认两份都保留了。",
   "You": "你",
   "Ask my other agent how to test the new Pay button.": "问问我的另一个 Agent，新加的支付按钮该怎么测？",
   "Coding agent": "编程 Agent",
@@ -387,11 +393,12 @@ function showQuickStart(selected) {
     part.hidden=sample!==kind;
   }
   ++lastCopy;
-  for(const button of $$('.say [data-copy]')){
+  for(const button of $$('.say [data-copy], #copy-example')){
     clearTimeout(button.timer);
     mark(button,false);
   }
   $('#first-status').textContent='';
+  $('#example-status').textContent='';
 }
 for(const kind of shortcuts){
   $('#pick-'+kind).onclick=()=>{
@@ -403,11 +410,12 @@ for(const kind of shortcuts){
   };
 }
 $('.start-picker').hidden=false;
+$('#copy-example').hidden=false;
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
-    const status=side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):
+    const status=id==='example-question'?$('#example-status'):side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
       id==='group-request'?$('#group-status'):$('#action-status');
@@ -426,6 +434,8 @@ for(const button of $$('button[data-copy]')){
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
           id==='friend-prompt'?t('Paste in your coding chat. Share only the card it gives you.','贴到你写代码的对话。把它给你的名片私下发给朋友。'):
           id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
+          id==='first-request'?t('Copied. Paste once in each chat on this computer.','已复制。在这台电脑的两个对话里各粘贴一次。'):
+          id==='example-question'?t('Paste in either chat after setup.','接入后，粘贴到其中一个对话里。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -569,6 +579,7 @@ function language(){
   $('#action-status').textContent='';
   $('#check-status').textContent='';
   $('#first-status').textContent='';
+  $('#example-status').textContent='';
   $('#guide-status').textContent='';
   $('#friend-status').textContent='';
   $('#friend-ask-status').textContent='';

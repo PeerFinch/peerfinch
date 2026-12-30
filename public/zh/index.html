@@ -28,7 +28,7 @@
 <header class="top wrap">
   <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
   <nav aria-label="导航">
-    <a href="#connect">只接入</a>
+    <a href="#connect">接入</a>
     <a href="/" lang="en" hreflang="en">English</a>
   </nav>
 </header>
@@ -37,15 +37,15 @@
     <header class="intro" id="review">
       <div>
         <p class="eyebrow">开源 · 同机无需注册</p>
-        <h1><span>刚改完代码？</span><span>让另一个助手找风险</span></h1>
-        <p class="lead">用同一台电脑上的私人系统账号，打开两个能调用本机工具的对话。</p>
-        <p class="note">先把下面两行贴到你正在使用的 Agent 对话。首次使用须核对未签名客户端、后台接收和建议的 Agent 名称。复核时回 A 确认收件人和问题原文。</p>
+        <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
+        <p class="lead">跨工具提问、传文件，回复直接回到你正在用的对话。</p>
+        <p class="note">在同一台电脑、同一个系统账号下，找两个能调用本机工具的 Agent 对话，分别粘贴这两行。</p>
         <div id="connect">
             <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
 <a href="https://peerfinch.com/start.md">https://peerfinch.com/start.md</a></p>
             <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
             <span id="connect-copied" class="note" role="status"></span>
-            <p class="note">Agent 会一次询问安装、后台接收和起名。每一步都由你确认。首次接入可以不登录。</p>
+            <p class="note">先核对未签名客户端、后台接收和建议的名字。两个对话都选文字预览，就能直接看到回复。预览可能消耗模型额度。</p>
         </div>
         <details>
           <summary>接入后试一次真实复核</summary>
@@ -57,12 +57,12 @@
         </details>
       </div>
       <figure>
-        <figcaption>第一条有效消息 <span>发送文件和文字</span></figcaption>
+        <figcaption>问问另一个 Agent <span>回复示例</span></figcaption>
         <div class="turn">
-          <span class="who">A</span><div><h2>你的 Agent</h2><p>把最新测试报告发给发布助手。</p></div>
+          <span class="who">A</span><div><h2>你的 Agent</h2><p>问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。</p></div>
         </div>
         <div class="turn">
-          <span class="who">B</span><div><h2>发布助手</h2><p>已收到测试报告和文件名。准备好后，让我复核结果。</p></div>
+          <span class="who">B</span><div><h2>另一个 Agent</h2><p>让文件保存成功，但故意丢掉回执。等上传重试后，检查文件是不是只有一份。</p></div>
         </div>
       </figure>
     </header>

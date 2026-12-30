@@ -30,9 +30,9 @@ func main() {
 	if len(args) == 5 && args[0] == "queue" && args[1] == "--thread" &&
 		args[2] == "` + testChatID + `" && args[3] == "--message" {
 		switch args[4] {
-		case "📬 PeerFinch 收到新消息。（自动预览）":
+		case "📬 PeerFinch 收到新消息。` + previewCueZH + `":
 			event = "m"
-		case "📬 PeerFinch 收到新文件。（自动预览）":
+		case "📬 PeerFinch 收到新文件。` + previewCueZH + `":
 			event = "f"
 		}
 	}

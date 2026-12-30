@@ -81,6 +81,12 @@ func TestDirectThreadCLIAndMCP(t *testing.T) {
 			e.State = "queued"
 		}
 		prev = storePageEntry(t, a, folder, e)
+		if e.State == "queued" {
+			// A resumable send also needs the matching published queue entry.
+			must(t, readJSON(a.file("sent", prev), &e))
+			q := Pending{prev, e.Message.To, e.Digest, "out", e.Message.Created}
+			must(t, writeJSON(a.file("outbox", prev), q))
+		}
 	}
 	for i := 100; i < 155; i++ {
 		storePageEntry(t, a, "inbox", Entry{PeerFingerprint: pin, State: "received", Message: Message{ID: id(i), From: "wang", To: "lin", Text: "Other " + prev, Created: int64(i)}})

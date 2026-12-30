@@ -74,10 +74,19 @@ func readCodexPreview(t *testing.T) previewPage {
 }
 
 func TestCodexAlertRecovery(t *testing.T) {
-	for _, name := range []string{"gap", "launch", "gap_single", "launch_single", "gap_read", "launch_read", "timeout", "blocked", "off", "unbound"} {
+	for _, name := range []string{"gap", "launch", "gap_single", "launch_single", "gap_read", "launch_read", "timeout", "nonzero_exit", "nonzero_exit_read", "blocked", "off", "unbound"} {
 		t.Run(name, func(t *testing.T) {
 			scenario, single := strings.CutSuffix(name, "_single")
 			scenario, readEarly := strings.CutSuffix(scenario, "_read")
+			unconfirmed := scenario == "timeout" || scenario == "nonzero_exit"
+			var queue codexQueue
+			if scenario == "nonzero_exit" {
+				if runtime.GOOS == "windows" {
+					t.Skip("temporary queue uses a POSIX shell")
+				}
+				queue.thread, queue.path = testChatID, filepath.Join(t.TempDir(), "test-queue")
+				must(t, os.WriteFile(queue.path, []byte("#!/bin/sh\necho private-error >&2\nexit 7\n"), 0700))
+			}
 			synctest.Test(t, func(t *testing.T) {
 				useHome(t)
 				t.Setenv("CODEX_THREAD_ID", testChatID)
@@ -96,16 +105,19 @@ func TestCodexAlertRecovery(t *testing.T) {
 				var cues []string
 				adapter := chatAdapter{result: "queued", prepare: func(context.Context) error {
 					probes++
-					if probes == 1 && scenario != "launch" && scenario != "timeout" {
+					if probes == 1 && scenario != "launch" && !unconfirmed {
 						return queueError("resolve", &os.PathError{Path: "private/path", Op: "stat", Err: syscall.ENOENT})
 					}
 					return nil
-				}, emit: func(_ context.Context, cue string) error {
+				}, emit: func(ctx context.Context, cue string) error {
 					starts++
 					if scenario == "launch" && starts == 1 {
 						return queueError("start", os.ErrNotExist)
 					}
 					cues = append(cues, cue)
+					if scenario == "nonzero_exit" && starts == 1 {
+						return queue.emit(ctx, cue)
+					}
 					if scenario == "timeout" && starts == 1 {
 						return queueError("wait", context.DeadlineExceeded)
 					}
@@ -124,11 +136,23 @@ func TestCodexAlertRecovery(t *testing.T) {
 				if !active {
 					t.Fatalf("listener stopped early: %v", stopped)
 				}
-				if scenario == "timeout" {
-					if s.Result != "queue_unconfirmed" || s.RetryAt != 0 || s.LastFailure == nil || s.LastFailure.Kind != "timeout" {
+				if unconfirmed {
+					if s.Result != "queue_unconfirmed" || s.RetryAt != 0 || s.Notices != 0 || len(s.Recent) != 1 || s.LastFailure == nil ||
+						s.LastFailure.Kind != scenario || s.LastFailure.Stage != "wait" {
 						t.Fatal("ambiguous attempt not recorded")
 					}
-					wait(12 * time.Second)
+					fields := previewStatusFields(t, p)
+					if fields["preview_status"] != "pending" || fields["next_action"] != "peerfinch alerts read" {
+						t.Fatal("missing recovery step", fields)
+					}
+					public, err := json.Marshal(fields)
+					must(t, err)
+					for _, v := range []string{"private-error", testChatID, run, s.Recent[0], "untrusted content"} {
+						if bytes.Contains(public, []byte(v)) {
+							t.Fatal("unconfirmed status exposed private data")
+						}
+					}
+					wait(125 * time.Second)
 					if starts != 1 {
 						t.Fatal("replayed a possibly queued alert")
 					}
@@ -150,8 +174,13 @@ func TestCodexAlertRecovery(t *testing.T) {
 					}
 					wait(8 * time.Second)
 					s, active = p.alertState()
-					if !active || len(cues) != 0 || s.RetryAt != 0 || s.Arrivals != 1 {
+					if !active || (len(cues) != 0 && !unconfirmed) || s.RetryAt != 0 || s.Arrivals != 1 {
 						t.Fatalf("retried a consumed preview: %+v cues %q", s, cues)
+					}
+					fields := previewStatusFields(t, p)
+					if fields["preview_status"] != "read" || fields["next_action"] != nil ||
+						unconfirmed && (starts != 1 || s.Result != "queue_unconfirmed" || s.Notices != 0) {
+						t.Fatal("preview retrieval changed host result or prompted a replay", fields)
 					}
 					return
 				}
@@ -181,13 +210,16 @@ func TestCodexAlertRecovery(t *testing.T) {
 				wait(8 * time.Second)
 				s, active = p.alertState()
 				expected := 1
-				if scenario == "timeout" {
+				if unconfirmed {
 					expected = 2
 				}
 				if !active || s.Result != "queued" || s.Notices != 1 || len(cues) != expected || s.LastSuccess == 0 || s.RetryAt != 0 || s.Arrivals != int64(arrivals) {
 					t.Fatalf("recovery state %+v cues %q", s, cues)
 				}
 				for _, want := range []int{arrivals, 0} {
+					if status := p.previewStatus(s, active); want > 0 && status != "pending" || want == 0 && status != "read" {
+						t.Fatal("queue success reported an incorrect preview state", status)
+					}
 					page := readCodexPreview(t)
 					if len(page.Messages) != want {
 						t.Fatalf("expected %d previews, got %d", want, len(page.Messages))
@@ -310,6 +342,9 @@ func TestCodexAlertBurstKeepsEarlyMailAndAssignment(t *testing.T) {
 		wait(6 * time.Second)
 		offers, groups := 0, 0
 		for n := 0; ; n++ {
+			if p.previewStatus(p.alertState()) != "pending" {
+				t.Fatal("unread page hidden by a successful queue operation", n)
+			}
 			page := readCodexPreview(t)
 			if page.Overflow || len(page.Messages) == 0 || len(page.Messages) > 12 || n >= total {
 				t.Fatalf("bad burst page %d: %d messages, overflow=%v", n, len(page.Messages), page.Overflow)
@@ -340,7 +375,8 @@ func TestCodexAlertBurstKeepsEarlyMailAndAssignment(t *testing.T) {
 		if len(want) != 0 || groups != 1 || offers != 1 {
 			t.Fatalf("missing %d private previews (first missing=%v), %d group messages and %d offers", len(want), want["Private 1"], groups, offers)
 		}
-		if page := readCodexPreview(t); page.More || page.Overflow || len(page.Messages)+len(page.TaskOffers) != 0 {
+		if page := readCodexPreview(t); page.More || page.Overflow || len(page.Messages)+len(page.TaskOffers) != 0 ||
+			p.previewStatus(p.alertState()) != "read" {
 			t.Fatal("old page replayed", page)
 		}
 		if cues := wait(35 * time.Second); len(cues) != 1 {

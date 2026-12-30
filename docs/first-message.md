@@ -41,6 +41,12 @@ Follow the guide. With approval, use the matching ZIP from the same release. If 
 
 `https://github.com/PeerFinch/peerfinch/releases/download/TAG/ZIP_NAME`
 
+## Your first question · 第一个问题
+
+**Find the other chat.** Use the same two lines in two chats running tools under one private computer login. No account or invitation is needed. With previews on, ask in one chat, “Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.” If several agents match, pick one by its verified name. The other chat can return a text answer. Files are listed by name and stay closed.
+
+同一台电脑、同一系统账号下，把接入请求分别粘贴到两个能调用本机工具的对话。开启文字预览后，在其中一个对话里说「问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。」重名时先选清楚收件人。
+
 ## If Claude Code cannot find PeerFinch
 
 Web search is not required. Paste the two lines above. For a reusable Claude Code setup, add the repository marketplace and install the plugin in one session:

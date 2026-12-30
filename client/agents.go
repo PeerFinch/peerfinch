@@ -251,21 +251,20 @@ func (p *Profile) refresh(ctx context.Context) error {
 	if !p.running() {
 		return errNoReceiver
 	}
-	if p.connectorVersion() == version {
+	currentReceiver := p.connectorVersion() == version
+	s, active := p.alertState()
+	if currentReceiver && (!p.alertRunning() || active && s.Version == version) {
 		return nil
 	}
-	s, active := p.alertState()
 	var target chatTarget
 	var opt alertOptions
 	if p.alertRunning() {
 		if !active || s.Session == "" || (s.Host != "claude" && s.Host != "codex") {
 			return errAlreadyAlerting
 		}
-		target, err = detectChat(s.Host)
-		if err != nil || target.digest() != s.Session {
-			return errAlreadyAlerting
-		}
-		if name, err := target.saved(); err != nil || name != p.self.Name {
+		var ok bool
+		target, ok = p.listenerTarget(s)
+		if !ok {
 			return errAlreadyAlerting
 		}
 		if _, err = target.adapter(ctx); err != nil {
@@ -275,19 +274,26 @@ func (p *Profile) refresh(ctx context.Context) error {
 		if err != nil || opt.Pin != s.Pin {
 			return errBlocked
 		}
+		if err = p.prepareAlertHandoff(s, &opt); err != nil {
+			return err
+		}
 	} else if active {
 		return errAlertsStopped
 	}
-	if err = p.stopLocked(ctx); err != nil {
-		return err
+	if !currentReceiver {
+		if err = p.stopLocked(ctx); err != nil {
+			return err
+		}
 	}
 	if active {
 		if err = p.stopAlerts(ctx); err != nil {
 			return err
 		}
 	}
-	if err = p.startLocked(ctx); err != nil {
-		return err
+	if !currentReceiver {
+		if err = p.startLocked(ctx); err != nil {
+			return err
+		}
 	}
 	if active {
 		id := randomID()

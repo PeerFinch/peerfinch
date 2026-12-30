@@ -1,10 +1,21 @@
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 function run(cmd,args,cwd='.'){
   console.log('\n› '+cmd+' '+args.join(' '));
   execFileSync(cmd,args,{cwd,stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false',CI:'1'}});
 }
 run(process.execPath,['scripts/skills.mjs']);
-run(process.execPath,['scripts/source.mjs']);
+if(process.argv.includes('--release')){
+  // Generated downloads stay out of Git. Exercise exactly the files that will
+  // be served, including the source archive, in a clean release checkout.
+  const {version}=JSON.parse(readFileSync('package.json','utf8'));
+  const pinned=readFileSync('docs/releases/v'+version+'.SHA256SUMS');
+  run(process.execPath,['scripts/release.mjs']);
+  const built=readFileSync('artifacts/v'+version+'/SHA256SUMS');
+  if(!built.equals(pinned))throw Error('Rebuilt release differs from the pinned archives');
+}else{
+  run(process.execPath,['scripts/source.mjs']);
+}
 run(process.execPath,['--test','tests/autosave.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
 run('go',['vet','./...'],'client');
 run('go',['test','-count=1','./...'],'client');
@@ -13,6 +24,7 @@ run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'
 run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
 for(const suite of ['login','website','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
+run(process.execPath,['tests/compat/first-handoff.mjs']);
 run(process.execPath,['tests/conversations.mjs','--en']);
 run(process.execPath,['tests/cloud.mjs','--auto']);
 console.log('\n✓ Local checks complete. No live deployment.');

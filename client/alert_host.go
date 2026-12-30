@@ -144,6 +144,20 @@ func (t chatTarget) boundProfile() (*Profile, error) {
 	}
 	return p, nil
 }
+
+// The listener records its destination, not the identity of the caller.
+// Resolve the invoking chat independently even when a profile was supplied.
+func (p *Profile) listenerTarget(s alertState) (chatTarget, bool) {
+	t, err := detectChat("")
+	if err != nil || t.Host != s.Host || t.digest() != s.Session || p.owner == "" {
+		return chatTarget{}, false
+	}
+	bound, err := t.boundProfile()
+	if err != nil || bound == nil || bound.path != p.path || !bound.card().Key.Equal(p.card().Key) {
+		return chatTarget{}, false
+	}
+	return t, true
+}
 func (t chatTarget) saved() (string, error) {
 	p, err := t.boundProfile()
 	if err != nil || p == nil {

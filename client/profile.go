@@ -886,21 +886,21 @@ func (p *Profile) deliveryState(e Entry) string {
 	if p.isCancelled(id) {
 		return "cancelled"
 	}
-	if e.Foreground && pendingReview(e.State) {
+	// A shutdown can leave a saved sent record without a published outbox
+	// entry. Only a matching queue item can resume a direct delivery.
+	pending := e.State == "queued" || strings.HasPrefix(e.State, "awaiting_")
+	if pending && (e.Foreground || e.Message.Check != nil || p.directPair(e, "sent", id, e.Message.To, e.PeerFingerprint)) {
 		if state := p.checkQueueState(e); state != "" {
 			return state
 		}
+	}
+	if e.Foreground && pendingReview(e.State) {
 		// A lost acknowledgement stays unconfirmed, even after the
 		// invitation closes. Expiry must not imply failure or a retry.
 		if e.State != "awaiting_receipt" {
 			if stopped := p.foregroundStopped(e); stopped != "" {
 				return stopped
 			}
-		}
-	}
-	if e.Message.Check != nil && (e.State == "queued" || strings.HasPrefix(e.State, "awaiting_")) {
-		if state := p.checkQueueState(e); state != "" {
-			return state
 		}
 	}
 	if e.State == "awaiting_owner" {

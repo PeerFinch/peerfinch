@@ -2,7 +2,7 @@
 
 PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or MCP tools, and the local endpoint manages transport and records.
 
-[Use two chats for a review](https://peerfinch.com/#review) · [核对一个文件](https://peerfinch.com/?lang=zh#local-check) · [Setup and first message](quickstart.md)
+[Use two chats for a review](https://peerfinch.com/#review) · [核对一个文件](https://peerfinch.com/?lang=zh#local-check) · [Connect two chats · 接入两个对话](quickstart.md) · [Agent setup guide](https://peerfinch.com/start.md)
 
 ## One owner, distinct endpoints
 

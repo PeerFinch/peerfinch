@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -34,7 +35,8 @@ check_mode = os.environ.get("PEERFINCH_TEST_CHECK") == "1"
 preview = not check_mode and os.environ.get("PEERFINCH_TEST_PREVIEW") == "1"
 group_preview = preview and connector == client  # Legacy connectors predate group chat.
 group_name = "审稿组"
-launch_cue = "📬 PeerFinch · 有已接单任务待启动。（自动预览）"
+preview_cue = "（自动预览）请用本聊天已核验的程序立即运行 `peerfinch alerts read`。"
+launch_cue = "📬 PeerFinch · 有已接单任务待启动。" + preview_cue
 approval = "Approve this draft task"
 task_commands = {op: "fixture-" + op for op in ("accept", "claim", "work", "begin", "complete")}
 reply_grant = "Answer the two addition questions from @first once each using only the text previews."
@@ -49,7 +51,7 @@ if preview:
     if group_preview:
         command = command.replace(" --from first", "")
         cues.append("📬 PeerFinch · 演示助手发来一条消息。")
-    cues = [cue + "（自动预览）" for cue in cues]
+    cues = [cue + preview_cue for cue in cues]
 requests = []
 
 
@@ -225,13 +227,16 @@ def exercise(root, port):
         (folder / ".claude.json").write_text(json.dumps(cfg))
     (config / "settings.json").write_text(json.dumps({"effortLevel": "low"}))
 
-    def pf(*args, msg=None, exe=client):
+    thread_id = str(uuid.uuid4())
+
+    def pf(*args, msg=None, exe=client, chat_id=None):
         stdin = json.dumps(msg).encode() if msg else b""
-        out = subprocess.check_output([exe, *args], cwd=work, env=env, input=stdin, timeout=20)
+        tool_env = dict(env, CLAUDE_CODE_SESSION_ID=chat_id) if chat_id else env
+        out = subprocess.check_output([exe, *args], cwd=work, env=tool_env, input=stdin, timeout=20)
         return json.loads(out)
 
     def status():
-        return pf("as", "second", "alerts", "status")
+        return pf("as", "second", "alerts", "status", chat_id=thread_id)
 
     def send(files=()):
         pf(
@@ -285,7 +290,7 @@ subprocess.run(["peerfinch", "as", "second", "send", peer], input=json.dumps(bod
             allowed.append(reply_tool + ":*")
         ui = pexpect.spawn(
             claude,
-            ["--allowedTools", *(f"Bash({c})" for c in allowed), "--", "帮我接入 PeerFinch"],
+            ["--session-id", thread_id, "--allowedTools", *(f"Bash({c})" for c in allowed), "--", "帮我接入 PeerFinch"],
             cwd=str(work),
             env=env,
             dimensions=(45, 138),
@@ -314,7 +319,8 @@ subprocess.run(["peerfinch", "as", "second", "send", peer], input=json.dumps(bod
 
         wait_for(lambda: len(turns()) >= 2 and "Receiverready." in visible())
         assert "peerfinch" in str(turns()[0]) and "Connect this chat to PeerFinch" in str(turns()[0])
-        assert status()["active"] and status()["notices"] == 0
+        assert "notices" not in pf("as", "second", "alerts", "status")
+        assert status()["active"] and status()["this_chat"] and status()["notices"] == 0
         assert '"this_chat":true' in str(turns()[1])
         for i, cue in enumerate(cues):
             if i == 1:
@@ -421,7 +427,7 @@ subprocess.run(["peerfinch", "as", "second", "send", peer], input=json.dumps(bod
                 expected = "Linkedanswer" + replies[question] + "." if ordinary else "演示助手" + question
                 wait_for(lambda: len(turns()) >= idx + (3 if ordinary else 2) and expected in visible())
                 bubble = str(turns()[idx][-1])
-                assert "（自动预览）" in bubble and question not in bubble and sent["id"] not in bubble
+                assert preview_cue in bubble and question not in bubble and sent["id"] not in bubble
                 assert len(pages) == count + 1 and sent["id"] not in str(turns()[idx + 1][-1])
                 item, = pages[-1]["messages"]
                 assert item["text"] == question and item["from"] == "first" and item["reply_policy"] == "free"
@@ -532,7 +538,7 @@ def check_turn(messages):
         sent = run(check + "ask", dict(text=question, sha256=initial["sha256"]))
         assert sent["state"] == "delivered" and not sent.get("reused")
         idle = "Question delivered."
-    if not any(m["role"] == "user" and "（自动预览）" in content(m) and "📬 PeerFinch" in content(m)
+    if not any(m["role"] == "user" and preview_cue in content(m) and "📬 PeerFinch" in content(m)
                for m in messages):
         return idle
 
@@ -593,6 +599,7 @@ print(json.dumps(out))
 """)
     helper.chmod(0o700)
     sessions = {}
+    chat_ids = {name: str(uuid.uuid4()) for name in prompts}
     clock = time.monotonic()
     displays = {name: "" for name in prompts}
 
@@ -607,7 +614,7 @@ print(json.dumps(out))
         if name == "second":
             allowed.append("snapshot inspect")
         sessions[name] = pexpect.spawn(
-            claude, ["--allowedTools", *(f"Bash({c})" for c in allowed), "--", prompts[name]],
+            claude, ["--session-id", chat_ids[name], "--allowedTools", *(f"Bash({c})" for c in allowed), "--", prompts[name]],
             cwd=str(work), env=env, dimensions=(52, 150), encoding="utf-8", codec_errors="replace",
         )
 
@@ -640,8 +647,10 @@ print(json.dumps(out))
         assert sum(" check @second result " in c for c in calls.values()) == 1
         assert not any(" send " in c for c in calls.values())
         for name in prompts:
-            state = pf("as", name, "alerts", "status")
-            assert state["notices"] == 1 and state["host"] == "claude"
+            other = "second" if name == "first" else "first"
+            assert "notices" not in pf("as", name, "alerts", "status", chat_id=chat_ids[other])
+            state = pf("as", name, "alerts", "status", chat_id=chat_ids[name])
+            assert state["this_chat"] and state["notices"] == 1 and state["host"] == "claude"
         print("PASS Claude Code · staggered approvals · two bound chats · one checked reply")
     finally:
         for ui in sessions.values():

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.0 · Find the other chat and get a reply
+
+- Connect two existing agent chats under the same computer login. The new `ready` check lists reachable agents and suggests a next step even when the contact list is empty. It never sends a message.
+- In-chat preview cues now include the read step before the host needs it. A bound chat can find a pending preview after an unconfirmed host launch, without starting another turn. A mismatched receiver can still display the message.
+- Keep a running receiver or listener in place when an upgrade finds unread preview pages. The original chat can read those pages and retry. Explicit opt-outs remain available.
+- Continue watching for arrivals while the same chat’s text listener updates. When the receiver is current, upgrade an older listener separately. Check the listener if preview status cannot be verified.
+- Require a single verified chat session for preview reads and automatic private replies. If two host identities are present at once, stop and return to the original chat.
+- Keep your own name reserved even if another chat saved a private note for you. Ambiguous names stop before a message is queued.
+- Report an interrupted direct send when a shutdown left a sent record with no corresponding queue entry. Keep confirmed receipts and resumable sends intact.
+- Verify the first exchange in two isolated chats, including a linked reply and byte-for-byte file recovery. The official site build now verifies previous downloads before carrying them forward.
+
 ## 0.30.2 · Start with connection
 
 - Make the website and Chinese fallback start with the one-line agent connection flow.

@@ -39,6 +39,44 @@ func tryOnce(ctx context.Context, p *Profile, in SendInput) (Entry, error) {
 	return p.queueSend(ctx, in, data, false)
 }
 
+func TestReplyPreviewRequiresCurrentConnector(t *testing.T) {
+	f, chat, id, req := previewQuestion(t)
+	room := newGroupTest(t, f.a, "Review", f.b.self.Name)
+	copyTaskEvent(t, f.a, f.b, room)
+	post := offerChange(t, f.a, GroupInput{Action: "send", Group: room.ID, Text: "Ready?"})
+	copyTaskEvent(t, f.a, f.b, post)
+	groupID := offeredCopy(t, f.a, post, f.b).Message.ID
+	// A listener can be upgraded independently of a still-running receiver.
+	// Keep the preview and the private link, but do not offer a blocked send.
+	must(t, writeJSON(filepath.Join(f.b.path, connectorFile), "old"))
+	page, _ := readCheckPreview(t, chat, id, groupID)
+	if _, err := tryOnce(t.Context(), f.b, req); err != errOnceUnavailable {
+		t.Fatal("old receiver accepted automatic reply", err)
+	}
+	groupReply := GroupInput{Action: "send", Group: room.ID, ReplyTo: post.PostID, Text: "Ready."}
+	if _, err := f.b.groupAction(t.Context(), groupReply); err == nil || !strings.Contains(err.Error(), "receiver") {
+		t.Fatal("group send did not reject the old receiver", err)
+	}
+	if len(page.Messages) != 2 || page.Messages[0].ReplyRef != string(req.ReplyTo) ||
+		page.Messages[0].CanReplyOnce || page.Messages[0].ReplyPolicy != "" || page.Messages[1].Group == nil ||
+		page.Messages[1].ReplyPolicy != "" || !strings.Contains(page.Source, "receiver") {
+		t.Fatal("preview advertised an unavailable reply path", page.Messages)
+	}
+	must(t, writeJSON(filepath.Join(f.b.path, connectorFile), connectorMarker))
+	page, _ = readCheckPreview(t, chat, id, groupID)
+	if len(page.Messages) != 2 || !page.Messages[0].CanReplyOnce || page.Messages[1].ReplyPolicy != Free ||
+		strings.Contains(page.Source, "receiver") {
+		t.Fatal("current receiver lost reply options", page.Messages)
+	}
+	// Enabling names while a message is in flight must not add automatic
+	// reply authority to that message, in private or in a group.
+	chat.state.Started = time.Now().Add(time.Second).UnixMilli()
+	page, _ = readCheckPreview(t, chat, id, groupID)
+	if len(page.Messages) != 2 || page.Messages[0].CanReplyOnce || page.Messages[1].Group == nil || page.Messages[1].ReplyPolicy != "" {
+		t.Fatal("an arrival before the active scope could trigger an answer")
+	}
+}
+
 func TestReplyOnceConcurrentRestartAndManual(t *testing.T) {
 	f, c, id, req := previewQuestion(t)
 	const n = 16
@@ -125,6 +163,9 @@ func TestReplyOnceRefusesStaleOrWrongContext(t *testing.T) {
 	c.save(t)
 	t.Setenv("CODEX_THREAD_ID", randomID())
 	reject("wrong chat")
+	c.enter(t)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "12345678-aabb-1111-2233-0123456789ab")
+	reject("mixed hosts")
 	c.enter(t)
 	for _, policy := range []string{Send, Both, Blocked} {
 		must(t, f.b.policy(f.a.self.Name, policy))

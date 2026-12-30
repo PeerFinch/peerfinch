@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.30.2"
+const version = "0.31.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -22,6 +22,8 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch agents                               List your own agents and fingerprints
   peerfinch agents --local                       List only verified local handles and chosen names, without syncing or binding
   peerfinch current                              Check this chat's identity, receiver and alerts
+  peerfinch ready                                See who is reachable and the next step for this bound chat
+  peerfinch as HANDLE ready                      Same check with an already verified handle
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
@@ -263,7 +265,7 @@ func cli(ctx context.Context, a []string) error {
 			return errAlertUsage
 		}
 		return backgroundAlerts(ctx, a[1], a[2], os.Stdin)
-	case "join", "account", "as", "agents":
+	case "join", "account", "as", "agents", "ready":
 		return selectAgent(ctx, a, os.Stdin, os.Stdout)
 	case "meet":
 		return meetCommand(ctx, a[1:], os.Stdout)

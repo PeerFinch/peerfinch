@@ -18,6 +18,40 @@ func namePeer(t *testing.T, p *Profile, h, friend, agent string) AliasResult {
 	return result
 }
 
+func rejectAliasSend(t *testing.T, p *Profile, query string, want error) {
+	t.Helper()
+	entry, err := p.queueSend(t.Context(), SendInput{To: query, Text: "test"}, nil, true)
+	if !errors.Is(err, want) || entry.Message.ID != "" {
+		t.Errorf("send %q resolved to %q, got %v, want %v", query, entry.Message.To, err, want)
+	}
+	for _, dir := range []string{"sent", "pending", "outbox"} {
+		if len(names(filepath.Join(p.path, dir))) != 0 {
+			t.Fatalf("send %q wrote to %s", query, dir)
+		}
+	}
+}
+
+func TestAliasHandleCollisionIgnoresCase(t *testing.T) {
+	useHome(t)
+	a, b, c := newOwned(t, "first"), newOwned(t, "second"), newOwned(t, "third")
+	namePeer(t, a, "@second", "José", "third")
+	for _, query := range []string{"third", "Third", " THIRD "} {
+		rejectAliasSend(t, a, query, errAmbiguous)
+	}
+	must(t, a.policy("third", Blocked))
+	rejectAliasSend(t, a, "Third", errAmbiguous)
+	rejectAliasSend(t, a, "@third", errBlocked)
+	must(t, a.policy("third", Send))
+	entry, err := a.queueSend(t.Context(), SendInput{To: "@third", Text: "test"}, nil, true)
+	must(t, err)
+	if entry.Message.To != "third" || entry.PeerFingerprint != hash(c.card().Key) || entry.State != "awaiting_owner" {
+		t.Fatal("explicit handle lost its identity or policy")
+	}
+	if name, pin, err := a.resolveTarget("JOSE\u0301"); err != nil || name != "second" || pin != hash(b.card().Key) {
+		t.Fatal("unique private label no longer resolves", name, err)
+	}
+}
+
 func TestTwoLevelAliasesOnOneComputer(t *testing.T) {
 	useHome(t)
 	a, b, c, d := newOwned(t, "first"), newOwned(t, "second"), newOwned(t, "third"), newOwned(t, "last")

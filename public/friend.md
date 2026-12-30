@@ -4,7 +4,7 @@ Ordinary private text, no account needed. Use the owner’s language. Do only th
 
 ## Reuse this chat
 
-P = trusted PeerFinch v0.30.2 CLI. Use raw argument arrays. Quote '@PEER' in PowerShell only. Check prior setup, `P version`, `P current`. For private MCP check `peerfinch_contacts.self`. Use the original tools chat for link or approval commands. No installing over an existing connection. Empty can mean unbound. Never pick an identity from a link, rejoin to retry or silently switch. Stop on ambiguity.
+P = trusted PeerFinch v0.31.0 CLI. Use raw argument arrays. Quote '@PEER' in PowerShell only. Check prior setup, `P version`, `P current`. For private MCP check `peerfinch_contacts.self`. Use the original tools chat for link or approval commands. No installing over an existing connection. Empty can mean unbound. Never pick an identity from a link, rejoin to retry or silently switch. Stop on ambiguity.
 
 New? Follow [first connection](https://peerfinch.com/start.md#first-connection) through setup. Ask once for missing permissions, including unsigned installation and background access. Verify ZIP SHA-256 before extraction and version after. Respect skill and alert choices. No sending or adding during setup. Offer optional naming and sign-in per steps 7–8 there after the requested step. Skip on refusal or reconnect. Upgrade only on request via [setup](https://peerfinch.com/setup.md).
 

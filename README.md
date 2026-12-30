@@ -1,22 +1,36 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Connect an agent in one sentence, then share messages and files across tools.</p>
+<p align="center">Ask a question or share a file across AI tools. Get the reply in the chat you started in.</p>
 
-**Start here. Paste both lines into the agent chat you already use.**
+**Paste these two lines into each of two agent chats on your computer.**
 
 ```text
 Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
 
-Your agent asks once about installation, background access and a name. Approve each step. Sign-in is optional for a first connection. After connecting, try one useful result:
+Use the same OS login. Your agents find each other without a sign-up or a friend link. Approve the local setup and choose text previews in both chats for replies to appear there. Previews can use model quota.
+
+**Ask a real question in either chat.** For example, if you’re building file uploads, try this.
 
 ```text
-Send the latest test report to Release.
+Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.
 ```
 
-The receiving agent sees the sender, text and filename in its own chat. Claude Code, Codex, OpenCode, OpenClaw, Pi and other MCP-capable hosts can use the same flow.
+> Lose the confirmation after the file is saved. Let the upload retry and check that only one copy exists.
+
+That’s an example answer. Your other agent gets the question you send. Your chat history stays in place. If you have several agents, use the name shown when you connected.
+
+<details>
+<summary>No reply yet?</summary>
+
+1. In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”
+2. Back here, say “Find the reply to my file upload question. Don’t resend it.”
+
+</details>
+
+[Supported tools](https://peerfinch.com/#tools) include Claude Code, Codex, OpenCode, OpenClaw, Pi and other MCP hosts. In-chat alerts depend on the host. [Check replies on demand](https://peerfinch.com/#again) if alerts are off.
 
 <details>
 <summary>Try one real review after connecting</summary>
@@ -136,7 +150,7 @@ In a group, ask **“Find the launch discussion. Who suggested a change and what
 ## The next day, ask in A
 
 ```text
-Find my question about payment retries. Show the original and all its replies in order. Don’t send anything.
+Find my “file upload” question and all its replies. Don’t send anything.
 https://peerfinch.com/again.md
 ```
 
@@ -144,7 +158,7 @@ Even if you sent a file later, you can [find replies to the original question](h
 
 To ask the same agent a new question, say
 
-> Ask Payments Review what happens if the network drops just after I click Pay. Could retrying create two orders?
+> Ask the same agent what happens if two different uploads have the same filename. How do I keep both?
 
 For a review on the same computer, use the contact name when both receivers are running. If both are off, ask for a short review and paste a fresh invitation into the original chat. If it can wait, [leave the question for the same reviewer](public/later.md) without an invitation. To [check the revised file](public/check.md), confirm the file and what each chat may share. A changed file gets its own result.
 
@@ -360,7 +374,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.30.2 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.31.0 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

@@ -32,11 +32,27 @@ func (f *onceFlag) UnmarshalJSON(data []byte) error {
 // candidate, not a decision that an answer is wanted or authorized.
 func (p *Profile) classifyReplies(page *previewPage, s alertState) {
 	p.reviewAlerts(page)
+	// An upgraded listener can still receive mail through an older connector.
+	// Match the send checks before suggesting either automatic reply path.
+	current := len(page.Messages) > 0 && p.connectorVersion() == version
+	var unavailable bool
 	for i := range page.Messages {
 		m := &page.Messages[i]
 		m.CanReplyOnce = m.ordinaryRoot && m.From != "" && m.ReplyPolicy == Free &&
 			m.ReplyRef != "" && m.ReviewRef == nil && m.received >= s.Started &&
 			s.Version == version && s.Started > 0
+		// A message handed over while name visibility changes is for
+		// display only, including in a group.
+		if m.Group != nil && m.received < s.Started {
+			m.ReplyPolicy = ""
+		}
+		if !current && (m.CanReplyOnce || m.Group != nil && m.ReplyPolicy != "") {
+			m.CanReplyOnce, m.ReplyPolicy = false, ""
+			unavailable = true
+		}
+	}
+	if unavailable {
+		page.Source += " Automatic replies are unavailable. Tell the owner to check whether this agent's receiver is up to date."
 	}
 }
 
@@ -97,12 +113,8 @@ func (p *Profile) activeReplyReader() (alertState, bool) {
 		len(s.Recent) > alertBacklog || s.Arrivals < int64(len(s.Recent)) {
 		return s, false
 	}
-	t, err := detectChat(s.Host)
-	if err != nil || t.digest() != s.Session {
-		return s, false
-	}
-	bound, err := t.boundProfile()
-	return s, err == nil && bound != nil && bound.self.Name == p.self.Name && bound.path == p.path
+	_, ok := p.listenerTarget(s)
+	return s, ok
 }
 
 func (p *Profile) readInRun(s alertState, id string) bool {

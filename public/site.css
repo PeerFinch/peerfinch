@@ -248,7 +248,11 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .exchange:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#00604524 .8px,transparent 1px) 0 0/17px 17px;mask-image:linear-gradient(33deg,#0005,#000 56%,#0005)}
 .exchange figcaption{color:#396255;font-size:14px;font-weight:600;align-self:flex-start;margin:0 0 16px 2px}
 .bubble{background:#fff;max-width:min(94%,398px);border-radius:19px 19px 19px 5px;box-shadow:0 8px 19px #173e2f08,0 2px 3px #164b3514;padding:16px 22px 19px;align-self:flex-start}
-#saved-thread,#job-thread{align-self:stretch}
+#saved-thread,#job-thread,#reply-help{align-self:stretch}
+#reply-help{font-size:14px;line-height:1.55;color:#18493e;margin:7px 0 -14px}
+#reply-help summary{padding:11px 0;min-height:44px;font-weight:650;color:var(--green);cursor:pointer;width:fit-content}
+#reply-help ol{margin:0 0 14px;padding-left:21px}
+#reply-help li+li{margin-top:6px}
 #task-guide{display:inline-block}
 .saved-replies{display:flex;flex-direction:column;align-items:flex-end;gap:12px;margin:20px 0 0;padding:0;list-style:none}
 .saved-replies .reply{position:relative}
@@ -256,6 +260,12 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .bubble strong{display:block;color:var(--green);font-size:14px;line-height:1.4;font-weight:650;margin:0 0 4px}
 .bubble p{font-size:clamp(17px,1.37vw,20px);font-weight:500;line-height:1.42;letter-spacing:-.016em;text-wrap:pretty}
 .request p{text-wrap:balance}
+.ask-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 3px}
+.ask-head strong{margin:0}
+#copy-example{display:inline-flex;align-items:center;gap:5px;color:var(--green);background:transparent;font:inherit;font-size:13px;font-weight:650;padding:6px 8px;border-radius:9px;border:0;cursor:pointer}
+#copy-example:hover,#copy-example.done{background:#e4f4ed}
+#copy-example .icon{width:15px;height:15px}
+#example-status:not(:empty){margin-top:6px;color:var(--green);font-size:13px;line-height:1.4}
 :lang(zh-Hans) .bubble p{line-height:1.55;letter-spacing:.005em;text-wrap:balance}
 .route{justify-content:space-between;align-self:stretch;gap:11px;margin:31px -8px}
 .agent{flex:none;display:grid;justify-items:center;gap:3px;width:108px}

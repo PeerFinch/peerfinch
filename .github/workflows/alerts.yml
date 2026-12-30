@@ -39,6 +39,8 @@ jobs:
       - name: Verify answering once and waiting for the matching question
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait)' .
+      - name: Verify two isolated chats, reply matching, file bytes and name collisions
+        run: node tests/compat/first-handoff.mjs
       - name: Verify a single authorized foreground reply
         working-directory: client
         env:

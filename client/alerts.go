@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 )
@@ -34,6 +33,7 @@ var errAlertsStopped = errors.New("alert listener unavailable. Check alerts stat
 // observe an existing v0.3.0 receiver without restarting, replacing or
 // disclosing any of its identity material to the host.
 type alertOptions struct {
+	Handoff *alertHandoff `json:",omitempty"`
 	Mode    string
 	From    string
 	Pin     string
@@ -105,6 +105,8 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 }
 
 type alertState struct {
+	Scanned          string        `json:"scanned,omitempty"`
+	Deferred         []string      `json:"deferred,omitempty"`
 	GroupTasks       bool          `json:"group_tasks,omitempty"`
 	Dispatch         bool          `json:"dispatch,omitempty"`
 	Preview          string        `json:"preview,omitempty"`
@@ -158,6 +160,21 @@ func (p *Profile) printAlerts(out io.Writer) error {
 		data["show_aliases"] = s.Names == "on"
 		data["preview"] = s.previewMode()
 		data["host"] = s.Host
+		if s.Session != "" || s.Host == "codex" || s.Host == "claude" {
+			here, status := p.alertChatStatus(s, active)
+			data["this_chat"] = active && here
+			if !here {
+				// A profile name alone cannot authorize access to another
+				// conversation's sender filter, queue failures or activity.
+				return json.NewEncoder(out).Encode(data)
+			}
+			if status != "" {
+				data["preview_status"] = status
+				if status == "pending" {
+					data["next_action"] = "peerfinch alerts read"
+				}
+			}
+		}
 		data["last_result"] = s.Result
 		data["notices"] = s.Notices
 		data["attempts"] = s.Attempts
@@ -180,10 +197,6 @@ func (p *Profile) printAlerts(out io.Writer) error {
 		// Older running clients may still be waiting for their hourly budget.
 		if active && s.RateLimitedUntil > time.Now().UnixMilli() {
 			data["rate_limited_until"] = s.RateLimitedUntil
-		}
-		if s.Session != "" {
-			t, _ := detectChat(s.Host)
-			data["this_chat"] = active && t.digest() == s.Session
 		}
 	}
 	return json.NewEncoder(out).Encode(data)
@@ -249,8 +262,7 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		if !active || s.Session == "" || s.Host != "claude" && s.Host != "codex" {
 			return errors.New("refresh needs an active in-chat listener")
 		}
-		t, err := detectChat(s.Host)
-		if err != nil || t.digest() != s.Session {
+		if _, ok := p.listenerTarget(s); !ok {
 			return errAlreadyAlerting
 		}
 		if len(args)%2 == 0 {
@@ -282,9 +294,9 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	}
 	var target chatTarget
 	if opt.Mode == "on" {
-		target, e = detectChat(opt.Host)
-		if e != nil {
-			return e
+		target, e = detectChat("")
+		if e != nil || opt.Host != "" && opt.Host != target.Host {
+			return errNoChat
 		}
 		if other, err := target.identity(); err != nil {
 			return err
@@ -307,6 +319,9 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 			// Upgrade only this foreground session's own listener. Validate
 			// the host before touching the previous process or its baseline.
 			if _, err := target.adapter(ctx); err != nil {
+				return err
+			}
+			if err := p.prepareAlertHandoff(s, &opt); err != nil {
 				return err
 			}
 			if err := p.stopAlerts(ctx); err != nil {
@@ -374,6 +389,9 @@ func (p *Profile) spawnAlerts(ctx context.Context, id string, opt alertOptions, 
 	done := make(chan struct{})
 	go func() { _ = child.Wait(); close(done) }()
 	_, e = pipe.Write(data)
+	if e == nil {
+		e = opt.Handoff.writeIDs(pipe)
+	}
 	_ = pipe.Close()
 	if e != nil {
 		return errAlertsStopped
@@ -403,8 +421,14 @@ func backgroundAlerts(ctx context.Context, name, id string, in io.Reader) error 
 		return errAlertsStopped
 	}
 	var r alertStartup
-	if json.NewDecoder(io.LimitReader(in, 16384)).Decode(&r) != nil || r.Options.Mode != "on" {
+	dec := json.NewDecoder(io.LimitReader(in, 16384))
+	if dec.Decode(&r) != nil || r.Options.Mode != "on" {
 		return errAlertUsage
+	}
+	if h := r.Options.Handoff; h != nil {
+		if err := h.readIDs(io.MultiReader(dec.Buffered(), in)); err != nil {
+			return err
+		}
 	}
 	adapter, e := r.Target.adapter(ctx)
 	if e != nil {
@@ -416,6 +440,7 @@ func backgroundAlerts(ctx context.Context, name, id string, in io.Reader) error 
 // Index saved IDs only. A sender-controlled timestamp, an outgoing receipt,
 // a restart or an old file touched after startup cannot generate an alert.
 type arrivalIndex struct {
+	scanned string
 	dir     string
 	seen    map[string]bool
 	stamp   time.Time
@@ -434,18 +459,18 @@ func (a *arrivalIndex) scan(now time.Time) ([]string, error) {
 	}
 	a.stamp = stat.ModTime()
 	a.sweep = now.Add(5 * time.Second)
-	rows, e := os.ReadDir(a.dir)
+	rows, digest, e := inboxIDs(a.dir)
 	if e != nil {
 		return nil, e
 	}
+	a.scanned = digest
 	var newIDs []string
 	first := a.seen == nil
 	if first {
 		a.seen = make(map[string]bool, len(rows))
 	}
-	for _, f := range rows {
-		id, ok := strings.CutSuffix(f.Name(), ".json")
-		if !ok || !f.Type().IsRegular() || !validID.MatchString(id) || a.seen[id] {
+	for _, id := range rows {
+		if a.seen[id] {
 			continue
 		}
 		a.seen[id] = true
@@ -606,8 +631,16 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	}
 	save := func() error { return writeJSON(filepath.Join(p.path, alertStateFile), s) }
 	index := arrivalIndex{dir: filepath.Join(p.path, "inbox")}
-	if _, e = index.scan(time.Now()); e != nil {
+	if o.Handoff != nil {
+		if e = p.resumeArrivals(&index, o, target, &s); e != nil {
+			return e
+		}
+	} else if _, e = index.scan(time.Now()); e != nil {
 		return e
+	}
+	if o.Preview == "text" && o.Mode == "on" {
+		s.Scanned = index.scanned
+		s.Deferred = slices.Clone(index.waiting)
 	}
 	if e = save(); e != nil {
 		return e
@@ -723,9 +756,15 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 					if err := p.queuePreviews(s, readyIDs); err != nil {
 						return err
 					}
-					if err := save(); err != nil {
-						return err
-					}
+				}
+			}
+			// Publish the scan checkpoint and its validated queue in the
+			// same atomic state update, including filtered or deferred IDs.
+			if chatPreview && (len(readyIDs) > 0 || s.Scanned != index.scanned || !slices.Equal(s.Deferred, index.waiting)) {
+				s.Scanned = index.scanned
+				s.Deferred = slices.Clone(index.waiting)
+				if err := save(); err != nil {
+					return err
 				}
 			}
 			if len(pending) == 0 || now.Before(earliest) {

@@ -57,7 +57,7 @@ func TestDispatchClaimOnceAndReport(t *testing.T) {
 	count := 0
 	host := dispatchHost(func(_ context.Context, cue string) error {
 		count++
-		if cue != "📬 PeerFinch · 有已接单任务待启动。（自动预览）" {
+		if cue != "📬 PeerFinch · 有已接单任务待启动。（自动预览）请用本聊天已核验的程序立即运行 `peerfinch alerts read`。" {
 			t.Fatal("unexpected cue", cue)
 		}
 		return nil

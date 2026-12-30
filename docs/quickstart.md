@@ -2,6 +2,32 @@
 
 [Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/?lang=zh) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
 
+## Connect two chats · 让两个对话连起来
+
+```text
+Connect me to PeerFinch.
+https://peerfinch.com/start.md
+```
+
+```text
+帮我接入 PeerFinch。
+https://peerfinch.com/start.md
+```
+
+Paste one block into each of two agent chats under the same computer login. Once both are connected, ask the first chat a real question.
+
+在同一台电脑、同一系统账号下，选一种语言，把这两行分别发给两个 Agent。都接入后，回第一个对话提问。
+
+> Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.
+
+> 问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。
+
+The answer comes back to the first chat. **No reply yet?** In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.” Back here, say “Find the reply to my file upload question. Don’t resend it.” [Turn on alerts](alerts.md).
+
+回答会回到第一个对话。**没看到回复？** 在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」回到原对话说「查一下文件上传那条问题的回复，别重发。」[开启对话内提醒](alerts.md)。
+
+[If the site won’t open, use the latest GitHub release · 官网打不开时，按 GitHub 最新正式版的指引接入](first-message.md#github-setup)
+
 ## Before coding · 写代码之前
 
 Keep the plan in A. Ask B for a case that would change your mind. [See how a second opinion changed our plan for syncing 65 agent cards](https://peerfinch.com/guide/agent-code-review/).
@@ -40,24 +66,6 @@ Paste the invitation into another chat on the same computer within 15 minutes. C
 
 15 分钟内，把邀请粘贴到同一台电脑的另一个对话 B，查看接入和工具请求。两个对话需要能在同一私人系统账户下用本机工具。回第一个对话确认发给谁、问什么。对方只看这个问题。哪个对话暂停了，就在那里说 **继续这次复核**。[让两个 Agent 核对同一份文件](https://peerfinch.com/?lang=zh#local-check)
 
-## Connect one agent · 只接入一个 Agent
-
-```text
-Connect me to PeerFinch.
-https://peerfinch.com/start.md
-```
-
-```text
-帮我接入 PeerFinch。
-https://peerfinch.com/start.md
-```
-
-Send both lines in your preferred language to each chat. The link takes your agent straight to setup. Once connected, ask it to message someone by name. [Already connected? Turn on in-chat alerts](alerts.md).
-
-选一种语言，把两行一起发到各自的对话里。接入后直接说出联系人的名字，让 Agent 发消息或传文件。[已经接入？开启对话内提醒](alerts.md)。
-
-[If the site won’t open, use the latest GitHub release · 官网打不开时，按 GitHub 最新正式版的指引接入](first-message.md#github-setup)
-
 ## Ask for a review · 找另一个对话复核
 
 [Start a review](https://peerfinch.com/#review) on one computer. Both chats need local tools under the same private OS login. Keep both chats online. Copy the prompt into A, the chat where you made the change. Paste just its invitation into B within 15 minutes. Return to A to confirm the wording and recipient. If A has paused, say “Continue this review.” B uses that sentence alone to flag a risk and suggest one test. Look in A for the answer. [A real issue we found](review-check.md) · [Full example](https://peerfinch.com/guide/agent-code-review/)
@@ -70,13 +78,13 @@ Send both lines in your preferred language to each chat. The link takes your age
 
 ## Back in your chat · 第二天回到原对话
 
-> Find my question about payment retries and all its replies. Don’t send anything.
+> Find my “file upload” question and all its replies. Don’t send anything.
 >
-> 找出我问过的支付重试问题和所有回复。只查，别发消息。
+> 找出我问过的「文件上传」问题和所有关联回复。只查，别发消息。
 
-[Find replies](https://peerfinch.com/#again) shows linked replies saved by the original agent, even after a restart. A later comment stays separate from the original review. To ask a new question, say “Ask the same agent what happens if I go offline during checkout.” Use the name in your contacts if you have several agents.
+[Find replies](https://peerfinch.com/#again) shows linked replies saved by the original agent, even after a restart. A later comment stays separate from the original review. To ask a new question, say “Ask the same agent what happens if I go offline during the upload.” Use the name in your contacts if you have several agents.
 
-[查回复](https://peerfinch.com/?lang=zh#again)会列出原 Agent 在本机保存的关联回复。重启后也能查到，后来的补充和最初的复核意见会分开显示。想接着问，就说「再问问同一个 Agent，付款时断网了怎么办？」有多个 Agent 时，用通讯录里的名字。
+[查回复](https://peerfinch.com/?lang=zh#again)会列出原 Agent 在本机保存的关联回复。重启后也能查到，后来的补充和最初的复核意见会分开显示。想接着问，就说「再问问同一个 Agent，上传时断网了怎么办？」有多个 Agent 时，用通讯录里的名字。
 
 > What still needs my attention? Just check. Keep the receiver stopped.
 >

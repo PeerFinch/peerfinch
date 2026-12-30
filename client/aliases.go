@@ -217,41 +217,64 @@ func (p *Profile) resolveTarget(query string) (string, string, error) {
 		return "", "", err
 	}
 	query = norm.NFC.String(strings.Trim(query, " "))
+	// A private note for this profile belongs to the shared address book.
+	// It must not hide this chat's own name from collision checks.
+	self, err := p.readSelfAlias()
+	if err != nil {
+		return "", "", err
+	}
+	if self != "" && strings.EqualFold(query, self) {
+		return "", "", errAmbiguous
+	}
 	// Allow an owner's other local agents to be addressed by their chosen
 	// names. Overlay on this read only. Remote names (including linked
 	// devices) are display data and never influence routing.
+	var pin string
 	if p.owner != "" {
 		a, err := p.members()
 		if err != nil {
 			return "", "", err
 		}
 		for _, c := range a.Local {
-			pin := hash(c.Key)
-			label := book[pin]
-			if label.Agent != "" || label.Name != "" && label.Name != c.Name {
+			if c.Name == p.self.Name {
+				continue
+			}
+			key := hash(c.Key)
+			label := book[key]
+			if label.Name != "" && label.Name != c.Name {
 				continue
 			}
 			dir := memberPath(p.owner, c.Name)
 			if checkMemberPath(dir) != nil {
+				return "", "", errAliasBook
+			}
+			alias, err := readName(filepath.Join(dir, selfAliasFile), c.Name, key)
+			// An unreadable name could be another match. An agent that
+			// never chose a name has no such reservation.
+			if err != nil {
+				return "", "", errAliasBook
+			}
+			if alias == "" {
 				continue
 			}
-			alias, err := readName(filepath.Join(dir, selfAliasFile), c.Name, pin)
-			if err != nil || alias == "" {
-				continue
-			}
-			if c.Name == p.self.Name {
-				if strings.EqualFold(query, alias) {
+			// A private note takes precedence for addressing. Still reserve
+			// the local name so a note written in another chat cannot make
+			// the same query point to a different agent.
+			local := aliasRecord{Name: c.Name, Friend: label.Friend, Agent: alias}
+			if local.matches(query) {
+				if pin != "" && pin != key {
 					return "", "", errAmbiguous
 				}
-				continue
+				pin = key
 			}
-			label.Name, label.Agent = c.Name, alias
-			book[pin] = label
+			if label.Agent == "" {
+				book[key] = local
+			}
 		}
 	}
 	// A stale label, or one belonging only to a different local agent,
 	// must never silently fall back to a same-spelled bare handle.
-	reserved := false
+	reserved := pin != ""
 	for _, r := range book {
 		if r.matches(query) {
 			reserved = true
@@ -264,20 +287,25 @@ func (p *Profile) resolveTarget(query string) (string, string, error) {
 		}
 		return "", "", errAliasMissing
 	}
-	var name, pin string
+	if strings.EqualFold(query, p.self.Name) {
+		return "", "", errAmbiguous
+	}
+	var name string
 	for _, c := range p.contacts() {
 		key := hash(c.Key)
 		r := book[key]
-		if r.Name == c.Name && r.matches(query) {
+		// A reserved name alone cannot select a contact. Its own exact
+		// bare handle is still valid even if a private note hides the name.
+		if (r.Name == c.Name && r.matches(query)) || (key == pin && c.Name == query) {
 			if pin != "" && pin != key {
 				return "", "", errAmbiguous
 			}
 			name, pin = c.Name, key
-		} else if c.Name == query {
+		} else if strings.EqualFold(c.Name, query) {
 			return "", "", errAmbiguous
 		}
 	}
-	if pin == "" {
+	if name == "" {
 		return "", "", errAliasMissing
 	}
 	return name, pin, nil

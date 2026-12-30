@@ -110,6 +110,19 @@ test('GitHub readers can reach a release-specific setup guide within the first 4
   assert(start.includes('official setup guide for v' + version + '.'));
 });
 
+test('A first connection gives a real next step and recovers only previously approved previews', () => {
+  for (const step of ['as SELF ready', 'Only if new', 'Never rejoin', 'alias self NAME', 'another chat under this OS login'])
+    assert(start.includes(step), step);
+  for (const path of ['start.md', 'SKILL.md', '.well-known/skills/peerfinch/SKILL.md']) {
+    const guide = readFileSync('public/' + path, 'utf8');
+    for (const step of ['peerfinch ready', 'connect_another_chat', 'ask_agent', 'read_preview', 'check_alerts', 'wait_for_peer', 'alerts read'])
+      assert(guide.includes(step), path + ' ' + step);
+  }
+  const alerts = readFileSync('public/alerts.md', 'utf8');
+  assert.match(alerts,/queue_unconfirmed.*Never queue a duplicate turn.*preview_status.*pending.*peerfinch alerts read/);
+  assert.match(alerts,/A restart does not replay old mail/);
+});
+
 test('Claude Code readers have a no-search discovery path', () => {
   const files = ['README.md', 'README.zh-CN.md', 'docs/first-message.md'];
   for (const file of files) {
@@ -152,6 +165,14 @@ test('Short readers know when to stop, preserve disabled settings and distinguis
     'keeps stopped receivers and disabled alerts off']) assert(upgrade.includes(step), step);
   for (const step of ['A lookup sends nothing', 'endpoint_running is false', 'Recheck when both are online', 'pending_delivery.next_action', 'history PEER SENT_ID', 'next_before as before', 'Never resend', 'can_message: false', 'replies_to', '--replies-to SENT_ID',
     'next_before', 'review_answer_id', 'Put older pages first', 'Do not open attachments']) assert(again.includes(step), step);
+});
+
+test('Upgrades keep pending previews in the original chat and stop after the last page', () => {
+  for (const file of ['public/setup.md', 'public/start.md', 'public/alerts.md', 'docs/alerts.md', 'public/SKILL.md']) {
+    const guide = readFileSync(file, 'utf8');
+    assert.match(guide, /preview_status: pending.{0,160}alerts read.{0,60}`more` is false/, file);
+  }
+  assert.equal(first('setup.md'), readFileSync('public/setup.md', 'utf8'));
 });
 
 test('Known reviews and staged patches resume by the original question within one short read', () => {

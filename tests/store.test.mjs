@@ -1,16 +1,159 @@
-import {readFileSync} from 'node:fs';
-import {randomBytes} from 'node:crypto';
+import {mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {createHash,randomBytes} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {dirname,join,resolve} from 'node:path';
+import {zipSync} from 'fflate';
 import {buildSync} from 'esbuild';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
-import worker from '../worker/index.mjs';
+import worker,{PilotLedger} from '../worker/index.mjs';
 import {digest} from '../worker/paddle.mjs';
 import {PACKS} from '../worker/pricing.mjs';
 import {parseCommand} from '../scripts/operator.mjs';
 
 const origin='https://review.invalid';
 const random=()=>randomBytes(32).toString('hex');
+
+// The script runs in a disposable project. Its Wrangler stand-in checks
+// the dry-run arguments without connecting to any external service.
+function reviewFixture(t){
+  const root=realpathSync(mkdtempSync(join(tmpdir(),'peerfinch-review-')));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const put=(file,data)=>{
+    mkdirSync(dirname(join(root,file)),{recursive:true});
+    writeFileSync(join(root,file),data);
+  };
+  const sha=data=>createHash('sha256').update(data).digest('hex');
+  const version='0.30.2';
+  const targets=['linux','darwin','windows'].flatMap(os=>['amd64','arm64'].map(arch=>os+'-'+arch));
+  put('package.json',JSON.stringify({version}));
+  const config=JSON.parse(readFileSync('wrangler.jsonc'));
+  put('wrangler.jsonc',JSON.stringify(config));
+  put('.build/existing','preserve');
+  put('node_modules/wrangler/bin/wrangler.js',`
+    if(process.argv.slice(2).join(' ')!=='deploy --dry-run --config wrangler.json --outdir compiled' ||
+       process.env.PACK_INVITATION_HASH || process.env.CLOUDFLARE_API_TOKEN)process.exit(1);
+    console.log('fixture dry run');
+  `);
+  const source={};
+  for(const file of ['worker/index.mjs','public/index.html']){
+    put(file,file);
+    source['peerfinch/'+file]=Buffer.from(file);
+  }
+  const client=zipSync({peerfinch:Buffer.from('client')});
+  const sums=[];
+  for(const target of [...targets,'source']){
+    const name=target==='source'?'peerfinch-source.zip':'peerfinch-v'+version+'-'+target+'.zip';
+    const data=target==='source'?zipSync(source):client;
+    put('public/downloads/'+name,data);
+    sums.push(sha(data)+'  '+name);
+  }
+  put('public/downloads/SHA256SUMS',sums.join('\n')+'\n');
+  put('public/downloads/versions.json',JSON.stringify({version,targets}));
+  const name='peerfinch-v0.9.0-linux-amd64.zip';
+  const old=zipSync({peerfinch:Buffer.from('previous')});
+  const pin=sha(old)+'  '+name+'\n';
+  put('history/'+name,old);
+  put('pins',pin);
+  const official=['https://peerfinch.com','PeerFinch/peerfinch','--official','history','pins'];
+  const run=(args,expected)=>{
+    const res=spawnSync(process.execPath,[resolve('scripts/review.mjs'),...args],{cwd:root,encoding:'utf8',
+      env:{HOME:root,PACK_INVITATION_HASH:random(),CLOUDFLARE_API_TOKEN:random()}});
+    if(expected){
+      assert.notEqual(res.status,0);
+      assert.match(res.stderr,expected);
+      assert.doesNotMatch(res.stdout,/fixture dry run/);
+      assert.deepEqual(readdirSync(join(root,'.build')),['existing']);
+      return;
+    }
+    assert.equal(res.status,0,res.stderr);
+    assert.match(res.stdout,/fixture dry run/);
+    const dir=join(root,res.stdout.match(/Local review directory (\S+)/)[1]);
+    return {dir,config:JSON.parse(readFileSync(join(dir,'wrangler.json'))),output:res.stdout};
+  };
+  return {run,official,put,root,config,name,pin,old};
+}
+
+test('official site dry run preserves the repository, issued relay data and verified historical downloads',async t=>{
+  const {run,official,root,name,pin,old}=reviewFixture(t);
+  const preview=run([]);
+  assert.match(preview.output,/Preview only/);
+  assert.equal(preview.config.vars.PUBLIC_REPOSITORY,undefined);
+  assert.equal(preview.config.vars.PACK_SERVICE,undefined);
+  assert(!readdirSync(join(preview.dir,'public/downloads')).includes(name));
+  const linkedPreview=run(official.slice(0,2));
+  assert.equal(linkedPreview.config.vars.PUBLIC_REPOSITORY,official[1]);
+  assert.equal(linkedPreview.config.vars.PACK_SERVICE,undefined);
+  assert.match(linkedPreview.output,/Preview only/);
+  const {dir,config,output}=run(official);
+  assert.match(output,/Verify production bindings and secrets separately/);
+  assert.equal(config.vars.RELAY_BILLING,'review');
+  assert.equal(config.vars.PACK_INVITATION_HASH,undefined);
+  const env={...config.vars,...Object.fromEntries(config.durable_objects.bindings.map(b=>[b.name,{}]))};
+  const info=async path=>(await worker.fetch(new Request(official[0]+path),env)).json();
+  assert.equal((await info('/api/config')).repository,'https://github.com/PeerFinch/peerfinch');
+  const store=await info('/api/store');
+  assert.equal(store.prepaidRelay,true);
+  assert.equal(store.billing,false);
+  await assert.rejects(PilotLedger.prototype.handle.call({env},'include',random().slice(0,32),{code:random()}),
+    {status:404,code:'unavailable'});
+  const file='public/downloads/'+name;
+  assert(readFileSync(join(dir,file)).equals(old));
+  assert(readFileSync(join(dir,'CHECKSUMS'),'utf8').includes(pin.replace(name,file)));
+  for(const metadata of ['SHA256SUMS','versions.json']){
+    const path='public/downloads/'+metadata;
+    assert.deepEqual(readFileSync(join(dir,path)),readFileSync(join(root,path)));
+  }
+});
+
+test('the three historical alpha releases are validated like stable archives',t=>{
+  const {run,official,put,name,pin,old}=reviewFixture(t);
+  const alpha=['4','5','6'].map(n=>name.replace('0.9.0','0.1.0-alpha.'+n));
+  for(const file of alpha)put('history/'+file,old);
+  put('pins',pin+alpha.map(file=>pin.replace(name,file)).join(''));
+  const {dir}=run(official);
+  for(const file of alpha)assert.deepEqual(readFileSync(join(dir,'public/downloads',file)),Buffer.from(old));
+});
+
+test('official site preparation rejects incomplete configuration and ambiguous or changed ZIP inputs',t=>{
+  const {run,official,put,root,config,name,pin,old}=reviewFixture(t);
+  for(const args of [official.slice(0,4),[origin,...official.slice(1)],[official[0],'other/project',...official.slice(2)],
+    [official[0],'',...official.slice(2)],[...official,'extra']])run(args,/--official/);
+  for(const bad of ['',pin+pin,pin.replace('0.9.0','0.30.2'),pin.replace('0.9.0','0.30.10'),
+    pin.replace('0.9.0','0.1.0-alpha.7'),pin.replace('0.9.0','0.2.0-alpha.4'),
+    pin.replace(name,'../'+name),pin.replace(name,'peerfinch-source.zip')]){
+    put('pins',bad);
+    run(official,/historical/);
+  }
+  put('pins',pin);
+  put('history/'+name,'changed');
+  run(official,/checksum mismatch/);
+  put('history/'+name,old);
+  put('history/extra',old);
+  run(official,/exactly the pinned/);
+  rmSync(join(root,'history/extra'));
+  rmSync(join(root,'history',name));
+  run(official,/exactly the pinned/);
+  if(process.platform!=='win32'){
+    put('original',old);
+    symlinkSync('../original',join(root,'history',name));
+    run(official,/no links/);
+    rmSync(join(root,'history',name));
+    symlinkSync('pins',join(root,'linked-pins'));
+    run([...official.slice(0,4),'linked-pins'],/without symlinks/);
+    symlinkSync('history',join(root,'linked-history'));
+    run([...official.slice(0,3),'linked-history','pins'],/without symlinks/);
+  }
+  put('history/'+name,old);
+  put('node_modules/wrangler/bin/wrangler.js','throw Error("fixture build rejected")');
+  run(official,/fixture build rejected/);
+  config.durable_objects.bindings=config.durable_objects.bindings.filter(b=>b.name!=='LEDGER');
+  put('wrangler.jsonc',JSON.stringify(config));
+  run(official,/Missing site binding LEDGER/);
+});
+
 test('public review has English and Chinese pages, no live gateway, and no public contact collection by default',async()=>{
   for(const slug of ['pricing','terms','privacy','refunds','checkout','support']){
     const url=origin+'/'+slug+'/';

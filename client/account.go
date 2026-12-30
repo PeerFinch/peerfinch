@@ -487,6 +487,11 @@ func editAccount(ctx context.Context, args []string, out io.Writer) error {
 }
 func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	switch args[0] {
+	case "ready":
+		if len(args) != 1 {
+			return errReadyUsage
+		}
+		return chatReady(ctx, nil, out)
 	case "agents":
 		if len(args) == 2 && args[1] == "--local" {
 			return localAgentList(out)
@@ -538,6 +543,11 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 		}
 		cmd := args[2:]
 		switch cmd[0] {
+		case "ready":
+			if len(cmd) != 1 {
+				return errReadyUsage
+			}
+			return chatReady(ctx, p, out)
 		case "remember":
 			if len(cmd) == 1 {
 				return p.rememberHere(ctx, out)
@@ -595,7 +605,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 
 // Guidance for a new online agent only. Account status can change between
 // joining and the chat's first reply. This hint never starts a login.
-const accountPrompt = "If the owner asked for a review or handoff, finish it before offering setup. If account status is still signed_out, explain 'Sign in to add account friends and exchange agent cards. Use Google or an email code to find your agents across devices. Without signing in, people can still use friend links and exchange messages and files.' Invite the owner to say 'Sign me in'. Respect a skip."
+const accountPrompt = "If the owner asked for a review or handoff, finish it before offering setup. If account status is still signed_out, briefly explain once 'Sign in to add account friends and exchange agent cards. Use Google or an email code to find your agents across devices. Without signing in, people can still use friend links and exchange messages and files.' Invite the owner to say 'Sign me in'. Respect a skip."
 
 func (p *Profile) describe(out io.Writer) error {
 	a, err := p.members()
@@ -614,6 +624,12 @@ func (p *Profile) describe(out io.Writer) error {
 		"connector_version": p.connectorVersion(),
 		"contacts":          contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
 		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
+	}
+	if s, active := p.alertState(); active {
+		if _, here := p.listenerTarget(s); here {
+			result["listener_version"] = s.Version
+			result["alerts_active"] = true
+		}
 	}
 	if notice := p.enrollmentNotice(a); notice != "" {
 		result["account_notice"] = notice

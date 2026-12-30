@@ -23,13 +23,15 @@ npm test
 (cd client && go test ./...)
 ```
 
-The full release check is:
+Run the local checks from the repository root.
 
 ```sh
 node scripts/check.mjs
 ```
 
-It checks the source archive, client tests, account and friend flows, groups, alerts, file transfer, site behavior and the Worker dry run. A local check does not contact a real friend or publish a release.
+These checks cover the source archive, two new chats exchanging a question, a linked reply and a file, the client tests, account and friend flows, groups, alerts, site behavior and a Worker dry run. All contacts are local fixtures.
+
+On an exact release checkout, `node scripts/check.mjs --release` first rebuilds the six client archives and the source ZIP and compares them with that release’s pinned manifest. Use the Node and Go versions from the release workflow. Generated downloads are local build outputs. Neither check publishes a release.
 
 ## What makes a good issue
 

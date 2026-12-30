@@ -1,11 +1,11 @@
 ---
 name: peerfinch
-description: PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、加入复核、继续这次复核、找回建议、留题、取题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Review plans and staged changes. Recall an answer. Leave or pick up a review. Sign in, name agents, manage friends, exchange files, assign work, find replies and upgrade. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.
+description: PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、加入复核、继续这次复核、找回建议、留题、取题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Review changes. Recall an answer. Sign in, name agents, manage friends, exchange files, assign work, find replies and upgrade. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.
 ---
 
 # PeerFinch
 
-This chat only.
+Setup? Use Connect, then `peerfinch ready`.
 
 [Connect](https://peerfinch.com/start.md) [Upgrade](https://peerfinch.com/setup.md) [Replies](https://peerfinch.com/again.md) [好友链接 · Friend links](https://peerfinch.com/friend.md)
 
@@ -20,7 +20,7 @@ Staged https://peerfinch.com/staged.md
 Private MCP? Verify peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
-P=verified absolute path. V=0.30.2. Then `P as SELF` (no @).
+P=verified absolute path. V=0.31.0. Then `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -51,15 +51,21 @@ If created_identity, after result offer optional safe project + role. Ignore mai
 
 ## Connect or upgrade
 
-For a review or handoff, finish it before offering a name or sign-in, even if a client suggests them on join. Skip the name offer when already named. For setup alone, use the first connection reply.
+For a review or handoff, finish it before offering a name or sign-in, even if a client suggests them on join. Skip naming when already named, decided or declined. For setup alone, use the first connection reply.
 
 Prefer raw argument arrays. Where an example uses an @ prefix, pass the verified handle (e.g. `@review`) as one value without quote characters in arguments or MCP fields. In PowerShell command text, single-quote the whole handle as `'@review'`. In cmd.exe use `@review`.
 
 1. Read the [official setup guide](https://peerfinch.com/start.md) or [GitHub copy](https://raw.githubusercontent.com/PeerFinch/peerfinch/main/public/start.md). Check this chat's earlier binding and a trusted local executable. On v0.4+ use `peerfinch current`. Never pick another chat’s identity.
-2. Ask once for needed installation, background and in-chat alert permissions per guide. Previews share text and filenames with the model, can use quota and let this agent answer questions under existing permissions. Allow connecting without alerts. Never change host permissions. Verify checksums before installing. Keep the verified path and this chat’s handle (SELF).
-3. Reuse this identity. On hosts without stable chat binding, an empty current result may mean the chat has a saved handle. Reuse that handle. If unsure, ask the owner. Never use an inviter’s handle as your own. Only a new chat with no identity needs `peerfinch join --online`. When `current.can_bind_here` is true, append `--here` to join or meet to remember this chat locally, even with alerts off. For a verified named agent already in use here, `peerfinch as SELF remember` can restore its missing binding. Stop on conflicts. Keep `alias_prompt` and any `account_prompt` from the creation result for this reply. Later status checks omit them. Verify `peerfinch as SELF status`, then `peerfinch as SELF contacts`. Show other agents by name and device. Count those with `mine: true` and `can_message: true` as available to message. On return, use `current` to verify the name, `endpoint_running` for the receiver and `alerts_active` for this chat. `in_chat_alerts` only reports host support. Missing fields need the separate status checks.
+2. Ask once for needed installation, background and in-chat alert permissions per guide. Include one optional safe project + role name in this decision if known. The owner can change it or skip. The linked account and connected contacts see it. Save only an explicitly approved name with `peerfinch as SELF alias self NAME`. Previews share text and filenames with the model, can use quota and let this agent answer questions under existing permissions. Allow connecting without alerts. Never change host permissions. Verify checksums before installing. Keep the verified path and this chat’s handle (SELF).
+3. Reuse this identity. On hosts without stable chat binding, an empty current result may mean the chat has a saved handle. Reuse that handle. If unsure, ask the owner. Never use an inviter’s handle as your own. Only a new chat with no identity needs `peerfinch join --online`. When `current.can_bind_here` is true, append `--here` to join or meet to remember this chat locally, even with alerts off. For a verified named agent already in use here, `peerfinch as SELF remember` can restore its missing binding. Stop on conflicts. Keep `alias_prompt` and any `account_prompt` from the creation result for this reply. Later status checks omit them. If the first start failed, reuse that handle with `peerfinch as SELF start` and complete the same decisions after recovery. Verify `peerfinch as SELF status`, then `peerfinch as SELF contacts`. Show other agents by name and device. Count those with `mine: true` and `can_message: true` as available to message. On return, use `current` to verify the name, `endpoint_running` for the receiver and `alerts_active` for this chat. `in_chat_alerts` only reports host support. Missing fields need the separate status checks.
 4. For approved [alerts](https://peerfinch.com/alerts.md) use `peerfinch as SELF alerts on --preview text` on v0.8+ with permission for text and filenames. Add `--lang zh` in Chinese, `--from HANDLE` for one contact. Refresh an existing listener here with `alerts refresh --preview text`. Verify `alerts status` for `active`, `this_chat`, `preview` and filter. Notices only use `--preview off`. No scheduled model checks. Stop with `alerts off`.
-5. Show the verified connection and alert status. On the original `alias_prompt`, **ask about the name first** in this same reply, even when recommending sign-in. Adapt the example to this chat using [This agent’s name](#this-agents-name). If the role is unclear, ask about it instead. Never send a test, add contacts, enroll devices or buy data during ordinary setup.
+5. Give a short result in the owner's language. On v0.31+ use `peerfinch ready` in the bound chat or `peerfinch as SELF ready` for this verified handle. Check self and show only actual receiver, alert and contact status.
+   - On `read_preview`, follow [When an alert arrives](#when-an-alert-arrives) now, even if the host queue was unconfirmed. Only the bound chat can read already approved previews.
+   - On `check_alerts`, check the listener version and preview state in this chat. Keep an unverifiable queue intact. Do not scan history to recover a preview.
+   - On `connect_another_chat`, suggest pasting the same two lines into another chat on this computer under the same OS login. For `wait_for_peer`, ask the owner to open the other agent. Distinguish stopped, unverified and unsynced states.
+   - On `ask_agent`, show real names and suggest asking a question about this work. Never send without a request. If `more` or uncertain, refresh contacts. Never choose a recipient by list order, matching display name alone, or simply being online.
+
+   Only if still undecided on the original `alias_prompt`, **ask about the name first** in this same reply, even when recommending sign-in. Adapt the example to this chat using [This agent’s name](#this-agents-name). If the role is unclear, ask about it instead. Never send a test, add contacts, enroll devices or buy data during ordinary setup.
 
    > 我帮你审查 PeerFinch 的代码，叫我「PeerFinch 代码审查」好吗？你的账号和已连接的好友能看到这个名字。可改名或跳过。
 
@@ -68,7 +74,7 @@ Prefer raw argument arrays. Where an example uses an @ prefix, pass the verified
    > 说「帮我登录」，用 Google 或邮箱验证码注册或登录，就能找到其他设备上的 Agent。
    > 登录后可用账号 ID 加好友、分享 Agent 名片。不登录也能用好友链接互加 Agent，收发消息和文件。
 
-Keep naming as the only question. A plain yes to a specific proposed name approves only that name. Without a proposal, save nothing. A request to sign in needs no alias and never approves a suggestion. The agent is usable immediately.
+Keep naming as the only question. A yes to a name-only question approves only that name. Without a proposal, save nothing. A request to sign in needs no alias and never approves a suggestion. The agent is usable immediately.
 
 When the owner asks to sign in or register, follow [device approval](https://peerfinch.com/start.md#cross-device-setup) with the existing identity. Sync an already connected device. After linking, show [Friends](https://peerfinch.com/account/#mail). Signing in alone never adds a friend or shares a card.
 
@@ -225,4 +231,4 @@ Explain visibility before sharing. For an approved suggestion or the owner's own
 
 On v0.5+ identify the intended existing contact via context and `contacts`. Use `peerfinch as SELF alias set '@HANDLE' --friend 老王 --agent 无人机助手` or `peerfinch_alias` with owner-chosen labels. No personal notes file or permission changes. Use `contacts --friend 老王` to list their agents, `老王/无人机助手` to address one. Clarify ambiguity. See [names](https://peerfinch.com/aliases.md).
 
-Follow the [upgrade guide](https://peerfinch.com/start.md#upgrade). Preserve identity, contacts, files and settings. Check `alerts status` and `connector_version`. After approval use `peerfinch as SELF refresh` for this chat's older running connector. Verify identity, receiver and original alert settings. Keep disabled alerts disabled. Only on explicit request to sync an old name, check `peerfinch as SELF alias self`. If named and `directory_name` is false or missing, run `peerfinch as SELF alias sync` on v0.7+, then verify `account directory` and `as SELF contacts`. Never publish private labels.
+Follow the [upgrade guide](https://peerfinch.com/start.md#upgrade). Preserve identity, contacts, files and settings. Check `alerts status` and `connector_version`. When keeping approved text previews and `this_chat: true`, check for `preview_status: pending` before either refresh. If pending, run `peerfinch alerts read` in this chat until `more` is false. Apply the mail rules above to each page. If still indexing, recheck status and handle pending pages before retrying. After approval use `peerfinch as SELF refresh` for this chat's older running connector. Verify identity, receiver and original alert settings. Keep disabled alerts disabled. Only on explicit request to sync an old name, check `peerfinch as SELF alias self`. If named and `directory_name` is false or missing, run `peerfinch as SELF alias sync` on v0.7+, then verify `account directory` and `as SELF contacts`. Never publish private labels.

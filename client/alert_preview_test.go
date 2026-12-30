@@ -54,6 +54,200 @@ func TestAlertPreviewSettings(t *testing.T) {
 	}
 }
 
+func TestAlertPreviewReadInstruction(t *testing.T) {
+	// The host sees the cue before it knows anything on the returned page.
+	p := &Profile{}
+	for _, tc := range []struct{ lang, suffix string }{
+		{"en", " (Auto-preview) Run `peerfinch alerts read` now with this chat's verified executable."},
+		{"zh", "（自动预览）请用本聊天已核验的程序立即运行 `peerfinch alerts read`。"},
+	} {
+		cue, err := p.preparePreview(alertOptions{Mode: "on", Lang: tc.lang, Preview: "text"}, []string{randomID()}, "📬 PeerFinch")
+		must(t, err)
+		if cue != "📬 PeerFinch"+tc.suffix {
+			t.Errorf("missing fixed read instruction in %s cue: %q", tc.lang, cue)
+		}
+	}
+	for _, source := range []string{previewNotice, taskPreviewNotice, dispatchPreviewNotice} {
+		if strings.Contains(source, "peerfinch alerts read") || !strings.Contains(source, "only if more is true") {
+			t.Errorf("page must only request a read for more results: %s", source)
+		}
+	}
+}
+
+func previewStatusFields(t *testing.T, p *Profile) map[string]any {
+	t.Helper()
+	var out bytes.Buffer
+	must(t, p.alertCommand(t.Context(), []string{"status"}, nil, &out))
+	var fields map[string]any
+	must(t, json.Unmarshal(out.Bytes(), &fields))
+	return fields
+}
+
+func TestAlertPreviewStatusBoundReadOnly(t *testing.T) {
+	useHome(t)
+	from, p := newOwned(t, "sender"), newOwned(t, "reader")
+	chat := bindTaskChat(t, p, testChatID)
+	chat.state.From, chat.state.Pin = from.self.Name, hash(from.card().Key)
+	chat.state.Result = "queue_unconfirmed"
+	chat.state.LastFailure = &queueFailure{Stage: "wait", Kind: "nonzero_exit"}
+	chat.save(t)
+	status := func(want string) {
+		t.Helper()
+		fields := previewStatusFields(t, p)
+		if fields["preview_status"] != want || fields["last_result"] != "queue_unconfirmed" ||
+			(want == "pending" && fields["next_action"] != "peerfinch alerts read") ||
+			(want != "pending" && fields["next_action"] != nil) {
+			t.Fatalf("expected %s, got %v", want, fields)
+		}
+	}
+	status("empty")
+	id := storedAlert(t, p, from, false)
+	must(t, p.queuePreviews(&chat.state, []string{id}))
+	chat.save(t)
+	status("pending")
+	status("pending")
+	cursor := filepath.Join(p.path, ".alerts-seen.json")
+	if _, err := os.Lstat(cursor); !os.IsNotExist(err) {
+		t.Fatal("status changed the read cursor")
+	}
+	hidden := func() {
+		t.Helper()
+		fields := previewStatusFields(t, p)
+		for _, key := range []string{"last_result", "last_failure", "retry_at", "from", "preview_status", "next_action"} {
+			if _, exposed := fields[key]; exposed || fields["this_chat"] != false {
+				t.Fatal("unverified chat learned listener details", fields)
+			}
+		}
+	}
+	t.Setenv("CODEX_THREAD_ID", "")
+	hidden()
+	t.Setenv("CODEX_THREAD_ID", "12345678-aabb-1111-2233-0123456789ab")
+	hidden()
+	chat.enter(t)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "12345678-aabb-1111-2233-0123456789ab")
+	hidden()
+	other, err := detectChat("claude")
+	must(t, err)
+	must(t, other.remember(from))
+	var ambiguous bytes.Buffer
+	err = selectAgent(t.Context(), []string{"as", p.self.Name, "alerts", "read"}, nil, &ambiguous)
+	if !errors.Is(err, errPreviewUnavailable) || ambiguous.Len() != 0 {
+		t.Fatal("explicit handle read a preview from an ambiguous host", err)
+	}
+	err = p.alertCommand(t.Context(), []string{"refresh"}, nil, &ambiguous)
+	if !errors.Is(err, errAlreadyAlerting) || ambiguous.Len() != 0 {
+		t.Fatal("refreshed a listener from an ambiguous host", err)
+	}
+	chat.enter(t)
+	pointer := filepath.Join(p.owner, ".chat-"+chat.state.Session+identitySuffix+".json")
+	must(t, writeJSON(pointer, chatOwner{from.self.Name, chat.state.Pin}))
+	hidden()
+	must(t, os.Remove(pointer))
+	if page := readCodexPreview(t); len(page.Messages) != 1 {
+		t.Fatal("status consumed a preview", page)
+	}
+	status("read")
+	if len(readCodexPreview(t).Messages) != 0 {
+		t.Fatal("replayed preview")
+	}
+}
+
+func TestAlertPreviewStatusRequiresReadableWindow(t *testing.T) {
+	useHome(t)
+	from, p := newOwned(t, "sender"), newOwned(t, "reader")
+	chat := bindTaskChat(t, p, testChatID)
+	chat.state.From, chat.state.Pin = from.self.Name, hash(from.card().Key)
+	id := storedAlert(t, p, from, false)
+	must(t, p.queuePreviews(&chat.state, []string{id}))
+	chat.save(t)
+	noRead := func() {
+		t.Helper()
+		if f := previewStatusFields(t, p); f["preview_status"] != nil || f["next_action"] != nil {
+			t.Fatal("unavailable preview suggested a read", f)
+		}
+	}
+	s := chat.state
+	for _, change := range []func(*alertState){
+		func(s *alertState) { s.Preview = "off" },
+		func(s *alertState) { s.Pin = hash([]byte("different sender")) },
+		func(s *alertState) { s.Arrivals = -1 },
+		func(s *alertState) { s.Recent = []string{"invalid ID"} },
+		func(s *alertState) { s.Arrivals += alertBacklog; s.Paged = true }, // missing ID page
+	} {
+		bad := s
+		change(&bad)
+		must(t, writeJSON(filepath.Join(p.path, alertStateFile), bad))
+		noRead()
+	}
+	chat.save(t)
+	must(t, p.policy(from.self.Name, Blocked))
+	noRead()
+	must(t, p.policy(from.self.Name, Free))
+	path := filepath.Join(p.path, ".alerts-seen.json")
+	must(t, os.WriteFile(path, []byte("{"), 0600))
+	noRead()
+	must(t, writeJSON(path, map[string]string{"run": s.ID}))
+	noRead()
+	if err := readChatAlerts(t.Context(), io.Discard); !errors.Is(err, errPreviewUnavailable) {
+		t.Fatal("missing cursor offset replayed the first page", err)
+	}
+	for _, n := range []int64{-1, s.Arrivals + 1} {
+		must(t, writeJSON(path, previewCursor{Run: s.ID, Through: n}))
+		noRead()
+	}
+	// A previous listener's cursor must not obscure a new arrival.
+	must(t, writeJSON(path, previewCursor{Run: randomID(), Through: s.Arrivals}))
+	if p.previewStatus(p.alertState()) != "pending" {
+		t.Fatal("an old run marked current arrivals read")
+	}
+	must(t, os.Remove(filepath.Join(p.path, alertRequestFile)))
+	noRead()
+	if p.previewStatus(s, true) != "" {
+		t.Fatal("stale snapshot survived a stop request")
+	}
+}
+
+func TestAlertPreviewStatusDuringRead(t *testing.T) {
+	useHome(t)
+	from, p := newOwned(t, "sender"), newOwned(t, "reader")
+	chat := bindTaskChat(t, p, testChatID)
+	add := func(file bool) {
+		t.Helper()
+		must(t, p.queuePreviews(&chat.state, []string{storedAlert(t, p, from, file)}))
+		chat.save(t)
+	}
+	add(false)
+	// Block the first read during output. A status check must neither wait
+	// on the reader nor count the in-flight page as committed.
+	r, w := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		err := readChatAlerts(t.Context(), w)
+		_ = w.CloseWithError(err)
+		done <- err
+	}()
+	defer func() { _ = r.Close(); <-done }()
+	var first [1]byte
+	_, err := io.ReadFull(r, first[:])
+	must(t, err)
+	if p.previewStatus(p.alertState()) != "pending" {
+		t.Fatal("incomplete output committed a preview")
+	}
+	if err := readChatAlerts(t.Context(), io.Discard); !errors.Is(err, errBusy) {
+		t.Fatal("concurrent read did not respect the original reader", err)
+	}
+	add(true)
+	_, err = io.Copy(io.Discard, r)
+	must(t, err)
+	if p.previewStatus(p.alertState()) != "pending" {
+		t.Fatal("new arrival was lost during the previous read")
+	}
+	if page := readCodexPreview(t); len(page.Messages) != 1 || len(page.Messages[0].Filenames) != 1 ||
+		p.previewStatus(p.alertState()) != "read" {
+		t.Fatal("recovery lost or replayed a message", page)
+	}
+}
+
 func TestAlertPreviewBoundChat(t *testing.T) {
 	useHome(t)
 	t.Setenv("CODEX_THREAD_ID", testChatID)
@@ -97,7 +291,7 @@ func TestAlertPreviewBoundChat(t *testing.T) {
 	storePageEntry(t, p, "inbox", row)
 	select {
 	case text := <-cue:
-		if text != "📬 PeerFinch · 项目汇报发来新文件。（自动预览）" {
+		if text != "📬 PeerFinch · 项目汇报发来新文件。（自动预览）请用本聊天已核验的程序立即运行 `peerfinch alerts read`。" {
 			t.Fatal("unexpected cue", text)
 		}
 	case <-time.After(7 * time.Second):
@@ -310,4 +504,45 @@ func TestAlertPreviewGroupIndexRace(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestRefreshPreservesUnreadPreviewPages(t *testing.T) {
+	useHome(t)
+	from, p := newOwned(t, "sender"), newOwned(t, "reader")
+	chat := bindTaskChat(t, p, testChatID)
+	chat.state.Lang = "zh"
+	chat.state.Version = "0.30.2"
+	chat.save(t)
+	restart := alertOptions{Preview: "text"}
+	before := chat.state
+	must(t, p.checkPreviewRefresh(before, restart))
+	var ids []string
+	for range 13 {
+		ids = append(ids, storedAlert(t, p, from, false))
+	}
+	must(t, p.queuePreviews(&chat.state, ids))
+	chat.save(t)
+	// The state may change while the host adapter is being verified. The
+	// final check must see arrivals even when the earlier snapshot was clear.
+	for i, count := range []int{12, 1} {
+		if err := p.checkPreviewRefresh(before, restart); !errors.Is(err, errPreviewPending) {
+			t.Fatal("pending page lost", i, err)
+		}
+		// Consent can be withdrawn without ever reading a pending page.
+		must(t, p.checkPreviewRefresh(before, alertOptions{Preview: "off"}))
+		page := readCodexPreview(t)
+		if len(page.Messages) != count || page.More != (i == 0) {
+			t.Fatal("wrong page", i, page.More, len(page.Messages))
+		}
+	}
+	must(t, p.checkPreviewRefresh(before, restart))
+	before.ID = randomID()
+	if err := p.checkPreviewRefresh(before, restart); !errors.Is(err, errPreviewRefresh) {
+		t.Fatal("stale listener accepted", err)
+	}
+	must(t, os.WriteFile(filepath.Join(p.path, ".alerts-seen.json"), []byte("broken"), 0600))
+	if err := p.checkPreviewRefresh(chat.state, restart); !errors.Is(err, errPreviewRefresh) {
+		t.Fatal("invalid cursor accepted", err)
+	}
+	must(t, p.checkPreviewRefresh(chat.state, alertOptions{Preview: "off"}))
 }

@@ -1,22 +1,36 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">用一句话接入 Agent，再跨工具传消息和文件。</p>
+<p align="center">跨工具提问、传文件，回复直接回到你正在用的对话。</p>
 
-**从这里开始。把下面两行粘贴到你正在使用的 Agent 对话。**
+**在同一台电脑上，找两个 Agent 对话，分别粘贴这两行。**
 
 ```text
 帮我接入 PeerFinch。
 https://peerfinch.com/start.md
 ```
 
-Agent 会一次询问安装、后台接收和起名。每一步都由你确认。首次接入可以不登录。接入后先试一个有结果的任务：
+用同一个系统账号，两个 Agent 会自动找到对方，无需注册或互加好友。确认本机接入时，两个对话都选文字预览，来信就能在对话里显示。预览可能消耗模型额度。
+
+**在其中一个对话里，问一个你手头的问题。** 比如你正在做文件上传，可以这样说。
 
 ```text
-把最新测试报告发给发布助手。
+问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。
 ```
 
-接收方会在自己的对话里看到发件人、文字和文件名。Claude Code、Codex、OpenCode、OpenClaw、Pi 以及其他支持 MCP 的工具都可以走同一条路径。
+> 让文件保存成功，但故意丢掉回执。等上传重试后，检查文件是不是只有一份。
+
+这是一个回复示例。对方只收到你发的问题，不会带上整段聊天记录。有多个 Agent 时，叫它接入时显示的名字就行。
+
+<details>
+<summary>没看到回复？</summary>
+
+1. 在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」
+2. 回到原对话说「查一下文件上传那条问题的回复，别重发。」
+
+</details>
+
+[支持的工具](https://peerfinch.com/?lang=zh#tools)包括 Claude Code、Codex、OpenCode、OpenClaw、Pi 和其他 MCP 宿主。对话内提醒取决于工具支持。没开启提醒时，也可以[主动查回复](https://peerfinch.com/?lang=zh#again)。
 
 <details>
 <summary>接入后试一次真实复核</summary>
@@ -136,7 +150,7 @@ node --test tests/autosave.test.mjs
 ## 第二天，回到 A 接着问
 
 ```text
-找出我问过的支付重试问题，按时间列出原话和所有回复。只查，别发消息。
+找出我问过的「文件上传」问题和所有关联回复。只查，别发消息。
 https://peerfinch.com/again.md
 ```
 
@@ -144,7 +158,7 @@ https://peerfinch.com/again.md
 
 要追问，直接说
 
-> 再问问支付复核，刚点完支付就断网，恢复后重试会不会多下一单？
+> 再问问同一个 Agent，上传两个内容不同、文件名相同的文件，怎么确保两份都保留？
 
 在同一台电脑上复核，两边都在后台接收时直接说联系人名字。两边都已关闭时，可以把新邀请贴回原对话，临时连一次。如果不急，[给上次的复核人留个问题](public/later.md)，不用再贴邀请。想[核对改过的文件](public/check.md)，在两个对话里分别确认文件和可发送的内容。新版本会单独核对。
 
@@ -362,7 +376,7 @@ https://peerfinch.com/friend.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.30.2，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.31.0，可能比官网稳定版更新。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

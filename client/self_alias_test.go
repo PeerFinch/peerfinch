@@ -144,6 +144,93 @@ func TestSelfNameBoundToProfile(t *testing.T) {
 	}
 }
 
+func TestOwnNameStillReservedWithAnotherChatsNote(t *testing.T) {
+	useHome(t)
+	first, second := newOwned(t, "first"), newOwned(t, "second")
+	ownName(t, first, "Café 发布协调")
+	ownName(t, second, "CAFÉ 发布协调")
+	ambiguous := func(query string) {
+		t.Helper()
+		name, pin, err := first.resolveTarget(query)
+		if !errors.Is(err, errAmbiguous) || name != "" || pin != "" {
+			t.Errorf("ambiguous %q routed to %q (pinned %t), err=%v", query, name, pin != "", err)
+		}
+	}
+	ambiguous("Café 发布协调")
+	// This owner-wide note describes first from second's perspective. It must
+	// never make first's own public name available as a shortcut to second.
+	namePeer(t, second, "@first", "", "协调组备注")
+	ambiguous("Café 发布协调")
+	ambiguous("cafe\u0301 发布协调")
+	ownName(t, second, "first")
+	ambiguous("first")
+	if name, _, err := first.resolveTarget("@second"); err != nil || name != "second" {
+		t.Fatal("explicit handle changed", name, err)
+	}
+	ownName(t, second, "文档整理")
+	if name, pin, err := first.resolveTarget("文档整理"); err != nil || name != "second" || pin != hash(second.card().Key) {
+		t.Fatal("unique name no longer resolves", name, err)
+	}
+}
+
+func TestPrivateNoteCannotRedirectAnotherChatsSend(t *testing.T) {
+	useHome(t)
+	a, b, c := newOwned(t, "writer"), newOwned(t, "reviewer"), newOwned(t, "third")
+	ownName(t, b, "Café 校对")
+	ownName(t, c, "CAFÉ 校对")
+	namePeer(t, c, "@reviewer", "编审", "私人备注")
+	namePeer(t, b, "@third", "编审", "")
+	for _, query := range []string{"Café 校对", "cafe\u0301 校对", "编审/CAFÉ 校对"} {
+		rejectAliasSend(t, a, query, errAmbiguous)
+	}
+	must(t, a.policy("reviewer", Blocked))
+	rejectAliasSend(t, a, "CAFÉ 校对", errAmbiguous)
+	rejectAliasSend(t, a, "私人备注", errBlocked)
+	must(t, a.policy("reviewer", Free))
+	if name, pin, err := a.resolveTarget("编审/私人备注"); err != nil || name != "reviewer" || pin != hash(b.card().Key) {
+		t.Fatal("private label no longer resolves", name, err)
+	}
+	ownName(t, c, "私人备注")
+	rejectAliasSend(t, a, "私人备注", errAmbiguous)
+	ownName(t, c, "资料整理")
+	// A private label still takes precedence. The hidden name alone must
+	// not become an additional address for reviewer.
+	rejectAliasSend(t, a, "Café 校对", errAliasMissing)
+	ownName(t, b, "third")
+	rejectAliasSend(t, a, "third", errAmbiguous)
+	ownName(t, b, "reviewer")
+	if name, err := a.resolvePeer("reviewer"); err != nil || name != "reviewer" {
+		t.Fatal("same contact counted twice", name, err)
+	}
+	entry, err := a.queueSend(t.Context(), SendInput{To: "资料整理", Text: "test"}, nil, true)
+	must(t, err)
+	if entry.Message.To != "third" || entry.PeerFingerprint != hash(c.card().Key) || entry.State != "queued" {
+		t.Fatal("unique local name routed incorrectly")
+	}
+}
+
+func TestUnverifiedLocalNameCannotRedirectSend(t *testing.T) {
+	for _, file := range []string{selfAliasFile, "identity.json"} {
+		t.Run(file, func(t *testing.T) {
+			useHome(t)
+			a, b, c := newOwned(t, "writer"), newOwned(t, "reviewer"), newOwned(t, "third")
+			ownName(t, b, "校对")
+			ownName(t, c, "校对")
+			if file == selfAliasFile {
+				must(t, os.WriteFile(filepath.Join(b.path, file), []byte("{"), 0600))
+			} else {
+				must(t, os.Remove(filepath.Join(b.path, file)))
+			}
+			rejectAliasSend(t, a, "校对", errAliasBook)
+			entry, err := a.queueSend(t.Context(), SendInput{To: "@third", Text: "test"}, nil, true)
+			must(t, err)
+			if entry.Message.To != "third" || entry.PeerFingerprint != hash(c.card().Key) {
+				t.Fatal("explicit handle changed")
+			}
+		})
+	}
+}
+
 func TestNameWireAndPrivacy(t *testing.T) {
 	a, b := friends(t)
 	namePeer(t, a, "wang", "私人", "本地助理")
@@ -177,6 +264,7 @@ func TestNameWireAndPrivacy(t *testing.T) {
 	if _, err := b.resolvePeer(self); err == nil {
 		t.Fatal("sender-controlled name selected a recipient")
 	}
+	rejectAliasSend(t, b, self, errAliasMissing)
 	id := storedAlert(t, b, a, false)
 	if notice, ok := b.noticeFor(alertOptions{Names: "on", Lang: "zh"}, []string{id}); !ok || strings.Contains(notice, self) {
 		t.Fatal("remote name in synthetic user turn")

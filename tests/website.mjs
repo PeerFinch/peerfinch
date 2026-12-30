@@ -243,7 +243,7 @@ try {
  for(const lang of ['en','zh']){
    const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
    const zh=lang==='zh';
-   const linked=(zh?'找出我之前问的问题和所有回复。只查，别发消息。':'Find my earlier question and show all its replies. Don’t send anything.')+'\nhttps://peerfinch.com/again.md';
+   const linked=(zh?'找出我问过的「文件上传」问题和所有关联回复。只查，别发消息。':'Find my “file upload” question and all its replies. Don’t send anything.')+'\nhttps://peerfinch.com/again.md';
    const fromReadme='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#again';
    const connectLink=fromReadme.replace('#again','#connect');
    const home=url+(zh?'/?lang=zh':'/');
@@ -411,9 +411,22 @@ try {
    assert(readme.includes('https://peerfinch.com/start.md#upgrade'));
    assert.match(readme, zh ? /升级到 .*start\.md 列出的稳定版/ : /stable version listed at https:\/\/peerfinch\.com\/start\.md/);
    const example=await p.locator('.exchange').innerText();
-   assert.match(example,zh?/第一条有效消息.*测试报告.*发布助手.*已送达/s:/Your first useful message.*test report.*Release.*Delivered/s);
-   assert(!example.includes('release.zip'));
+   const firstQuestion=zh?'问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。':'Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.';
+   assert.match(example,zh?/示例.*上传.*重试.*原对话.*丢掉回执.*只有一份/s:/Example.*file upload.*retries.*Back in your chat.*confirmation.*one copy/s);
+   assert.match(await p.locator('#quick-connect').innerText(),zh?/两个 Agent 对话.*同一台电脑.*无需注册.*文字预览/s:/each of two agent chats.*Same computer.*No sign-up.*text previews/s);
+   assert(readme.includes('\n'+firstQuestion+'\n'));
+   assert(!example.includes('release.zip')&&!example.includes('Release')&&!example.includes('发布助手'));
+   const help=p.locator('#reply-help');
+   await help.locator('summary').press('Enter');
+   assert.match(await help.innerText(),zh?/另一个对话.*没答过.*一次.*原对话.*别重发/s:/other chat.*haven’t answered.*once.*Back here.*Don’t resend/s);
+   await help.locator('summary').press('Enter');
+   await p.click('#copy-example');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),firstQuestion);
+   assert.match(await p.locator('#example-status').innerText(),zh?/其中一个对话/:/either chat/);
    await p.click('#pick-review');
+   assert.equal(await p.locator('#example-status').textContent(),'');
+   assert(await p.locator('#copy-example').isHidden());
+   assert(await help.isHidden());
    const reviewExample=await p.locator('.exchange').innerText();
    assert.match(reviewExample,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
    await p.click('#pick-connect');
@@ -479,6 +492,7 @@ try {
      assert.equal(await p.evaluate(()=>location.hash),'');
      assert(await p.locator('#first-status').isVisible());
      assert(!/connected|已连接/i.test(await p.locator('#first-status').innerText()));
+     assert.match(await p.locator('#first-status').innerText(),zh?/两个对话/:/each chat/);
      await p.focus('#pick-again');
      await p.keyboard.press('Enter');
      assert(await p.locator('#get-started').isHidden());
@@ -488,7 +502,7 @@ try {
      const later=p.locator('#review-later'), summary=later.locator('summary');
      const hint=await summary.boundingBox();
      assert(hint&&hint.y>=0&&hint.y+hint.height<=height&&hint.height>=44);
-     const topic=zh?'支付按钮':'Pay button';
+     const topic=zh?'文件上传':'file upload';
      assert((await p.locator('#saved-thread .request p').innerText()).includes(topic));
      assert((await p.locator('#quick-again').innerText()).includes(topic));
      await summary.press('Enter');

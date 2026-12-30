@@ -234,11 +234,11 @@ func (p *Profile) acceptOn(ctx context.Context, group, id string, here bool, ada
 		return fail("This chat cannot start work. Check the current receiver, in-chat alerts, text preview and group permissions before reassigning.")
 	}
 	accepted := "Accepted. Waiting for the agent to start."
-	cue := "📬 PeerFinch · Accepted task ready. (Auto-preview)"
+	cue := "📬 PeerFinch · Accepted task ready." + previewCueEN
 	failure := "The host could not queue this task. Check the chat connection before reassigning."
 	if a.Lang == "zh" {
 		accepted = "已接单，等待执行端启动。"
-		cue = "📬 PeerFinch · 有已接单任务待启动。（自动预览）"
+		cue = "📬 PeerFinch · 有已接单任务待启动。" + previewCueZH
 		failure = "未能唤起执行端。请检查原对话和提醒连接后重新指派。"
 	}
 	wait, cancel := context.WithTimeout(ctx, 12*time.Second)

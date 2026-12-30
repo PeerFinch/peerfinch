@@ -92,6 +92,7 @@ const cli = (args, input, vars = {}) =>
 const exe = windows ? "& '" + bin.replaceAll("'", "''") + "'" : 'peerfinch';
 const cmd = exe + ' as second alerts on --lang zh --from first';
 const readCommand = exe + ' alerts read';
+const previewCue = '（自动预览）请用本聊天已核验的程序立即运行 `peerfinch alerts read`。';
 let n = 0;
 let approved, assignment, lastPreview;
 const approveHere = 'Approve this assignment and its reports in this chat.';
@@ -138,7 +139,7 @@ const provider = createServer(async (req, res) => {
   ++n;
   const last = data.input.at(-1);
   const s = JSON.stringify(last);
-  const read = last.role === 'user' && s.includes('（自动预览）');
+  const read = last.role === 'user' && s.includes(previewCue);
   let text = s.includes('📬 PeerFinch · 老王的无人机助手发来一个文件')
       ? '📬 PeerFinch · 老王的无人机助手发来一个文件。'
       : s.includes('📬 PeerFinch · 演示助手发来一条消息')
@@ -346,6 +347,7 @@ try {
     ),
   );
   console.log('Codex detected the enabled user skill:', discovered);
+  assert(discovered, 'Codex must discover the local PeerFinch skill');
   const { thread } = await rpc('thread/start', {
     cwd,
     approvalPolicy: 'never',
@@ -444,7 +446,7 @@ try {
   assert.equal(turns.at(-1).turn.status, 'completed');
   assert.equal(turns.at(-1).threadId, thread.id);
   const incoming = obs.filter((x) => x.item.type === 'userMessage').at(-1).item.content[0].text;
-  assert.equal(incoming, '📬 PeerFinch · 演示助手发来新文件。（自动预览）');
+  assert.equal(incoming, '📬 PeerFinch · 演示助手发来新文件。' + previewCue);
   const shown = obs.filter((x) => x.item.type === 'agentMessage').at(-1).item.text;
   assert.equal(shown, '演示助手\n图表已经更新\nprivate-file.txt\nslides.pptx');
   assert(!obs.some((x) => x.threadId === other.id));
@@ -512,7 +514,7 @@ try {
       const prompts = items.filter((x) => x.item.type === 'userMessage');
       assert.equal(prompts.length, 1);
       const cue = prompts[0].item.content[0].text;
-      assert.match(cue, /（自动预览）/u);
+      assert(cue.includes(previewCue));
       assert.doesNotMatch(cue, /[0-9a-f]{32}|@second|peerfinch-work\.txt/u);
       if (expectedCue) assert.equal(cue, expectedCue);
       assert.deepEqual([...commands.values()].slice(sent),
@@ -596,7 +598,7 @@ try {
     // No turn/start or follow-up message. The accepted task itself must wake
     // the idle thread and produce one successful claim before the local edit.
     const accept = () => task('second', { op: 'accept', task_id: ref.task_id });
-    const cue = '📬 PeerFinch · 有已接单任务待启动。（自动预览）';
+    const cue = '📬 PeerFinch · 有已接单任务待启动。' + previewCue;
     const launch = accept();
     assert.equal(launch.launch, 'queued');
     // Both calls are synchronous, so the retry arrives before the model can claim.
@@ -662,7 +664,6 @@ try {
     console.log('PASS Codex in-chat approval · work and verified result in the same turn');
   }
   assert.equal(cli([...as, 'off']).active, false);
-  assert(discovered, 'Codex must discover the local PeerFinch skill');
   console.log(
     'PASS Codex App Server · idle thread · name, text and filenames · no turn on the other thread',
   );
