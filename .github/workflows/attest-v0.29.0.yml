@@ -23,7 +23,7 @@ jobs:
       - name: Check out the immutable source of v0.29.0
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 2a772be95836bb60b1eea03c8cbdb80f485d3262
+          ref: 21bdcce3cc2a9e82ef887c1de0a25e5c75ae2629
           persist-credentials: false
           fetch-depth: 1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 2a772be95836bb60b1eea03c8cbdb80f485d3262
+          test "$(git rev-parse HEAD)" = 21bdcce3cc2a9e82ef887c1de0a25e5c75ae2629
           test "$(go env GOVERSION)" = go1.26.12
           test "$(node --version)" = v24.24.0
           npm ci --ignore-scripts --no-audit --no-fund
@@ -50,7 +50,7 @@ jobs:
         working-directory: artifacts/v0.29.0
         run: |
           set -euo pipefail
-          echo '50f57af3780a4c960a6d4aa572fa0ab81f17af4a081794df3b204be238441f48  SHA256SUMS' | sha256sum --check --strict -
+          echo '9406648a61aa300249a8d3434a6c199a6f1ba1ab2321d39ae7d0b78cc3789d65  SHA256SUMS' | sha256sum --check --strict -
           test "$(wc -l < SHA256SUMS)" -eq 7
           sha256sum --check --strict SHA256SUMS
           test "$(find . -type f -name '*.zip' | wc -l)" -eq 7
