@@ -54,13 +54,14 @@ type identity struct {
 	Key  ed25519.PrivateKey `json:"key"`
 }
 type Profile struct {
-	fresh bool
-	mu    sync.Mutex
-	path  string
-	owner string
-	self  identity
-	wakes chan wakeEvent
-	links map[string]string
+	reviewOnly context.Context // private view for one cancellable CLI foreground call
+	fresh      bool
+	mu         sync.Mutex
+	path       string
+	owner      string
+	self       identity
+	wakes      chan wakeEvent
+	links      map[string]string
 }
 
 func hash(buf []byte) string { h := sha256.Sum256(buf); return hex.EncodeToString(h[:]) }
@@ -393,6 +394,7 @@ type Message struct {
 	NamedReview bool          `json:"named_review,omitempty"`
 }
 type Entry struct {
+	Foreground      bool    `json:"review_foreground,omitempty"`
 	Replies         bool    `json:"direct_replies,omitempty"`
 	Historical      bool    `json:"task_history,omitempty"`
 	PackID          string  `json:"pack_id,omitempty"`
@@ -667,6 +669,10 @@ func (p *Profile) queueFromLocked(to, pin, text, replyTo string, snapshot func(s
 	return p.queueMessageLocked(to, pin, text, replyTo, snapshot, archivedAt, nil, false)
 }
 func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding, namedReview bool) (Entry, error) {
+	return p.queueMessageMode(to, pin, text, replyTo, snapshot, archivedAt, check, namedReview, false)
+}
+
+func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding, namedReview, foreground bool) (Entry, error) {
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
@@ -677,7 +683,7 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 		}
 	}
 	if len(names(filepath.Join(p.path, "outbox"))) >= outboxLimit {
-		return Entry{}, errors.New("outbox full")
+		return Entry{}, p.outboxFullError()
 	}
 	if len(text) > MaxText || !utf8.ValidString(text) {
 		return Entry{}, errProtocol
@@ -706,6 +712,7 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 	data, _ := json.Marshal(m)
 	entry := Entry{Message: m, Digest: hash(data), State: "queued", PeerFingerprint: hash(c.Key)}
 	entry.Historical = archivedAt > 0
+	entry.Foreground = foreground
 	if c.Policy != Free {
 		entry.State = "awaiting_owner"
 	}
@@ -721,6 +728,9 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 			return Entry{}, err
 		}
 	}
+	// Approvals keep the existing direction. Publish a different queue
+	// direction atomically so even an older general receiver skips this item.
+	q.Direction = entry.outboxDirection()
 	if err = writeJSON(p.file("outbox", m.ID), outboxRecord(q, text, entry.PeerFingerprint)); err != nil {
 		if c.Policy != Free {
 			_ = os.Remove(p.file("pending", m.ID))
@@ -732,7 +742,11 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 	return entry, nil
 }
 func (p *Profile) pending(q Pending) error {
-	unlock, err := waitWriteLock(context.Background(), p.tryLockPending)
+	ctx := p.reviewOnly
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	unlock, err := waitWriteLock(ctx, p.tryLockPending)
 	if err != nil {
 		return err
 	}
@@ -785,6 +799,11 @@ func (p *Profile) decide(id, choice string) error {
 		body, _ := json.Marshal(e.Message)
 		if hash(body) != q.Digest {
 			return errors.New("changed message")
+		}
+		// An invitation may close while its owner's decision is pending.
+		// Keep denial available to stop the local retry in every case.
+		if choice == "approve" && e.Foreground && p.deliveryState(e) != "awaiting_owner" {
+			return errors.New("temporary review is no longer available for approval. Check the original delivery or deny to stop retries")
 		}
 	}
 	if err := writeJSON(p.file("decisions", id), Decision{q, choice}); err != nil {
@@ -853,6 +872,18 @@ func (p *Profile) deliveryState(e Entry) string {
 	}
 	if p.isCancelled(id) {
 		return "cancelled"
+	}
+	if e.Foreground && pendingReview(e.State) {
+		if state := p.checkQueueState(e); state != "" {
+			return state
+		}
+		// A lost acknowledgement stays unconfirmed, even after the
+		// invitation closes. Expiry must not imply failure or a retry.
+		if e.State != "awaiting_receipt" {
+			if stopped := p.foregroundStopped(e); stopped != "" {
+				return stopped
+			}
+		}
 	}
 	if e.Message.Check != nil && (e.State == "queued" || strings.HasPrefix(e.State, "awaiting_")) {
 		if state := p.checkQueueState(e); state != "" {

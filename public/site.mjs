@@ -129,7 +129,7 @@ const zh={
   "Copy A and B from this tab without refreshing. In each chat, select the same file and approve read-only access and what to send. Different versions show “Not verified.” Next time, ask by name.": "在同一标签页复制 A 和 B，中间别刷新。两边选同一文件，分别确认只读和发送范围。版本不同显示「未核验」。下次可按名字复核。",
   "Ask a question": "问个问题",
   "Send a file": "发送文件",
-  "Start in A, the chat where you made the change. No signup needed.": "从 A 开始，也就是刚写完代码的对话。无需注册。",
+  "Start in A, the chat where you made the change. No signup. Two new chats can connect just for this question.": "从 A 开始，也就是刚改完代码的对话。无需注册。两个新对话可以只为这次问答临时连接。",
   "What would you like to ask?": "你想问什么？",
   "Paste once in each chat. Only A gets your question here. B receives it through PeerFinch and replies to A.": "每个对话粘贴一次。只有 A 这段里有问题。B 通过 PeerFinch 收到问题，再把答案发回 A。",
   "Tell A which finished file to send in your chat. B will report the filename without opening it. Check A for the receipt. This page never needs the file or its path.": "在自己的对话里告诉 A 要发送哪个文件。B 只报告收到的文件名，不打开文件。回到 A 查看送达回执。网页不需要你的文件或路径。",

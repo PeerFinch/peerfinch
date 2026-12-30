@@ -12,15 +12,15 @@ const again = first('again.md');
 
 test('The first 4 KiB include both roles, binding and resume, including offline in the skill', () => {
   const core = review.slice(review.indexOf('## One question'), review.indexOf('## Install')).trim();
-  for (const step of ['owner', 'peerfinch_contacts.self', 'peerfinch_review', 'host_session', 'can_bind_here',
-    'absolute path', 'peerfinch current', 'peerfinch join --online', 'review invite', 'review preview CODE',
+  for (const step of ['owner', 'peerfinch_contacts.self', 'peerfinch_review', 'host_session', '--new-unbound NEW_HANDLE', 'Never guess, rejoin',
+    'absolute path', 'peerfinch current', 'No background changes', 'review invite', 'review preview CODE',
     'review accept CODE --from ASKING_HANDLE', 'approval of recipient and exact words',
-    'review ask CODE --to REVIEWER_HANDLE', 'review read CODE --wait 240', 'review answer CODE --reply-to QUESTION_ID',
+    'review ask CODE --to REVIEWER_HANDLE', 'review read CODE --foreground 90', 'review answer CODE --reply-to QUESTION_ID',
     'answer.reply_to', 'Never resend', 'Continue this review', '继续这次复核', 'On timeout resume A', 'B to answer', 'awaiting_owner', 'awaiting_peer', 'Never self-approve', 'Never replace missing codes', 'again.md']) {
     assert(core.includes(step), step);
   }
-  assert.match(core, /Join .*@ASKING_HANDLE .*CODE.*https:\/\/peerfinch\.com\/review\.md/);
-  assert.match(core, /请加入 @ASKING_HANDLE .*CODE.*https:\/\/peerfinch\.com\/review\.md/);
+  assert.match(core, /Join .*@ASKING_HANDLE .*CODE .*https:\/\/peerfinch\.com\/review\.md/);
+  assert.match(core, /请加入 @ASKING_HANDLE .*CODE .*https:\/\/peerfinch\.com\/review\.md/);
   for (const entry of ['SKILL.md', '.well-known/skills/peerfinch/SKILL.md']) {
     assert(first(entry).includes(core), entry);
     for (const link of ['start.md','again.md','setup.md']) assert(first(entry).includes(link));
@@ -29,7 +29,7 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
 
 test('A shows the invite before a visible foreground wait and requests separate approval', () => {
   const opening = review.slice(review.indexOf('### A'), review.indexOf('### B'));
-  const beforeWait = opening.slice(0, opening.indexOf('review status CODE --wait 240'));
+  const beforeWait = opening.slice(0, opening.indexOf('review status CODE --foreground 240'));
   assert.match(beforeWait, /review invite.*draft question.*shareable chat facts.*only the invite in a code block BEFORE waiting/);
   assert.doesNotMatch(beforeWait, /--wait|review ask/);
   assert.match(beforeWait, /Paste in B.*return to A.*Only if paused.*Continue this review/);
@@ -39,11 +39,31 @@ test('A shows the invite before a visible foreground wait and requests separate 
   assert.match(review, /explicit reply-once request covers one answer.*code alone grants nothing/);
   assert.match(review, /Resume a running tool.*Repeat only pending reads within budget/);
   assert.match(review, /90s steps.*240s total per wait/);
-  assert.match(opening, /review status CODE --wait 240.*acceptance.*peer_connector_version.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*Recheck status.*review ask CODE/);
+  assert.match(opening, /review status CODE --foreground 240.*acceptance.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*Recheck status.*review status CODE --foreground 1.*Same peer.*review ask CODE/);
   assert.match(review, /Defer name and sign-in offers until done/);
   assert.match(review, /32-character pair.*https:\/\/peerfinch\.com\/paired-review\.md/);
-  assert.match(review, /Require accepted and reviewer role.*wait for A/);
+  assert.match(review, /waits for A.*Require accepted and reviewer role.*matching peer/);
   assert.match(review, /authorized, accepted, question present and answer absent.*question\.text alone/);
+});
+
+test('First review has a scoped entry and a distinct, verifiable return path', () => {
+  const all = readFileSync('public/review.md', 'utf8');
+  const a = review.slice(review.indexOf('### A'), review.indexOf('### B'));
+  const b = review.slice(review.indexOf('### B'), review.indexOf('### Both'));
+  assert(review.includes('V='+version+'.'));
+  assert.match(review, /Ask once for unsigned install if needed, identity if missing and brief connection.*Linked cards sync/);
+  assert.match(review, /Returning.*Omit --create-if-missing.*agents --local.*ask.*as SELF remember/);
+  assert.match(review, /Stop on mixed, unknown, conflict or refusal/);
+  assert.doesNotMatch(review, /join --online|as SELF review (invite|accept)|--peer |--approved/);
+  assert.match(a, /P review invite --require-version V --create-if-missing/);
+  assert.match(a, /review ask CODE --to REVIEWER_HANDLE --foreground 240.*answer_received.*answer.reply_to matches question.id/);
+  assert.match(b, /P review accept CODE --from ASKING_HANDLE --require-version V --create-if-missing --foreground 240/);
+  assert.match(b, /review answer CODE --reply-to QUESTION_ID --foreground 30/);
+  assert.match(review, /verify original SELF, role and peer with .review status CODE/);
+  for (const step of ['original --new-unbound', 'Without the name or code stop', 'reused=true',
+    'both original identities', 'connector_version and peer_connector_version', 'review status CODE --wait 240',
+    'review read CODE --wait 240', 'never switch an answer', 'a pending incoming approval'])
+    assert(all.toLowerCase().includes(step.toLowerCase()), step);
 });
 
 test('Every host ZIP and integrity check fits before truncation, with no digests inside the embedded skill', () => {
@@ -140,6 +160,13 @@ test('A returning asker can distinguish a verified reviewer from a reused name',
   assert.match(again,/agents --local.*even for one.*Only with permission.*as SELF remember.*recheck current.*No binding for read-only requests/);
   assert.match(review,/draft question.*change, trigger, expected result.*Ask if unclear/);
   assert.match(first('request.md'),/include what changed/);
+  const request=first('request.md');
+  for (const step of ['endpoint_running=false', 'peer_running=false', 'status.peer equals original B', 'Keep the original identities',
+      'review accept CODE --from A', 'review ask CODE --to B', 'review answer CODE --reply-to Q',
+      'even queued? Resume only its ID and route', 'Mismatch? Stop.', 'Never bind from a pasted invite']) assert(request.includes(step), step);
+  assert(!request.includes('--create-if-missing')&&!request.includes('--new-unbound'));
+  assert(request.indexOf('Both receivers stopped') < request.indexOf('request --to REVIEWER'));
+  for (const entry of ['review.md','start.md','SKILL.md','again.md']) assert(readFileSync('public/'+entry,'utf8').includes('peer_running'));
   assert.match(first('request.md'),/reuses Q, even if answered.*Label any previous answer/);
   for (const file of ['again.md','request.md']) assert.equal(first(file), readFileSync('public/'+file,'utf8'));
 });

@@ -10,7 +10,7 @@ Private MCP? Verify `peerfinch_contacts.self` and skip CLI. Else use the trusted
 
 Use `contacts` or `peerfinch_contacts`. Match by name, confirmed handle, device and earlier exchange. Ask if unsure. Never substitute or downgrade a review.
 
-Last reviewer (v0.22.0+)? Use `review recent` or peerfinch_review_read op recent. Page with next_before as before. Match the original question_id and peer. Names can change. Ask if unclear. Verify review_answer_id and reply_to. For another formal review see https://peerfinch.com/request.md.
+Last reviewer (v0.22.0+)? Use `review recent` or peerfinch_review_read op recent. Page with next_before as before. Match the original question_id and peer. Names can change. Ask if unclear. Verify review_answer_id and reply_to. Keep existing requests on their route. For a new question check endpoint_running and peer_running, then see https://peerfinch.com/request.md.
 
 ## For a new question only
 

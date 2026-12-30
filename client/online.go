@@ -83,6 +83,15 @@ func friendTLSConfig(p *Profile, friend Card, leader bool) (*tls.Config, error) 
 }
 
 func peerTLSConfig(p *Profile, friend Card, leader, local bool) (*tls.Config, error) {
+	protocols := []string{replyProtocol, privateTaskProtocol, friendProtocol}
+	if local {
+		protocols = append([]string{namedReviewProtocol, localCheckProtocol}, protocols...)
+	}
+	return pinnedPeerTLSConfig(p, friend, leader, protocols)
+}
+
+// Both general and scoped local connections use exactly the same pinned TLS checks.
+func pinnedPeerTLSConfig(p *Profile, friend Card, leader bool, protocols []string) (*tls.Config, error) {
 	if friend.Key.Equal(p.card().Key) || len(friend.Key) != ed25519.PublicKeySize {
 		return nil, errProtocol
 	}
@@ -95,10 +104,6 @@ func peerTLSConfig(p *Profile, friend Card, leader, local bool) (*tls.Config, er
 	der, err := x509.CreateCertificate(rand.Reader, template, template, p.card().Key, p.self.Key)
 	if err != nil {
 		return nil, err
-	}
-	protocols := []string{replyProtocol, privateTaskProtocol, friendProtocol}
-	if local {
-		protocols = append([]string{namedReviewProtocol, localCheckProtocol}, protocols...)
 	}
 	cfg := &tls.Config{
 		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: protocols,
@@ -143,13 +148,17 @@ func peerTLS(ctx context.Context, conn net.Conn, p *Profile, friend Card, leader
 	if err != nil {
 		return nil, err
 	}
+	return handshakePeerTLS(ctx, conn, cfg, leader)
+}
+
+func handshakePeerTLS(ctx context.Context, conn net.Conn, cfg *tls.Config, leader bool) (*tls.Conn, error) {
 	var tunnel *tls.Conn
 	if leader {
 		tunnel = tls.Client(conn, cfg)
 	} else {
 		tunnel = tls.Server(conn, cfg)
 	}
-	if err = tunnel.HandshakeContext(ctx); err != nil {
+	if err := tunnel.HandshakeContext(ctx); err != nil {
 		return nil, err
 	}
 	return tunnel, nil

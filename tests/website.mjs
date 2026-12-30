@@ -355,6 +355,10 @@ try {
    assert((await p.locator('.version').innerText()).includes('v'+version));
    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent()).softwareVersion,version);
    assert(readme.includes('v'+version));
+   assert(readme.includes('https://github.com/PeerFinch/peerfinch/releases/latest'));
+   assert(!readme.includes('/releases/download/v'+version+'/SHA256SUMS'));
+   assert(readme.includes('https://peerfinch.com/start.md#upgrade'));
+   assert.match(readme, zh ? /升级到 .*start\.md 列出的稳定版/ : /stable version listed at https:\/\/peerfinch\.com\/start\.md/);
    const example=await p.locator('.exchange').innerText();
    assert.match(example,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
    assert(!example.includes('release.zip'));
@@ -465,7 +469,7 @@ try {
      for(const selector of ['#copy-b','#new-pair','#prompt-b','#prompt-b-label','.invite-after']){
        assert(await page.locator(selector).isHidden(),selector);
      }
-     assert.match(await page.locator('#review-note').innerText(),zh?/从 A 开始.*无需注册/:/Start in A.*No signup/);
+     assert.match(await page.locator('#review-note').innerText(),zh?/从 A 开始.*无需注册.*临时连接/:/Start in A.*No signup.*just for this question/);
      assert.match(await page.locator('#role-a').innerText(),zh?/完整邀请.*复制/:/Copy the full invitation when it appears/);
      assert.match(await page.locator('#role-b').innerText(),zh?/只把 A .*邀请.*粘贴到 B.*按需确认接入/:/Paste only the invitation from A into B.*Approve setup if prompted/);
      assert(await page.locator('#review-return').isVisible());

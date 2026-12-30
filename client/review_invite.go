@@ -34,12 +34,16 @@ var (
 )
 
 type reviewResult struct {
-	Reviews              *[]reviewRecentItem `json:"reviews,omitempty"`
-	NextBefore           string              `json:"next_before,omitempty"`
-	approvalPolicy       bool                // Private, used to avoid extending a wait across contact approvals.
-	Phase                string              `json:"phase,omitempty"`
-	ConnectorVersion     string              `json:"connector_version,omitempty"`
-	PeerConnectorVersion string              `json:"peer_connector_version,omitempty"`
+	// Only foreground CLI calls include this field. The invitation itself is private.
+	ForegroundStatus               string `json:"foreground_status,omitempty"`
+	invitation                     *reviewInvitation
+	selfForeground, peerForeground bool                // CLI status only, never a grant to start a receiver
+	Reviews                        *[]reviewRecentItem `json:"reviews,omitempty"`
+	NextBefore                     string              `json:"next_before,omitempty"`
+	approvalPolicy                 bool                // Private, used to avoid extending a wait across contact approvals.
+	Phase                          string              `json:"phase,omitempty"`
+	ConnectorVersion               string              `json:"connector_version,omitempty"`
+	PeerConnectorVersion           string              `json:"peer_connector_version,omitempty"`
 
 	Question     *reviewMail `json:"question,omitempty"`
 	Answer       *reviewMail `json:"answer,omitempty"`
@@ -241,22 +245,27 @@ func reviewVersion(p *Profile) string {
 	return "unknown"
 }
 
-func (req reviewRequest) receiver(p *Profile) (*bool, string) {
+func (req reviewRequest) receiver(p *Profile) (*bool, string, bool) {
 	running := reviewRunning(p)
 	if running == nil || !*running || req.op != "preview" && req.op != "status" && req.op != "accept" && req.op != "request" && req.peer == "" {
-		return running, ""
+		return running, "", false
 	}
 	release := reviewVersion(p)
+	scoped := req.key != "" && p.foregroundHeld(req.key)
+	if scoped {
+		release = version
+	}
 	// A receiver can shut down while its version marker is being read.
 	if running = reviewRunning(p); running == nil || !*running {
-		return running, ""
+		return running, "", false
 	}
-	return running, release
+	return running, release, scoped
 }
 
 type reviewRequest struct {
 	op, key, from, to, peer, parent, text string
-	wait                                  time.Duration
+	wait, foreground                      time.Duration
+	questionOnly                          bool // A first-time reviewer must never resume a saved answer.
 }
 
 func (r reviewRequest) writesMail() bool {
@@ -265,6 +274,15 @@ func (r reviewRequest) writesMail() bool {
 
 func parseReview(args []string) (reviewRequest, error) {
 	var r reviewRequest
+	if n := len(args); n >= 2 && args[n-2] == "--foreground" {
+		seconds, err := strconv.Atoi(args[n-1])
+		args = args[:n-2]
+		if err != nil || seconds < 1 || seconds > 240 ||
+			!(len(args) == 2 && (args[0] == "read" || args[0] == "status") || len(args) == 4 && (args[0] == "ask" || args[0] == "answer")) {
+			return reviewRequest{}, errReviewUsage
+		}
+		r.foreground = time.Duration(seconds) * time.Second
+	}
 	switch {
 	case len(args) == 1 && args[0] == "invite":
 		return reviewRequest{op: "invite"}, nil
@@ -346,6 +364,13 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 	if err != nil {
 		return none, err
 	}
+	return p.reviewAsMember(ctx, req, a, nil)
+}
+
+// Caller holds ownerLock. A CLI entry may stage a new member privately
+// until the ordinary invitation, local-pin and policy checks have passed.
+func (p *Profile) reviewAsMember(ctx context.Context, req reviewRequest, a ownerAccount, entry *reviewEnrollment) (reviewResult, error) {
+	var none reviewResult
 	self := chatOwner{p.self.Name, hash(p.card().Key)}
 	file := reviewFile
 	// A marker selects a book only. Both paths verify the current pair,
@@ -364,13 +389,23 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 	}
 
 	result := reviewResult{Self: self.Name, SelfAlias: p.selfAlias()}
-	result.Running, result.ConnectorVersion = req.receiver(p)
+	result.Running, result.ConnectorVersion, result.selfForeground = req.receiver(p)
 	if req.op == "invite" {
+		if entry != nil {
+			for key, pending := range book.Items {
+				if err := ctx.Err(); err != nil {
+					return none, err
+				}
+				if pending.A == self && !p.receivedReviewAnswer(pending, key) {
+					return none, errReviewInProgress
+				}
+			}
+		}
 		code, err := book.add(self, now, newReviewCode)
 		if err != nil {
 			return none, err
 		}
-		if err = writeJSON(path, book); err != nil {
+		if err = entry.publish(ctx, p, a, result, path, book); err != nil {
 			return none, err
 		}
 		result.Code, result.State, result.Role = code, "waiting", "asker"
@@ -399,6 +434,9 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 	}
 	asker := r.A == self
 	reviewer := r.B != nil && *r.B == self
+	if req.questionOnly && (req.op != "read" || !reviewer || r.Answer != "") {
+		return none, errReviewUnavailable
+	}
 	result.Role = "reviewer"
 	if asker {
 		result.Role = "asker"
@@ -433,7 +471,7 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 		return none, errReviewUsage
 	}
 	result.Created, result.Expires, result.Accepted = r.Created, r.expires(), r.Accepted
-	if req.writesMail() && r.B == nil {
+	if (req.writesMail() || req.op == "read" && req.foreground > 0) && r.B == nil {
 		return none, errReviewUnavailable
 	}
 	if asker && r.B == nil {
@@ -468,6 +506,10 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 		// Serialize the claim with both policies, as well as other claims
 		// and membership edits covered by the owner lock.
 		for _, agent := range []*Profile{p, other} {
+			// A staged identity has no public path and no editable policy yet.
+			if entry != nil && entry.staged && agent == p {
+				continue
+			}
 			policyLock, e := agent.profileLock(".contacts.lock")
 			if e != nil {
 				return none, errReviewUnavailable
@@ -486,7 +528,7 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 	}
 	result.Peer, result.Policy = peer.Name, c.Policy
 	result.approvalPolicy = c.Policy != Free || back.Policy != Free
-	result.PeerRunning, result.PeerConnectorVersion = req.receiver(other)
+	result.PeerRunning, result.PeerConnectorVersion, result.peerForeground = req.receiver(other)
 	result.DisplayName = p.labelsFor(a, c, PeerNames{LocalNames: p.localNames().lookup(peer.Name, peer.Pin)}).DisplayName
 	switch {
 	case reviewer || asker:
@@ -520,7 +562,7 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 		}
 		r.B = &self
 		book.Items[req.key] = r
-		if err = writeJSON(path, book); err != nil {
+		if err = entry.publish(ctx, p, a, result, path, book); err != nil {
 			return none, err
 		}
 		result.State, result.Accepted, result.Expires = "accepted", r.Accepted, r.expires()

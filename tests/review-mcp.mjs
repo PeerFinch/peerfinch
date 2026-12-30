@@ -209,6 +209,7 @@ try{
   const page=await x.review('recent');
   const row=page.reviews.find(r=>r.question_id===qid);
   assert(row?.on_device);
+  assert.equal(row.peer_running,true);
   assert.equal(row.peer,b.name);
   assert.equal(row.review_answer_id,written.receipt.id);
   for(const text of [byName.text,result.text,code]) assert(!JSON.stringify(page).includes(text));

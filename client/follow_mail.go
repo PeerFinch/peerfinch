@@ -238,13 +238,19 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 			case "awaiting_owner":
 				r.Next = "review_approval"
 			case "queued", "awaiting_receipt":
-				if endpointHint == "" {
+				// Only ordinary deliveries share a receiver. A temporary
+				// review depends on its own invitation and receipt.
+				r.Next = endpointHint
+				if r.Next == "" || e.Foreground {
+					r.Next = ""
 					e.State = state
 					if hint := p.pendingDelivery(e); hint != nil {
-						endpointHint = hint.NextAction
+						r.Next = hint.NextAction
+						if !e.Foreground {
+							endpointHint = r.Next
+						}
 					}
 				}
-				r.Next = endpointHint
 			default:
 				r.Next = "check_delivery"
 			}

@@ -55,6 +55,11 @@ func (p *Profile) pendingSpaceLocked(need int) error {
 	if short <= 0 {
 		return nil
 	}
+	// This call may inspect its own review only, even if a stale version
+	// marker would otherwise allow a sweep of old incoming requests.
+	if p.reviewOnly != nil {
+		return errPendingFull
+	}
 	if info, err := os.Lstat(filepath.Join(p.path, "decisions")); err != nil || !info.IsDir() {
 		return errPendingFull
 	}

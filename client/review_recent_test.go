@@ -154,7 +154,7 @@ func TestRecentReviewsContacts(t *testing.T) {
 	other.Remote = []Card{b.card()}
 	must(t, other.save(a.owner))
 	got := readRecentReviews(t, a, "").Reviews
-	if len(got) != 1 || got[0].OnDevice || got[0].Peer != b.self.Name {
+	if len(got) != 1 || got[0].OnDevice || got[0].PeerRunning != nil || got[0].Peer != b.self.Name {
 		t.Fatal("treated a linked device as a local reviewer", got)
 	}
 	// The verified roster can pause a formerly linked peer before the
@@ -327,4 +327,44 @@ func TestRecentReviewsChangedDuringLookup(t *testing.T) {
 	must(t, b.policy(a.self.Name, Free))
 	must(t, os.Remove(a.file("inbox", answer)))
 	reject(errFollowData)
+}
+
+func TestRecentReviewsReportLocalReceiverSeparately(t *testing.T) {
+	a, b := localReviewers(t)
+	q := reviewMsg(t, a, "NO_EXPORT receiver snapshot", "request", "--to", b.self.Name).entry.Message.ID
+	root := &Profile{path: a.owner}
+	check := func(status string) {
+		t.Helper()
+		before := taskHistoryDisk(t, root)
+		page := readRecentReviews(t, a, "")
+		if !maps.Equal(before, taskHistoryDisk(t, root)) {
+			t.Fatal("recent reviews changed a profile")
+		}
+		if page.Running == nil || *page.Running || len(page.Reviews) != 1 || page.Reviews[0].QuestionID != q {
+			t.Fatalf("bad local state %#v", page)
+		}
+		row := page.Reviews[0]
+		got := "unknown"
+		if row.PeerRunning != nil {
+			got = fmt.Sprint(*row.PeerRunning)
+		}
+		if status != got {
+			t.Fatalf("peer running = %s, want %s", got, status)
+		}
+		raw, err := json.Marshal(row)
+		must(t, err)
+		if status == "unknown" && bytes.Contains(raw, []byte("peer_running")) || status != "unknown" && !bytes.Contains(raw, []byte(`"peer_running":`+status)) {
+			t.Fatalf("bad snapshot %s", raw)
+		}
+	}
+	check("false")
+	lock, err := b.profileLock(endpointLockFile)
+	must(t, err)
+	check("true")
+	must(t, lock.Close())
+	check("false")
+	path := filepath.Join(b.path, endpointLockFile)
+	must(t, os.Remove(path))
+	must(t, os.Mkdir(path, 0700))
+	check("unknown")
 }

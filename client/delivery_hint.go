@@ -27,6 +27,12 @@ func (p *Profile) pendingDelivery(e Entry) *PendingDelivery {
 	if e.State == "awaiting_receipt" {
 		note = "Waiting for a receipt. The recipient may already have saved the message."
 	}
+	if e.Foreground {
+		if p.foregroundStopped(e) != "" {
+			return &PendingDelivery{NextAction: "check_delivery", Notice: note + " This review can no longer be verified as active. Check the original receipt. Do not resend."}
+		}
+		return &PendingDelivery{NextAction: "review_foreground", Notice: note + " With permission, both chats can resume review read with the same code and --foreground. Do not resend."}
+	}
 	// Observe the existing lock without creating a file on a read-only query.
 	lock, err := p.openProfileLock(endpointLockFile, os.O_RDWR)
 	if lock != nil {

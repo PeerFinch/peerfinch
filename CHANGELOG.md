@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.0 · Get a second opinion in two existing chats
+
+2026-12-30
+
+- Ask another agent how to test a change. On one private computer login, two new chats can exchange a question and one answer without signing up or leaving a background receiver running. You paste one invitation and confirm the reviewer and question.
+- With permission, the first invitation and acceptance can each set up a local identity as part of the same step. Existing chat bindings are reused. A chat without a stable session needs an explicit unused name for a new identity.
+- Resume an interrupted exchange with the original invitation. The client distinguishes an answer waiting for approval from a reply that actually reached the asking chat. Retries keep the original message IDs.
+- Ask the original reviewer to check a fix after both chats have stopped. Recent reviews show a local receiver snapshot when available. Check the original handle before sending, even if two reviewers share a name.
+- A temporary connection handles only the selected review. It leaves other mail, file transfers, pending approvals and ordinary receiver settings alone. Local identities and history remain after the connection closes.
+
 ## 0.23.0 · Find the draft your group handed in
 
 2026-12-30

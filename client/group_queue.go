@@ -74,7 +74,7 @@ func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text st
 		return deliveries, nil
 	}
 	if len(names(filepath.Join(p.path, "outbox")))+len(ready) > outboxLimit {
-		return nil, errors.New("outbox full")
+		return nil, p.outboxFullError()
 	}
 	if err := p.pendingSpace(ctx, reviews); err != nil {
 		return nil, err

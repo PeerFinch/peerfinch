@@ -29,6 +29,7 @@ func (f frame) as(t string) frame { return frame{Type: t, ID: f.ID, Digest: f.Di
 func (f frame) same(g frame) bool { return f.ID == g.ID && f.Digest == g.Digest }
 
 type transfer struct {
+	foreground         *foregroundReview
 	namedReviews       bool
 	checks             bool
 	privateTasks       bool
@@ -52,8 +53,11 @@ type transfer struct {
 }
 
 func (f linkFeatures) stream(p *Profile, peer Contact, via string, send func(frame) error) transfer {
+	if f.foreground != nil {
+		send = f.foreground.sender(send)
+	}
 	return transfer{
-		p: p, peer: peer, via: via, send: send,
+		p: p, peer: peer, via: via, send: send, foreground: f.foreground,
 		namedReviews: f.namedReviews && via == "local",
 		privateTasks: f.privateTasks, replies: f.replies, checks: f.checks && via == "local",
 		names: nameExchange{enabled: f.names, signed: f.signedNames},
@@ -109,6 +113,14 @@ func (t *transfer) load(f frame, folder string) (Entry, []byte, error) {
 	if err := readJSON(t.p.file(folder, f.ID), &e); err != nil {
 		return e, nil, err
 	}
+	if folder == "sent" && e.Foreground != (t.foreground != nil) {
+		return e, nil, errBlocked
+	}
+	if s := t.foreground; s != nil && (e.PackID != "" || e.RelayReceipt || e.Historical ||
+		e.PeerFingerprint != hash(t.peer.Key) || !s.validBody(e.Message, folder == "sent") ||
+		folder == "inbox" && (e.Route != "local" || !e.Replies)) {
+		return e, nil, errReviewData
+	}
 	if e.PeerFingerprint != "" && e.PeerFingerprint != hash(t.peer.Key) {
 		return e, nil, errBlocked
 	}
@@ -158,6 +170,9 @@ func (t *transfer) state(f frame, s string) error {
 	return nil
 }
 func (t *transfer) offer() error {
+	if t.foreground != nil {
+		return t.foreground.offer(t)
+	}
 	if err := t.shareName(); err != nil {
 		return err
 	}
@@ -232,6 +247,14 @@ func (t *transfer) sendPart() error {
 		return nil
 	}
 	f := t.outgoing
+	if s := t.foreground; s != nil {
+		if err := s.refresh(s.ctx); err != nil {
+			return err
+		}
+		if s.outgoing.Message.ID != f.ID || s.outgoing.Digest != f.Digest || !s.validBody(t.hold, true) || !pendingReview(s.outgoing.State) {
+			return errReviewStopped
+		}
+	}
 	if err := t.permit(f, "out"); err != nil {
 		t.body = nil
 		t.txFile.close()
@@ -266,6 +289,11 @@ func (t *transfer) sendFinish() error {
 	return t.send(f.as("finish"))
 }
 func (t *transfer) receive(f frame) error {
+	if t.foreground != nil {
+		if err := t.foreground.checkFrame(t, f); err != nil {
+			return err
+		}
+	}
 	if f.Type == "profile" || f.Type == "profile-signed" {
 		return t.receiveName(f)
 	}
@@ -384,6 +412,9 @@ func (t *transfer) receive(f frame) error {
 			return errProtocol
 		}
 		entry := Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay}
+		// Record how this device received a scoped question. Remote
+		// message fields can never opt a reply into either transport.
+		entry.Foreground = t.foreground != nil
 		entry.Replies = t.directReplies(m)
 		if h, _, ok := parseGroup(m.Text); ok && h.Kind == "past" {
 			entry.Historical = true
@@ -398,7 +429,7 @@ func (t *transfer) receive(f frame) error {
 		}
 		// A retry of the original offer takes the receipt-only path above.
 		// A local notification never gates the receipt or grants permission.
-		if !entry.Historical {
+		if !entry.Historical && t.foreground == nil {
 			t.p.notifyStored(t.peer, f.ID)
 		}
 		if isRelay {

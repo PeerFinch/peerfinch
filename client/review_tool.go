@@ -102,7 +102,7 @@ func (p *Profile) reviewToolResult(ctx context.Context, r reviewRequest) (*mcp.C
 	v, err := p.runReview(ctx, r)
 	// Keep local file names and operating system errors out of tool results.
 	switch err {
-	case nil, errReviewUnavailable, errReviewData, errReviewFull, errReviewRecorded, errReviewStopped, errReviewNoQuestion, errReviewReceiver,
+	case nil, errReviewUnavailable, errReviewData, errReviewFull, errReviewRecorded, errReviewStopped, errReviewNoQuestion, errReviewReceiver, errReviewScopedAnswer,
 		errFollowIdentity, errChatIdentity, errChatConflict, errNoChatIdentity, errMembership, errBlocked, errPendingFull,
 		errWriteTimeout, errWriteCanceled, context.Canceled, context.DeadlineExceeded:
 		return nil, v, err

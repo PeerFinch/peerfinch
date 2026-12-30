@@ -22,6 +22,7 @@ type reviewRecentItem struct {
 	State          string `json:"state"`
 	ReviewAnswerID string `json:"review_answer_id,omitempty"`
 	OnDevice       bool   `json:"on_device"`
+	PeerRunning    *bool  `json:"peer_running,omitempty"`
 }
 
 type reviewRecentPage struct {
@@ -316,15 +317,27 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 	}
 	book := p.localNames()
 	names := map[string]string{}
+	// A lock snapshot helps the owner choose between a temporary review
+	// and ordinary mail. It cannot demonstrate reachability or permission.
+	// Only inspect verified local peers on this page. Never start a
+	// receiver, create a lock file or read another profile's messages.
+	running := map[string]*bool{}
 	for i := range page.Reviews {
 		q := &page.Reviews[i]
 		if _, ok := names[q.Peer]; !ok {
 			peer := peers[q.Peer]
-			card, _ := fresh.find(q.Peer)
+			card, local := fresh.find(q.Peer)
+			if local && q.OnDevice && hash(card.Key) == peer.pin {
+				path := memberPath(p.owner, q.Peer)
+				if checkMemberPath(path) == nil {
+					running[q.Peer] = reviewRunning(&Profile{path: path})
+				}
+			}
 			labels := PeerNames{LocalNames: book.lookup(q.Peer, peer.pin)}
 			names[q.Peer] = p.labelsFor(fresh, Contact{card, peer.policies[0]}, labels).DisplayName
 		}
 		q.DisplayName = names[q.Peer]
+		q.PeerRunning = running[q.Peer]
 	}
 	if err := ctx.Err(); err != nil {
 		return empty, err

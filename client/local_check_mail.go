@@ -252,7 +252,7 @@ func (p *Profile) checkPage(ctx context.Context, pair checkPair, before string) 
 func (p *Profile) checkQueueState(e Entry) string {
 	id := e.Message.ID
 	var q Pending
-	if p.regularMessage("outbox", id) && readJSON(p.file("outbox", id), &q) == nil && q.ID == id && q.Direction == "out" && q.Peer == e.Message.To && q.Digest == e.Digest {
+	if p.regularMessage("outbox", id) && readJSON(p.file("outbox", id), &q) == nil && q.ID == id && q.Direction == e.outboxDirection() && q.Peer == e.Message.To && q.Digest == e.Digest {
 		return ""
 	}
 	if fresh, ok := p.directRecord("sent", id, e.Message.To, e.PeerFingerprint); ok && fresh.Digest == e.Digest && (fresh.State == "delivered" || fresh.State == "refused") {

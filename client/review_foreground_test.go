@@ -1,7 +1,11 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 	"testing/synctest"
@@ -97,4 +101,98 @@ func TestForegroundBoundedAndGuarded(t *testing.T) {
 			t.Fatal("hid contact approval")
 		}
 	})
+}
+
+func observeReview(t *testing.T, p *Profile, code, seconds string) foregroundObservation {
+	t.Helper()
+	var out bytes.Buffer
+	must(t, p.reviewCommand(t.Context(), []string{"status", code, "--foreground", seconds}, nil, &out))
+	var result foregroundObservation
+	must(t, json.Unmarshal(out.Bytes(), &result))
+	if result.Question != nil || result.Answer != nil || result.Receipt != nil || result.Code != "" {
+		t.Fatal("observer exposed mail")
+	}
+	return result
+}
+
+func TestScopedReviewMetadataOfflineWait(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b := localReviewers(t)
+		code := runReview(t, a, "invite").Code
+		original := reviewBytes(t, filepath.Join(a.owner, reviewFile))
+		start := time.Now()
+		if v := runReview(t, a, "status", code, "--wait", "240"); v.State != "waiting" || v.ForegroundStatus != "" || time.Since(start) != 0 {
+			t.Fatal("legacy CLI fast return changed")
+		}
+		input, _ := json.Marshal(reviewInput{Op: "status", Code: code, WaitSeconds: 240})
+		req, err := parseReviewTool(input)
+		must(t, err)
+		v, err := a.runReview(t.Context(), req)
+		must(t, err)
+		if req.foreground != 0 || v.State != "waiting" || v.ForegroundStatus != "" || time.Since(start) != 0 {
+			t.Fatal("MCP wait changed")
+		}
+		if _, err = parseReviewTool([]byte(`{"op":"status","code":"` + code + `","foreground":240}`)); err == nil {
+			t.Fatal("MCP accepted CLI-only argument")
+		}
+		timed := observeReview(t, a, code, "240")
+		if timed.State != "waiting" || timed.ForegroundStatus != "waiting_for_reviewer" || time.Since(start) != 240*time.Second ||
+			timed.SelfForeground || timed.PeerForeground || timed.PeerRunning != nil {
+			t.Fatal("offline status ended early or claimed acceptance")
+		}
+		if !bytes.Equal(original, reviewBytes(t, filepath.Join(a.owner, reviewFile))) {
+			t.Fatal("observer changed invitation")
+		}
+		for _, p := range []*Profile{a, b} {
+			for _, file := range []string{endpointLockFile, foregroundLock(reviewKey(code)), connectorFile, ".review-port-" + reviewKey(code) + ".json"} {
+				if _, e := os.Lstat(filepath.Join(p.path, file)); !os.IsNotExist(e) {
+					t.Fatal("observer created endpoint state", file)
+				}
+			}
+		}
+		start = time.Now()
+		go func() { time.Sleep(125 * time.Second); runReview(t, b, "accept", code, "--from", a.self.Name) }()
+		accepted := observeReview(t, a, code, "240")
+		if accepted.State != "accepted" || accepted.ForegroundStatus != "accepted" || accepted.Peer != b.self.Name || accepted.PeerForeground ||
+			time.Since(start) < 125*time.Second || time.Since(start) > 126*time.Second {
+			t.Fatal("missed offline acceptance")
+		}
+	})
+}
+
+func TestScopedReviewStatusSeparatesReceivers(t *testing.T) {
+	a, b := localReviewers(t)
+	one, two := reviewPair(t, a, b), reviewPair(t, a, b)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	reading := startFG(ctx, b, "", "read", one, "--foreground", "15")
+	awaitFG(t, b, one)
+	match := observeReview(t, a, one, "240")
+	if !match.PeerForeground || match.ForegroundStatus != "peer_foreground" || match.PeerRunning == nil || !*match.PeerRunning ||
+		match.PeerConnectorVersion != version || match.SelfForeground {
+		t.Fatal("incorrect live peer", match)
+	}
+	if wrong := observeReview(t, a, two, "240"); wrong.PeerForeground || wrong.ForegroundStatus != "peer_busy" {
+		t.Fatal("other code advertised as available")
+	}
+	if here := observeReview(t, b, one, "240"); !here.SelfForeground || here.ForegroundStatus != "self_foreground" {
+		t.Fatal("missed same chat")
+	}
+	if old := runReview(t, a, "status", one); old.ForegroundStatus != "" {
+		t.Fatal("ordinary status shape changed")
+	}
+	cancel()
+	if done := <-reading; !errors.Is(done.err, context.Canceled) {
+		t.Fatal("wait did not cancel")
+	}
+	lock, err := b.endpointLock()
+	must(t, err)
+	defer lock.Close()
+	clear, err := b.publishVersion()
+	must(t, err)
+	defer clear()
+	if occupied := observeReview(t, a, one, "240"); occupied.PeerForeground || occupied.ForegroundStatus != "peer_busy" ||
+		occupied.PeerConnectorVersion != version || !b.running() {
+		t.Fatal("regular endpoint misreported or displaced")
+	}
 }

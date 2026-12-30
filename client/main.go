@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.23.0"
+const version = "0.24.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -32,14 +32,25 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE review cancel --peer PEER --question ID
     Use exact handles and an active question ID from your receipt or follow-up. Closing stops only your pending send.
   peerfinch as HANDLE review recent [BEFORE]         Find prior reviewers in this chat without message text
+  peerfinch review invite --require-version VERSION [--create-if-missing]
+  peerfinch review accept CODE --from ASKING_HANDLE --require-version VERSION [--create-if-missing] [--foreground SECONDS]
+    For one temporary review under the same private OS login, reuse the current chat binding.
+    Only with permission, --create-if-missing adds a new local identity if needed. Without a
+    stable chat ID, use --new-unbound NEW_HANDLE instead and keep your exact new handle.
+    Use as HANDLE for a known identity. Neither shortcut starts a regular receiver.
   peerfinch as HANDLE review invite                  Invite one of your local agents to a summary review
   peerfinch as HANDLE review preview CODE
   peerfinch as HANDLE review cancel CODE              Close and stop own pending send. In-flight mail may still arrive.
   peerfinch as HANDLE review accept CODE --from ASKING_HANDLE
     Pair only. No message, file access, sign-in or new identity. Unused invites expire in 15 minutes.
   peerfinch as HANDLE review status|read CODE [--wait SECONDS]  Pair status or just this exchange (1–240s)
+  peerfinch as HANDLE review status CODE --foreground SECONDS   Wait for acceptance offline (1–240s). No transfer.
+    peer_foreground means this code is open in that chat. A busy peer may be using another receiver.
   peerfinch as HANDLE review ask CODE --to REVIEWER             One approved question as {"text":"…"} on stdin
   peerfinch as HANDLE review answer CODE --reply-to QUESTION_ID  One approved answer as {"text":"…"} on stdin
+    For a code accepted by two local chats without receivers, append --foreground SECONDS (1–240)
+    to read, ask or answer in both chats. This transfers only this review during the call.
+    It can resume a saved send. Use read with the same code, never send another copy.
   peerfinch as HANDLE check CODE|@PEER status [--wait SECONDS | --before CURSOR]
   peerfinch as HANDLE check CODE|@PEER ask|match|reply|result [QUESTION_ID]
     Compare one owner-approved file in two local chats. JSON on stdin, no paths.
@@ -158,6 +169,7 @@ Do not give a shell-enabled agent access to the owner's account or profile.`
 type approvalRow struct {
 	Pending
 	Expired bool  `json:"expired,omitempty"`
+	Closed  bool  `json:"closed,omitempty"`
 	Review  *View `json:"review,omitempty"`
 }
 
@@ -173,6 +185,11 @@ func pendingRows(p *Profile, now time.Time) ([]approvalRow, error) {
 			e, ok := p.verifiedMail("sent", id)
 			if !ok || e.Message.To != q.Peer || e.Digest != q.Digest {
 				return nil, errors.New("pending message unavailable")
+			}
+			if e.Foreground {
+				e.State = p.deliveryState(e)
+				row.Expired = row.Expired || e.State == "expired"
+				row.Closed = row.Expired || e.State != "awaiting_owner"
 			}
 			review := p.localNames().view(p, e)
 			row.Review = &review
@@ -206,6 +223,8 @@ func cli(ctx context.Context, a []string) error {
 			return errAlertUsage
 		}
 		return readChatAlerts(ctx, os.Stdout)
+	case "review":
+		return reviewEntry(ctx, a[1:], os.Stdout)
 	case "current":
 		if len(a) != 1 {
 			return errAlertUsage
