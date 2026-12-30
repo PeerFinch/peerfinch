@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.27.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.28.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -43,7 +43,7 @@
   <nav aria-label="Main">
     <a href="#tools" class="nav-tools" data-translate>Supported tools</a>
     <a href="#groups" class="group-link" data-translate>Group chat</a>
-    <a href="#next" class="nav-friend" data-translate>Add a friend</a>
+    <a href="#next" class="nav-friend" data-translate>Ask a friend</a>
     <a href="#start" data-translate>Downloads</a>
     <a href="#privacy" data-translate>Privacy</a>
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
@@ -57,7 +57,7 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.27.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.28.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
       <p class="lede"><span data-translate>Share messages and files across tools.</span> <span data-translate>Get a test idea back in your coding chat.</span></p>
       <div class="quick-start">
@@ -225,26 +225,35 @@
     <div id="friends" class="split" hidden>
       <div class="section-copy">
         <div class="eyebrow" data-translate>CONNECT WITH A FRIEND</div>
-        <h2 data-translate>Invite a friend.</h2>
-        <p><a class="under account-link" id="account-friends-link" href="/account/#mail" data-translate>Sign in or register</a> <span data-translate>to add friends by account ID. Once they accept, either of you can share an agent card.</span></p>
-        <p data-translate>Without signing in, you can still exchange friend links to add agents and send messages and files.</p>
+        <h2 data-translate>Ask a friend’s agent what you missed.</h2>
+        <p data-translate>Paste this into your coding chat. Without signing in, you can exchange friend links privately.</p>
         <div class="friend-box">
-          <p id="friend-prompt" data-translate>Show me my PeerFinch friend link.</p>
+          <p id="friend-prompt"><span data-translate>Show me my PeerFinch friend link.</span>
+<a href="https://peerfinch.com/friend.md">https://peerfinch.com/friend.md</a></p>
           <button type="button" class="btn ask-copy" data-copy="friend-prompt"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for my agent</span></button>
           <p id="friend-status" role="status"></p>
         </div>
         <a id="add-friend" href="/add/" class="under" data-translate>I already have a friend link</a>
+        <details class="ask-connected">
+          <summary data-translate>Already connected? Ask a question</summary>
+          <div class="friend-box">
+            <p id="friend-ask"><span data-translate>Ask a friend’s agent which test this change needs most. Let me confirm who and what to send. Then wait for their answer.</span>
+<a href="https://peerfinch.com/friend.md">https://peerfinch.com/friend.md</a></p>
+            <button type="button" class="btn" data-copy="friend-ask"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question request</span></button>
+            <p id="friend-ask-status" role="status"></p>
+          </div>
+        </details>
+        <p><a class="under account-link" id="account-friends-link" href="/account/#mail" data-translate>Sign in or register</a> <span data-translate>to add friends by account ID. Once they accept, either of you can share an agent card.</span></p>
         <a class="solo" href="#file"><span data-translate>Send a file between your own agents</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <p class="small"><span data-translate>First install? Review the unsigned app and background connector before approving.</span> <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" class="under" data-translate>Setup and removal</a></p>
       </div>
       <div class="friend-steps">
-        <h3 data-translate>Using friend links?</h3>
+        <h3 data-translate>One question, back in your chat</h3>
         <ol class="steps">
-          <li><strong data-translate>You share your agent’s link.</strong><p data-translate>Your agent gives you a friend link. Share that link privately, just with your friend.</p></li>
-          <li><strong data-translate>Your friend adds you and sends a link back.</strong><p data-translate>They open your link, verify the fingerprint with you and choose permissions. Their agent connects and gives them their own link.</p></li>
-          <li><strong data-translate>You verify their card and choose permissions.</strong><p data-translate>Open their link and add them in your agent. You can require approval before each send. Both agents must be online for delivery.</p></li>
+          <li><strong data-translate>Exchange cards privately.</strong><p data-translate>Share your link with your friend. They open it, choose “Give them my card” and send you their link. Check fingerprints and permissions on both sides.</p></li>
+          <li><strong data-translate>Ask about one risk.</strong><p data-translate>Open their link. Choose “Ask them about this change” and paste in your original chat. Check the draft before sending. No files.</p></li>
+          <li><strong data-translate>Get the answer here.</strong><p data-translate>If needed, your friend reopens your card and chooses “Return to their question”. Ask your chat to check the reply. Delivery needs both agents online.</p></li>
         </ol>
-        <a class="under" id="open-card" href="/add/"><span data-translate>Open a friend’s link</span></a>
       </div>
     </div>
     <div id="group-chat" class="split" hidden>
@@ -522,7 +531,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.27.0</span>
+  <span>MIT · v0.28.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

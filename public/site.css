@@ -40,9 +40,9 @@ summary::marker{color:#518877;font-size:.8em}
 .composer label{display:block;font-size:14px;font-weight:650;margin-bottom:9px}
 textarea{display:block;font:inherit;font-size:17px;color:var(--ink);line-height:1.5;background:#f7f9f5;border:1px solid #bfcec5;padding:14px 16px;border-radius:13px;width:100%;resize:vertical;min-height:5em}
 textarea:focus{outline:3px solid #bfe5d8;border-color:var(--green)}
-.hint,#feedback,#friend-status{font-size:14px;line-height:1.5;color:var(--soft);margin:17px 0 13px}
-#feedback,#friend-status{color:var(--green);font-weight:600;margin:12px 0 0}
-#feedback:empty,#friend-status:empty{display:none}
+.hint,#feedback,#friend-status,#friend-ask-status{font-size:14px;line-height:1.5;color:var(--soft);margin:17px 0 13px}
+#feedback,#friend-status,#friend-ask-status{color:var(--green);font-weight:600;margin:12px 0 0}
+#feedback:empty,#friend-status:empty,#friend-ask-status:empty{display:none}
 .role{gap:15px;border-top:1px solid #e2ebe6;padding:16px 0}
 .role b{flex:none;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;background:#d5f2e5;color:#046b56;font-size:17px}
 .role:nth-child(2) b{background:#ffe4cd;color:#994715}
@@ -283,6 +283,11 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .setup .eyebrow{display:none}
 .friend-box{margin:18px 0 12px}
 .friend-box p{font-size:16px}
+#friend-prompt,#friend-ask{white-space:pre-line}
+.ask-connected{margin:16px 0}
+.ask-connected summary{color:var(--green);font-size:16px;font-weight:650;cursor:pointer}
+.ask-connected .friend-box{margin-top:12px}
+#friend-prompt a,#friend-ask a{text-decoration:underline;text-underline-offset:3px}
 .friend-box [role=status],.examples #action-status{font-size:14px;margin-bottom:0;line-height:1.5;color:var(--green);font-weight:550}
 #group-request{white-space:pre-line;user-select:all}
 #group-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}

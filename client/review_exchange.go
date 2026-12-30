@@ -396,7 +396,7 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 		}
 		book.Items[req.key] = r
 		return nil, writeJSON(path, book)
-	}, 0, nil, r.named(), req.foreground > 0)
+	}, 0, messageMode{namedReview: r.named(), foreground: req.foreground > 0})
 	if errors.Is(err, errPendingFull) {
 		// An incoming request can still take the last slot. Only this
 		// explicit rejection proves that the outbox was never published.

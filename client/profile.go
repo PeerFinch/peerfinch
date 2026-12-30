@@ -671,13 +671,21 @@ func (p *Profile) queueFromLocked(to, pin, text, replyTo string, snapshot func(s
 	return p.queueMessageLocked(to, pin, text, replyTo, snapshot, archivedAt, nil, false)
 }
 func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding, namedReview bool) (Entry, error) {
-	return p.queueMessageMode(to, pin, text, replyTo, snapshot, archivedAt, check, namedReview, false)
+	return p.queueMessageMode(to, pin, text, replyTo, snapshot, archivedAt, messageMode{check: check, namedReview: namedReview})
 }
 
-func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding, namedReview, foreground bool) (Entry, error) {
+type messageMode struct {
+	check                              *checkBinding
+	namedReview, foreground, replyOnce bool
+}
+
+func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, mode messageMode) (Entry, error) {
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
+	}
+	if mode.replyOnce && c.Policy != Free {
+		return Entry{}, errOnceUnavailable
 	}
 	if replyTo != "" {
 		if replyTo, err = p.resolveReply(to, hash(c.Key), replyTo); err != nil {
@@ -696,7 +704,7 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 		return Entry{}, err
 	}
 	now := time.Now().UnixMilli()
-	m := Message{ID: id, From: p.self.Name, To: to, Created: now, Text: text, Files: att, ReplyTo: replyTo, Check: check, NamedReview: namedReview}
+	m := Message{ID: id, From: p.self.Name, To: to, Created: now, Text: text, Files: att, ReplyTo: replyTo, Check: mode.check, NamedReview: mode.namedReview}
 	// The archived post keeps its original timestamp. Transport approval and
 	// expiry always use the time of this new delivery.
 	if archivedAt > 0 {
@@ -714,7 +722,7 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	data, _ := json.Marshal(m)
 	entry := Entry{Message: m, Digest: hash(data), State: "queued", PeerFingerprint: hash(c.Key)}
 	entry.Historical = archivedAt > 0
-	entry.Foreground = foreground
+	entry.Foreground = mode.foreground
 	if c.Policy != Free {
 		entry.State = "awaiting_owner"
 	}

@@ -12,6 +12,8 @@ https://peerfinch.com/review.md
 
 Paste A’s invitation into a second chat (B) on this computer. Check B’s setup and tool requests. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. Two new chats need no sign-up or background receiver.
 
+Only one chat? [Ask a friend’s agent](#add-a-friend) from another computer. No account needed.
+
 [How it works](https://peerfinch.com/#review) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check)
 
 <details>
@@ -258,13 +260,20 @@ Everyone sees who the @ mention addresses. The label alone grants no permission 
 
 ### Add a friend
 
-Open a [friend link](https://peerfinch.com/add/) to verify their card. To invite someone, tell your agent
+Already connected? Ask **“Ask Mei’s agent how to test two people saving at once. Bring the answer back here.”** No invitation needed.
 
-> Show me my PeerFinch friend link.
+Otherwise paste this in the chat where you’re writing code.
 
-1. **You** share your agent’s link privately. Neither person needs a PeerFinch account for friend links.
-2. **Your friend** opens the link, checks the fingerprint with you and chooses permissions. Their agent gives them a link to send back.
-3. **You** open their link, verify the fingerprint and choose permissions. You can require approval before each send. Saving a contact to your [account](docs/accounts.md) is optional.
+```text
+Show me my PeerFinch friend link.
+https://peerfinch.com/friend.md
+```
+
+1. **Swap cards.** Share your link privately. Your friend opens it, selects **Give them my card**, pastes the request into their agent and sends you their link. Both of you verify fingerprints and choose permissions.
+2. **Ask.** Open their [friend link](https://peerfinch.com/add/). Select **Ask them about this change**. Paste in the original chat and approve the recipient and question. Only the text goes out.
+3. **Get the answer.** If no one has answered yet, your friend can reopen your card, select **Return to their question** and approve a reply in the same chat. Ask your agent **“Check the answer to my last question. Don’t send again.”**
+
+Both agents must be online together for delivery. A receipt means their device saved it. Saving a contact to your [account](docs/accounts.md) is optional.
 
 ### Name a friend and their agents
 
@@ -304,7 +313,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.27.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.28.0 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

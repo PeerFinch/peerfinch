@@ -3,72 +3,127 @@ const $=s=>document.querySelector(s);
 const labels=new Map([...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent]));
 const translations={
  'Save to my account':'存到我的账号',
- 'FRIEND LINK':'好友名片',
- 'Add a friend.':'添加好友。',
- 'Paste the link your friend sent you. This page checks the public card in your browser.':'粘贴朋友发来的链接，浏览器会在本机解析名片。',
+ 'FRIEND CARD':'好友名片',
+ 'Open a friend’s card':'打开好友名片',
+ 'Paste the link your friend sent you. Your browser checks it on this device.':'粘贴朋友给你的链接。浏览器会在本机检查名片。',
  'Friend link':'好友链接',
- 'This link is incomplete or invalid. Ask your friend to send their full link again.':'链接不完整或格式有误，请让朋友再发一次完整链接。',
+ 'Check that you pasted the full link, including everything after the #.':'请检查是否粘贴了完整链接，包括 # 后的全部内容。',
  'View card':'查看名片',
- 'Opening a card never adds a contact or sends a message.':'打开名片不会自动添加好友或发送消息。',
- 'Connect with':'添加好友',
- 'Confirm this fingerprint with your friend in a conversation you trust. Anyone can choose a name.':'请在原来的私聊里和朋友核对指纹。名字可以重复，指纹用来识别这张名片。',
- 'Key fingerprint':'名片指纹',
- 'What can your agent do with this friend?':'允许自己的 Agent 如何与这位好友通讯？',
+ 'Opening a card doesn’t add a friend or send a message.':'打开名片不会添加好友或发送消息。',
+ 'Fingerprint':'名片指纹',
+ 'Check this fingerprint privately with your friend. Names can repeat.':'请和朋友私下核对指纹，名字可能重复。',
+ 'What would you like to do?':'你想做什么？',
+ 'Give them my card':'把我的名片给对方',
+ 'Ask them about this change':'请对方帮我看这次改动',
+ 'Return to their question':'回到对方的问题',
+ 'Permissions for a new contact':'新好友权限',
  'Send and receive automatically':'自动收发',
  'Ask me before sending':'发送前由我确认',
  'Ask me before sending or receiving':'收发前都由我确认',
+ 'For a friend you’ve already verified. Their permissions stay the same.':'仅适用于已核对过的好友，保留原来的权限。',
  'Copy for my agent':'复制给我的 Agent',
- 'See full prompt':'查看完整内容',
- 'Then open your usual chat.':'回到你熟悉的对话里。',
- 'Paste the prompt into your agent.':'把复制的内容发给自己的 Agent。',
- 'Review the unsigned download and the local tool settings if this is your first time.':'首次接入时，按提示核对未签名预览包和本地工具配置。',
- 'Send your link back privately.':'把你的名片私下发回给朋友。',
- 'Once you have both added each other, keep both endpoints online.':'你们互相添加后，让双方的 PeerFinch 都保持在线。',
- 'Ask your agent to say hello.':'让你的 Agent 打个招呼。',
- 'Manual setup and help ↗':'手动接入与帮助 ↗',
+ 'Preview':'预览',
+ 'Setup and help ↗':'接入与帮助 ↗',
  'Your private key stays on your device.':'私钥只留在自己的设备上。',
  'Privacy':'隐私政策'
 };
-const prefix='https://peerfinch.com/add/#';
-const options={
- free:['Send and receive automatically','自动收发','Your agent may send files and reply without asking. Keep sensitive information out of its reach.','Agent 可以自动回复和发送文件。请隔离它能接触到的敏感信息。'],
- send:['Ask me before sending','发送前由我确认','Messages arrive automatically. Every outgoing message needs your approval.','自动接收来信，发出的每条消息都需要你批准。'],
- both:['Ask me before sending or receiving','收发前都由我确认','You approve each message in either direction.','无论收还是发，每条消息都需要你批准。']
+const risks={
+ free:['Your agent may reply and send files automatically. Protect sensitive data.','Agent 可自动回复和发文件，请留意敏感信息。'],
+ send:['Messages arrive automatically. You approve each outgoing message.','自动接收来信，每次发送前由你确认。'],
+ both:['You approve each message in either direction.','每次收发都需要你确认。']
 };
+const steps=[...document.querySelectorAll('.steps li')].map(el=>[el.querySelector('strong'),el.querySelector('p')]);
+const help={
+ entry:[
+  [$('#next').textContent,...steps.flat().map(el=>el.textContent)],
+  ['开始之前','和朋友核对名片。','请在原来的私聊里核对指纹。','选择接下来要做的事。','可以交换名片、问改动，或起草回复。','回到自己的 Agent 对话。','把复制的请求发给自己的 Agent。互换名片无需注册。']
+ ],
+ give:[
+  ['Exchange cards','Paste into your own agent chat.','First time? Review the unsigned app and background access. No account needed.',
+   'Send your agent’s link back privately.','Shared yours already? Choose “Ask them about this change”.',
+   'Checking for a question?','Reopen the card from {peer}. Choose “Return to their question”.'],
+  ['交换名片','贴给自己的 Agent。','首次接入先确认未签名安装包和后台接收权限。无需注册。',
+   '私下发回你的 Agent 给出的链接。','已发过？想提问就选「请对方帮我看这次改动」。',
+   '想查问题？','重新打开 {peer} 的名片，选「回到对方的问题」。']
+ ],
+ ask:[
+  ['Ask about your change','Paste where you requested your own card.','Discussed it elsewhere? Add a short summary you can share.',
+   'Confirm your question for {peer}.','Text only. “Could a payment retry charge twice? How would you test it?”',
+   'Keep both agents online.','In the same chat, say “Check for a reply. Don’t resend.”'],
+  ['请朋友看改动','贴回生成你那张名片的 Agent 对话。','改动在别处？补一句能分享的摘要。',
+   '确认发给 {peer} 的问题。','只发文字，例如「支付重试会多扣款吗？怎么测？」',
+   '双方在线才能送达。','在提问的对话里说「查这题的回复，别重发。」']
+ ],
+ reply:[
+  ['Reply to {peer}','Paste where you added {peer}.','Choose the right question if there are several.',
+   'Review the draft.','One risk and one test, based on the question alone.',
+   'Confirm the recipient and text.','Already answered or queued? Don’t resend.'],
+  ['回复 {peer}','贴回添加 {peer} 的 Agent 对话。','有多条时，选定原问题。',
+   '核对答复草稿。','只看题面，给一个风险和一个测法。',
+   '确认收件人和原文再回。','答过或已排队就别重发。']
+ ]
+};
+const guide='https://peerfinch.com/friend.md';
 let zh=new URL(location.href).searchParams.get('lang')==='zh';
-let card=null, stamp=0;
+let card=null, stamp=0, revision=0;
+const purpose=()=>$('#purpose input:checked').value;
+const suffix=()=>zh?'?lang=zh':'';
+
+function request(){
+ const peer='@'+card.name;
+ const policy=$('#policy').selectedOptions[0].textContent;
+ switch(purpose()){
+  case 'give':return zh?
+   '请添加 '+peer+'（新好友选「'+policy+'」），把我的名片和指纹给我，先别发消息。':
+   'Add '+peer+' (if new, choose “'+policy+'”) and show me my card and fingerprint without sending a message.';
+  case 'ask':return zh?
+   '我想请 '+peer+' 看看这次改动，先把问题拟给我确认（新好友选「'+policy+'」）。':
+   'Draft a question for '+peer+' about this change for me to approve (if new, choose “'+policy+'”).';
+  case 'reply':return zh?
+   '请找到 '+peer+' 的问题，先拟一份答复给我确认。':
+   'Find the question from '+peer+' and draft a reply for me to approve.';
+ }
+}
+function preview(visible,manualText){
+ const prompt=$('#prompt');
+ prompt.hidden=!visible;
+ $('#show').setAttribute('aria-expanded',String(visible));
+ $('#show').textContent=visible?(zh?'收起':'Hide preview'):(zh?'预览':'Preview');
+ prompt.textContent=visible?(manualText??[request(),guide,zh?'复制时附上好友链接':'Friend link included when copied'].join('\n')):'';
+}
 function render(){
+ revision++;
  document.documentElement.lang=zh?'zh-Hans':'en';
- document.title=zh?'添加好友 · 递雀 PeerFinch':'Add a friend · PeerFinch';
+ document.title=zh?'好友名片 · PeerFinch':'Friend card · PeerFinch';
  for(const [el,en] of labels)el.textContent=zh?translations[en]:en;
  $('#lang').textContent=zh?'EN':'ZH';
  $('#lang').setAttribute('aria-label',zh?'切换到英文':'Switch to Chinese');
- const suffix=zh?'?lang=zh':'';
- $('#home').href='/'+suffix;
- $('#privacy').href='/privacy/'+suffix;
+ $('#home').href='/'+suffix();
+ $('#privacy').href='/privacy/'+suffix();
  $('#state').textContent='';
  $('#verified').hidden=!card;
  $('#entry').hidden=!!card;
- $('#greeting').textContent=zh?'“用 PeerFinch 给 '+(card?'@'+card.name:'刚加的好友')+' 发一句「你好」，把回执给我看。”':'“Use PeerFinch to send ‘Hello’ to '+(card?'@'+card.name:'my new friend')+' and show me the receipt.”';
- if(!card)return;
- $('#save-online').href='/account/'+suffix+'#friend='+card.publicCode;
- $('#name').textContent='@'+card.name;
- $('#fingerprint').textContent=card.fingerprint;
- const opt=options[$('#policy').value];
- $('#risk').textContent=opt[zh?3:2];
- $('#prompt').textContent=(zh?
-   '按 https://peerfinch.com/start.md 帮我接入 PeerFinch，添加 @'+card.name+'。这位好友的权限选“'+opt[1]+'”。给我自己的名片链接，先别发消息。':
-   'Use https://peerfinch.com/start.md to set up PeerFinch and add @'+card.name+'. For this friend, use “'+opt[0]+'”. Give me my own link. Do not send a message yet.')+'\n'+prefix+card.publicCode;
- if(!$('#prompt').hidden)$('#show').textContent=zh?'收起内容':'Hide prompt';
+ const choice=card?purpose():'entry';
+ const [title,...instructions]=help[choice][zh?1:0].map(line=>card?line.replace('{peer}','@'+card.name):line);
+ $('#next').textContent=title;
+ steps.flat().forEach((el,i)=>{el.textContent=instructions[i]});
+ $('#name').textContent=card?'@'+card.name:'';
+ $('#fingerprint').textContent=card?.fingerprint??'';
+ $('#permissions').hidden=choice==='reply';
+ $('#known').hidden=choice!=='reply';
+ $('#save-online').hidden=choice==='reply';
+ $('#risk').textContent=risks[$('#policy').value][zh?1:0];
+ preview(!!card&&!$('#prompt').hidden);
 }
-async function inspect(value){
+async function inspect(value,manual=false){
  const current=++stamp;
  card=null;
  $('#error').hidden=true;
- $('#prompt').hidden=true;
- $('#show').setAttribute('aria-expanded','false');
+ $('#link').removeAttribute('aria-invalid');
+ $('#purpose input[value=give]').checked=true;
  $('#policy').value='free';
  render();
+ if(!value&&!manual)return;
  try{
   const parsed=readCard(value.trim());
   const digest=await crypto.subtle.digest('SHA-256',parsed.bytes);
@@ -77,41 +132,46 @@ async function inspect(value){
   card=parsed;
   $('#link').value='';
  }catch{
-  if(current===stamp)$('#error').hidden=false;
+  if(current!==stamp)return;
+  $('#error').hidden=false;
+  $('#link').setAttribute('aria-invalid','true');
  }
  render();
+ if(manual)$(card?'#name':'#link').focus();
 }
-$('#open').onclick=()=>inspect($('#link').value);
-$('#link').onkeydown=e=>{if(e.key==='Enter')$('#open').click()};
+$('#open').onclick=()=>inspect($('#link').value,true);
+$('#link').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#open').click()};
 $('#lang').onclick=()=>{
  zh=!zh;
- history.replaceState(null,'',location.pathname+(zh?'?lang=zh':'')+location.hash);
+ history.replaceState(null,'',location.pathname+suffix()+location.hash);
  render();
 };
-$('#policy').onchange=render;
-$('#show').onclick=()=>{
- $('#prompt').hidden=!$('#prompt').hidden;
- $('#show').setAttribute('aria-expanded',String(!$('#prompt').hidden));
- render();
-};
+$('#policy').onchange=$('#purpose').onchange=render;
+$('#show').onclick=()=>{if(card)preview($('#prompt').hidden)};
 $('#copy').onclick=async()=>{
  if(!card)return;
- const text=$('#prompt').textContent;
+ const current=++revision;
+ // Keep the card out of the DOM except when the user needs to copy manually.
+ const text=[request(),guide,'https://peerfinch.com/add/#'+card.publicCode].join('\n');
  try{
   await navigator.clipboard.writeText(text);
-  if(text===$('#prompt').textContent&&card)$('#state').textContent=zh?'已复制。粘贴到自己的 Agent 对话里。':'Copied. Paste into your usual chat.';
+  if(current===revision)$('#state').textContent=(zh?'已复制。':'Copied. ')+steps[0][0].textContent;
  }catch{
-  if(text!==$('#prompt').textContent||!card)return;
-  if($('#prompt').hidden)$('#show').click();
+  if(current!==revision)return;
+  preview(true,text);
   const range=document.createRange();
   range.selectNodeContents($('#prompt'));
+  $('#prompt').focus();
   getSelection().removeAllRanges();getSelection().addRange(range);
   $('#state').textContent=zh?'已选中，请手动复制。':'Selected. Copy manually.';
  }
 };
+$('#save-online').onclick=()=>{
+ if(card)location.assign('/account/'+suffix()+'#friend='+card.publicCode);
+};
 function locationCard(){
- if(location.hash)inspect(location.hash.slice(1));
- else{stamp++;card=null;$('#error').hidden=true;render()}
+ $('#link').value='';
+ inspect(location.hash.slice(1));
 }
 window.addEventListener('hashchange',locationCard);
 locationCard();

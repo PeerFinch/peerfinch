@@ -358,31 +358,35 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if err != nil {
 			return err
 		}
-		recipient, pin, err := p.resolveTarget(args[1])
-		if err != nil {
-			return err
-		}
 		data, err := io.ReadAll(io.LimitReader(in, MaxText*6+4097))
 		if err != nil || !utf8.Valid(data) || len(data) > MaxText*6+4096 {
 			return errProtocol
 		}
 		var body struct {
-			Text    string     `json:"text"`
-			Files   []string   `json:"files"`
-			ReplyTo messageRef `json:"reply_to"`
+			Text      string     `json:"text"`
+			Files     []string   `json:"files"`
+			ReplyTo   messageRef `json:"reply_to"`
+			ReplyOnce onceFlag   `json:"reply_once"`
+
+			WaitForReply waitSeconds `json:"wait_for_reply"`
 		}
 		reader := json.NewDecoder(strings.NewReader(string(data)))
 		reader.DisallowUnknownFields()
-		if reader.Decode(&body) != nil || reader.Decode(new(any)) != io.EOF {
+		if err := reader.Decode(&body); errors.Is(err, errWaitQuestion) {
+			return err
+		} else if err != nil || reader.Decode(new(any)) != io.EOF {
 			return errors.New("supply a JSON object with text and/or files and optional reply_to on standard input")
 		}
-		entry, err := p.queueDirect(ctx, recipient, pin, body.Text, body.Files, string(body.ReplyTo))
+		entry, err := p.queueSend(ctx, SendInput{
+			To: args[1], Text: body.Text, Files: body.Files, ReplyTo: body.ReplyTo,
+			ReplyOnce: body.ReplyOnce, WaitForReply: body.WaitForReply,
+		}, data, true)
 		if err != nil {
 			return err
 		}
 		if entry.State == "queued" {
 			timeout := 30 * time.Second
-			if c, e := p.get(recipient); e == nil {
+			if c, e := p.get(entry.Message.To); e == nil {
 				if mine, local := p.relation(c.Card); mine && local {
 					other := Profile{path: memberPath(p.owner, c.Name)}
 					if !other.running() {
@@ -397,7 +401,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			cancel()
 			<-done
 		}
-		return emit(p.sendOutput(entry))
+		return emit(p.sendResult(ctx, entry, body.WaitForReply))
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
 }

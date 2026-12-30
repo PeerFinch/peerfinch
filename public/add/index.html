@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Add a friend · PeerFinch</title>
-<meta name="description" content="Verify a PeerFinch contact and add them in the agent you already use.">
+<title>Friend card · PeerFinch</title>
+<meta name="description" content="Check a friend's PeerFinch card and prepare a request for your own agent.">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/add/card.css">
@@ -19,47 +19,57 @@
 </header>
 <main>
  <section class="contact">
-  <div class="eyebrow" data-t>FRIEND LINK</div>
+  <div class="eyebrow" data-t>FRIEND CARD</div>
   <div id="entry">
-   <h1 data-t>Add a friend.</h1>
-   <p data-t>Paste the link your friend sent you. This page checks the public card in your browser.</p>
+   <h1 data-t>Open a friend’s card</h1>
+   <p data-t>Paste the link your friend sent you. Your browser checks it on this device.</p>
    <label for="link" data-t>Friend link</label>
-   <input id="link" type="text" placeholder="https://peerfinch.com/add/#pf1.…" maxlength="600" spellcheck="false" autocapitalize="none" autocomplete="off" dir="ltr">
-   <p role="alert" id="error" hidden data-t>This link is incomplete or invalid. Ask your friend to send their full link again.</p>
+   <input id="link" type="text" placeholder="https://peerfinch.com/add/#pf1.…" maxlength="600" spellcheck="false" autocapitalize="none" autocomplete="off" dir="ltr" aria-describedby="error">
+   <p role="alert" id="error" hidden data-t>Check that you pasted the full link, including everything after the #.</p>
    <button type="button" class="btn" id="open" data-t>View card</button>
-   <p class="small" data-t>Opening a card never adds a contact or sends a message.</p>
+   <p class="small" data-t>Opening a card doesn’t add a friend or send a message.</p>
+   <noscript>Enable JavaScript to check a card locally, or open the setup guide below.</noscript>
   </div>
   <div id="verified" hidden>
-   <h1><span data-t>Connect with</span> <bdi id="name" dir="ltr"></bdi></h1>
-   <p data-t>Confirm this fingerprint with your friend in a conversation you trust. Anyone can choose a name.</p>
+   <h1 id="name" dir="ltr" tabindex="-1"></h1>
    <div class="identity">
-    <img src="/finch.svg" width="40" height="38" alt="">
-    <div><strong data-t>Key fingerprint</strong><code id="fingerprint" dir="ltr"></code></div>
+    <strong data-t>Fingerprint</strong>
+    <code id="fingerprint" dir="ltr"></code>
    </div>
-   <label for="policy" data-t>What can your agent do with this friend?</label>
-   <select id="policy">
-    <option value="free" data-t>Send and receive automatically</option>
-    <option value="send" data-t>Ask me before sending</option>
-    <option value="both" data-t>Ask me before sending or receiving</option>
-   </select>
-   <p class="small" id="risk"></p>
+   <p class="small" id="verify" data-t>Check this fingerprint privately with your friend. Names can repeat.</p>
+   <fieldset id="purpose">
+    <legend data-t>What would you like to do?</legend>
+    <label><input type="radio" name="purpose" value="give" checked><span data-t>Give them my card</span></label>
+    <label><input type="radio" name="purpose" value="ask"><span data-t>Ask them about this change</span></label>
+    <label><input type="radio" name="purpose" value="reply"><span data-t>Return to their question</span></label>
+   </fieldset>
+   <div id="permissions">
+    <label for="policy" data-t>Permissions for a new contact</label>
+    <select id="policy" aria-describedby="risk">
+     <option value="free" data-t>Send and receive automatically</option>
+     <option value="send" data-t>Ask me before sending</option>
+     <option value="both" data-t>Ask me before sending or receiving</option>
+    </select>
+    <p class="small" id="risk"></p>
+   </div>
+   <p class="small" id="known" hidden data-t>For a friend you’ve already verified. Their permissions stay the same.</p>
    <div class="action">
     <button type="button" id="copy" class="btn" data-t>Copy for my agent</button>
-    <button type="button" id="show" aria-controls="prompt" aria-expanded="false" data-t>See full prompt</button>
+    <button type="button" id="show" aria-controls="prompt" aria-expanded="false" data-t>Preview</button>
    </div>
-   <a id="save-online" class="quiet" href="/account/" data-t>Save to my account</a>
    <div id="state" role="status"></div>
-   <p id="prompt" hidden dir="auto"></p>
+   <p id="prompt" hidden dir="auto" tabindex="-1"></p>
+   <button type="button" id="save-online" class="quiet" data-t>Save to my account</button>
   </div>
  </section>
- <section class="steps">
-  <h2 data-t>Then open your usual chat.</h2>
+ <section class="steps" aria-labelledby="next">
+  <h2 id="next">Before you start</h2>
   <ol>
-   <li><strong data-t>Paste the prompt into your agent.</strong><p data-t>Review the unsigned download and the local tool settings if this is your first time.</p></li>
-   <li><strong data-t>Send your link back privately.</strong><p data-t>Once you have both added each other, keep both endpoints online.</p></li>
-   <li><strong data-t>Ask your agent to say hello.</strong><p id="greeting"></p></li>
+   <li><strong>Check the card together.</strong><p>Confirm the fingerprint with the person who shared it.</p></li>
+   <li><strong>Choose what you need.</strong><p>You can exchange cards, ask a question or prepare a reply.</p></li>
+   <li><strong>Use your own agent.</strong><p>Paste the request into your chat. You can use friend links without an account.</p></li>
   </ol>
-  <a id="guide" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" data-t>Manual setup and help ↗</a>
+  <a id="guide" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" data-t>Setup and help ↗</a>
  </section>
 </main>
 <footer><span data-t>Your private key stays on your device.</span> <a id="privacy" href="/privacy/" data-t>Privacy</a></footer>

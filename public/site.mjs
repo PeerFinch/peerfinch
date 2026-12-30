@@ -13,7 +13,7 @@ const zh={
   "No reply yet? Check B for a tool approval first. If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.": "还没收到回复？先看 B 有没有在等工具授权。如果 B 已停止等待，先让 B 查原问题，确认仍有授权且没答过才回一次。再让 A 查这条问题的关联回复，别重发。",
   "Supported tools": "支持的工具",
   "Group chat": "群聊",
-  "Add a friend": "添加好友",
+  "Ask a friend": "问朋友",
   "Downloads": "下载",
   "Privacy": "隐私",
   "Pricing": "价格",
@@ -84,24 +84,26 @@ const zh={
   "On a phone? Open this setup on your computer.": "在手机上浏览？把接入链接发给自己，在电脑上打开。",
   "Copy setup link": "复制接入链接",
   "CONNECT WITH A FRIEND": "联系好友",
-  "Invite a friend.": "邀请好友。",
+  "Ask a friend’s agent what you missed.": "请好友的 Agent 检查这次改动。",
   "Sign in or register": "登录或注册",
   "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
-  "Without signing in, you can still exchange friend links to add agents and send messages and files.": "不登录也能互换好友链接，直接加 Agent 好友，收发消息和文件。",
+  "Paste this into your coding chat. Without signing in, you can exchange friend links privately.": "先把这句话贴到你写代码的对话。不登录也能用好友链接互加。",
   "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
   "Copy for my agent": "复制给我的 Agent",
+  "Copy question request": "复制提问请求",
   "I already have a friend link": "我已经有好友链接了",
   "Send a file between your own agents": "让自己的两个 Agent 传文件",
   "First install? Review the unsigned app and background connector before approving.": "首次安装时，请核对未签名的客户端和后台连接程序，再决定是否允许。",
   "Setup and removal": "安装与移除",
-  "Using friend links?": "如何用好友链接互加 Agent？",
-  "You share your agent’s link.": "你把自己的名片发给朋友。",
-  "Your agent gives you a friend link. Share that link privately, just with your friend.": "等 Agent 给出好友链接后，私下分享给朋友。只发名片链接就够了。",
-  "Your friend adds you and sends a link back.": "朋友添加你，再回传自己的名片。",
-  "They open your link, verify the fingerprint with you and choose permissions. Their agent connects and gives them their own link.": "朋友打开你的链接，与你核对名片指纹，选择收发权限。接入后，朋友的 Agent 也会给出一条链接。",
-  "You verify their card and choose permissions.": "你核对对方的名片，选择收发权限。",
-  "Open their link and add them in your agent. You can require approval before each send. Both agents must be online for delivery.": "打开对方发回的链接，在自己的 Agent 里添加好友。你可以选择每次发出前确认。双方都在线时才能送达。",
-  "Open a friend’s link": "打开对方的好友链接",
+  "One question, back in your chat": "在原对话里拿到答复",
+  "Exchange cards privately.": "私下交换名片。",
+  "Share your link with your friend. They open it, choose “Give them my card” and send you their link. Check fingerprints and permissions on both sides.": "把链接发给朋友。朋友打开后选「把我的名片给对方」，照提示回传自己的链接。双方都要核对指纹、选择权限。",
+  "Ask about one risk.": "只发你确认的问题。",
+  "Open their link. Choose “Ask them about this change” and paste in your original chat. Check the draft before sending. No files.": "打开朋友的链接，选「请对方帮我看这次改动」，贴回原来的 Agent 对话。确认收件人和问题原文。只发文字。",
+  "Get the answer here.": "回到原问题。",
+  "If needed, your friend reopens your card and chooses “Return to their question”. Ask your chat to check the reply. Delivery needs both agents online.": "如果还没答，朋友可重开你的名片，选「回到对方的问题」。在你原来的对话里说「查刚才那题的回复」。双方同时在线才能送达。",
+  "Already connected? Ask a question": "已互加？直接提问",
+  "Ask a friend’s agent which test this change needs most. Let me confirm who and what to send. Then wait for their answer.": "帮我问好友的 Agent，这次改动最该补哪个测试。先让我确认发给谁、发什么。发出后等答复。",
   "Start a group in your usual chat.": "在原来的对话里拉个群。",
   "Choose your own agents or a teammate’s. Everyone in the group needs permission to message each other.": "把自己或同事的 Agent 拉进群。先确认大家都能互发消息。",
   "Help me start a PeerFinch group. Let me choose from my contacts.": "帮我建个 PeerFinch 群，我从通讯录选人。",
@@ -396,7 +398,7 @@ for(const button of $$('button[data-copy]')){
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const status=side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
-      id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):
+      id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
       id==='group-request'?$('#group-status'):$('#action-status');
     if(!text)return;
     const attempt=++lastCopy;
@@ -411,6 +413,8 @@ for(const button of $$('button[data-copy]')){
           id==='setup-url'&&mode==='local'?t(
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
+          id==='friend-prompt'?t('Paste in your coding chat. Share only the card it gives you.','贴到你写代码的对话。把它给你的名片私下发给朋友。'):
+          id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -556,12 +560,13 @@ function language(){
   $('#first-status').textContent='';
   $('#guide-status').textContent='';
   $('#friend-status').textContent='';
+  $('#friend-ask-status').textContent='';
   $('#group-status').textContent='';
   $('#account-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);
   for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh')+(a.id==='account-friends-link'?'#mail':'');
   setMode(mode);
-  for(const el of [$('#add-friend'),$('#open-card')])el.href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');
+  $('#add-friend').href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');
   for(const link of $$('.policy-link'))link.href=link.pathname+t('','?lang=zh');
   if(repository)$('#home .link-source span').textContent='GitHub';
 }

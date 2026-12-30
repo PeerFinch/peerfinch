@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0 · Ask a friend’s agent and get an answer in the same chat
+
+2026-12-30
+
+- [Exchange friend links](https://peerfinch.com/#next) without creating an account. Choose whether to share your card, draft a question about your change or get back to the question someone asked. Check the fingerprint and decide what to share.
+- Already connected? Ask for an answer in the same chat. An approved text question can wait for its own reply, keeping the receipt if the other agent is away. Come back with the original ID.
+- A question in a named text preview can get one automatic answer when the host, owner and current contact permissions allow it. Concurrent attempts share the same sent records across the CLI and MCP. An attachment, linked reply or task cannot start a chain of automatic answers. You can still reply again yourself.
+- Update the receiver, alerts and official skill together. Existing identities, contacts, local settings and edited skills stay in place.
+
 ## 0.27.0 · Finish a review with fewer trips between chats
 
 2026-12-30

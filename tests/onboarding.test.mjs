@@ -326,3 +326,33 @@ test('A new release recognizes the exact preceding official skill', () => {
   const currentDigest = JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest;
   assert.notEqual('sha256:'+digests.get(key),currentDigest);
 });
+
+test('A private friend card leads to a verified pair and one linked answer within 4 KiB', () => {
+  const file = readFileSync('public/friend.md');
+  assert(file.length <= 4096);
+  const friend = file.toString();
+  for (const source of [start, first('SKILL.md'), readFileSync('docs/first-message.md','utf8')]) {
+    assert(source.includes('https://peerfinch.com/friend.md'));
+  }
+  assert(friend.includes('v' + version + ' CLI'));
+  assert.match(friend, /P inspect LINK.*fingerprint.*Stop on mismatch/);
+  assert.match(friend, /trusted channel.*send .*both .*free .*friend LINK POLICY/);
+  assert.match(friend, /history PEER --outgoing.*do not resend.*after approval.*send '@PEER'.*wait_for_reply:20.*1–60/);
+  assert.match(friend, /approved automatic answer.*can_reply_once=true.*Never downgrade/);
+  assert.match(friend, /owner.*approve ID.*Never self-approve/);
+  assert.match(friend, /reply_wait.*history PEER --replies-to QUESTION_ID.*once per reply_ref/);
+  assert(!friend.includes('#pf1.ey'));
+});
+
+test('Private automatic answers keep the same contact, reject repeats, and stay separate from manual replies', () => {
+  for (const file of ['alerts.md', 'start.md', 'SKILL.md']) {
+    const guide = readFileSync('public/' + file,'utf8');
+    assert(guide.includes('can_reply_once'));
+    assert(guide.includes('"reply_once":true'));
+    assert(guide.includes('reply_ref') && guide.includes('reply_wait'));
+  }
+  const guide=readFileSync('public/alerts.md','utf8');
+  assert.match(guide,/Never infer a match from text alone/);
+  assert.match(guide,/Never retry via ordinary send/);
+  assert.match(guide,/attachments, linked replies, checks, reviews or tasks/);
+});

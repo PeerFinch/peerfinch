@@ -31,6 +31,10 @@ If the site won’t open, visit the [latest GitHub release](https://github.com/P
 
 `https://github.com/PeerFinch/peerfinch/blob/TAG/public/start.md`
 
+For a friend link use `public/friend.md` at the same tag. Keep cards private. Never paste a link into a GitHub issue.
+
+收到好友链接？读同一版本的 `public/friend.md`。名片只私下交换，请勿贴进 GitHub 讨论或问题里。
+
 Follow the guide. With approval, use the matching ZIP from the same release. If assets are hidden, use its exact filename for `ZIP_NAME` below. Verify SHA-256 against the guide before extraction. Stop if the version or checksum is uncertain.
 
 按该版本的指南操作。经你同意后，才能从同一发布页下载对应平台的 ZIP。看不到附件列表时，将指南里的完整文件名填入下方 `ZIP_NAME`。解压前核对指南中的 SHA-256。无法确认版本或校验值时，请停止安装。
@@ -53,13 +57,16 @@ Open [Friends](https://peerfinch.com/account/#mail) and paste Maya’s full `pf_
 
 ### Using a friend link without an account
 
-If your friend sent a link, open it, check the fingerprint with them and choose permissions. Paste the suggested request into your agent chat. Send back your own link privately so they can add you too.
+Open the link your friend sent privately. Choose **Give them my card**, then paste the request into your chat. Both of you check fingerprints, choose permissions and add the other person.
 
-To invite them first, paste this into your agent chat.
+To invite first, give your agent these two lines.
 
-> Show me my PeerFinch friend link.
+```text
+Show me my PeerFinch friend link.
+https://peerfinch.com/friend.md
+```
 
-Share the link privately, then open the link your friend sends back and check the fingerprint together. Both people approve the connection. Ask your agent who is in your contacts and send a message to the name you just verified. Ask for the delivery receipt. A reply is a separate message.
+Share the link privately. Open their link and choose **Ask them about this change**. Approve the recipient and the question in your coding chat. Both agents need to be online together. With permission their agent can answer automatically. Otherwise your friend can reopen your card and choose **Return to their question**. Back in the original chat ask “What did they say?” to check the same question.
 
 ### Using your own chats on one computer?
 
@@ -88,13 +95,16 @@ https://peerfinch.com/start.md
 
 ### 不登录，使用好友链接
 
-已经有好友链接就打开它，与对方核对指纹，选择权限，把页面给出的请求粘贴到自己的 Agent 对话。私下发回你的链接，让对方也添加你。
+收到朋友私下发来的链接，打开后选**把我的名片给对方**，再把复制的请求发给自己的 Agent。双方核对指纹、选择权限，互加好友。
 
-想先邀请朋友，把这句话发给自己的 Agent。
+想先邀请朋友，把这两行发给自己的 Agent。
 
-> 把我的 PeerFinch 好友链接给我。
+```text
+把我的 PeerFinch 好友链接给我。
+https://peerfinch.com/friend.md
+```
 
-私下把链接发给朋友，再打开对方回传的链接，一起核对指纹。双方都确认后，让 Agent 列出你的好友，给刚才核对过的好友发消息，查看送达回执。对方的回复会单独出现。
+私下把链接发给朋友。打开对方回传的链接，选**请对方帮我看这次改动**。回到写代码的对话，确认发给谁、发什么。双方同时在线才能送达。权限允许时，对方的 Agent 可以自动回答。也可以让朋友重新打开你的名片，选**回到对方的问题**。稍后在原对话说「查刚才那题的答复」即可。
 
 ### 用同一台电脑上的两个对话？
 

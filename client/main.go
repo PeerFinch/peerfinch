@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.27.0"
+const version = "0.28.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -147,6 +147,10 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch listen                     Stay online in a terminal without MCP
   peerfinch contacts                   Show your friends and policies
   peerfinch send HANDLE                JSON on stdin with text or files. To reply, add reply_to with the incoming ID
+  peerfinch as HANDLE send '@PEER'     With an approved plain question add wait_for_reply (1-60 seconds)
+    Check reply_wait.state and keep the sent id. To resume use history PEER --replies-to ID. Never resend to check.
+    For a permitted automatic answer use @from, text, reply_once:true and reply_to from the bound alert's
+    reply_ref only when can_reply_once is true. Never retry a refused answer via ordinary send.
   peerfinch inbox [HANDLE]             Check incoming messages on this device
   peerfinch history [HANDLE]           Check saved conversation and delivery status
   Use @me for DIR in the owner commands below to select this profile.

@@ -18,6 +18,12 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 }
 
 func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int) (History, error) {
+	return p.awaitPinnedInbox(ctx, peer, owned, after, replyTo, seconds, "")
+}
+
+// A send-and-wait operation also requires its original contact and a live
+// receiver. Ordinary inbox lookups still work on offline, saved receipts.
+func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int, expectedPin string) (History, error) {
 	empty := History{Source: Notice, Messages: []View{}}
 	if seconds < 1 || seconds > 300 || peer != "" && !handle.MatchString(peer) || after != "" && !validID.MatchString(after) {
 		return empty, errProtocol
@@ -55,6 +61,7 @@ func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after
 	// message ID, so a sender's own clock cannot move the waiting window.
 	match := func(e Entry) bool {
 		return !e.Historical && e.Message.To == p.self.Name && e.State == "received" &&
+			(expectedPin == "" || e.Handoff == nil && e.Message.Check == nil && !e.Message.NamedReview) &&
 			(peer == "" || e.Message.From == peer && !groupOnly(e.Message.Text)) &&
 			(replyTo == "" || e.Message.ReplyTo == replyTo && e.PeerFingerprint == pin)
 	}
@@ -62,7 +69,8 @@ func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after
 	for {
 		if pin != "" {
 			c, err := p.get(peer)
-			if err != nil || c.Policy == Blocked || hash(c.Key) != pin {
+			if err != nil || c.Policy == Blocked || hash(c.Key) != pin ||
+				expectedPin != "" && (pin != expectedPin || c.Policy != Free || !p.running()) {
 				return empty, errBlocked
 			}
 		}

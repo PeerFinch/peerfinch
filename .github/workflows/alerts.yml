@@ -36,6 +36,9 @@ jobs:
       - name: Verify alert recovery during a Codex update
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^TestCodexAlert' .
+      - name: Verify answering once and waiting for the matching question
+        working-directory: client
+        run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait)' .
       - name: Verify a single authorized foreground reply
         working-directory: client
         env:

@@ -99,7 +99,11 @@ const approveHere = 'Approve this assignment and its reports in this chat.';
 // All commands use fixed local inputs, never interpolated mail or sender labels.
 const question = 'Which release is ready?';
 const answer = 'The test release is ready.';
-const replyCommand = jsonPipe({ text: answer }) + exe + " as second send '@first'";
+function replyCommand(item) {
+  assert.equal(item.can_reply_once, true);
+  assert.match(item.reply_ref, /^ref:[a-f0-9]{32}$/u);
+  return jsonPipe({ text: answer, reply_once: true, reply_to: item.reply_ref }) + exe + " as second send '@first'";
+}
 function jsonPipe(fields) {
   const payload = JSON.stringify(fields);
   assert(!payload.includes("'"));
@@ -156,8 +160,8 @@ const provider = createServer(async (req, res) => {
       const item = data.messages?.[0];
       if (previous === readCommand) lastPreview = data;
       if (previous === readCommand && item?.reply_policy === 'free' && item.from === 'first' &&
-          !item.group && !item.private_task && item.text === question) {
-        command = replyCommand;
+          item.can_reply_once && !item.group && !item.private_task && item.text === question) {
+        command = replyCommand(item);
       } else if (approved && data.collaboration?.some((s) => s.group_id === approved.group_id &&
           s.task_id === approved.task_id && s.next === 'finish')) {
         command = taskCommand(approved, 'status');
@@ -511,7 +515,8 @@ try {
       assert.match(cue, /（自动预览）/u);
       assert.doesNotMatch(cue, /[0-9a-f]{32}|@second|peerfinch-work\.txt/u);
       if (expectedCue) assert.equal(cue, expectedCue);
-      assert.deepEqual([...commands.values()].slice(sent), expected);
+      assert.deepEqual([...commands.values()].slice(sent),
+        expected.map((op) => op === replyCommand ? replyCommand(lastPreview.messages[0]) : op));
       const runs = items.filter((x) => x.item.type === 'commandExecution');
       assert.deepEqual(runs.map((x) => x.item.exitCode), expected.map(() => 0));
       assert(lastPreview, 'the bound chat must read its own alert');
@@ -519,14 +524,19 @@ try {
     }
     // The bound host reads the question and sends its preauthorized answer
     // without an extra user turn. An empty follow-up read cannot send again.
-    assert.equal(cli(['as', 'first', 'send', 'second'], { text: question }).state, 'delivered');
+    const original = cli(['as', 'first', 'send', 'second'], { text: question });
+    assert.equal(original.state, 'delivered');
     const direct = await nextPreview([readCommand, replyCommand]);
     assert.equal(direct.messages[0].reply_policy, 'free');
     assert.equal(direct.messages[0].from, 'first');
     assert.deepEqual(cli(['alerts', 'read'], undefined, here).messages, []);
+    assert.throws(() => cli(['as', 'second', 'send', '@first'],
+      { text: answer, reply_once: true, reply_to: direct.messages[0].reply_ref }, here),
+      (err) => err.stderr.includes('a linked reply is already on record'));
     const replies = cli(['as', 'first', 'inbox', '@second']).messages.filter((m) => m.text === answer);
     assert.equal(replies.length, 1);
     assert.equal(replies[0].from, 'second');
+    assert.equal(replies[0].reply_to, original.id);
     assert(!obs.some((x) => x.threadId === other.id));
     console.log('PASS Codex ordinary question · one authorized text reply to the original sender');
 
@@ -540,7 +550,7 @@ try {
       assert.equal(item.text, question);
       assert.equal(item.local_check, true);
       assert.deepEqual(item.check_ref, expected);
-      for (const field of ['reply_policy', 'reply_ref', 'reply_to']) assert(!(field in item));
+      for (const field of ['reply_policy', 'reply_ref', 'reply_to', 'can_reply_once']) assert(!(field in item));
       assert.match(page.source_notice, /check\.md/u);
       assert(!JSON.stringify(page).includes(sha256));
       assert.deepEqual(cli(['alerts', 'read'], undefined, here).messages, []);

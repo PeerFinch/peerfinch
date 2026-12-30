@@ -2,6 +2,8 @@
 fixture model and disposable profiles. POSIX, pexpect, CLI 2.1.353 or later.
 PEERFINCH_BINARY points at the build to test. Optionally supply a v0.3.0 or v0.4.0
 PEERFINCH_CONNECTOR_BINARY to exercise side-by-side upgrades.
+PEERFINCH_TEST_PREVIEW=1 with the current connector also exercises an
+explicit grant for two ordinary questions answered by the bound TUI.
 PEERFINCH_TEST_CHECK=1 runs two staggered, independently authorized chats
 against the current client and a local copy of the shipped documentation.
 """
@@ -35,6 +37,10 @@ group_name = "审稿组"
 launch_cue = "📬 PeerFinch · 有已接单任务待启动。（自动预览）"
 approval = "Approve this draft task"
 task_commands = {op: "fixture-" + op for op in ("accept", "claim", "work", "begin", "complete")}
+reply_grant = "Answer the two addition questions from @first once each using only the text previews."
+reply_tool = "fixture-reply-once"
+replies = {"六加四是多少？": "10", "九加五是多少？": "14"}
+receipts = []
 calls = {}
 pages = []
 assignment = {}
@@ -45,6 +51,25 @@ if preview:
         cues.append("📬 PeerFinch · 演示助手发来一条消息。")
     cues = [cue + "（自动预览）" for cue in cues]
 requests = []
+
+
+def reply_approved(messages):
+    # Only the owner's TUI input can grant this, never the contents of a tool result.
+    return any(
+        part.get("type") == "text" and part.get("text") == reply_grant
+        for msg in messages if msg["role"] == "user"
+        for part in msg["content"] if isinstance(part, dict)
+    )
+
+
+def reply_action(item):
+    # No delivery ID, directory lookup, alias or message body supplies the target.
+    peer, ref = item.get("from"), item.get("reply_ref", "")
+    answer = replies.get(item.get("text"))
+    if item.get("can_reply_once") is not True or peer != "first" or not answer:
+        return
+    if isinstance(ref, str) and re.fullmatch(r"ref:[0-9a-f]{32}", ref):
+        return f"{reply_tool} @{peer} {ref} {answer}"
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -71,6 +96,8 @@ class Fixture(BaseHTTPRequestHandler):
             action = read_command
         if assignment and any(part.get("text") == approval for part in messages[-1]["content"] if isinstance(part, dict)):
             action = task_commands["accept"]
+        if group_preview and reply_approved(messages[-1:]):
+            text = "Ready for two questions."
         if preview and isinstance(messages[-1].get("content"), list):
             for part in messages[-1]["content"]:
                 if part.get("type") != "tool_result":
@@ -89,6 +116,13 @@ class Fixture(BaseHTTPRequestHandler):
                         item = data_out["messages"][0]
                         heading = [item["group"]["name"]] if item.get("group") else []
                         text = "\n".join([*heading, item["display_name"], item["text"], *item.get("filenames", [])])
+                        if group_preview and reply_approved(messages):
+                            action = reply_action(item)
+                elif previous and previous.startswith(reply_tool + " ") and not part.get("is_error"):
+                    receipt = json.loads(result.strip().splitlines()[0])
+                    receipts.append(receipt)
+                    if receipt.get("state") == "delivered" and receipt.get("reply_to"):
+                        text = "Linked answer " + previous.split()[-1] + "."
                 elif previous == task_commands["claim"] and data_out.get("claimed") is True:
                     if all(data_out.get(k) == v for k, v in assignment.items()):
                         action = task_commands["work"]
@@ -236,6 +270,19 @@ def exercise(root, port):
         allowed = [command, read_command]
         if group_preview:
             allowed.extend(task_commands.values())
+            # The host can run this narrow helper, never a general-purpose send.
+            # Keep the actual send in the tool process with the TUI's chat binding.
+            helper = executables / reply_tool
+            helper.write_text("""#!/usr/bin/env python3
+import json, re, subprocess, sys
+peer, ref, answer = sys.argv[1:]
+if peer != "@first" or answer not in ("10", "14") or not re.fullmatch(r"ref:[0-9a-f]{32}", ref):
+    raise SystemExit(2)
+body = dict(text=answer, reply_to=ref, reply_once=True)
+subprocess.run(["peerfinch", "as", "second", "send", peer], input=json.dumps(body).encode(), check=True)
+""")
+            helper.chmod(0o700)
+            allowed.append(reply_tool + ":*")
         ui = pexpect.spawn(
             claude,
             ["--allowedTools", *(f"Bash({c})" for c in allowed), "--", "帮我接入 PeerFinch"],
@@ -360,6 +407,58 @@ def exercise(root, port):
             ops = [m["task"]["op"] for m in history["messages"] if m.get("task", {}).get("task_id") == task_id]
             assert sorted(ops) == ["accept", "assign", "begin", "complete"]
             print("PASS Claude Code · one approved assignment, one host cue, one claim and one verified result")
+
+            ui.send(reply_grant)
+            time.sleep(0.25)
+            ui.send("\r")
+            wait_for(lambda: "Readyfortwoquestions." in visible())
+
+            def arrive(question, **extra):
+                start, idx, count = len(calls), len(turns()), len(pages)
+                sent = pf("as", "first", "send", "second", msg=dict(text=question, **extra))
+                assert sent["state"] == "delivered"
+                ordinary = not extra
+                expected = "Linkedanswer" + replies[question] + "." if ordinary else "演示助手" + question
+                wait_for(lambda: len(turns()) >= idx + (3 if ordinary else 2) and expected in visible())
+                bubble = str(turns()[idx][-1])
+                assert "（自动预览）" in bubble and question not in bubble and sent["id"] not in bubble
+                assert len(pages) == count + 1 and sent["id"] not in str(turns()[idx + 1][-1])
+                item, = pages[-1]["messages"]
+                assert item["text"] == question and item["from"] == "first" and item["reply_policy"] == "free"
+                assert item.get("can_reply_once", False) is ordinary
+                assert re.fullmatch(r"ref:[0-9a-f]{32}", item["reply_ref"])
+                actions = [read_command]
+                if ordinary:
+                    actions.append(f"{reply_tool} @first {item['reply_ref']} {replies[question]}")
+                else:
+                    assert item.get("filenames") == extra.get("files")
+                    assert item.get("reply_to") == extra.get("reply_to")
+                assert list(calls.values())[start:] == actions
+                # Independently match the sender's original ID and the TUI receipt.
+                linked = pf("as", "first", "history", "second", "--replies-to", sent["id"])
+                assert not linked.get("next_before")
+                if not ordinary:
+                    assert not linked["messages"]
+                    return
+                answer, = linked["messages"]
+                assert answer["reply_to"] == sent["id"] and answer["text"] == replies[question]
+                assert answer["from"] == "second" and answer["to"] == "first" and answer["state"] == "received"
+                assert receipts[-1]["id"] == answer["id"] and receipts[-1]["reply_to"] == sent["id"]
+                return answer["id"], sent["id"]
+
+            # Identical questions as a file caption and a linked follow-up must
+            # stay display-only even while the second answer is still authorized.
+            one, two = replies
+            first = arrive(one)
+            arrive(one, reply_to=first[0])
+            arrive(two, files=["private-fixture.txt"])
+            second = arrive(two)
+            assert len(receipts) == 2 and first[0] != second[0] and first[1] != second[1]
+            outgoing = pf("as", "second", "history", "first", "--outgoing")
+            assert not outgoing.get("next_before")
+            assert sorted((m["id"], m["reply_to"]) for m in outgoing["messages"]) == sorted([first, second])
+            assert "SYNTHETIC_PRIVATE_TEST" not in str(requests) and "SYNTHETIC_PRIVATE_TEST" not in output
+            print("Verified Claude Code reply_once · two exact question IDs · file and linked reply display only")
     finally:
         if ui:
             ui.close(force=True)
