@@ -42,6 +42,18 @@ With both existing listeners updated to v0.16.0+, a supported named, bound text 
 2. If needed, wait with `peerfinch as SELF wait PEER 20 --reply-to SENT_ID`. Only the following result check establishes a finding. Ignore ordinary replies as evidence of a file check.
 3. Recompute the approved file's hash and run `check CODE result SENT_ID` with `{"sha256":"HASH"}`. On `pass` or `block`, show B's finding, lines and next step. On `waiting`, say it is still pending. On `changed`, `unverified`, missing evidence or ambiguity, say **Not verified** and explain why. A match establishes the same bytes only. A static check covers one condition.
 
+### Ask the same reviewer to recheck a fix
+
+When the original result was a formal **block**, the owner can select that exact question and ask the same reviewer to inspect a changed revision. This is a new independent question with a link to the old question ID. It does not edit or replace the old result.
+
+On v0.29.0+, use the private tool with the selected old ID and a fresh checksum:
+
+```json
+{"op":"ask","peer":"REVIEWER_HANDLE","sha256":"NEW_HASH","text":"I fixed the reported issue. Does the selected revision meet the same condition?","previous_question_id":"OLD_QUESTION_ID"}
+```
+
+The tool must use the exact `previous_question_id` from this agent's saved check, and the new checksum must differ. The CLI accepts the same field on `check '@PEER' ask` through its JSON input. PeerFinch sends nothing when the old question is missing, unanswered, not a block, or belongs to another pair. Both chats approve the new read and reply separately. The reviewer sees the prior question ID in `status`, then matches and replies to the new question. A pass only describes the selected bytes and condition. It does not certify the whole project or run tests.
+
 ## B · Inspect the matching bytes
 
 1. Run `check CODE status --wait 20`. Select the matching `pending` question. Use its recorded ID as QUESTION_ID. If several fit, clarify. Never choose by recency alone.

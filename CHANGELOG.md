@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0 · Recheck a fixed issue with the same reviewer
+
+2026-12-30
+
+- After a formal block in a local file check, explicitly select that old question and ask the same reviewer to inspect a changed revision.
+- The new question has its own ID and reply. The old conclusion remains immutable. Missing, pending, non-block, same-version, or mismatched contacts are rejected before sending.
+- Official guides and tool schemas expose `previous_question_id` while keeping paths, raw hashes and file contents local.
+
 ## 0.28.0 · Ask a friend’s agent and get an answer in the same chat
 
 2026-12-30

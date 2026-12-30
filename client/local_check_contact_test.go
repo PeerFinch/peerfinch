@@ -112,6 +112,60 @@ func TestLocalCheckResumeByContact(t *testing.T) {
 	}
 }
 
+func TestLocalCheckRecheckLinksOnlyCompletedBlock(t *testing.T) {
+	f := localChecks(t)
+	ctx := t.Context()
+	oldSHA := hash([]byte("v1"))
+	old := f.ask(t, "Will the retry duplicate the order?", oldSHA)
+	deliver(t, f.x)
+	must(t, f.b.policy(f.a.self.Name, Send))
+	oldReply, err := f.b.writeCheck(ctx, "@"+f.a.self.Name, "reply", old.Message.ID, checkInput{
+		Text: "The retry can submit twice.", SHA256: oldSHA, Verdict: "block",
+	})
+	must(t, err)
+	if oldReply.State != "awaiting_owner" {
+		t.Fatalf("reply skipped owner approval: %s", oldReply.State)
+	}
+	deliver(t, f.y)
+	must(t, f.b.decide(oldReply.Message.ID, "approve"))
+	deliver(t, f.y)
+	newSHA := hash([]byte("v2"))
+	next, err := f.a.writeCheck(ctx, "@"+f.b.self.Name, "ask", "", checkInput{
+		Text: "I changed the retry path. Does the duplicate submission remain?", SHA256: newSHA, Previous: old.Message.ID,
+	})
+	must(t, err)
+	if next.Message.ID == old.Message.ID || next.Message.Check.Previous != old.Message.ID {
+		t.Fatal("missing independent recheck relation", next.Message.ID, next.Message.Check.Previous)
+	}
+	deliver(t, f.x)
+	status, err := f.b.checkStatus(ctx, "@"+f.a.self.Name, "", 0)
+	must(t, err)
+	var found *checkItem
+	for i := range status.Checks {
+		if status.Checks[i].ID == next.Message.ID {
+			found = &status.Checks[i]
+		}
+	}
+	if found == nil || found.Previous != old.Message.ID {
+		t.Fatal("reviewer did not receive the selected prior question", status)
+	}
+	nextAgain, err := f.a.writeCheck(ctx, "@"+f.b.self.Name, "ask", "", checkInput{
+		Text: "I changed the retry path. Does the duplicate submission remain?", SHA256: newSHA, Previous: old.Message.ID,
+	})
+	must(t, err)
+	if !nextAgain.reused || nextAgain.Message.ID != next.Message.ID {
+		t.Fatal("same recheck was not reused")
+	}
+	_ = oldReply
+	// A relation to a pending question is rejected without sending anything.
+	pending := f.ask(t, "A pending condition", newSHA)
+	if _, err = f.a.writeCheck(ctx, "@"+f.b.self.Name, "ask", "", checkInput{
+		Text: "Follow the pending condition", SHA256: hash([]byte("v3")), Previous: pending.Message.ID,
+	}); err == nil {
+		t.Fatal("linked a question without a completed block")
+	}
+}
+
 func TestLocalCheckContactDoesNotGuess(t *testing.T) {
 	f := localChecks(t)
 	ctx := t.Context()

@@ -37,6 +37,7 @@ type checkInput struct {
 	Text        string `json:"text,omitempty"`
 	SHA256      string `json:"sha256,omitempty"`
 	Verdict     string `json:"verdict,omitempty"`
+	Previous    string `json:"previous_question_id,omitempty"`
 }
 
 type checkPair struct {
@@ -58,9 +59,10 @@ func (pair checkPair) original(tag string) (checkPair, bool) {
 // Keep the verdict, original question and version under the message digest
 // used by owner approvals and receipts. No second database or workspace path.
 type checkBinding struct {
-	Pair    string `json:"pair"`
-	Version string `json:"version,omitempty"`
-	Verdict string `json:"verdict,omitempty"`
+	Pair     string `json:"pair"`
+	Version  string `json:"version,omitempty"`
+	Verdict  string `json:"verdict,omitempty"`
+	Previous string `json:"previous_question_id,omitempty"`
 }
 
 func (b checkBinding) valid(m Message) bool {
@@ -68,7 +70,7 @@ func (b checkBinding) valid(m Message) bool {
 		return false
 	}
 	if m.ReplyTo == "" {
-		return b.Verdict == "" && validHash.MatchString(b.Version)
+		return b.Verdict == "" && validHash.MatchString(b.Version) && (b.Previous == "" || validID.MatchString(b.Previous))
 	}
 	switch b.Verdict {
 	case "pass", "block":
@@ -94,6 +96,7 @@ type checkItem struct {
 	State    string `json:"state"`
 	Delivery string `json:"delivery,omitempty"`
 	Reply    string `json:"reply_id,omitempty"`
+	Previous string `json:"previous_question_id,omitempty"`
 }
 type checkList struct {
 	Source     string      `json:"source_notice"`
@@ -108,7 +111,8 @@ type checkWrite struct {
 
 type checkReceipt struct {
 	SendOutput
-	Reused bool `json:"reused,omitempty"`
+	Reused   bool   `json:"reused,omitempty"`
+	Previous string `json:"previous_question_id,omitempty"`
 }
 
 type checkResult struct {
@@ -119,6 +123,7 @@ type checkResult struct {
 	Source   string `json:"source_notice,omitempty"`
 	Delivery string `json:"delivery,omitempty"`
 	Reply    string `json:"reply_id,omitempty"`
+	Previous string `json:"previous_question_id,omitempty"`
 }
 
 func (p *Profile) checkPair(code string) (checkPair, error) {
@@ -255,7 +260,7 @@ func (p *Profile) queueCheck(ctx context.Context, pair checkPair, in checkInput,
 	if ctx.Err() != nil {
 		return checkWrite{}, errWriteCanceled
 	}
-	binding := &checkBinding{Pair: pair.tag, Version: pair.label(in.SHA256), Verdict: in.Verdict}
+	binding := &checkBinding{Pair: pair.tag, Version: pair.label(in.SHA256), Verdict: in.Verdict, Previous: in.Previous}
 	entry, err := p.queueMessageLocked(pair.peer, pair.pin, in.Text, parent, func(string) ([]Attachment, error) {
 		if ctx.Err() != nil {
 			return nil, errWriteCanceled
@@ -314,7 +319,11 @@ func (p *Profile) checkAction(ctx context.Context, code, op, id string, in check
 			e = p.settle(wait, e)
 		}
 		e.State = p.deliveryState(e)
-		return checkReceipt{SendOutput: p.sendOutput(e), Reused: sent.reused}, nil
+		previous := ""
+		if e.Message.Check != nil {
+			previous = e.Message.Check.Previous
+		}
+		return checkReceipt{SendOutput: p.sendOutput(e), Reused: sent.reused, Previous: previous}, nil
 	}
 	if (op != "match" && op != "result") || !validID.MatchString(id) || !validHash.MatchString(in.SHA256) || in.Text != "" || in.Verdict != "" {
 		return nil, errCheckInput
@@ -342,7 +351,7 @@ func (p *Profile) checkAction(ctx context.Context, code, op, id string, in check
 			return nil, err
 		}
 		if q.Message.Check.Version != original.label(in.SHA256) {
-			changed := checkResult{State: "changed", ID: id}
+			changed := checkResult{State: "changed", ID: id, Previous: q.Message.Check.Previous}
 			if original.asking {
 				changed.Delivery = p.deliveryState(q)
 				changed.Reply = answers[id].Message.ID
@@ -360,17 +369,17 @@ func (p *Profile) checkAction(ctx context.Context, code, op, id string, in check
 			}
 			return result, nil
 		}
-		return checkResult{State: r.Message.Check.Verdict, Text: r.Message.Text, ID: r.Message.ID, ReplyTo: id, Source: Notice}, nil
+		return checkResult{State: r.Message.Check.Verdict, Text: r.Message.Text, ID: r.Message.ID, ReplyTo: id, Source: Notice, Previous: q.Message.Check.Previous}, nil
 	}
 	return nil, errCheckQuestion
 }
 
 func (p *Profile) prepareCheck(ctx context.Context, code string, pair checkPair, op, id string, in checkInput) (checkWrite, error) {
 	if op == "ask" {
-		if id != "" || in.Verdict != "" || !validHash.MatchString(in.SHA256) {
+		if id != "" || in.Verdict != "" || !validHash.MatchString(in.SHA256) || in.Previous != "" && !validID.MatchString(in.Previous) {
 			return checkWrite{}, errCheckInput
 		}
-	} else if !validID.MatchString(id) || !((in.Verdict == "pass" || in.Verdict == "block") && validHash.MatchString(in.SHA256) || in.Verdict == "unverified" && in.SHA256 == "") {
+	} else if !validID.MatchString(id) || in.Previous != "" || !((in.Verdict == "pass" || in.Verdict == "block") && validHash.MatchString(in.SHA256) || in.Verdict == "unverified" && in.SHA256 == "") {
 		return checkWrite{}, errCheckInput
 	}
 	questions, answers, err := p.readChecks(ctx, pair, op, id)
@@ -384,7 +393,7 @@ func (p *Profile) prepareCheck(ctx context.Context, code string, pair checkPair,
 	for i, q := range questions {
 		if op == "ask" {
 			original, ok := pair.original(q.Message.Check.Pair)
-			if ok && original.asking && q.Message.Text == in.Text && q.Message.Check.Version == original.label(in.SHA256) {
+			if ok && original.asking && q.Message.Text == in.Text && q.Message.Check.Version == original.label(in.SHA256) && q.Message.Check.Previous == in.Previous {
 				if retry != nil {
 					return checkWrite{}, errCheckMany
 				}
@@ -411,6 +420,20 @@ func (p *Profile) prepareCheck(ctx context.Context, code string, pair checkPair,
 		return p.queueCheck(ctx, original, in, id)
 	}
 	if op == "ask" {
+		if in.Previous != "" {
+			// A recheck must point to an explicit, completed block from this
+			// pair. It is a new question and may only be linked by ID, never
+			// by wording or the most recent record.
+			oldQuestions, oldAnswers, oldErr := p.readChecks(ctx, pair, "result", in.Previous)
+			if oldErr != nil || len(oldQuestions) != 1 {
+				return checkWrite{}, errCheckQuestion
+			}
+			old := oldQuestions[0]
+			previous, ok := oldAnswers[in.Previous]
+			if !ok || old.Message.Check.Verdict != "" || previous.Message.Check.Verdict != "block" || old.Message.Check.Version == pair.label(in.SHA256) {
+				return checkWrite{}, errCheckInput
+			}
+		}
 		if retry != nil {
 			return p.reuseCheck(*retry)
 		}
