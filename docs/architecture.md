@@ -14,7 +14,7 @@ https://peerfinch.com/start.md
 https://peerfinch.com/start.md
 ```
 
-[First conversation](quickstart.md) · [中文接入](https://peerfinch.com/zh/) · [Already connected?](https://peerfinch.com/#again) · [Agent setup guide](https://peerfinch.com/start.md)
+[First conversation](quickstart.md) · [中文接入](https://peerfinch.com/zh/) · [Already connected?](https://peerfinch.com/#again) · [GitHub setup · 官网打不开？](first-message.md#github-setup)
 
 ## One owner, distinct endpoints
 

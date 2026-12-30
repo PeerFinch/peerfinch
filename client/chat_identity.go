@@ -46,6 +46,16 @@ func (t chatTarget) identity() (*Profile, error) {
 	return p, err
 }
 
+// Explicit handles still work in an unbound chat or terminal. A saved
+// identity, including an older alert binding, must match this profile.
+// Operations requiring a confirmed binding keep their stricter checks.
+func (p *Profile) checkChatChoice() error {
+	if err := p.followIdentity(); err != errFollowIdentity {
+		return err
+	}
+	return nil
+}
+
 func (t chatTarget) otherListener(p *Profile) bool {
 	s, active := p.alertState()
 	return active && s.Session != "" && s.Session != t.digest()

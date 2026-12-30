@@ -38,7 +38,7 @@ const items=[
  'client/local_check.go','client/local_check_mail.go','client/local_check_test.go','tests/local-check.mjs','tests/follow-up.mjs','tests/review-invites.mjs',
  'client/local_check_contact_test.go','client/local_check_integrity_test.go','client/local_check_scope_test.go',
  'client/mail_buffer_test.go','client/mail_inline_test.go',
- 'client/chat_identity.go','client/chat_identity_test.go',
+ 'client/chat_identity.go','client/chat_identity_test.go','client/chat_choice_test.go','client/chat_choice_wait_test.go','client/chat_choice_commit_test.go',
  'client/delivery_hint.go','client/delivery_hint_test.go','client/queued_send_test.go','client/sent_page_test.go',
  'client/send_wait.go','client/send_wait_test.go',
  'client/reply_once.go','client/reply_once_test.go',

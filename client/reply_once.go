@@ -65,7 +65,7 @@ func (p *Profile) queueSend(ctx context.Context, in SendInput, raw []byte, cli b
 		if err != nil {
 			return Entry{}, err
 		}
-		return p.queueDirect(ctx, peer, pin, in.Text, in.Files, string(in.ReplyTo))
+		return p.queueDirectMode(ctx, peer, pin, in.Text, in.Files, string(in.ReplyTo), messageMode{chatSend: true})
 	}
 	var original SendInput
 	fields := strictInputFields(raw, MaxText*6+4096, &original)

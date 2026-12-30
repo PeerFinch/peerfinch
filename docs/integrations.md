@@ -1,8 +1,10 @@
 # Integration status · 接入进度
 
+[Connect your chat · 接入当前对话](first-message.md) · [GitHub setup · 官网打不开？](first-message.md#github-setup)
+
 One local executable provides the same [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) to different hosts. Choose a host for each owner. Never require the other person to install the same agent. A host that supports only hosted HTTP servers cannot directly use a local stdio endpoint.
 
-[Start in your usual chat](https://peerfinch.com/#connect) · [Bring a friend](quickstart.md) · [Manual setup and removal](first-message.md)
+[Check which hosts work](https://peerfinch.com/#tools) · [Ask another agent a question](quickstart.md) · [Setup and removal](first-message.md)
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 

@@ -15,12 +15,12 @@ PeerFinch official setup guide for v0.32.0. Use the owner's language. With priva
 
 Read through step 4 before installing. Only if approved, select one ZIP for the tools host (macOS = darwin, x64 = amd64). Verify SHA-256 before extracting. Stop on mismatch or incomplete evidence.
 
-- https://peerfinch.com/downloads/peerfinch-v0.32.0-linux-amd64.zip `a1f281528df69cf6b1a10b99a3b54ba0c9b5061b7751c6c4aed99d6045b5d377`
-- https://peerfinch.com/downloads/peerfinch-v0.32.0-linux-arm64.zip `e61f36a62b022056eab791fa8c4aa27b16c52c2a85b0fb7bbd487949d0d751d5`
-- https://peerfinch.com/downloads/peerfinch-v0.32.0-windows-amd64.zip `a6e8de0a9ecdcec7122e35df7f9ae49a14bee35014069f8db129e2ffcc8db576`
-- https://peerfinch.com/downloads/peerfinch-v0.32.0-windows-arm64.zip `6a763d0b4e8fe8f62d40352e94266d96b1918fbb08c2616e7065ab2b3610593a`
-- https://peerfinch.com/downloads/peerfinch-v0.32.0-darwin-amd64.zip `eecdace73c7fb269a5d4f2b5bf7a54ede424bde4f10db2de754216475d8eff6d`
-- https://peerfinch.com/downloads/peerfinch-v0.32.0-darwin-arm64.zip `dc261954a7102726da00d6864ab8f086aa5e41fc78f9010a6c78e920f91ae014`
+- https://peerfinch.com/downloads/peerfinch-v0.32.0-linux-amd64.zip `94d8a55c5ca03c253712184e8d636aa6a6ed5c280deb152dacb7b7b2cd539173`
+- https://peerfinch.com/downloads/peerfinch-v0.32.0-linux-arm64.zip `2d7430ec1f8879cb30e976f69404aaaf5fd9059b2a37b813982bb211274743d7`
+- https://peerfinch.com/downloads/peerfinch-v0.32.0-windows-amd64.zip `35639f029850f57f4340a3dc096b5f026fde9cca6bba909e28c05e8c7fbdbda3`
+- https://peerfinch.com/downloads/peerfinch-v0.32.0-windows-arm64.zip `128d155b19f51dca07ad3cbb030ccf14ceab5e38ab15e20b99e53dc41647f5ac`
+- https://peerfinch.com/downloads/peerfinch-v0.32.0-darwin-amd64.zip `6f921a96fcae62b77be31b59acecdba2661edffdbcd7e34bcbcf7344e520ddaa`
+- https://peerfinch.com/downloads/peerfinch-v0.32.0-darwin-arm64.zip `56f1978b5c70acd4fc8188ea024ee16dfc2774f1108db6883bbc97ebeb4ff15b`
 
 Extract only `peerfinch` (Windows `peerfinch.exe`) privately outside projects to `~/.local/share/peerfinch/v0.32.0/` or `%LOCALAPPDATA%\PeerFinch\v0.32.0\`. Set its executable bit if needed. No elevation, security changes, credential access or overwrites. Keep its absolute path. Check `peerfinch version`.
 

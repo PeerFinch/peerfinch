@@ -477,3 +477,20 @@ test('A search hit for PeerFinch has the two setup lines above deployment detail
     }
   }
 });
+
+test('Both GitHub fallback prompts work without manually filling a tag or filename', () => {
+  const reader = readFileSync('docs/first-message.md');
+  const prompts = reader.subarray(0, 2048).toString().split('## GitHub setup\n')[1].matchAll(/\x60{3}text\n([^\x60]+?)\n\x60{3}/g);
+  const requests = Array.from(prompts, m => m[1]);
+  assert.equal(requests.length, 2);
+  for (const text of requests) {
+    assert(text.split('\n').includes('https://github.com/PeerFinch/peerfinch/releases/latest'));
+    for (const word of ['PeerFinch', 'public/start.md', 'SHA-256', 'SHA256SUMS']) assert(text.includes(word), word);
+    assert.doesNotMatch(text, /ZIP_NAME|TAG|\/main\/|peerfinch\.com|v\d+\.\d+\.\d+/);
+  }
+  const methods = reader.subarray(0, 4096).toString().split('## GitHub setup\n')[1].split('\n## ')[0];
+  for (const word of ['public/alerts.md', 'public/friend.md', 'tag_name', 'html_url', 'prerelease', 'draft', 'https://api.github.com/repos/PeerFinch/peerfinch/releases/latest', 'https://raw.githubusercontent.com/PeerFinch/peerfinch/refs/tags/TAG/public/start.md', 'https://api.github.com/repos/PeerFinch/peerfinch/contents/public/start.md?ref=TAG'])
+    assert(methods.includes(word), word);
+  for (const entry of ['architecture', 'alerts', 'integrations', 'testing'])
+    assert(readFileSync('docs/' + entry + '.md').subarray(0, 2048).toString().includes('](first-message.md#github-setup)'), entry);
+});

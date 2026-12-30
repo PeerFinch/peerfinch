@@ -35,7 +35,7 @@ jobs:
           package-manager-cache: false
       - name: Verify interrupted alerts, receiver restarts and Codex updates
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts)' .
+        run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait)' .

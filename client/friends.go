@@ -362,6 +362,10 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if err != nil || !utf8.Valid(data) || len(data) > MaxText*6+4096 {
 			return errProtocol
 		}
+		// The owner may have chosen a profile while stdin was open.
+		if err := p.checkChatChoice(); err != nil {
+			return err
+		}
 		var body struct {
 			Text      string     `json:"text"`
 			Files     []string   `json:"files"`

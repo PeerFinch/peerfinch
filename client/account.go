@@ -542,6 +542,19 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return err
 		}
 		cmd := args[2:]
+		if err := p.checkChatChoice(); err != nil {
+			if len(cmd) == 2 && cmd[0] == "alerts" {
+				switch cmd[1] {
+				case "status":
+					// Keep the host's availability probe free of listener activity.
+					_, active := p.alertState()
+					return json.NewEncoder(out).Encode(map[string]any{"self": p.self.Name, "active": active, "this_chat": false})
+				case "read":
+					return errPreviewUnavailable
+				}
+			}
+			return err
+		}
 		switch cmd[0] {
 		case "ready":
 			if len(cmd) != 1 {

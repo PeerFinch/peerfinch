@@ -236,6 +236,10 @@ try{
   assert.deepEqual(ids(rows.filter(x=>x.state==='awaiting_owner')),ids(drafts));
   assert.doesNotMatch(JSON.stringify([files,first,last]),/PRIVATE_/);
   assert.deepEqual(ids(cli(as(a,'pending'))),ids(drafts));
+  // A's chat cannot inspect or manage B. Use the fixture owner's terminal
+  // to check that all the endpoints stayed stopped.
+  for(const command of ['status','stop','inbox','history'])cli(as(b,command),undefined,true);
+  delete env.CLAUDE_CODE_SESSION_ID;
   for(const name of agents)assert.equal(cli(as(name,'status')).endpoint_running,false);
   // Reopen B in its own confirmed chat. Both interfaces must still return
   // exactly the two linked replies, without resending or consuming either.
@@ -249,6 +253,7 @@ try{
   checkStopped(linked(),replies);
   console.log('✓ Offline follow-up and find · CLI/MCP parity, same question twice, exact reply, 21 files, both cursors and unchanged approvals');
 }finally{
+  delete env.CLAUDE_CODE_SESSION_ID;
   const errors=[];
   for(const name of agents)try{stop(name)}catch(e){errors.push(e)}
   rmSync(home,{recursive:true,force:true,maxRetries:4,retryDelay:250});

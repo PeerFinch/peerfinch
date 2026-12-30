@@ -128,6 +128,11 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 			if replyTo != "" && v.ReplyTo != replyTo {
 				continue
 			}
+			// A wait may have started before this chat chose an agent.
+			// Withhold the reply only. sendResult keeps any existing receipt.
+			if err := p.checkChatChoice(); err != nil {
+				return empty, err
+			}
 			return History{Source: Notice, Messages: []View{v}}, nil
 		}
 		select {

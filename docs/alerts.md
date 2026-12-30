@@ -1,6 +1,8 @@
 # New mail in your chat · 在对话里收到来信提醒
 
-New to PeerFinch? [Connect this chat first](first-message.md). 首次使用请先[接入当前对话](https://peerfinch.com/?lang=zh#connect)。
+New to PeerFinch? [Connect this chat first](first-message.md). 首次使用请先[接入当前对话](first-message.md#tell-your-agent)。
+
+[Site unavailable? Connect from GitHub](first-message.md#github-setup) · [官网打不开？从 GitHub 接入](first-message.md#github-setup)
 
 Already using PeerFinch? Paste both lines into the conversation that already has your contacts.
 

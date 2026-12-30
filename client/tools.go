@@ -216,6 +216,9 @@ func tools(p *Profile) *mcp.Server {
 		func(ctx context.Context, req *mcp.CallToolRequest, in SendInput) (*mcp.CallToolResult, SendOutput, error) {
 			e, err := p.queueSend(ctx, in, req.Params.Arguments, false)
 			if err != nil {
+				if errors.Is(err, errChatConflict) || errors.Is(err, errChatIdentity) || errors.Is(err, errNoChatIdentity) {
+					return nil, SendOutput{}, err
+				}
 				if err == errWriteTimeout || err == errWriteCanceled || err == context.DeadlineExceeded || err == errReplyTarget || err == errReplyReceiver || err == errWaitQuestion || err == errOnceUnavailable || err == errOnceAnswered || err == errOnceHistory || err == errAliasMissing || err == errAmbiguous || err == errAliasBook {
 					return nil, SendOutput{}, err
 				}
@@ -272,12 +275,26 @@ func tools(p *Profile) *mcp.Server {
 			return nil, nil, errTaskChatOnly
 		})
 	if p.owner != "" {
+		// An MCP process can predate a binding. Recheck every tool call,
+		// including calls made after this chat chose a different profile.
+		s.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+			return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+				if method == "tools/call" {
+					if err := p.checkChatChoice(); err != nil {
+						result := &mcp.CallToolResult{}
+						result.SetError(err)
+						return result, nil
+					}
+				}
+				return next(ctx, method, req)
+			}
+		})
 		// A private server can start before the owner confirms this chat.
 		// Publish the schema for a named member in an unbound chat too.
 		// reviewAction still verifies both identity and membership under
 		// lock on every attempt, including after a wait.
 		if _, err := p.members(); err == nil {
-			if binding := p.followIdentity(); binding == nil || binding == errFollowIdentity {
+			if p.checkChatChoice() == nil {
 				mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_review", Description: reviewToolDescription}, p.reviewTool)
 				mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_review_read", Description: reviewReadDescription, Annotations: readOnly}, p.reviewReadTool)
 				mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_check", Description: checkToolDescription}, p.checkTool)
@@ -387,6 +404,9 @@ func tools(p *Profile) *mcp.Server {
 						return nil, History{}, errors.New("use wait_seconds on inbox alone or with mine, peer and after, or with peer and reply_to")
 					}
 					h, err := p.awaitInbox(ctx, in.Peer, in.Mine, in.After, string(in.ReplyTo), in.WaitSeconds)
+					if errors.Is(err, errChatConflict) || errors.Is(err, errChatIdentity) || errors.Is(err, errNoChatIdentity) {
+						return nil, History{}, err
+					}
 					if err != nil && in.ReplyTo != "" {
 						return nil, History{}, errors.New("check peer, wait_seconds and the sent message ID. Omit other filters")
 					}

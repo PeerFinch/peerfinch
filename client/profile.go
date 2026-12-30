@@ -647,6 +647,10 @@ func (p *Profile) queuePinned(ctx context.Context, to, pin, text string, files [
 }
 
 func (p *Profile) queueDirect(ctx context.Context, to, pin, text string, files []string, replyTo string) (Entry, error) {
+	return p.queueDirectMode(ctx, to, pin, text, files, replyTo, messageMode{})
+}
+
+func (p *Profile) queueDirectMode(ctx context.Context, to, pin, text string, files []string, replyTo string, mode messageMode) (Entry, error) {
 	if strings.HasPrefix(text, groupPrefix) {
 		return Entry{}, errors.New("reserved group header; use group send")
 	}
@@ -658,13 +662,13 @@ func (p *Profile) queueDirect(ctx context.Context, to, pin, text string, files [
 		return Entry{}, err
 	}
 	defer unlock()
-	return p.queueFromLocked(to, pin, text, replyTo, func(id string) ([]Attachment, error) {
+	return p.queueMessageMode(to, pin, text, replyTo, func(id string) ([]Attachment, error) {
 		att, err := p.snapshot(files)
 		if errors.Is(err, errStream) {
 			return p.streamSnapshot(id, files)
 		}
 		return att, err
-	}, 0)
+	}, 0, mode)
 }
 
 func (p *Profile) queueFromLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64) (Entry, error) {
@@ -675,8 +679,8 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 }
 
 type messageMode struct {
-	check                              *checkBinding
-	namedReview, foreground, replyOnce bool
+	check                                        *checkBinding
+	namedReview, foreground, replyOnce, chatSend bool
 }
 
 func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, mode messageMode) (Entry, error) {
@@ -725,6 +729,14 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	entry.Foreground = mode.foreground
 	if c.Policy != Free {
 		entry.State = "awaiting_owner"
+	}
+	// A direct CLI or MCP send may have waited for another writer or a
+	// file snapshot. Confirm its chat under the outbox lock immediately
+	// before the first durable message record. Never recheck on delivery.
+	if mode.chatSend {
+		if err := p.checkChatChoice(); err != nil {
+			return Entry{}, err
+		}
 	}
 	if err = writeJSON(p.file("sent", m.ID), entry); err != nil {
 		return Entry{}, err

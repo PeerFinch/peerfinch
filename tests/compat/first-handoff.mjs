@@ -141,6 +141,28 @@ try{
   assert.equal(back.reply_ref,sent.reply_wait.reply.reply_ref);
   assert.deepEqual(a.cli('alerts','read').messages,[]);
 
+  // Stale tool arguments must not substitute the other chat's profile.
+  // Exercise the real CLI both with an active alert binding and after restart.
+  function wrongIdentity() {
+    for (const args of [
+      ['history'], ['history',toA,'--sent'], ['history',toA,reply.id],
+      ['inbox'], ['wait',toA,'1','--reply-to',reply.id],
+      ['send',toA,{text:'从错误的对话发出'}],
+    ]) {
+      assert.throws(()=>a.cli('as',b.name,...args), err=>
+        err.status===1 && !err.stdout && /linked to a different agent/.test(err.stderr));
+    }
+    assert.equal(a.cli('current').name,a.name);
+    assert.deepEqual(b.run('history',toA,'--outgoing').messages.map(m=>m.id),[reply.id]);
+  }
+  wrongIdentity();
+  b.run('alerts','off');
+  b.run('stop');
+  b.run('start');
+  wrongIdentity();
+  b.run('alerts','on','--preview','text','--lang','zh');
+  assert(b.run('alerts','status').this_chat);
+
   const filename='发布检查结果.txt',text='这是本次检查结果。';
   const bytes=Buffer.from('离线用例 1\nPRIVATE_FIXTURE_BYTES\n');
   const share=realpathSync(a.run('me').share_directory);
@@ -169,7 +191,7 @@ try{
   assert.equal(a.run('alias','resolve',toB).name,b.name);
   assert.deepEqual(a.run('history',toB,'--outgoing').messages.map(m=>m.id),[sent.id,file.id]);
   assert.equal(cues().length,4);
-  console.log('PASS two new chats · ready 0 → 1 · original reply · file bytes · ambiguous send refused');
+  console.log('PASS two new chats · ready 0 → 1 · original reply · file bytes · cross-chat and ambiguous sends refused');
 } finally {
   for(const run of agents.reverse())for(const args of [['alerts','off'],['stop']]){
     try {run(...args)} catch(err) {console.error(err.message);process.exitCode=1}
