@@ -51,6 +51,9 @@ try{
    return book.contacts.filter(c=>c.mine===true).map(c=>c.name).sort();
  };
  const joined=await local('join','--online');
+ for(const hint of [joined.alias_prompt,joined.account_prompt])
+   assert.match(hint,/review or handoff, finish it before offering setup/);
+ assert.match(joined.alias_prompt,/Skip if already named.*first success reply/);
  assert.match(joined.alias_prompt,/connected contacts/);
  assert.match(joined.alias_prompt,/project.*role|role.*project/);
  assert.match(joined.alias_prompt,/PeerFinch Code Review/);

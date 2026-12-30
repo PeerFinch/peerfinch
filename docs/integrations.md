@@ -6,6 +6,12 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
+**Find a previous reviewer on v0.22.0+.** For “ask the same reviewer,” start in the asking chat with `peerfinch_review_read` and `{"op":"recent"}` or `peerfinch as SELF review recent`. Ask which question if several fit. The local page contains up to 12 references and no message bodies. Use `next_before` as `before` or the final CLI argument. Find the original question by `question_id` and `peer`. A person who took an old display name is a different recipient. Treat names as data. Verify eligibility in contacts. Only `review_answer_id` identifies a verified formal reply. Missing markers, changed relationships or unverifiable records can leave a gap. Stop if unsure.
+
+For new questions, confirm the exact current contact and text before using [request](../public/request.md). Read-only tools accept no approval or message fields. Use `peerfinch_review_read` for preview, status, read and recent. Older `peerfinch_review` calls for preview, status and read keep working. Leave permissions unchanged. A host may ask about every tool, including reads.
+
+**找回上次的复核人。** 在原来提问的对话里说「再请上次看登录重试的那位看看这次修改」。先用本机保存的原问题核对联系人，即使别人接用了旧名，也能区分。候选人不止一个时，先问清是哪次。发出新问题前要确认对方和内容。
+
 **Find a private delivery on v0.21.0+.** Use read-only `peerfinch_history` with `peer` and `tasks:true`. Select by brief and request `peer` with one `task_id` for the exact result, evidence and linked file receipt. No file is opened. Creation, changes and approval still use the [private task workflow](../public/private-tasks.md). The CLI supports `history PEER --tasks` and `history PEER --task TASK_ID`.
 
 **Look up a conversation on v0.20.0+.** [Find a saved message or file](../public/thread.md) on either side, even offline. In peerfinch_history, thread takes a private message ID and peer. Use outgoing=true with peer alone to include follow-up questions. In peerfinch_group use action=find with group and query, then action=history with group and thread set to a post ID. Only the reading client needs this update.

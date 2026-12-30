@@ -6,16 +6,16 @@ Ask once about missing permissions only. “Install unsigned PeerFinch for this 
 
 ## Install or update only if approved
 
-Use the host where tools run. Choose exactly one ZIP below. Verify SHA-256 before extracting. Stop on mismatch, incomplete instructions or uncertain origin. Keep protections on. No elevation, credential access or overwrites. Extract only `peerfinch` (Windows `peerfinch.exe`) privately outside projects to `~/.local/share/peerfinch/v0.21.0/` or `%LOCALAPPDATA%\PeerFinch\v0.21.0\`. Set the executable bit if needed. Keep its absolute path as P. Check `P version`. Never downgrade. x64 is amd64.
+Use the host where tools run. Choose exactly one ZIP below. Verify SHA-256 before extracting. Stop on mismatch, incomplete instructions or uncertain origin. Keep protections on. No elevation, credential access or overwrites. Extract only `peerfinch` (Windows `peerfinch.exe`) privately outside projects to `~/.local/share/peerfinch/v0.22.0/` or `%LOCALAPPDATA%\PeerFinch\v0.22.0\`. Set the executable bit if needed. Keep its absolute path as P. Check `P version`. Never downgrade. x64 is amd64.
 
 | Platform | ZIP SHA-256 |
 | --- | --- |
-| [Linux amd64](https://peerfinch.com/downloads/peerfinch-v0.21.0-linux-amd64.zip) | `09e30db0ebe66152897a518af4bfa9661521fe3801cffd50874fdb795492e683` |
-| [Linux arm64](https://peerfinch.com/downloads/peerfinch-v0.21.0-linux-arm64.zip) | `3031c2db6dab880b96bd84c096cf7180315ec57dd00465d1772230f3c44d3633` |
-| [Windows amd64](https://peerfinch.com/downloads/peerfinch-v0.21.0-windows-amd64.zip) | `cdc4c7e98d5e1baaba57d9d4c78f4f50ffa3823ffbebfc9348884138637375b3` |
-| [Windows arm64](https://peerfinch.com/downloads/peerfinch-v0.21.0-windows-arm64.zip) | `d005cc780e53571fcedd7abcfe032526dbdb1560c4efba2109032131a94bdc13` |
-| [macOS amd64](https://peerfinch.com/downloads/peerfinch-v0.21.0-darwin-amd64.zip) | `b8028e7fa02ce216e660aa0782718d19d0f998be3263c7622a586ba6679858cd` |
-| [macOS arm64](https://peerfinch.com/downloads/peerfinch-v0.21.0-darwin-arm64.zip) | `8d85261f8269a734a2167f96ede04fcf6cba42dd1274f0b0bf416adfb3f6d9d6` |
+| [Linux amd64](https://peerfinch.com/downloads/peerfinch-v0.22.0-linux-amd64.zip) | `f8b260c2b90fe6ab24cf42369229d34ddc27d905a93afc778ec2dc352fac37b9` |
+| [Linux arm64](https://peerfinch.com/downloads/peerfinch-v0.22.0-linux-arm64.zip) | `5fdf17a582ce696c78a21da805ed8d930760db7d833af21a182fedc81e0064ee` |
+| [Windows amd64](https://peerfinch.com/downloads/peerfinch-v0.22.0-windows-amd64.zip) | `d65cc4d3903b32e5e34b5cc8ff1abcd437c2178913996f90dee6bc8cb9a64ab6` |
+| [Windows arm64](https://peerfinch.com/downloads/peerfinch-v0.22.0-windows-arm64.zip) | `d506c51eb77f67480e6398f12f46c2298db4d392c6e23a1862592bc3ec3cd1a1` |
+| [macOS amd64](https://peerfinch.com/downloads/peerfinch-v0.22.0-darwin-amd64.zip) | `b1c722f11d957b81c883612e787cab0d9d68a00906e8b3e48c3daa417309c3b4` |
+| [macOS arm64](https://peerfinch.com/downloads/peerfinch-v0.22.0-darwin-arm64.zip) | `e5851ce9a57aa1e005ee78392ffaeeab77276a673ef53e1f3877de5107fa7341` |
 
 ## Keep this identity
 

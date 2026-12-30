@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -64,5 +65,48 @@ func TestWaitingDoesNotOverrideReceipt(t *testing.T) {
 	defer cancel()
 	if got := a.waitForReceipt(ctx, q, time.After(0)); got.State != "delivered" || got.Message.ID != q.Message.ID {
 		t.Fatal("the saved delivery receipt takes precedence over a queued result")
+	}
+}
+
+func TestBackgroundReadyIncludesVersion(t *testing.T) {
+	useHome(t)
+	p := newOwned(t, "tester")
+	lock, err := p.endpointLock()
+	must(t, err)
+	defer lock.Close()
+	id := randomID()
+	clear, err := p.publishReady(id)
+	must(t, err)
+	if !p.hasRunID(readyFile, id) || p.connectorVersion() != version {
+		t.Fatal("cannot identify the new receiver at readiness")
+	}
+	clear()
+	if p.hasRunID(readyFile, id) || p.connectorVersion() != "" {
+		t.Fatal("stopped receiver is still advertised")
+	}
+}
+
+func TestBackgroundReadyWriteFailure(t *testing.T) {
+	for _, file := range []string{connectorFile, readyFile} {
+		t.Run(file, func(t *testing.T) {
+			useHome(t)
+			p := newOwned(t, "tester")
+			lock, err := p.endpointLock()
+			must(t, err)
+			defer lock.Close()
+			id := randomID()
+			blocked := filepath.Join(p.path, file)
+			must(t, os.Mkdir(blocked, 0700))
+			must(t, os.WriteFile(filepath.Join(blocked, "keep"), []byte("occupied"), 0600))
+			if _, err := p.publishReady(id); err == nil {
+				t.Fatal("failed write reported success")
+			}
+			if p.hasRunID(readyFile, id) || p.connectorVersion() != "" {
+				t.Fatal("partially started receiver is still advertised")
+			}
+			if _, err := os.Stat(filepath.Join(blocked, "keep")); err != nil {
+				t.Fatal("unexpected file overwritten")
+			}
+		})
 	}
 }

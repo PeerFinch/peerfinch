@@ -71,6 +71,12 @@ async function connect({name,host,args}){
   assert.deepEqual(tool.inputSchema.required,['op']);
   assert.equal(tool.inputSchema.additionalProperties,false);
   assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(),['approved','code','from','op','peer','question_id','reply_to','text','to','wait_seconds']);
+  const reader=tools.find(t=>t.name==='peerfinch_review_read');
+  assert.equal(reader.annotations.readOnlyHint,true);
+  assert(!tool.annotations?.readOnlyHint);
+  assert.deepEqual(reader.inputSchema.required,['op']);
+  assert.equal(reader.inputSchema.additionalProperties,false);
+  assert.deepEqual(Object.keys(reader.inputSchema.properties).sort(),['before','code','op','peer','question_id','wait_seconds']);
   async function call(tool,args={}){
     const out=await rpc('tools/call',{name:'peerfinch_'+tool,arguments:args});
     if(out.isError)throw Error('Rejected '+tool);
@@ -78,7 +84,7 @@ async function connect({name,host,args}){
     return out.structuredContent;
   }
   assert.equal((await call('contacts')).self,name);
-  const review=(op,args={})=>call('review',{op,...args});
+  const review=(op,args={})=>call(['preview','status','read','recent'].includes(op)?'review_read':'review',{op,...args});
   return {call,review,close,version:serverInfo.version};
 }
 
@@ -93,6 +99,8 @@ try{
   const {code}=invite;
   assert.equal(invite.self,a.name);
   assert.match(code,/^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){2}$/);
+  assert.deepEqual((await x.review('recent')).reviews,[]);
+  await assert.rejects(x.call('review_read',{op:'cancel',code}),/Rejected review_read/);
   const preview=await y.review('preview',{code});
   assert.equal(preview.state,'available');
   assert.equal(preview.peer,a.name);
@@ -198,6 +206,15 @@ try{
   assert.equal(outcome.answer.id,written.receipt.id);
   assert.notEqual(outcome.answer.id,chatter.id);
   assert.equal(outcome.answer.text,result.text);
+  const page=await x.review('recent');
+  const row=page.reviews.find(r=>r.question_id===qid);
+  assert(row?.on_device);
+  assert.equal(row.peer,b.name);
+  assert.equal(row.review_answer_id,written.receipt.id);
+  for(const text of [byName.text,result.text,code]) assert(!JSON.stringify(page).includes(text));
+  assert.deepEqual((await y.review('recent')).reviews,[]);
+  const legacy=await x.call('review',{op:'read',...aSide});
+  assert.equal(legacy.answer.id,row.review_answer_id);
   assert.equal((await x.review('cancel',aSide)).state,'canceled');
   await assert.rejects(y.review('read',bSide),/Rejected review/);
 }finally{

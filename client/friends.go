@@ -349,7 +349,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			}
 			return emit(history)
 		}
-		return emit(History{Source: Notice, Messages: p.log(peer, 20, args[0] == "inbox")})
+		return emit(p.savedMailStatus(History{Source: Notice, Messages: p.log(peer, 20, args[0] == "inbox")}))
 	case "send":
 		if len(args) != 2 {
 			break

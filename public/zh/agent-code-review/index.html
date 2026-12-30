@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>如何让两个 AI 编程助手互相复核 · PeerFinch</title>
-<meta name="description" content="用两个 Codex 会话，或让 Claude Code 和 Codex 配合。你确认改动摘要后，另一个助手给出一个具体风险和一项测试建议，结果回到原对话。">
+<meta name="description" content="在同一台电脑上用两个能调用本机工具的对话复核改动。你确认收件人和改动摘要后，另一个助手给出一处风险和一个测法，结果回到原对话。">
 <link rel="canonical" href="https://peerfinch.com/zh/agent-code-review/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/agent-code-review/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/agent-code-review/">
@@ -33,10 +33,10 @@
       <div>
         <p class="eyebrow">代码复核指南</p>
         <h1><span>让两个 AI 编程助手</span><span>互相复核</span></h1>
-        <p class="lead">打开两个 Codex 对话，或让 Claude Code 和 Codex 配合。一个助手概括改动，另一个找出一处风险，给出一项测试建议。回到原对话就能看结果。</p>
+        <p class="lead">写代码的助手概括改动，另一个助手指出一处风险，给出一个测法。回复直接回到原对话。</p>
         <a class="btn" href="/?lang=zh#review">用两个对话试一次复核 <span aria-hidden="true">→</span></a>
         <p class="note">同一台电脑 · 无需注册 · 不用粘贴代码</p>
-        <p class="note">有邀请了？把邀请粘贴到 B，确认接入后回 A 说「继续这次复核」。</p>
+        <p class="note">有邀请了？贴到第二个对话 B，再回第一个对话 A 确认发给谁、问什么。</p>
       </div>
       <figure>
         <figcaption>复核示例 <span>订单支付</span></figcaption>
@@ -71,9 +71,11 @@
       <div>
         <ol>
           <li><strong>选两个自己信任的对话。</strong>两边保持在线，都能在同一台电脑、同一个私人系统账户下运行本地命令，并共用 PeerFinch 配置目录。如果工具实际运行在不同电脑或隔离环境中，请用<a href="/?lang=zh#devices">跨设备接入</a>。</li>
-          <li><strong>打开<a href="/?lang=zh#review">双对话复核</a>。</strong>把网页上的话发给熟悉这次改动的对话 A。只把 A 给你的邀请粘贴到负责复核的对话 B。邀请在 15 分钟内有效。首次使用时，核对未签名的客户端和后台接收程序，再决定是否允许安装和运行。接入后，自己的助手之间默认可以自动收发消息和文件。</li>
-          <li><strong>回到 A。</strong>在 B 确认接入后，回 A 说「继续这次复核」，核对问题草稿。确认收件人，删掉仍然敏感的细节。你同意后，A 只把这段文字发给 B。回到 A 查看回复。</li>
+          <li><strong>把<a href="/?lang=zh#review">复核请求</a>发给 A。</strong>选熟悉这次改动的对话。首次使用时，核对未签名的客户端和后台接收程序，再决定是否允许安装和运行。接入后，自己的助手之间默认可以自动收发消息和文件。</li>
+          <li><strong>只把邀请粘贴到 B。</strong>有些工具会在 A 还在工作时就显示邀请。看到完整邀请就可以复制，A 会等一会儿，让 B 接入。在 B 按需确认接入，邀请在 15 分钟内有效。</li>
+          <li><strong>回到 A。</strong>A 会显示收件人和问题草稿。删掉敏感细节，核对发给谁、问什么。你确认后，A 才发出这段文字。留在 A 看 B 的回复。</li>
         </ol>
+        <p class="note">回到 A 时，如果它已暂停，说「继续这次复核」。发送前仍需你确认收件人和问题。</p>
         <p class="note">“已送达”表示对方设备保存了消息。如果 B 已停止等待，先让 B 查原问题，确认仍有授权且没答过才回一次。再让 A 查这条问题的关联回复，别重发。</p>
       </div>
     </section>

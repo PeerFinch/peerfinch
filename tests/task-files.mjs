@@ -143,6 +143,9 @@ try{
   assert.match(service.url,/^http:\/\/127\.0\.0\.1:\d+$/);
   host.listen(socket);
   await once(host,'listening');
+  const earlier=previous?execFileSync(previous,['version'],{encoding:'utf8'}).trim():'';
+  if(previous)assert.match(earlier,/^0[.]\d+[.]\d+$/);
+  const oldFormat=previous&&Number(earlier.split('.')[1])<21;
   const leader=agent('product',previous||bin), editor=agent('editor',bin);
   leader.run('friend',editor.me.link,'free');
   editor.run('friend',leader.me.link,'free');
@@ -285,7 +288,7 @@ try{
     assert.equal(view.summary.task.op,'complete');
     assert.equal(view.summary.task.task_id,job.task_id);
     assert.notEqual(view.summary.id,job.delivery_id);
-    if(previous){
+    if(oldFormat){
       assert(!view.delivery);
       assert(JSON.stringify(view.summary).includes(job.delivery_id),'Older leader needs a visible file reference');
     }else checkDelivery(view.delivery,job,'received');
@@ -305,7 +308,10 @@ try{
     const view=status(job.task_id);
     checkDelivery(view.delivery,job,'received');
     assert(!JSON.stringify(view).includes('Save notes offline on your'));
-    const found=leader.run('history',editor.name,'--task',job.task_id).task;
+    const local=leader.run('history',editor.name,'--task',job.task_id);
+    assert.equal(local.endpoint_running,false);
+    assert.match(local.receiver_notice,/receiver stopped/);
+    const found=local.task;
     checkDelivery(found.delivery,job,'received');
     assert.equal(found.result_delivery,'received');
     assert.equal(found.evidence,'Checked the device name and offline wording.');

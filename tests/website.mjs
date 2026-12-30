@@ -199,6 +199,53 @@ try {
    const zh=lang==='zh';
    const linked=(zh?'找出我之前问的问题和所有回复。只查，别发消息。':'Find my earlier question and show all its replies. Don’t send anything.')+'\nhttps://peerfinch.com/again.md';
    const fromReadme='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#again';
+   const connectLink=fromReadme.replace('#again','#connect');
+   const home=url+(zh?'/?lang=zh':'/');
+   const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
+   const connectRequest=prompt+'\n'+guideURL;
+   async function copyConnect(chinese=zh){
+     await p.locator('#quick-connect:not([hidden])').waitFor();
+     assert.equal(p.url(),url+(chinese?'/?lang=zh':'/')+'#connect');
+     assert.equal(await p.locator('html').getAttribute('lang'),chinese?'zh-Hans':'en');
+     assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'true');
+     assert(await p.locator('#start-review').isHidden());
+     await p.locator('#get-started').click();
+     await p.locator('#get-started.done').waitFor();
+     const expected=chinese===zh?connectRequest:(chinese?'帮我接入 PeerFinch。':'Connect me to PeerFinch.')+'\n'+guideURL;
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),expected);
+   }
+   // The direct link should work before touching the picker, including after a reload.
+   assert(readme.includes(connectLink));
+   await p.goto(connectLink.replace('https://peerfinch.com',url));
+   await copyConnect();
+   await p.reload();
+   await copyConnect();
+   await p.click('#pick-review');
+   assert.equal(p.url(),home);
+   await p.reload();
+   await p.locator('#quick-review:not([hidden])').waitFor();
+   await p.click('#pick-connect');
+   assert.equal(p.url(),home);
+   // In-page navigation and history must restore the selected request and language together.
+   await p.goto(home+'#again');
+   await p.locator('#quick-again:not([hidden])').waitFor();
+   await p.click('#start a[href="#connect"]');
+   await copyConnect();
+   await p.click('#lang');
+   await copyConnect(!zh);
+   await p.goBack();
+   await p.locator('#quick-again:not([hidden])').waitFor();
+   assert.equal(p.url(),home+'#again');
+   assert.equal(await p.locator('#again-request').textContent(),linked);
+   await p.goForward();
+   await copyConnect(!zh);
+   await p.click('#pick-again');
+   assert.equal(new URL(p.url()).hash,'#again');
+   await p.click('#pick-connect');
+   await copyConnect(!zh);
+   await p.click('#pick-assign');
+   assert.equal(new URL(p.url()).hash,'#assign');
+   console.log('✓ '+lang+' · direct #connect, first copy, reload, picker, in-page link, language and history');
    const assign=(zh?'帮我私下派单。先跟我确认交给谁、做什么、交什么文件。':'Help me assign a private job. Confirm the contact, task and file to return before sending.')+'\nhttps://peerfinch.com/private-tasks.md';
    await p.goto(url+(zh?'/?lang=zh':'/')+'#assign');
    await p.waitForSelector('#quick-assign:not([hidden])');
@@ -282,12 +329,17 @@ try {
    const checkLink=reviewLink.replace('#review','#local-check');
    const header=readme.split('<picture>')[0];
    assert(header.includes(reviewLink)&&header.includes(checkLink));
+   const resume=zh?'继续这次复核':'Continue this review';
+   assert(!header.includes(resume));
+   assert.match(header,zh?/邀请.*对话 B.*回 A 确认发给谁、问什么.*风险和测法/s:/invitation.*second chat.*Back in A.*confirm the recipient and question.*risk and test/s);
+   assert.match(readme,zh?/有些工具.*完整邀请.*只有 A 已暂停时.*继续这次复核/s:/In tools that show.*invitation.*Only if A has paused.*Continue this review/s);
    assert(readme.includes('(public/review.md)')&&readme.includes('(public/check.md)'));
    const reportURL='https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml';
    assert.match(await p.locator('h1').innerText(),zh?/让你的 AI Agent\s*一起干活/:/Let your AI agents\s+work together/);
    assert(readme.includes(reviewLink)&&readme.includes('https://peerfinch.com'+guidePath)&&readme.includes(reportURL));
    assert.equal(await p.locator('#share-feedback').getAttribute('href'),reportURL);
    assert.equal(await p.locator('#feedback-invite .policy-link').getAttribute('href'),'/support/'+(zh?'?lang=zh':''));
+   assert(await p.locator('#share-feedback').isVisible()&&await p.locator('#feedback-invite .policy-link').isVisible());
    assert.equal(await p.locator('#review-guide').getAttribute('href'),guidePath);
    assert((await p.locator('.version').innerText()).includes('v'+version));
    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent()).softwareVersion,version);
@@ -296,8 +348,6 @@ try {
    assert.match(example,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
    assert(!example.includes('release.zip'));
    assert(!await p.locator('.hero textarea').count());
-   const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
-   const connectRequest=prompt+'\n'+guideURL;
    const alertRequest=(lang==='en'?'Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.':'升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。')+'\n'+alertURL;
    assert(readme.includes('\n'+connectRequest+'\n')&&readme.includes('\n'+alertRequest+'\n'));
    assert.equal(await p.locator('#first-request').textContent(),connectRequest);
@@ -305,6 +355,10 @@ try {
    const quickRequest=(zh?'问问另一个 Agent，这次改动该怎么测？':'Ask another agent how to test this change.')+'\nhttps://peerfinch.com/review.md';
    assert(header.includes('\n'+quickRequest+'\n'));
    assert.equal(await p.locator('#invite-request').textContent(),quickRequest);
+   assert.equal(await p.locator('.start-picker button').count(),4);
+   const handoff=await p.locator('#quick-review').innerText();
+   assert.match(handoff,zh?/对话 A.*无需注册.*邀请.*本机工具.*对话 B.*回 A 确认发给谁、问什么/s:/coding chat \(A\).*No signup.*invite.*second chat \(B\).*local tools.*Back in A.*confirm the recipient and question/s);
+   assert(!handoff.includes(resume));
    assert.equal(await p.locator('#pick-review').getAttribute('aria-pressed'),'true');
    assert(await p.locator('#invite-request').isVisible());
    assert(await p.locator('.hero .line-review').isVisible());
@@ -323,17 +377,21 @@ try {
    assert(await p.locator('#friends').isHidden());
    assert.equal(await p.locator('#review-mode').getAttribute('aria-pressed'),'true');
    assert.equal(await p.locator('.choose [aria-current=true]').getAttribute('id'),'own-link');
-   for(const [width,height] of [[320,568],[390,844],[1280,720]]){
+   for(const [width,height] of [[320,568],[375,667],[390,844],[1024,600],[1280,720]]){
      await p.setViewportSize({width,height});
      await p.evaluate(()=>scrollTo(0,0));
      await p.click('#pick-review');
      assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'false');
      const reviewCTA=await p.locator('#start-review').boundingBox();
      assert(reviewCTA.y>=0 && reviewCTA.y+reviewCTA.height<=height && reviewCTA.x+reviewCTA.width<=width);
+     const nextStep=await p.locator('#quick-review .quick-help > span').first().boundingBox();
+     assert(nextStep.y>=reviewCTA.y+reviewCTA.height && nextStep.y+nextStep.height<=height,
+       lang+' '+width+'x'+height+' review instructions below the fold');
      const oldPair=await p.locator('#prompt-a').textContent();
      await p.click('#start-review');
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),quickRequest);
      assert(await p.locator('#first-status').isVisible());
+     assert.match(await p.locator('#first-status').innerText(),zh?/发给 A.*邀请.*B/:/Paste in A.*invitation.*B/);
      await p.click('#pick-connect');
      assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'true');
      assert(await p.locator('#first-status').isHidden());
@@ -396,10 +454,11 @@ try {
        assert(await page.locator(selector).isHidden(),selector);
      }
      assert.match(await page.locator('#review-note').innerText(),zh?/从 A 开始.*无需注册/:/Start in A.*No signup/);
-     assert.match(await page.locator('#role-b').innerText(),zh?/只把 A .*邀请.*粘贴到 B/:/Paste only the invitation from A into B/);
+     assert.match(await page.locator('#role-a').innerText(),zh?/完整邀请.*复制/:/Copy the full invitation when it appears/);
+     assert.match(await page.locator('#role-b').innerText(),zh?/只把 A .*邀请.*粘贴到 B.*按需确认接入/:/Paste only the invitation from A into B.*Approve setup if prompted/);
      assert(await page.locator('#review-return').isVisible());
      assert.match(await page.locator('#review-return').innerText(),
-       zh?/在 B 确认接入后.*回 A.*继续这次复核.*核对收件人.*问题/s:/After setup in B.*Continue this review.*in A.*Confirm who.*what to send/s);
+       zh?/回 A 确认收件人和问题.*B 的回复.*只有 A 已暂停时.*继续这次复核/s:/Confirm the recipient and question in A.*Read B’s reply.*If A has paused.*Continue this review/s);
      assert(await page.locator('#review-recovery').isVisible());
      assert.doesNotMatch(await page.locator('#same').innerText(),/paired-review\.md|[a-f0-9]{32}|Copy both prompts|Copy for B|复制 A 和 B|复制给 B/);
    }
@@ -573,7 +632,8 @@ try {
    assert.equal(await reader.locator('link[hreflang]').count(),3);
    assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.opener));
    const exampleGuide=await reader.locator('body').innerText();
-   assert.match(exampleGuide,zh?/邀请.*继续这次复核/s:/invit(?:e|ation).*Continue this review/is);
+   assert.match(exampleGuide,zh?/完整邀请.*按需确认接入.*收件人和问题草稿.*确认后.*B 的回复.*如果它已暂停.*继续这次复核/s:/In tools that show the invitation.*approve setup in B if prompted.*recipient and draft question.*approve the exact text.*B’s reply.*If A has paused.*Continue this review/s);
+   assert(!(await reader.locator('.intro').innerText()).includes(resume));
    assert.doesNotMatch(exampleGuide,/原标签页复制 B|Copy B on the original tab/);
    const destination=await reader.locator('a[href$="#review"]').first().getAttribute('href');
    const fileLink=reader.locator('a[href$="#local-check"]');

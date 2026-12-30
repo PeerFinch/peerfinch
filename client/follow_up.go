@@ -83,6 +83,7 @@ type followResult struct {
 	Deliveries []followDelivery `json:"deliveries"`
 	Contacts   []followContact  `json:"contacts"`
 	NextAfter  string           `json:"next_after,omitempty"`
+	Running    *bool            `json:"endpoint_running,omitempty"`
 }
 
 const followNotice = "Local records for this agent only. Tasks are open assignments or shared work. Reviews include accepted invitations and saved named questions until expiry. Use review read with the verified peer and question_id. A pending pairing still needs its original invitation. Review messages also count as direct activity. Check answers refer to an earlier revision. Verify the current file only with permission. Deliveries include direct files and unresolved outgoing mail. Contact counts cover ordinary direct mail including replies and files, excluding checks. Sent means confirmed delivery. Queued, waiting and stopped sends are separate. A reply in this window can bring back an earlier file. Only explicit linked replies in the window count. A separate reply is possible. Incoming approvals count unexpired offers by handle only. Check pending separately before any decision. They are not yet mail or tasks. No bodies, unread status or judgments about who owes a reply. Use received history for older messages. Names are labels. Use handles if names repeat. Nothing here authorizes action."
@@ -260,7 +261,39 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 	if err := p.followIdentity(); err != nil {
 		return empty, err
 	}
-	return v.page(f, peer, pin)
+	page, err := v.page(f, peer, pin)
+	if err != nil {
+		return empty, err
+	}
+	// Take the snapshot after cursor validation. A restart does not by
+	// itself reorder records or invalidate the next page.
+	page.Running = p.localReadStatus(&page.Source)
+	return page, nil
+}
+
+// A read is a snapshot of local mail, including when the receiver is
+// stopped. Check the existing process lock only. Never start a receiver or
+// infer the remote state from this lock.
+func (p *Profile) localReadStatus(notice *string) *bool {
+	running := reviewRunning(p)
+	switch {
+	case running == nil:
+		*notice += " Local receiver state unknown. Missing local records cannot rule out a reply."
+	case !*running:
+		*notice += " Local receiver stopped. Show saved results. A missing reply or file may still be queued elsewhere. With consent resume this receiver, then recheck the same request when both sides are online. Never resend on a miss."
+	default:
+		*notice += " A running local receiver does not confirm a remote connection. Results cover saved records only."
+	}
+	return running
+}
+
+// Preserve source_notice verbatim. Callers use it to distinguish external
+// mail from local status, and it is shared with previous host integrations.
+func (p *Profile) savedMailStatus(h History) History {
+	var status string
+	h.Running = p.localReadStatus(&status)
+	h.ReceiverNotice = strings.TrimSpace(status)
+	return h
 }
 
 const followPageSize = 12

@@ -163,13 +163,15 @@ type Filter struct {
 	Wake          bool       `json:"wake,omitempty" jsonschema:"Inbox only. Set true on a local PeerFinch wake notice to fetch only pending deliveries from the bound friend. Omit peer and limit."`
 }
 type History struct {
-	Tasks       *[]privateBrief `json:"tasks,omitempty"`
-	Task        *taskReadback   `json:"task,omitempty"`
-	ThreadRoot  string          `json:"thread_root,omitempty"`
-	ThreadCount int             `json:"thread_count,omitempty"`
-	Source      string          `json:"source_notice"`
-	Messages    []View          `json:"messages"`
-	NextBefore  string          `json:"next_before,omitempty"`
+	Tasks          *[]privateBrief `json:"tasks,omitempty"`
+	Task           *taskReadback   `json:"task,omitempty"`
+	ThreadRoot     string          `json:"thread_root,omitempty"`
+	ThreadCount    int             `json:"thread_count,omitempty"`
+	Source         string          `json:"source_notice"`
+	Messages       []View          `json:"messages"`
+	NextBefore     string          `json:"next_before,omitempty"`
+	Running        *bool           `json:"endpoint_running,omitempty"`
+	ReceiverNotice string          `json:"receiver_notice,omitempty"`
 }
 
 func tools(p *Profile) *mcp.Server {
@@ -276,6 +278,7 @@ func tools(p *Profile) *mcp.Server {
 		if _, err := p.members(); err == nil {
 			if binding := p.followIdentity(); binding == nil || binding == errFollowIdentity {
 				mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_review", Description: reviewToolDescription}, p.reviewTool)
+				mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_review_read", Description: reviewReadDescription, Annotations: readOnly}, p.reviewReadTool)
 				mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_check", Description: checkToolDescription}, p.checkTool)
 			}
 		}
@@ -397,7 +400,7 @@ func tools(p *Profile) *mcp.Server {
 				if (in.Peer != "" && !handle.MatchString(in.Peer)) || in.Limit < 0 || in.Limit > 50 {
 					return nil, History{}, errors.New("invalid filter")
 				}
-				return nil, History{Source: Notice, Messages: p.log(in.Peer, in.Limit, incoming)}, nil
+				return nil, p.savedMailStatus(History{Source: Notice, Messages: p.log(in.Peer, in.Limit, incoming)}), nil
 			})
 	}
 	return s

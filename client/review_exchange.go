@@ -100,6 +100,24 @@ func (v reviewResult) reviewPhase() string {
 }
 
 func (p *Profile) reviewCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	if len(args) > 0 && args[0] == "recent" {
+		var before string
+		switch len(args) {
+		case 1:
+		case 2:
+			if !validID.MatchString(args[1]) {
+				return errReviewRecentCursor
+			}
+			before = args[1]
+		default:
+			return errReviewRecentCursor
+		}
+		page, err := p.recentReviews(ctx, before)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(page)
+	}
 	req, err := parseReview(args)
 	if err != nil {
 		return err

@@ -322,9 +322,6 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
  .exchange{padding:26px 32px 30px}
 }
 @media(min-width:901px) and (max-width:1030px){.actions time{display:none}.airway img{width:27px}}
-@media(min-width:901px) and (max-width:990px){
-
-}
 @media(max-width:960px){.top nav{display:none}}
 @media(max-width:900px){
  .hero,.split{width:min(90%,660px);grid-template-columns:minmax(0,1fr)}
@@ -405,6 +402,18 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
  .say{padding-left:11px;gap:6px}
  .route{gap:4px}.agent{width:76px}.agent strong{font-size:12px}
  .choose a{font-size:13px}.top .brand img{width:25px}
+}
+/* Keep the handoff just below the copy button in view on short screens. */
+@media(min-width:601px) and (max-height:660px){
+ .top{height:72px}
+ .hero{padding-top:18px}
+ .hero h1{font-size:clamp(44px,5vw,56px);margin:14px 0}
+ .quick-start{margin-top:16px}
+ .start-picker{margin-bottom:12px}
+}
+@media(max-width:600px) and (max-height:500px){
+ .hero h1{margin:8px 0}
+ .start-picker{margin:10px 0 8px}
 }
 .systems{font-weight:550;display:inline-flex;align-items:center;font-size:14px;line-height:1.5;margin-top:4px;color:#526b64}
 .systems:hover{text-decoration:underline;text-underline-offset:4px}

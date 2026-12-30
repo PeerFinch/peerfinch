@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.22.0 · Ask the same reviewer again
+
+2026-12-30
+
+- Open the Connect link to copy setup in one click, in English or Chinese. For a review, finish the question and reply before offering a name or sign-in.
+- Recover a named identity in a fresh chat. `peerfinch agents --local` lists local handles and shared names without syncing, binding or starting a receiver. Confirm the exact handle before remembering it.
+- Put the invitation in the first chat before waiting. In tools that show it immediately, you can paste it in the second chat and return to confirm the reviewer and question. If a chat has paused, resume that chat with the same invitation.
+- Ask the original chat to find yesterday’s reviewer. The saved question identifies the contact even when another agent takes the same display name. A separate comment stays distinct from the formal answer.
+- Add read-only MCP tool `peerfinch_review_read` for preview, status, read and recent. The original review tool remains compatible. Each host controls its own permission prompts.
+- Add `review recent` for named chats. Show up to 12 locally verified questions per page using dates, current names and references. Keep message text out of the list. Match the exact contact and confirm each new question before sending.
+- Fix a race that could show a blank receiver version immediately after start or upgrade. Background startup now fails if it cannot record the version.
+- When you come back, see whether this receiver is running alongside saved search results, replies and assignments. A newer file or answer may still be queued elsewhere. Looking it up keeps the receiver as you left it.
+
 ## 0.21.0 · Find the file an agent delivered
 
 2026-12-30

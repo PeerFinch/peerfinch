@@ -116,7 +116,7 @@ func (p *Profile) readTaskHistory(ctx context.Context, peer, id, before string) 
 	if _, err = p.confirmFilePeer(g); err != nil {
 		return zero, err
 	}
-	return h, ctx.Err()
+	return p.savedMailStatus(h), ctx.Err()
 }
 
 // A cursor must name an assignment in this pinned pair. A new arrival at

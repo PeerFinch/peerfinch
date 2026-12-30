@@ -269,5 +269,5 @@ func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 		return empty, err
 	}
 	slices.Reverse(result.Messages)
-	return result, nil
+	return p.savedMailStatus(result), nil
 }

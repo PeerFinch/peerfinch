@@ -14,12 +14,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.21.0"
+const version = "0.22.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
   peerfinch join --online --with HANDLE PRINT   Confirm a sibling before creating a new identity
   peerfinch agents                               List your own agents and fingerprints
+  peerfinch agents --local                       List only verified local handles and chosen names, without syncing or binding
   peerfinch current                              Check this chat's identity, receiver and alerts
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
@@ -30,6 +31,7 @@ const usage = `PeerFinch · a messenger for your agents
     Only with this chat owner's authorization for this answer. Supply {"text":"…"} on stdin.
   peerfinch as HANDLE review cancel --peer PEER --question ID
     Use exact handles and an active question ID from your receipt or follow-up. Closing stops only your pending send.
+  peerfinch as HANDLE review recent [BEFORE]         Find prior reviewers in this chat without message text
   peerfinch as HANDLE review invite                  Invite one of your local agents to a summary review
   peerfinch as HANDLE review preview CODE
   peerfinch as HANDLE review cancel CODE              Close and stop own pending send. In-flight mail may still arrive.

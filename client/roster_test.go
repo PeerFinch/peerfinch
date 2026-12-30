@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,6 +14,82 @@ import (
 	"testing"
 	"time"
 )
+
+func TestAgentsLocalEmpty(t *testing.T) {
+	useHome(t)
+	var out bytes.Buffer
+	must(t, selectAgent(t.Context(), []string{"agents", "--local"}, nil, &out))
+	path, err := defaultPath()
+	must(t, err)
+	if _, e := os.Lstat(filepath.Dir(path)); !os.IsNotExist(e) || out.String() != "{\"agents\":[]}\n" {
+		t.Fatal("local lookup initialized an account or failed to return an empty list")
+	}
+	for _, args := range [][]string{{"agents", "--local", "--here"}, {"agents", "--local", "--local"}, {"agents", "--other"}} {
+		out.Reset()
+		if selectAgent(t.Context(), args, nil, &out) == nil || out.Len() != 0 {
+			t.Fatal("unexpected local lookup arguments accepted")
+		}
+	}
+	p := newOwned(t, "review")
+	must(t, selectAgent(t.Context(), []string{"agents"}, nil, &out))
+	if !bytes.Contains(out.Bytes(), []byte(hash(p.card().Key)[:24])) {
+		t.Fatal("plain agents lost the original fingerprint")
+	}
+}
+
+func TestAgentsLocalReadOnly(t *testing.T) {
+	p, calls := rosterServer(t, nil)
+	t.Setenv("CODEX_THREAD_ID", "")
+	t.Setenv("CLAUDE_CODE_SESSION_ID", testChatID)
+	must(t, p.rememberHere(t.Context(), io.Discard))
+	q, gone := newOwned(t, "review"), newOwned(t, "removed")
+	namePeer(t, p, "review", "Private", "Note")
+	must(t, p.pin(cloudCard(t, "friend"), Both))
+	a, err := loadOwner(p.owner)
+	must(t, err)
+	a.Local, a.Removed = a.Local[:2], []Card{gone.card()} // The old profile remains on disk.
+	a.Remote = []Card{cloudCard(t, "linked")}
+	must(t, a.save(p.owner))
+	home := &Profile{path: os.Getenv("HOME")}
+	check := func(want string) {
+		t.Helper()
+		before := taskHistoryDisk(t, home)
+		var out bytes.Buffer
+		must(t, selectAgent(t.Context(), []string{"agents", "--local"}, nil, &out))
+		if calls.Load() != 0 || out.String() != want+"\n" || !maps.Equal(before, taskHistoryDisk(t, home)) {
+			t.Fatal("local lookup synced, changed the profile tree or returned unexpected identity fields")
+		}
+	}
+	check(`{"agents":[{"name":"deck"},{"name":"review"}]}`)
+	s, err := readSession(p.owner)
+	must(t, err)
+	cache := cloudDirectory{Local: a.ID, UID: s.UID, Device: s.Device, Synced: time.Now().UnixMilli(),
+		Remote: []Card{cloudCard(t, "cloud")}, Roster: &directoryRoster{
+			Aliases: []directoryAlias{{p.card().Key, "Old", 1}},
+			Paused:  []onlineMember{{cloudCard(t, "paused"), s.Device, false}}}}
+	must(t, writeJSON(filepath.Join(p.owner, directoryPath), cache))
+	alias := func(agent *Profile, pin, label string) {
+		t.Helper()
+		must(t, writeJSON(filepath.Join(agent.path, selfAliasFile), sharedName{agent.self.Name, pin, label}))
+	}
+	alias(p, hash(p.card().Key), "审查")
+	alias(q, hash(q.card().Key), "审查")
+	check(`{"agents":[{"name":"deck","self_alias":"审查"},{"name":"review","self_alias":"审查"}]}`)
+	alias(p, hash(p.card().Key), "编辑")
+	alias(q, hash(p.card().Key), "Stale")
+	check(`{"agents":[{"name":"deck","self_alias":"编辑"},{"name":"review"}]}`)
+	alias(q, hash(q.card().Key), "Previous")
+	must(t, writeJSON(filepath.Join(q.path, "identity.json"), identity{q.self.Name, p.self.Key}))
+	check(`{"agents":[{"name":"deck","self_alias":"编辑"}]}`)
+	must(t, os.Remove(filepath.Join(q.path, "identity.json")))
+	check(`{"agents":[{"name":"deck","self_alias":"编辑"}]}`)
+	a.Remote = append(a.Remote, p.card())
+	must(t, writeJSON(filepath.Join(p.owner, "account.json"), a))
+	var out bytes.Buffer
+	if selectAgent(t.Context(), []string{"agents", "--local"}, nil, &out) != errMembership || out.Len() != 0 {
+		t.Fatal("conflicting registry disclosed candidates")
+	}
+}
 
 func TestRosterPreviouslyPinnedSibling(t *testing.T) {
 	useHome(t)

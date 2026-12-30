@@ -34,10 +34,12 @@ var (
 )
 
 type reviewResult struct {
-	approvalPolicy       bool   // Private, used to avoid extending a wait across contact approvals.
-	Phase                string `json:"phase,omitempty"`
-	ConnectorVersion     string `json:"connector_version,omitempty"`
-	PeerConnectorVersion string `json:"peer_connector_version,omitempty"`
+	Reviews              *[]reviewRecentItem `json:"reviews,omitempty"`
+	NextBefore           string              `json:"next_before,omitempty"`
+	approvalPolicy       bool                // Private, used to avoid extending a wait across contact approvals.
+	Phase                string              `json:"phase,omitempty"`
+	ConnectorVersion     string              `json:"connector_version,omitempty"`
+	PeerConnectorVersion string              `json:"peer_connector_version,omitempty"`
 
 	Question     *reviewMail `json:"question,omitempty"`
 	Answer       *reviewMail `json:"answer,omitempty"`

@@ -92,12 +92,37 @@ func (p *Profile) connectorVersion() string {
 	return ""
 }
 
-func (p *Profile) markVersion() func() {
+func (p *Profile) publishVersion() (func(), error) {
 	path := filepath.Join(p.path, connectorFile)
-	if writeJSON(path, connectorMarker) != nil {
-		return func() {}
+	if err := writeJSON(path, connectorMarker); err != nil {
+		return func() {}, fmt.Errorf("cannot record receiver version: %w", err)
 	}
-	return func() { _ = os.Remove(path) }
+	return func() { _ = os.Remove(path) }, nil
+}
+
+// Attached listeners predate version reporting. Preserve best-effort reporting
+// for these listeners, which never advertise a background readiness flag.
+func (p *Profile) markVersion() func() {
+	clear, _ := p.publishVersion()
+	return clear
+}
+
+// The parent can read status as soon as readyFile appears. Publish the version
+// first under the endpoint lock and withdraw readiness first on shutdown.
+func (p *Profile) publishReady(id string) (func(), error) {
+	clearVersion, err := p.publishVersion()
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(p.path, readyFile)
+	if err := writeJSON(path, id); err != nil {
+		clearVersion()
+		return nil, err
+	}
+	return func() {
+		_ = os.Remove(path)
+		clearVersion()
+	}, nil
 }
 
 func (p *Profile) hasRunID(name, id string) bool {
@@ -152,7 +177,7 @@ func (p *Profile) startLocked(ctx context.Context) error {
 	wait, stop := context.WithTimeout(ctx, 10*time.Second)
 	defer stop()
 	for {
-		if p.hasRunID(readyFile, id) {
+		if p.hasRunID(readyFile, id) && p.connectorVersion() == version {
 			return nil
 		}
 		select {
@@ -161,10 +186,10 @@ func (p *Profile) startLocked(ctx context.Context) error {
 			return wait.Err()
 		case <-done:
 			_ = os.Remove(path)
-			if p.running() {
+			if p.connectorVersion() == version {
 				return nil
 			}
-			return errors.New("endpoint did not start")
+			return errors.New("endpoint did not start. Check that the agent can write its receiver version and readiness files")
 		case <-time.After(60 * time.Millisecond):
 		}
 	}
@@ -298,10 +323,11 @@ func backgroundEndpoint(parent context.Context, name, id string) error {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 	p.enableConnections()
-	if err = writeJSON(filepath.Join(p.path, readyFile), id); err != nil {
+	clearReady, err := p.publishReady(id)
+	if err != nil {
 		return err
 	}
-	defer os.Remove(filepath.Join(p.path, readyFile))
+	defer clearReady()
 	defer os.Remove(filepath.Join(p.path, ".routes.json"))
 	go func() {
 		tick := time.NewTicker(400 * time.Millisecond)
@@ -322,7 +348,7 @@ func backgroundEndpoint(parent context.Context, name, id string) error {
 			}
 		}
 	}()
-	p.serve(ctx, r)
+	p.serveRunning(ctx, r)
 	if parent.Err() != nil {
 		return fmt.Errorf("endpoint stopped: %w", parent.Err())
 	}

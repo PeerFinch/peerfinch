@@ -107,6 +107,15 @@ try{
   // direct question and file check share a contact but have different IDs.
   const linked=()=>cli(as(b,'history',a,'--replies-to',question.id));
   const replies=linked();
+  // The saved result must be byte-for-byte identical across a restart.
+  // Only the separately reported state of the local receiver changes.
+  function checkStopped(actual,online) {
+    assert.equal(online.endpoint_running,true);
+    assert.match(online.receiver_notice,/running local receiver/);
+    assert.equal(actual.endpoint_running,false);
+    assert.match(actual.receiver_notice,/receiver stopped.*both sides.*Never resend/);
+    assert.deepEqual(actual,{...online,endpoint_running:false,receiver_notice:actual.receiver_notice});
+  }
   assert.deepEqual(replies.messages.map(m=>[m.id,m.reply_to,m.text]),[
     [sent.id,question.id,file.text],[comment.id,question.id,'A later comment.']
   ]);
@@ -134,7 +143,7 @@ try{
   assert.equal(new Set(all).size,21);
   stop(a);
   stop(b);
-  assert.deepEqual(linked(),replies);
+  checkStopped(linked(),replies);
 
   // A fresh conversation cannot select a mailbox just by naming a handle.
   env.CLAUDE_CODE_SESSION_ID=randomUUID();
@@ -146,8 +155,8 @@ try{
   cli(as(b,'history',a,'--replies-to',question.id),undefined,true);
   cli(as(b,'find'),words,true);
   cli(as(b,'follow-up'),undefined,true);
-  assert.deepEqual(find(lookup),asked);
-  assert.deepEqual(find({text:'received',terms}),incoming);
+  checkStopped(find(lookup),asked);
+  checkStopped(find({text:'received',terms}),incoming);
   const result=cli(as(a,'check',check.to,'result',check.id),{sha256});
   assert.deepEqual([result.state,result.id,result.reply_to],['block',check.latest_reply_id,check.id]);
   const follow=(...args)=>cli(as(a,'follow-up',...args));
@@ -201,7 +210,7 @@ try{
     assert.deepEqual(await call('history',{peer:a,replies_to:question.id}),replies);
   });
   stop(b);
-  assert.deepEqual(linked(),replies);
+  checkStopped(linked(),replies);
   console.log('✓ Offline follow-up and find · CLI/MCP parity, same question twice, exact reply, 21 files, both cursors and unchanged approvals');
 }finally{
   const errors=[];

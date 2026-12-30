@@ -98,7 +98,7 @@ func (p *Profile) sentHistory(peer, id string) (History, error) {
 		return History{}, errSentLookup
 	}
 	row.State = p.deliveryState(row)
-	return History{Source: Notice, Messages: []View{p.localNames().view(p, row)}}, nil
+	return p.savedMailStatus(History{Source: Notice, Messages: []View{p.localNames().view(p, row)}}), nil
 }
 
 // A resumed chat might no longer have the receipt ID. Look through this
@@ -237,7 +237,7 @@ func (p *Profile) sentRecords(peer, before string, scope sentScope) (History, er
 	if current, err := p.sentPin(peer, scope); err != nil || current != pin {
 		return History{}, errSentLookup
 	}
-	return out, nil
+	return p.savedMailStatus(out), nil
 }
 
 // The sent folder has one record per ID. Keep each verified parent's

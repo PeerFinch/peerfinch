@@ -418,6 +418,10 @@ func (p *Profile) serve(ctx context.Context, r routeConfig) {
 	// Standalone receivers also need to identify their approval reader.
 	clearVersion := p.markVersion()
 	defer clearVersion()
+	p.serveRunning(ctx, r)
+}
+
+func (p *Profile) serveRunning(ctx context.Context, r routeConfig) {
 	if r.friends {
 		p.enableConnections()
 		if p.owner != "" {

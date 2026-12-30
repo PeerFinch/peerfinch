@@ -27,14 +27,19 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
   }
 });
 
-test('A ends its first turn with the invitation and resumes only for a separate approval', () => {
+test('A shows the invite before a visible foreground wait and requests separate approval', () => {
   const opening = review.slice(review.indexOf('### A'), review.indexOf('### B'));
   const beforeWait = opening.slice(0, opening.indexOf('review status CODE --wait 240'));
-  assert.match(beforeWait, /review invite.*draft question.*shareable chat facts.*only the invite in a code block.*end this turn immediately/);
+  assert.match(beforeWait, /review invite.*draft question.*shareable chat facts.*only the invite in a code block BEFORE waiting/);
   assert.doesNotMatch(beforeWait, /--wait|review ask/);
-  assert.match(beforeWait, /Paste the invite in B.*setup approval.*Continue this review.*in A.*Don't wait for B/);
-  assert.match(beforeWait, /邀请发到 B.*确认设置后立即回 A.*继续这次复核.*不用等 B 回复/);
-  assert.match(opening, /On first return.*review status CODE --wait 240.*acceptance.*peer_connector_version.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*review ask CODE/);
+  assert.match(beforeWait, /Paste in B.*return to A.*Only if paused.*Continue this review/);
+  assert.match(beforeWait, /贴到 B 后回 A.*暂停才说.*继续这次复核/);
+  assert.match(beforeWait, /Wait only if owner can copy now.*Otherwise end this turn and resume on return/);
+  assert.match(review, /peerfinch_review_read.*preview.*status.*read/);
+  assert.match(review, /explicit reply-once request covers one answer.*code alone grants nothing/);
+  assert.match(review, /Resume a running tool.*Repeat only pending reads within budget/);
+  assert.match(review, /90s steps.*240s total per wait/);
+  assert.match(opening, /review status CODE --wait 240.*acceptance.*peer_connector_version.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*Recheck status.*review ask CODE/);
   assert.match(review, /Defer name and sign-in offers until done/);
   assert.match(review, /32-character pair.*https:\/\/peerfinch\.com\/paired-review\.md/);
   assert.match(review, /Require accepted and reviewer role.*wait for A/);
@@ -70,7 +75,7 @@ test('Short readers know when to stop, preserve disabled settings and distinguis
     'contacts', 'peerfinch skill install', 'Offer account sign-in separately']) assert(start.includes(step), step);
   for (const step of ['Never rejoin', 'P skill status', 'alerts refresh', 'connector_version', 'listener_version',
     'keeps stopped receivers and disabled alerts off']) assert(upgrade.includes(step), step);
-  for (const step of ['A lookup sends nothing', 'pending_delivery.next_action', 'history PEER SENT_ID', 'next_before as before', 'Never resend', 'can_message: false', 'replies_to', '--replies-to SENT_ID',
+  for (const step of ['A lookup sends nothing', 'endpoint_running is false', 'Recheck when both are online', 'pending_delivery.next_action', 'history PEER SENT_ID', 'next_before as before', 'Never resend', 'can_message: false', 'replies_to', '--replies-to SENT_ID',
     'next_before', 'review_answer_id', 'Put older pages first', 'Do not open attachments']) assert(again.includes(step), step);
 });
 
@@ -124,4 +129,17 @@ test('Private work can be found by brief before opening or accepting anything', 
     assert.equal(s.split('href="https://peerfinch.com/private-tasks.md"').length,3);
     assert(readFileSync(readme,'utf8').includes('/'+folder+'/find-file-version/#task'));
   }
+});
+
+test('A returning asker can distinguish a verified reviewer from a reused name', () => {
+  for (const step of ['review recent', 'peerfinch_review_read', 'question_id', 'next_before', 'peer']) {
+    for (const guide of [again,first('request.md')]) assert(guide.includes(step), step);
+  }
+  assert.match(first('request.md'), /display_name.*changed hands.*exact peer.*on_device is false.*Never substitute/);
+  assert.match(again, /review_answer_id and reply_to/);
+  assert.match(again,/agents --local.*even for one.*Only with permission.*as SELF remember.*recheck current.*No binding for read-only requests/);
+  assert.match(review,/draft question.*change, trigger, expected result.*Ask if unclear/);
+  assert.match(first('request.md'),/include what changed/);
+  assert.match(first('request.md'),/reuses Q, even if answered.*Label any previous answer/);
+  for (const file of ['again.md','request.md']) assert.equal(first(file), readFileSync('public/'+file,'utf8'));
 });

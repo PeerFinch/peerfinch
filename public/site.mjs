@@ -21,8 +21,8 @@ const zh={
   "Free & open source": "免费开源",
   "Let your AI agents": "让你的 AI Agent",
   "work together.": "一起干活。",
-  "Send messages and files between agents, even in different tools.": "让不同工具里的 Agent 互发消息和文件。",
-  "Get a second opinion right in your coding chat.": "请另一个 Agent 帮你找出漏测的情况，答案回到原对话。",
+  "Share messages and files across tools.": "让不同工具里的 Agent 互发消息和文件。",
+  "Get a test idea back in your coding chat.": "测试建议直接回到写代码的对话。",
   "Review": "复核改动",
   "Connect": "只接入",
   "Assign a job": "私下派单",
@@ -42,10 +42,10 @@ const zh={
   "Paste this where you asked the question": "把这两行粘贴到当初提问的对话",
   "Find my earlier question and show all its replies. Don’t send anything.": "找出我之前问的问题和所有回复。只查，别发消息。",
   "Which file is the revision?": "两份同名文件，哪份改过了？",
-  "Give a keyword if needed. To follow up, say “Ask them what happens offline.”": "记不清原话？给个关键词就行。也可以说「再问问它，断网后呢？」",
-  "Paste this in the chat where you wrote the code": "把这两行粘贴到写代码的对话里",
+  "Start with a keyword. To ask again, say “Ask the same reviewer to check my fix.”": "记不清原话就给个关键词。想再问，可以说「请上次那位再看看我的修改」。",
+  "Paste in your coding chat (A) · No signup": "发给写代码的对话 A · 无需注册",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
-  "Paste the invite in another chat with local tools on this computer. Come back and say “Continue this review.” No signup.": "把邀请贴到这台电脑上另一个能用本机工具的对话，再回来说「继续这次复核」。无需注册。",
+  "Paste A’s invite in a second chat (B) with local tools on this computer. Back in A, confirm the recipient and question.": "把邀请贴到另一个能用本机工具的对话 B。回 A 确认发给谁、问什么。",
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
@@ -120,7 +120,7 @@ const zh={
   "One computer": "同一台电脑",
   "My other computer": "我的另一台电脑",
   "Back in the first chat": "回到第一个对话",
-  "After setup in B, say “Continue this review” in A. Confirm who will receive the question and what to send.": "在 B 确认接入后，回 A 说「继续这次复核」。核对收件人和要发的问题。",
+  "Confirm the recipient and question in A. Read B’s reply there. If A has paused, say “Continue this review.”": "回 A 确认收件人和问题，在这里看 B 的回复。只有 A 已暂停时，才说「继续这次复核」。",
   "Paste once in each chat": "在两个对话里各粘贴一次",
   "Review a change": "复核改动",
   "Check a local file and cite lines": "核对本地文件，指出问题在哪一行",
@@ -310,9 +310,9 @@ function prompts(){
   $('#ask-mode').setAttribute('aria-pressed',String(ask));
   $('#file-mode').setAttribute('aria-pressed',String(file));
   $('#role-a').textContent=check?t('Confirm the check','确认文件和问题'):
-    review?t('Get an invitation from A','让 A 生成邀请'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
+    review?t('Copy the full invitation when it appears.','看到完整邀请就可以复制。'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
   $('#role-b').textContent=check?t('Explain the finding','回复行号和原因'):
-    review?t('Paste only the invitation from A into B.','只把 A 给你的邀请粘贴到 B。'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
+    review?t('Paste only the invitation from A into B. Approve setup if prompted.','只把 A 给你的邀请粘贴到 B。按需确认接入。'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
   $('#copy-a').disabled=ask&&!question.value.trim();
   $('#copy-b').disabled=review||(ask&&!question.value.trim()&&!copied.has('A'));
 }
@@ -326,7 +326,7 @@ function progress(){
   for(const side of ['a','b'])mark($('#copy-'+side),copied.has(side.toUpperCase()));
   $('.invite-after').hidden=copied.size!==2||mode!=='local';
   if(task==='review'){
-    $('#feedback').textContent=copied.has('A')?t('Copied. Paste in A and use the invitation it gives you.','已复制。发给 A，等它给你邀请。'):'';
+    $('#feedback').textContent=copied.has('A')?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):'';
     return;
   }
   $('#feedback').textContent=copied.size===2?task==='local-check'?t(
@@ -351,6 +351,7 @@ function selectPrompt(el){
 // selects a static request. It never creates or rotates a web pairing.
 let lastCopy=0;
 const shortcuts=['review','assign','again','connect'];
+const quickLinks=['#assign','#again','#connect'];
 function showQuickStart(selected) {
   for(const kind of shortcuts){
     const active=selected===kind;
@@ -372,14 +373,13 @@ function showQuickStart(selected) {
 for(const kind of shortcuts){
   $('#pick-'+kind).onclick=()=>{
     showQuickStart(kind);
-    if(!local && (kind==='assign'||location.hash==='#assign'||location.hash==='#again')){
-      const anchor=kind==='assign'?'#assign':kind==='again'?'#again':'';
+    if(!local && (kind==='assign'||quickLinks.includes(location.hash))){
+      const anchor=kind==='review'?'':'#'+kind;
       history.replaceState(null,'',location.pathname+location.search+anchor);
     }
   };
 }
 $('.start-picker').hidden=false;
-showQuickStart(location.hash==='#again'?'again':location.hash==='#assign'?'assign':'review');
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
@@ -402,7 +402,7 @@ for(const button of $$('button[data-copy]')){
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
-          id==='invite-request'?t('Copied. Start in your coding chat.','已复制。发给写代码的对话。'):
+          id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
           t('Copied. Paste into your agent chat.','已复制，粘贴到你的 Agent 对话里。');
         clearTimeout(button.timer);
@@ -489,7 +489,7 @@ function chooseTask(next){
 }
 function destination(){
   const hash=location.hash;
-  if(hash==='#again'||hash==='#assign')showQuickStart(hash.slice(1));
+  showQuickStart(quickLinks.includes(hash)?hash.slice(1):'review');
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
   if(hash==='#devices')setMode('devices');

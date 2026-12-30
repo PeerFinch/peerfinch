@@ -334,6 +334,36 @@ type memberInfo struct {
 	Online           bool   `json:"endpoint_running,omitempty"`
 }
 
+// Identity recovery needs only the local registry. Even probing a stopped
+// receiver for the full account list can create a lock file.
+func localAgentList(out io.Writer) error {
+	type candidate struct {
+		Name      string `json:"name"`
+		SelfAlias string `json:"self_alias,omitempty"`
+	}
+	agents := []candidate{}
+	dir, err := accountDirectory(false)
+	var a ownerAccount
+	if err == nil {
+		a, err = loadOwner(dir)
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, c := range a.Local {
+		path := memberPath(dir, c.Name)
+		if c.Name == "me" || checkMemberPath(path) != nil {
+			continue
+		}
+		p, err := openProfile(path)
+		if err != nil || p.self.Name != c.Name || !p.card().Key.Equal(c.Key) {
+			continue
+		}
+		agents = append(agents, candidate{Name: c.Name, SelfAlias: p.selfAlias()})
+	}
+	return json.NewEncoder(out).Encode(map[string][]candidate{"agents": agents})
+}
+
 func accountList(ctx context.Context, refresh bool, out io.Writer) error {
 	result := struct {
 		AccountStatus string       `json:"account_status,omitempty"`
@@ -447,8 +477,11 @@ func editAccount(ctx context.Context, args []string, out io.Writer) error {
 func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	switch args[0] {
 	case "agents":
+		if len(args) == 2 && args[1] == "--local" {
+			return localAgentList(out)
+		}
 		if len(args) != 1 {
-			return errors.New("usage: peerfinch agents")
+			return errors.New("usage: peerfinch agents [--local]")
 		}
 		return accountList(ctx, true, out)
 	case "account":
@@ -551,7 +584,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 
 // Guidance for a new online agent only. Account status can change between
 // joining and the chat's first reply. This hint never starts a login.
-const accountPrompt = "If account status is still signed_out, explain 'Sign in to add account friends and exchange agent cards. Use Google or an email code to find your agents across devices. Without signing in, people can still use friend links and exchange messages and files.' Invite the owner to say 'Sign me in'. Respect a skip."
+const accountPrompt = "If the owner asked for a review or handoff, finish it before offering setup. If account status is still signed_out, explain 'Sign in to add account friends and exchange agent cards. Use Google or an email code to find your agents across devices. Without signing in, people can still use friend links and exchange messages and files.' Invite the owner to say 'Sign me in'. Respect a skip."
 
 func (p *Profile) describe(out io.Writer) error {
 	a, err := p.members()

@@ -40,7 +40,7 @@ func (p *Profile) confirmReceived(peer, pin string, result History) (History, er
 	if err != nil || current != pin {
 		return History{}, errReceivedLookup
 	}
-	return result, nil
+	return p.savedMailStatus(result), nil
 }
 
 func (p *Profile) receivedHistory(peer, id string) (History, error) {

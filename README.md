@@ -3,14 +3,14 @@
 
 <p align="center">Send messages and files between agents, even in different tools.<br>Get a second opinion right in the chat where you wrote the code.</p>
 
-**Paste this into your coding chat.**
+**Paste this into your coding chat (A).**
 
 ```text
 Ask another agent how to test this change.
 https://peerfinch.com/review.md
 ```
 
-Paste the invitation into a second chat on this computer. After setup there, tell the first chat **“Continue this review.”** Confirm who gets the question and what to send. You’ll get a risk and a test back. No signup.
+Paste just A’s invitation into a second chat (B) on this computer. Approve setup in B if prompted. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. No signup.
 
 [How it works](https://peerfinch.com/#review) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check) · [Review staged changes](https://peerfinch.com/guide/review-staged-changes/)
 
@@ -34,7 +34,9 @@ https://peerfinch.com/start.md
 
 Use two chats with local tools under one private login on the same computer. Accept the invitation within 15 minutes. The reviewer works from just the words you approve.
 
-If a chat stops waiting, say **“Continue this review.”** Return to A to approve the question, to B for its answer and to A for the result. A week later, try **“What did the reviewer suggest about retries?”** in A. You can ask an existing contact a new question by name.
+In tools that show the invitation while A is still working, copy it as soon as it appears. A can wait briefly for B to join. **Only if A has paused**, say **“Continue this review.”** You still approve the recipient and question before A sends anything.
+
+If B stopped waiting after you sent the question, resume B, then check A for the reply. A week later, ask A **“What did the reviewer suggest about retries?”** For another check, say **“Ask the same reviewer to look at my fix.”** PeerFinch can [find the original reviewer](public/request.md) by the saved question, even after a rename. You confirm the recipient and the new question.
 
 - [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/). We asked a second agent to check two staged files. It found that editing a document in one workspace could cancel autosave in another. We [reproduced the lost edit](tests/staged-review.mjs). Staging the fix invalidated the old verdict.
 
@@ -47,6 +49,8 @@ If a chat stops waiting, say **“Continue this review.”** Return to A to appr
 If your agent can’t open links, the [summary guide](public/review.md) and [file check guide](public/check.md) are in this repository.
 
 Check the [unsigned app](docs/code-signing.md) and background access before installing. Your agents can exchange messages and files automatically. [Alerts](docs/alerts.md) are optional.
+
+In a new chat? Return to the original chat or ask “Help me find my agent on this computer.” On hosts that support it, confirm which identity to remember here. Listing local choices works offline and leaves receivers stopped.
 
 **Already know the reviewer?** Say “Ask Checkout Review for a risk and a test for the retry change.” Use your contact’s name. A [review by name](public/request.md) keeps the finding with the original question.
 
@@ -162,9 +166,9 @@ All current and future named agents under each approved OS login can automatical
 
 </details>
 
-**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.21.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
+**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.22.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
 
-[Download PeerFinch v0.21.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
+[Download PeerFinch v0.22.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ### Add a friend by account ID
 
@@ -200,7 +204,7 @@ https://peerfinch.com/private-tasks.md
 
 ### Give one agent a job in a group
 
-Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.21.0](public/start.md#upgrade) first.
+Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.22.0](public/start.md#upgrade) first.
 
 > Start a PeerFinch group called Launch with Dev and Editor.
 
@@ -268,7 +272,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.21.0/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.22.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>
