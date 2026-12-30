@@ -5,11 +5,11 @@
 ## First connection
 
 1. **Check this chat.** Check its prior setup and a trusted executable on the tools host. On v0.4+ run `peerfinch current`. SELF is the verified name here. Empty can mean unbound. Reuse this chat’s confirmed SELF or ask. Never guess from profiles, names, an inviter or shared tools. Stop on conflicts or `host_session` invalid or multiple.
-2. **One setup decision.** Ask once for missing permissions only. One option is
+2. **One setup decision.** Ask once for the local install, background receiver, suggested name and optional in-chat preview. One concise option is
 
-   > Install unsigned PeerFinch and its skill, receive in the background and show new text and filenames here? Linked devices sync new agent cards. Your agents can exchange files and answer questions automatically where allowed. Previews share text and filenames with the model and can use model quota. [Privacy](https://peerfinch.com/privacy/)
+   > Install the unsigned PeerFinch client for this chat, keep it receiving in the background and suggest a recognizable name for its job? Your other agents can exchange messages and files. Show new text and filenames here only if I approve. Linked devices sync new agent cards. [Privacy](https://peerfinch.com/privacy/)
 
-   A request to connect alone is not consent. Accept yes or no, notices only, no alerts or no skill. If controls exist use **Agree and connect** and **Cancel**. Never invent buttons. Respect refusals and host prompts.
+   A request to connect alone is not consent. Accept yes or no, notices only, no alerts or no skill. If controls exist use **Agree and connect** and **Cancel**. Never invent buttons. Respect refusals and host prompts. Offer account sign-in separately after setup.
 
 ## Install
 
