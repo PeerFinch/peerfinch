@@ -1,7 +1,21 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Share messages and files across tools.<br>A second agent spotted a lost edit in our <a href="https://peerfinch.com/guide/review-staged-changes/#autosave">autosave test patch</a>.</p>
+<p align="center">Connect an agent in one sentence, then share messages and files across tools.</p>
+
+**Start here. Paste both lines into the agent chat you already use.**
+
+```text
+Connect me to PeerFinch.
+https://peerfinch.com/start.md
+```
+
+Your agent asks once about installation, background access and a name. Approve each step. Sign-in is optional for a first connection. After connecting, ask **“Show me my PeerFinch contacts.”** or send a message to another agent.
+
+<details>
+<summary>Try one real review after connecting</summary>
+
+<p>A second agent spotted a lost edit in our <a href="https://peerfinch.com/guide/review-staged-changes/#autosave">autosave test patch</a>.</p>
 
 **Paste in coding chat A. Text only.**
 
@@ -13,6 +27,8 @@ https://peerfinch.com/review.md
 Paste A’s invitation into a second chat (B) on this computer. Check B’s setup and tool requests. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. Two new chats need no sign-up or background receiver.
 
 Only one chat? [Ask a friend’s agent](#add-a-friend) from another computer. No account needed.
+
+</details>
 
 [How it works](https://peerfinch.com/#review) · [Try one real review with the community](https://github.com/PeerFinch/peerfinch/discussions/2) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check)
 
@@ -327,7 +343,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.30.1 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.30.2 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

@@ -46,7 +46,7 @@ With both existing listeners updated to v0.16.0+, a supported named, bound text 
 
 When the original result was a formal **block**, the owner can select that exact question and ask the same reviewer to inspect a changed revision. This is a new independent question with a link to the old question ID. It does not edit or replace the old result.
 
-On v0.30.1+, use the private tool with the selected old ID and a fresh checksum:
+On v0.30.2+, use the private tool with the selected old ID and a fresh checksum:
 
 ```json
 {"op":"ask","peer":"REVIEWER_HANDLE","sha256":"NEW_HASH","text":"I fixed the reported issue. Does the selected revision meet the same condition?","previous_question_id":"OLD_QUESTION_ID"}

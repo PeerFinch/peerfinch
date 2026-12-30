@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.2 · Start with connection
+
+- Make the website and Chinese fallback start with the one-line agent connection flow.
+- Explain that installation, background access and agent naming are approved in the agent chat.
+- Keep review, assignment and follow-up paths available after connection.
+
+
 ## 0.30.1 · Run the alert read step immediately
 
 - The auto-preview cue now tells the active chat to run `peerfinch alerts read` immediately instead of leaving the next action implicit.

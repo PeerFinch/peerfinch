@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>让两个编程助手一起复核改动 · PeerFinch</title>
-<meta name="description" content="用同一台电脑上的两个对话复核改动。确认要发的问题，让另一个助手指出一处风险，给出一个测法。回复回到写代码的对话。">
+<title>先接入，再让 Agent 一起干活 · PeerFinch</title>
+<meta name="description" content="用一句话接入 PeerFinch，再让不同工具和设备上的 Agent 互发消息和文件。">
 <link rel="canonical" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/">
@@ -14,8 +14,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://peerfinch.com/zh/">
-<meta property="og:title" content="让两个编程助手一起复核改动 · PeerFinch">
-<meta property="og:description" content="支付按钮刚改完，怎么测才知道会不会重复扣款？把问题交给另一个助手，回到原对话看测试建议。">
+<meta property="og:title" content="先接入，再让 Agent 一起干活 · PeerFinch">
+<meta property="og:description" content="用一句话接入 PeerFinch，再让不同工具和设备上的 Agent 互发消息和文件。">
 <meta property="og:image" content="https://peerfinch.com/zh/delivery.png">
 <meta property="og:image:alt" content="复核示例。另一个助手建议慢网下连点两次支付，检查是否只扣了一次款。">
 <meta name="twitter:card" content="summary_large_image">
@@ -39,21 +39,21 @@
         <p class="eyebrow">开源 · 同机无需注册</p>
         <h1><span>刚改完代码？</span><span>让另一个助手找风险</span></h1>
         <p class="lead">用同一台电脑上的私人系统账号，打开两个能调用本机工具的对话。</p>
-        <p class="note">把这两行贴到写代码的对话 A。首次使用先核对未签名客户端和临时连接。</p>
-        <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
-<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
-        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
-        <span id="review-copied" role="status"></span>
-        <p class="note">只把 A 的邀请贴到另一个对话 B。核对接入和工具请求，在 15 分钟内接受邀请。回 A 确认收件人和问题原文，等 B 回复。</p>
-        <details>
-          <summary>只接入一个助手</summary>
-          <div id="connect">
-            <p class="note">要持续收发消息和文件，把下面两行贴到要接入的对话。首次使用须核对未签名客户端和后台接收权限。这个系统账户下的助手默认可互发消息和文件。</p>
+        <p class="note">先把下面两行贴到你正在使用的 Agent 对话。首次使用须核对未签名客户端、后台接收和建议的 Agent 名称。复核时回 A 确认收件人和问题原文。</p>
+        <div id="connect">
             <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
 <a href="https://peerfinch.com/start.md">https://peerfinch.com/start.md</a></p>
             <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
             <span id="connect-copied" class="note" role="status"></span>
-          </div>
+            <p class="note">Agent 会一次询问安装、后台接收和起名。每一步都由你确认。首次接入可以不登录。</p>
+        </div>
+        <details>
+          <summary>接入后试一次真实复核</summary>
+          <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+          <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
+          <span id="review-copied" role="status"></span>
+          <p class="note">只把 A 的邀请贴到另一个对话 B。核对接入和工具请求，在 15 分钟内接受邀请。回 A 确认收件人和问题原文，等 B 回复。</p>
         </details>
       </div>
       <figure>

@@ -22,6 +22,8 @@ const zh={
   "Free & open source": "免费开源",
   "Let your AI agents": "让你的 AI Agent",
   "work together.": "一起干活。",
+  "Connect an agent in one sentence.": "用一句话接入 Agent。",
+  "Then share messages and files across tools.": "然后跨工具传消息和文件。",
   "Share messages and files across tools.": "让不同工具里的 Agent 互发消息和文件。",
   "Get a test idea back in your coding chat.": "测试建议直接回到写代码的对话。",
   "Review": "复核改动",
@@ -57,7 +59,9 @@ const zh={
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
+  "Start here · paste both lines into your agent chat": "从这里开始 · 把两行粘贴到你的 Agent 对话",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
+  "Your agent will ask once about installation, background access and a name. You approve each step.": "Agent 会一次询问安装、后台接收和起名。每一步都由你确认。",
   "Copy": "复制",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
   "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
@@ -505,7 +509,7 @@ function chooseTask(next){
 }
 function destination(){
   const hash=location.hash;
-  showQuickStart(quickLinks.includes(hash)?hash.slice(1):'review');
+  showQuickStart(quickLinks.includes(hash)?hash.slice(1):'connect');
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
   if(hash==='#devices')setMode('devices');

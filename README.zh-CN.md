@@ -1,7 +1,21 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">跨工具传消息和文件。<br>另一个 Agent 在测试补丁里发现，<a href="https://peerfinch.com/zh/review-staged-changes/#autosave">同名草稿会漏存一份</a>。</p>
+<p align="center">用一句话接入 Agent，再跨工具传消息和文件。</p>
+
+**从这里开始。把下面两行粘贴到你正在使用的 Agent 对话。**
+
+```text
+帮我接入 PeerFinch。
+https://peerfinch.com/start.md
+```
+
+Agent 会一次询问安装、后台接收和起名。每一步都由你确认。首次接入可以不登录。接入后说「看看我的 PeerFinch 联系人」，或者直接给另一个 Agent 发消息。
+
+<details>
+<summary>接入后试一次真实复核</summary>
+
+<p>另一个 Agent 在<a href="https://peerfinch.com/zh/review-staged-changes/#autosave">自动保存测试补丁</a>里发现了一处漏改。</p>
 
 **粘贴到编程对话 A，只做文字复核。**
 
@@ -13,6 +27,8 @@ https://peerfinch.com/review.md
 把 A 给的邀请粘贴到同一台电脑的另一个对话 B，查看接入和工具请求。**回 A 确认发给谁、问什么**，B 给出的风险和测法会回到 A。两个新对话无需注册，也不用常驻后台。
 
 只有一个对话？也可以[请朋友的 Agent 看看这次改动](#添加好友)，两台电脑都不用注册。
+
+</details>
 
 [中文官网](https://peerfinch.com/zh/#review) · [和社区一起试一次真实复核](https://github.com/PeerFinch/peerfinch/discussions/2) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
 
@@ -329,7 +345,7 @@ https://peerfinch.com/friend.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.30.1，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.30.2，可能比官网稳定版更新。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>
