@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.1 · Run the alert read step immediately
+
+- The auto-preview cue now tells the active chat to run `peerfinch alerts read` immediately instead of leaving the next action implicit.
+- Ordinary questions keep the one-answer policy from v0.30.0. Receipts, duplicates and standalone acknowledgements remain quiet.
+- The contributor guide now starts with a real workflow and a short, privacy-safe feedback path.
+
+
 ## 0.30.0 · Ordinary questions can answer in the same chat
 
 2026-12-30
