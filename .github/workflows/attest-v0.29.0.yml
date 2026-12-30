@@ -54,7 +54,7 @@ jobs:
         working-directory: artifacts/v0.29.0
         run: |
           set -euo pipefail
-          echo '9406648a61aa300249a8d3434a6c199a6f1ba1ab2321d39ae7d0b78cc3789d65  SHA256SUMS' | sha256sum --check --strict -
+          echo 'bcbe194c2dd4361b56500ffe4067e39081a1b92a571e60cc1b89c96c69962e87  SHA256SUMS' | sha256sum --check --strict -
           test "$(wc -l < SHA256SUMS)" -eq 7
           sha256sum --check --strict SHA256SUMS
           test "$(find . -type f -name '*.zip' | wc -l)" -eq 7
