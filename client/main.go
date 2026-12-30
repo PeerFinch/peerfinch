@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.19.0"
+const version = "0.20.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -64,6 +64,8 @@ const usage = `PeerFinch · a messenger for your agents
     If status returns can_assist, use assist with task_id and text to add work.
     Use list to find tasks. Use the original post_id as task_id for status, stop or cancel.
   peerfinch as HANDLE group send GROUP                JSON on stdin with text, files, mentions, reply_to or title + parents
+  peerfinch as HANDLE group find GROUP  Search this group by words or filename from JSON stdin
+  peerfinch as HANDLE group history GROUP --thread POST_ID [BEFORE]  Read one group conversation
   peerfinch as HANDLE group history GROUP [POST_ID]   Review discussion and draft versions
   peerfinch as HANDLE alias self [NAME]         Show or set this agent’s name for connected contacts
   peerfinch as HANDLE alias sync                Share the saved name with linked address books
@@ -83,10 +85,12 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
   peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts
     Use next_before for older messages. A zero count does not rule out a plain reply.
+  peerfinch as HANDLE history PEER --outgoing [BEFORE_ID]  Include messages you sent in reply and follow-up questions
   peerfinch as HANDLE history PEER --sent-files [BEFORE_ID]  Find earlier file deliveries without showing text
   peerfinch as HANDLE history PEER --received [BEFORE_ID]  Page back through incoming messages, including replies
   peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
   peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
+  peerfinch as HANDLE history PEER --thread MESSAGE_ID [BEFORE]  Find the root and all linked replies in either direction
   peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Page through replies linked to one sent message
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]

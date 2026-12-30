@@ -66,7 +66,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/setup.md','/again.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/setup.md','/again.md','/thread.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -131,7 +131,7 @@ try {
  }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['thread.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
@@ -205,6 +205,34 @@ try {
    assert.equal(await p.locator('#pick-again').getAttribute('aria-pressed'),'true');
    assert.equal(await p.locator('#again-request').textContent(),linked);
    assert.match(await p.locator('.exchange').innerText(),zh?/一个问题，两条回复.*周一.*周二/s:/two replies.*Monday.*Tuesday/s);
+   const versionsPath=(zh?'/zh/':'/guide/')+'find-file-version/';
+   assert(readme.includes('https://peerfinch.com'+versionsPath));
+   assert.equal(await p.locator('#version-guide').getAttribute('href'),versionsPath);
+   await p.focus('#version-guide');
+   await p.keyboard.press('Enter');
+   await p.waitForURL(url+versionsPath);
+   assert.equal(await p.locator('html').getAttribute('lang'),zh?'zh-Hans':'en');
+   assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+versionsPath);
+   assert.equal(await p.locator('nav a[hreflang]').getAttribute('href'),(zh?'/guide/':'/zh/')+'find-file-version/');
+   assert.deepEqual(await p.locator('.paper b').allTextContents(),Array(2).fill(zh?'产品介绍.md':'brief.md'));
+   assert.equal(new Set(await p.locator('.paper code').allTextContents()).size,2);
+   assert.equal(await p.locator('.diff').isVisible(),false);
+   await p.locator('.sample summary').press('Enter');
+   assert.deepEqual(await p.locator('.diff mark').allTextContents(),zh?['时','手']:['phone','watch']);
+   for(const role of ['private','group']){
+     const id=role+'-request', prompt=await p.locator('#'+id).textContent();
+     assert.match(prompt,/^[^\n]+\nhttps:\/\/peerfinch\.com\/thread\.md$/);
+     const btn=p.locator('button[data-prompt="'+id+'"]');
+     await btn.press('Enter');
+     await p.waitForFunction(id=>document.getElementById('status-'+id).textContent.length>0,id);
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   }
+   assert.notEqual(await p.locator('#private-request').innerText(),await p.locator('#group-request').innerText());
+   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+   await p.click('button[data-prompt="private-request"]');
+   assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#private-request').textContent());
+   await p.goto(fromReadme.replace('https://peerfinch.com',url));
+   await p.waitForSelector('#quick-again:not([hidden])');
    await p.click('#pick-connect');
    assert.notEqual(await p.evaluate(()=>location.hash),'#again');
    await p.goto(url+'/?lang='+lang+'&tool=codex');
@@ -324,6 +352,7 @@ try {
    await p.focus('#pick-review');
    await p.keyboard.press('Enter');
    assert(await p.locator('.hero .review-link').isVisible());
+   assert.equal(await p.locator('.hero .review-link').getAttribute('href'),'#review');
    await p.click('.hero .review-link');
    await p.waitForURL('**#review');
    const reqs=[];
@@ -333,45 +362,92 @@ try {
    assert(await p.locator('#local-check-link').isVisible());
    assert.equal(await p.locator('#local-check-link').getAttribute('href'),'#local-check');
    const keepTab=zh?/同一标签页.*别刷新/:/this tab without refreshing/;
-   assert.match(await p.locator('#review-note').innerText(),keepTab);
-   assert(!await p.locator('#copy-a').isDisabled()&&!await p.locator('#copy-b').isDisabled());
-   await p.click('#copy-a');
-   const first=await p.evaluate(()=>navigator.clipboard.readText());
-   const pair=first.match(/[a-f0-9]{32}/)[0];
-   assert.match(first,zh?/你是 A.*我确认的文字/s:/as A.*only the wording I approve/s);
-   assert(await p.locator('.invite-after').isHidden());
-   // A real user may explore a different action before pasting the second prompt.
-   await p.click('#file-mode');
-   await p.click('#copy-a');
-   const otherPair=(await p.evaluate(()=>navigator.clipboard.readText())).match(/[a-f0-9]{32}/)[0];
-   assert.notEqual(otherPair,pair);
-   await p.click('#review-mode');
-   assert(await p.locator('#copy-a.done').isVisible()&&await p.locator('.invite-after').isHidden());
-   await p.click('#copy-b');
-   const second=await p.evaluate(()=>navigator.clipboard.readText());
-   assert(second.includes(pair));
-   assert.match(second,zh?/你是 B.*只根据问题回一次/s:/as B.*Reply once.*only on that question/s);
-   for(const text of [first,second]){
-     assert(text.includes('https://peerfinch.com/paired-review.md'));
-     assert.doesNotMatch(text,/claude|codex|terminal|demo-|checkout|payment|支付|\.zip/i);
+   // A starts the review in chat. The web page has no second prompt or pairing code.
+   async function reviewHandoff(page){
+     assert.equal(await page.locator('#prompt-a').textContent(),quickRequest);
+     assert.equal(await page.locator('#invite-request').textContent(),quickRequest);
+     assert(await page.locator('#copy-a').isVisible()&&await page.locator('#copy-a').isEnabled());
+     assert(await page.locator('#copy-b').isDisabled());
+     assert.equal(await page.locator('#prompt-b').textContent(),'');
+     for(const selector of ['#copy-b','#new-pair','#prompt-b','#prompt-b-label','.invite-after']){
+       assert(await page.locator(selector).isHidden(),selector);
+     }
+     assert.match(await page.locator('#review-note').innerText(),zh?/从 A 开始.*无需注册/:/Start in A.*No signup/);
+     assert.match(await page.locator('#role-b').innerText(),zh?/只把 A .*邀请.*粘贴到 B/:/Paste only the invitation from A into B/);
+     assert(await page.locator('#review-return').isVisible());
+     assert.match(await page.locator('#review-return').innerText(),
+       zh?/在 B 确认接入后.*回 A.*继续这次复核.*核对收件人.*问题/s:/After setup in B.*Continue this review.*in A.*Confirm who.*what to send/s);
+     assert(await page.locator('#review-recovery').isVisible());
+     assert.doesNotMatch(await page.locator('#same').innerText(),/paired-review\.md|[a-f0-9]{32}|Copy both prompts|Copy for B|复制 A 和 B|复制给 B/);
    }
-   assert(await p.locator('.invite-after').isVisible());
-   assert.doesNotMatch(await p.locator('#feedback').innerText(),/sent|delivered|已发送|收到回复|已送达/i);
+   async function copyReview(page){
+     await page.click('#copy-a');
+     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),quickRequest);
+     assert(await page.locator('#copy-a.done').isVisible()&&await page.locator('.invite-after').isHidden());
+     assert.match(await page.locator('#feedback').innerText(),zh?/发给 A.*邀请/:/Paste in A.*invitation/);
+     assert.doesNotMatch(await page.locator('#feedback').innerText(),/sent|delivered|已发送|收到回复|已送达/i);
+   }
+   await p.click('#show-prompts summary');
+   assert(await p.locator('#prompt-a').isVisible());
+   await reviewHandoff(p);
+   await p.click('#show-prompts summary');
+   await copyReview(p);
+   // A different action must keep its own code and progress when we return to review.
+   await p.click('#file-mode');
+   assert(await p.locator('#review-return').isHidden());
+   await p.click('#copy-a');
+   const filePair=(await p.evaluate(()=>navigator.clipboard.readText())).match(/[a-f0-9]{32}/)[0];
+   await p.click('#review-mode');
+   assert(await p.locator('#copy-a.done').isVisible());
+   await reviewHandoff(p);
    await p.click('#mode-online');
-   assert(await p.locator('.invite-after').isHidden());
+   assert(await p.locator('.invite-after').isHidden()&&await p.locator('#review-return').isHidden());
    await p.click('#mode-local');
-   assert((await p.locator('#prompt-b').textContent()).includes(pair));
+   await reviewHandoff(p);
    await p.setViewportSize({width:390,height:844});
    await p.click('#copy-url');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),reviewLink);
+   const linkStatus=await p.locator('#url-status').innerText();
+   assert.match(linkStatus,zh?/从 A 开始/:/start in A/);
+   assert.doesNotMatch(linkStatus,/both A and B|new pair|复制 A 和 B|重新配对/i);
+
+   // Reopening the link cannot rotate the invitation a chat has already issued.
+   const fresh=await browser.newPage({permissions:['clipboard-read','clipboard-write'],reducedMotion:'reduce'});
+   fresh.on('pageerror',e=>errors.push(e.message));
+   await fresh.addInitScript(()=>{
+     const draw=crypto.getRandomValues.bind(crypto);
+     window.pairDraws=0;
+     crypto.getRandomValues=array=>{
+       if(array.byteLength===16)window.pairDraws++;
+       return draw(array);
+     };
+   });
+   await fresh.goto(reviewLink.replace('https://peerfinch.com',url));
+   for(const reload of [false,true]){
+     if(reload)await fresh.reload();
+     await fresh.locator('#review-note').waitFor();
+     await reviewHandoff(fresh);
+     assert.equal(await fresh.locator('.role .done').count(),0);
+     await copyReview(fresh);
+     assert.equal(await fresh.evaluate(()=>window.pairDraws),0);
+   }
+   await fresh.click('#file-mode');
+   assert.equal(await fresh.evaluate(()=>window.pairDraws),1);
+   await fresh.click('#review-mode');
+   assert.equal(await fresh.evaluate(()=>window.pairDraws),1);
+   await reviewHandoff(fresh);
+   await fresh.close();
+   await p.bringToFront();
    await p.click('#ask-mode');
-   assert(!((await p.locator('#prompt-b').textContent()).includes(pair)));
+   assert(await p.locator('#review-return').isHidden());
+   const questionPair=(await p.locator('#prompt-b').textContent()).match(/[a-f0-9]{32}/)[0];
+   assert.notEqual(questionPair,filePair);
    const secret='PrivateQuestion721AZ';
    await p.fill('#question',secret);
    assert(await p.locator('#check-option').isHidden());
    await p.click('#review-mode');
+   await reviewHandoff(p);
    assert(!((await p.locator('#prompt-a').textContent()).includes(secret)));
-   assert(await p.locator('.invite-after').isVisible());
    // File checks have their own prompts and approval scope. No file chooser or path input.
    const check=p.locator('#check-mode');
    assert(!await check.isChecked());
@@ -391,7 +467,8 @@ try {
    assert.equal(await p.locator('.role .done').count(),0);
    assert.match(await p.locator('#own-action').innerText(),zh?/不传代码或路径.*模型/:/No code or paths.*model/);
    const checkPair=(await p.locator('#prompt-a').textContent()).match(/[a-f0-9]{32}/)[0];
-   assert(checkPair!==pair&&checkPair!==otherPair);
+   assert(checkPair!==questionPair&&checkPair!==filePair);
+   assert(await p.locator('#review-return').isHidden());
    for(const side of ['a','b']){
      await p.click('#copy-'+side);
      const text=await p.evaluate(()=>navigator.clipboard.readText());
@@ -401,7 +478,7 @@ try {
      assert.match(text,side==='a'?/question I approve.*evidence|我同意的问题.*依据/:/scope I approve.*lines.*Not verified|我同意的范围.*行号.*未核验/);
      if(side==='a'){
        await check.uncheck();
-       assert.equal(await p.locator('#prompt-b').textContent(),second);
+       await reviewHandoff(p);
        await p.click('#local-check-link');
        await p.locator('#check-note').waitFor();
        // Neither the selected link nor a detour can replace B with a summary review.
@@ -431,6 +508,7 @@ try {
        await p.click('#lang');
      }
    }
+   assert(await p.locator('.invite-after').isVisible());
    await p.click('#copy-url');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),checkLink);
    assert.equal(await p.locator('#copy-url.done').count(),1);
@@ -442,20 +520,22 @@ try {
    assert.equal(await p.locator('#copy-url.done').count(),0);
    assert.equal(await p.locator('#url-status').textContent(),'');
    assert(await p.locator('#check-example').isHidden()&&await p.locator('#check-recovery').isHidden());
-   assert.equal(await p.locator('#prompt-a').textContent(),first);
-   assert.equal(await p.locator('#prompt-b').textContent(),second);
-   assert.equal(await p.locator('.role .done').count(),2);
-   await p.click('#new-pair');
-   assert(!((await p.locator('#prompt-b').textContent()).includes(pair)));
-   assert(await p.locator('.invite-after').isHidden());
+   await reviewHandoff(p);
+   assert.equal(await p.locator('.role .done').count(),1);
    await p.click('#file-mode');
-   assert((await p.locator('#prompt-b').textContent()).includes(otherPair));
+   assert((await p.locator('#prompt-b').textContent()).includes(filePair));
+   assert(await p.locator('#copy-a.done').isVisible());
+   await p.click('#copy-b');
+   assert((await p.evaluate(()=>navigator.clipboard.readText())).includes(filePair));
+   assert(await p.locator('.invite-after').isVisible());
    await p.click('#review-mode');
-   assert(!p.url().includes(pair)&&!reqs.some(v=>v.includes(pair)||v.includes(secret)));
+   await reviewHandoff(p);
+   for(const value of [filePair,questionPair,checkPair,secret]){
+     assert(!p.url().includes(value)&&!reqs.some(v=>v.includes(value)));
+   }
    assert(await p.evaluate(()=>!localStorage.length&&!sessionStorage.length));
    p.off('request',audit);
-   await p.click('#copy-a');
-   const keptPair=(await p.evaluate(()=>navigator.clipboard.readText())).match(/[a-f0-9]{32}/)[0];
+   await copyReview(p);
    await p.click('#review-example summary');
    assert.match(await p.locator('#review-example').innerText(),zh?/支付超时.*重试/s:/retries after a timeout/);
    assert.match(await p.locator('#review-recovery').innerText(),zh?/先让 B.*再让 A/:/ask B.*Then ask A/);
@@ -469,7 +549,9 @@ try {
    assert.equal(await reader.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+guidePath);
    assert.equal(await reader.locator('link[hreflang]').count(),3);
    assert(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.opener));
-   assert.match(await reader.locator('body').innerText(),zh?/原标签页复制 B/:/Copy B on the original tab/);
+   const exampleGuide=await reader.locator('body').innerText();
+   assert.match(exampleGuide,zh?/邀请.*继续这次复核/s:/invit(?:e|ation).*Continue this review/is);
+   assert.doesNotMatch(exampleGuide,/原标签页复制 B|Copy B on the original tab/);
    const destination=await reader.locator('a[href$="#review"]').first().getAttribute('href');
    const fileLink=reader.locator('a[href$="#local-check"]');
    assert.equal('https://peerfinch.com'+await fileLink.getAttribute('href'),checkLink);
@@ -483,12 +565,13 @@ try {
    assert.equal(await reader.locator('.role .done').count(),0);
    await reader.close();
    await p.bringToFront();
-   await p.click('#copy-b');
-   assert((await p.evaluate(()=>navigator.clipboard.readText())).includes(keptPair));
+   await reviewHandoff(p);
+   await copyReview(p);
    await p.goto(url+destination);
    await p.waitForURL('**#review');
    assert.equal(await p.locator('html').getAttribute('lang'),zh?'zh-Hans':'en');
    assert(await p.locator('#review-note').isVisible());
+   await reviewHandoff(p);
    await p.setViewportSize({width:1280,height:830});
    await p.click('.group-link');
    await p.waitForURL('**#groups');
@@ -565,6 +648,7 @@ try {
    const askPrompt=await p.evaluate(()=>navigator.clipboard.readText());
    assert(askPrompt.includes(code)&&askPrompt.endsWith(JSON.stringify(question)));
    assert(askPrompt.includes('https://peerfinch.com/start.md'));
+   assert(await p.locator('.invite-after').isVisible()&&await p.locator('#review-return').isHidden());
    assert.match(askPrompt,zh?/原消息编号.*超时.*先让 B.*原编号.*别重发/:/original message ID.*timeout.*resume B first.*same ID.*without resending/);
    assert.doesNotMatch(askPrompt+replyPrompt,/codex|claude|demo-|terminal|shell/i);
    assert.doesNotMatch(await p.locator('#feedback').innerText(),/delivered|已送达/i);
@@ -705,7 +789,8 @@ try {
  await p.goto(url+'/#review');
  await p.locator('#copy-a').press('Enter');
  await p.locator('#copy-a.done').waitFor();
- const savedReview=await p.locator('#prompt-b').textContent();
+ const savedReview=await p.locator('#prompt-a').textContent();
+ assert.equal(savedReview,await p.locator('#invite-request').textContent());
  await p.locator('#friends-link').press('Enter');
  await p.locator('#friends').waitFor();
  await p.locator('#lang').press('Enter');
@@ -714,7 +799,8 @@ try {
  assert.equal(p.url(),url+'/#review');
  assert.equal(await p.locator('html').getAttribute('lang'),'en');
  assert(await p.locator('#copy-a.done').isVisible());
- assert.equal(await p.locator('#prompt-b').textContent(),savedReview);
+ assert.equal(await p.locator('#prompt-a').textContent(),savedReview);
+ assert(await p.locator('#copy-b').isHidden()&&await p.locator('#review-return').isVisible());
  await p.goForward();
  assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hans');
  assert(await p.locator('#friends').isVisible());
@@ -723,19 +809,24 @@ try {
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:()=>new Promise((resolve,reject)=>{window.denyCopy=()=>reject(new DOMException('Denied','NotAllowedError'))})
  }}));
- await p.locator('#copy-b').press('Enter');
+ await p.locator('#copy-a').press('Enter');
  await p.locator('#file-mode').press('Enter');
  await p.evaluate(()=>window.denyCopy());
  assert.equal(await p.evaluate(()=>String(getSelection())),'');
  assert(await p.locator('#show-prompts p').first().isHidden());
- await p.locator('#review-mode').press('Enter');
+ const savedFileB=await p.locator('#prompt-b').textContent();
  await p.locator('#copy-a').press('Enter');
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
  await p.keyboard.press('Tab');
  assert.equal(await p.evaluate(()=>document.activeElement.id),'copy-b');
  await p.keyboard.press('Enter');
  await p.evaluate(()=>window.denyCopy());
+ assert.equal(await p.evaluate(()=>String(getSelection())),savedFileB);
+ await p.locator('#review-mode').press('Enter');
+ await p.locator('#copy-a').press('Enter');
+ await p.waitForFunction(()=>document.getElementById('feedback').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),savedReview);
+ assert(await p.locator('#prompt-b').isHidden()&&await p.locator('#new-pair').isHidden());
  await p.click('#local-check-link');
  await p.click('#check-recovery summary');
  await p.click('[data-copy="ask-check"]');
@@ -835,6 +926,8 @@ try {
    await p.locator('#friends').waitFor();
    await p.click('#own-link');
    await p.locator('#review-note').waitFor();
+   assert(await p.evaluate(()=>[...document.querySelectorAll('#review-return,#role-b,#review-note')].every(el=>
+     el.getClientRects().length&&el.scrollWidth<=el.clientWidth+2)),lang+' handoff overflow '+width);
    await p.check('#check-mode');
    await p.locator('#check-recovery').evaluate(el=>{el.open=true});
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&

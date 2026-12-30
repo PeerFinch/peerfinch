@@ -27,6 +27,20 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
   }
 });
 
+test('A ends its first turn with the invitation and resumes only for a separate approval', () => {
+  const opening = review.slice(review.indexOf('### A'), review.indexOf('### B'));
+  const beforeWait = opening.slice(0, opening.indexOf('review status CODE --wait 90'));
+  assert.match(beforeWait, /review invite.*draft question.*shareable chat facts.*only the invite in a code block.*end this turn immediately/);
+  assert.doesNotMatch(beforeWait, /--wait|review ask/);
+  assert.match(beforeWait, /Paste the invite in B.*setup approval.*Continue this review.*in A.*Don't wait for B/);
+  assert.match(beforeWait, /邀请发到 B.*确认设置后立即回 A.*继续这次复核.*不用等 B 回复/);
+  assert.match(opening, /On first return.*review status CODE --wait 90.*acceptance.*peer_connector_version.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*review ask CODE/);
+  assert.match(review, /Defer name and sign-in offers until done/);
+  assert.match(review, /32-character pair.*https:\/\/peerfinch\.com\/paired-review\.md/);
+  assert.match(review, /Require accepted and reviewer role.*wait for A/);
+  assert.match(review, /authorized, accepted, question present and answer absent.*question\.text alone/);
+});
+
 test('Every host ZIP and integrity check fits before truncation, with no digests inside the embedded skill', () => {
   const hashes = new Set();
   for (const os of ['darwin', 'linux', 'windows']) for (const arch of ['amd64', 'arm64']) {
@@ -73,4 +87,16 @@ test('Known reviews and staged patches resume by the original question within on
   for (const step of ['each', 'working directory', '--git-dir=D --work-tree=E', '--literal-pathspecs',
     '--no-ext-diff --no-textconv', '--full-index -- FILES', 'peerfinch_check', 'result Q',
     'reply_to Q', 'unverified', 'Never resend']) assert(staged.includes(step),step);
+});
+
+test('A returning chat can trace drafts and open follow-ups in one read-only lookup', () => {
+  const thread=first('thread.md');
+  assert.equal(thread,readFileSync('public/thread.md','utf8'));
+  for(const from of ['again.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md'])
+    assert(readFileSync('public/'+from,'utf8').includes('https://peerfinch.com/thread.md'), from);
+  for(const step of ['Read only','existing identity only','history PEER --outgoing','linked_reply_count',
+    'history PEER --thread MESSAGE_ID','group history GROUP --thread POST_ID','group find GROUP',
+    'post_id','next_before','SHA-256','receipt only confirms storage'])
+    assert(thread.includes(step),step);
+  assert(again.includes('--thread'));
 });

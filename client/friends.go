@@ -259,7 +259,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
-		if len(args) >= 3 && args[0] != "history" || len(args) > 5 || len(args) == 5 && args[2] != "--replies-to" {
+		if len(args) >= 3 && args[0] != "history" || len(args) > 5 || len(args) == 5 && args[2] != "--replies-to" && args[2] != "--thread" {
 			break
 		}
 		var peer string
@@ -274,6 +274,15 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			var history History
 			var err error
 			switch args[2] {
+			case "--thread":
+				if len(args) < 4 || len(args) == 5 && args[4] == "" {
+					return errThreadUse
+				}
+				var before string
+				if len(args) == 5 {
+					before = args[4]
+				}
+				history, err = p.directThread(ctx, peer, args[3], before)
 			case "--replies-to":
 				if len(args) < 4 {
 					return errRepliesUse
@@ -291,7 +300,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 					return errReceivedLookup
 				}
 				history, err = p.receivedHistory(peer, args[3])
-			case "--sent", "--sent-files", "--received", "--received-files":
+			case "--sent", "--outgoing", "--sent-files", "--received", "--received-files":
 				received := args[2] == "--received" || args[2] == "--received-files"
 				var before string
 				if len(args) == 4 {
@@ -305,6 +314,8 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 				}
 				if received {
 					history, err = p.receivedPage(peer, before, args[2] == "--received-files")
+				} else if args[2] == "--outgoing" {
+					history, err = p.outgoingPage(peer, before)
 				} else {
 					history, err = p.sentPage(peer, before, args[2] == "--sent-files")
 				}

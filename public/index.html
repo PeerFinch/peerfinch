@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.19.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.20.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -57,7 +57,7 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.19.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.20.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
       <p class="lede"><span data-translate>Send messages and files between agents, even in different tools.</span> <span data-translate>Get a second opinion right in your coding chat.</span></p>
       <div class="quick-start">
@@ -73,7 +73,7 @@
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
             <button type="button" id="start-review" class="btn" data-copy="invite-request" aria-describedby="invite-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
-          <p class="quick-help"><span data-translate>Paste the invite into a second chat with local tools on this computer. No signup.</span> <span class="review-links"><a class="review-link" href="#review" data-translate>Pair on the web</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a> · <a id="staged-guide" href="/guide/review-staged-changes/" data-translate>Review staged changes</a></span></p>
+          <p class="quick-help"><span data-translate>Paste the invite into a second chat with local tools on this computer. No signup.</span> <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a> · <a id="staged-guide" href="/guide/review-staged-changes/" data-translate>Review staged changes</a></span></p>
         </div>
         <div id="quick-connect">
           <p id="first-label" class="quick-label" data-translate>Paste both lines into your agent chat</p>
@@ -90,7 +90,7 @@
 <a href="https://peerfinch.com/again.md">https://peerfinch.com/again.md</a></p>
             <button type="button" id="find-replies" class="btn" data-copy="again-request" aria-describedby="again-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
-          <p class="quick-help" data-translate>Give a keyword if needed. To follow up, say “Ask them what happens offline.”</p>
+          <p class="quick-help"><span data-translate>Give a keyword if needed. To follow up, say “Ask them what happens offline.”</span> <a class="under" id="version-guide" href="/guide/find-file-version/" data-translate>Which file is the revision?</a></p>
         </div>
         <p id="first-status" role="status"></p>
         <details class="find-guide" id="alerts">
@@ -266,7 +266,7 @@
         <button type="button" id="file-mode" aria-pressed="false" data-translate>Send a file</button>
       </div>
       <label id="check-option"><input type="checkbox" id="check-mode" aria-controls="review-note check-note check-example check-recovery"><span data-translate>Check a local file and cite lines</span></label>
-      <p class="hint" id="review-note" data-translate>Copy A and B from this tab without refreshing. Start in the chat where you made the change. No signup needed.</p>
+      <p class="hint" id="review-note" data-translate>Start in A, the chat where you made the change. No signup needed.</p>
       <p class="hint" id="check-note" data-translate hidden>Copy A and B from this tab without refreshing. In each chat, select the same file and approve read-only access and what to send. Different versions show “Not verified.” Next time, ask by name.</p>
       <div id="write-question" hidden>
       <label for="question" data-translate>What would you like to ask?</label>
@@ -283,12 +283,16 @@
           <div><strong data-translate>Second agent</strong><small data-translate id="role-b">Suggest one test</small></div>
           <button id="copy-b" class="btn" type="button" data-copy="prompt-b"><svg class="icon"><use href="#copy"/></svg><span data-translate>Copy for B</span></button>
         </div>
+        <div class="role" id="review-return">
+          <b aria-hidden="true">A</b>
+          <div><strong data-translate>Back in the first chat</strong><small data-translate>After setup in B, say “Continue this review” in A. Confirm who will receive the question and what to send.</small></div>
+        </div>
       </div>
       <p role="status" id="feedback"></p>
       <div class="options">
         <details id="show-prompts">
           <summary data-translate>Read both prompts</summary>
-          <div class="prompts"><strong>A</strong><p dir="auto" id="prompt-a"></p><strong>B</strong><p id="prompt-b"></p></div>
+          <div class="prompts"><strong>A</strong><p dir="auto" id="prompt-a"></p><strong id="prompt-b-label">B</strong><p id="prompt-b"></p></div>
         </details>
         <button type="button" id="new-pair" data-translate>New pair</button>
       </div>
@@ -472,7 +476,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.19.0</span>
+  <span>MIT · v0.20.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

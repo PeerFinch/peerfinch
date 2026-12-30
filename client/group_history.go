@@ -46,6 +46,15 @@ type GroupHistory struct {
 	Older      bool                `json:"older,omitempty"`
 }
 
+// A private named agent follows the current chat's identity before and
+// after a filtered read. Standalone profiles have no named chat binding.
+func (p *Profile) groupReadIdentity() error {
+	if p.owner == "" {
+		return nil
+	}
+	return p.followIdentity()
+}
+
 // Approval checks always use the local receipt time (At). Only display
 // and ordering use the time of the original post during a history sync.
 func (e groupEvent) postedAt() int64 {
@@ -90,8 +99,27 @@ func (g *groupState) taskReplyBy(h groupHeader, author string, root groupEvent) 
 	return false
 }
 
-// Validate the author and viewer even if the post arrived before the roster.
+// Ordinary history keeps the earliest visible copy of each post. A thread
+// must check for ambiguous links before it can discard duplicate IDs.
 func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
+	events, err := p.visibleGroupEvents(g)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	posts := events[:0]
+	for _, e := range events {
+		id := e.postID()
+		if !seen[id] {
+			seen[id] = true
+			posts = append(posts, e)
+		}
+	}
+	return posts, nil
+}
+
+// Validate the author and viewer even if the post arrived before the roster.
+func (p *Profile) visibleGroupEvents(g *groupState) ([]groupEvent, error) {
 	id := g.latest.Header.ID
 	dir := p.groupDir(id)
 	if g.privatePeer != "" {
@@ -108,14 +136,11 @@ func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
 		return strings.Compare(a.postID(), b.postID())
 	})
 	pin := hash(p.card().Key)
-	seen := map[string]bool{}
 	posts := events[:0]
 	for _, e := range events {
-		if !g.visible(e, p.self.Name, pin) || seen[e.postID()] {
-			continue
+		if g.visible(e, p.self.Name, pin) {
+			posts = append(posts, e)
 		}
-		seen[e.postID()] = true
-		posts = append(posts, e)
 	}
 	return posts, nil
 }
@@ -135,7 +160,7 @@ func (p *Profile) checkReferences(g *groupState, h groupHeader) error {
 		if id != h.ReplyTo && !(sameTitle && (len(h.Parents) == 0 || slices.Contains(h.Parents, id))) {
 			continue
 		}
-		unpublished, err := p.groupReceipts(e, nil)
+		unpublished, err := p.groupReceipts(e, nil, nil)
 		if err != nil {
 			return err
 		}
@@ -187,19 +212,16 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 	for i, e := range events {
 		id := e.postID()
 		if i >= start && i < end && (only == "" || id == only) {
-			msg, err := p.groupMessage(e, g, book)
+			msg, err := p.historyGroupMessage(e, g, book, roots, nil)
 			if err != nil {
 				return result, err
-			}
-			if msg.Task != nil && !e.Header.Task.root() && !g.taskReplyBy(e.Header, e.Author, roots[msg.ReplyTo]) {
-				msg.Task = nil
 			}
 			result.Messages = append(result.Messages, msg)
 			if msg.Unpublished {
 				continue
 			}
 		} else if e.Header.Title != "" {
-			unpublished, err := p.groupReceipts(e, nil)
+			unpublished, err := p.groupReceipts(e, nil, nil)
 			if err != nil {
 				return result, err
 			}
@@ -236,7 +258,7 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 // draft failed. A queued copy can still arrive. Only the first copy of a
 // displayed post needs its attachments decoded. For an off-page draft
 // or a reference check, one viable recipient is enough.
-func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
+func (p *Profile) groupReceipts(ev groupEvent, body *Entry, reader *verifiedMailReader) (bool, error) {
 	if ev.InboxID != "" || body == nil && ev.Header.Title == "" && ev.Header.Task == nil {
 		return false, nil
 	}
@@ -252,7 +274,7 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
 		var sent Entry
 		path := p.file("sent", d.ID)
 		if body != nil && body.Message.ID == "" {
-			if readJSON(path, &sent) != nil {
+			if !p.readGroupEntry("sent", d.ID, &sent, reader) {
 				return false, errGroupState
 			}
 			*body = sent
@@ -283,6 +305,29 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry) (bool, error) {
 }
 
 func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (GroupMessage, error) {
+	return p.readGroupMessage(ev, g, book, nil)
+}
+
+func (p *Profile) historyGroupMessage(ev groupEvent, g *groupState, book aliasBook, roots map[string]groupEvent, reader *verifiedMailReader) (GroupMessage, error) {
+	msg, err := p.readGroupMessage(ev, g, book, reader)
+	if msg.Task != nil && !ev.Header.Task.root() && !g.taskReplyBy(ev.Header, ev.Author, roots[msg.ReplyTo]) {
+		msg.Task = nil
+	}
+	return msg, err
+}
+
+// Thread membership and counts depend on the saved originals even for
+// off-page ancestors. Verify each body with a single reusable scan buffer.
+func (p *Profile) readGroupEntry(folder, id string, e *Entry, reader *verifiedMailReader) bool {
+	if reader == nil {
+		return readJSON(p.file(folder, id), e) == nil
+	}
+	var ok bool
+	*e, ok = reader.read(p, folder, id)
+	return ok
+}
+
+func (p *Profile) readGroupMessage(ev groupEvent, g *groupState, book aliasBook, reader *verifiedMailReader) (GroupMessage, error) {
 	if g != nil && g.taskProjection != nil {
 		return g.taskProjection(ev)
 	}
@@ -290,7 +335,7 @@ func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (Gr
 	row := GroupMessage{Task: h.taskRef(ev.Pin, p.self.Name), PostID: ev.postID(), From: ev.Author, Created: ev.postedAt(), Title: h.Title, Parents: h.Parents, ReplyTo: h.ReplyTo}
 	var e Entry
 	if ev.InboxID != "" {
-		if readJSON(p.file("inbox", ev.InboxID), &e) != nil || e.Message.ID != ev.InboxID || e.Message.To != p.self.Name ||
+		if !p.readGroupEntry("inbox", ev.InboxID, &e, reader) || e.Message.ID != ev.InboxID || e.Message.To != p.self.Name ||
 			e.State != "received" || e.PeerFingerprint != ev.Pin {
 			return row, errGroupState
 		}
@@ -301,7 +346,7 @@ func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (Gr
 		}
 		row.DisplayName = p.selfAlias()
 		var err error
-		row.Unpublished, err = p.groupReceipts(ev, &e)
+		row.Unpublished, err = p.groupReceipts(ev, &e, reader)
 		if err != nil {
 			return row, err
 		}
@@ -320,7 +365,8 @@ func (p *Profile) groupMessage(ev groupEvent, g *groupState, book aliasBook) (Gr
 		h.Kind = "past"
 	}
 	_, body, ok := parseGroup(e.Message.Text)
-	if !ok || e.Message.Text != h.encode(body) || e.Message.From != ev.Author {
+	if !ok || e.Message.Text != h.encode(body) || e.Message.From != ev.Author ||
+		reader != nil && !h.valid(ev.Author, ev.Pin, body, len(e.Message.Files)) {
 		return row, errGroupState
 	}
 	row.ID, row.Text, row.Files = e.Message.ID, body, e.view().Files

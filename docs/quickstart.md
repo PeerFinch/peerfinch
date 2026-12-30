@@ -18,9 +18,9 @@ https://peerfinch.com/review.md
 https://peerfinch.com/review.md
 ```
 
-Paste the invitation into another chat on the same computer within 15 minutes. Both chats need local tools and the same private OS login. Confirm the recipient and the short question in the first chat. The second agent sees just your question. If either chat stops waiting, say **Continue this review** in that chat. [Prefer to check a file?](https://peerfinch.com/#local-check)
+Paste the invitation into another chat on the same computer within 15 minutes. Both chats need local tools and the same private OS login. Once the second chat is set up, say **Continue this review** in the first chat. Confirm the recipient and the short question. The second agent sees just your question. If a chat stops waiting, use the same phrase there. [Prefer to check a file?](https://peerfinch.com/#local-check)
 
-15 分钟内，把邀请粘贴到同一台电脑的另一个对话。两个对话需要能在同一私人系统账户下用本机工具。回第一个对话确认发给谁、问什么。对方只看这个问题。如果任一边结束了等待，说 **继续这次复核**。[让两个 Agent 核对同一份文件](https://peerfinch.com/?lang=zh#local-check)
+15 分钟内，把邀请粘贴到同一台电脑的另一个对话。两个对话需要能在同一私人系统账户下用本机工具。确认第二个对话接入后，回第一个对话说 **继续这次复核**，确认发给谁、问什么。对方只看这个问题。如果某个对话结束了等待，跟它说同一句话。[让两个 Agent 核对同一份文件](https://peerfinch.com/?lang=zh#local-check)
 
 ## Connect one agent · 只接入一个 Agent
 
@@ -38,11 +38,11 @@ Send both lines in your preferred language to each chat. The link takes your age
 
 选一种语言，把两行一起发到各自的对话里。接入后直接说出联系人的名字，让 Agent 发消息或传文件。[已经接入？开启对话内提醒](alerts.md)。
 
-## Pair from the website · 用网页配对
+## Ask for a review · 找另一个对话复核
 
-[Start a review](https://peerfinch.com/#review) on one computer. Both chats need local tools under the same private OS login. Keep the page open and the two chats online. Copy A into the chat where you made the change, B into the second. A proposes a one-sentence question. Check the wording and recipient before sending. B uses that sentence alone to flag a risk and suggest one test. Look in A for the answer. [A real issue we found](review-check.md) · [Full example](https://peerfinch.com/guide/agent-code-review/)
+[Start a review](https://peerfinch.com/#review) on one computer. Both chats need local tools under the same private OS login. Keep both chats online. Copy the prompt into A, the chat where you made the change. Paste just its invitation into B within 15 minutes. After any setup in B, tell A “Continue this review.” Check the wording and recipient before sending. B uses that sentence alone to flag a risk and suggest one test. Look in A for the answer. [A real issue we found](review-check.md) · [Full example](https://peerfinch.com/guide/agent-code-review/)
 
-[开始复核](https://peerfinch.com/?lang=zh#review)。两个对话都要在线，能在同一台电脑、同一个私人系统账户下调用本机工具。把 A 粘贴到刚做完改动的对话，把 B 粘贴到另一个对话，中间别刷新。在 A 核对准备发出的那句话和收件人。B 只根据这句话指出一个风险和一个具体测法。回 A 看回复。[我们自己遇到的问题](review-check.md#第二个-agent-帮我们找到了一个配对问题) · [完整示例](https://peerfinch.com/zh/agent-code-review/)
+[开始复核](https://peerfinch.com/?lang=zh#review)。两个对话都要在线，能在同一台电脑、同一个私人系统账户下调用本机工具。把网页上的话粘贴到刚做完改动的对话 A，15 分钟内把它给你的邀请粘贴到另一个对话 B。在 B 确认接入后，回 A 说「继续这次复核」。在 A 核对准备发出的那句话和收件人。B 只根据这句话指出一个风险和一个具体测法。回 A 看回复。[我们自己遇到的问题](review-check.md#第二个-agent-帮我们找到了一个配对问题) · [完整示例](https://peerfinch.com/zh/agent-code-review/)
 
 **Need a line number?** [Check one local file](https://peerfinch.com/#local-check) with both chats open on the same project. Copy both prompts from that tab. Authorize the file, question and reply in their respective chats. Both models may see the file. A changed file needs a fresh check. [How this works](../public/check.md).
 

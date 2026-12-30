@@ -1,0 +1,28 @@
+.versions .sample{gap:15px;padding:clamp(16px,2.4vw,32px);background:linear-gradient(145deg,#edf6ed,#dcf2e9 70%,#e9f4dd)}
+.versions .sample figcaption{margin-bottom:5px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.versions .sample figcaption span{border-color:#a2cbbb}
+.paper,.versions blockquote{position:relative;border:1px solid #d5e8dd;padding:17px 20px;background:var(--white);border-radius:20px 20px 20px 4px;box-shadow:0 5px 18px #253c3010;max-width:93%}
+.paper div{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:baseline}
+.paper b{font-size:18px;margin-right:auto}
+.paper span,.paper code,.paper p{color:#47685e;font-size:14px}
+.paper code{font-variant-numeric:tabular-nums}
+.paper p{margin-top:5px}
+.versions blockquote{background:#05574a;color:white;justify-self:end;line-height:1.6;border-color:transparent;border-radius:20px 20px 4px;margin:0;max-width:83%}
+.versions .next{border-color:#559f86}
+.next p{color:#075b4d;font-weight:650}
+.versions .sample details{margin-block:0}
+.versions .sample summary{font-size:15px}
+.versions .sample details p{margin:0}
+.versions .diff{margin:10px 0;background:white;border-radius:12px;padding:12px 14px;line-height:1.95}
+.diff ins,.diff del{text-decoration:none}
+.diff mark{font-weight:700;padding:2px;border-radius:3px;color:#983605;background:#ffdfc9}
+.diff ins mark{color:#045346;background:#a0edd4}
+.versions section .prompt{margin-top:20px}
+.versions .note{font-size:14px}
+@media(max-width:480px){
+  .paper,.versions blockquote{max-width:100%;padding:14px 16px}
+  .paper b{flex-basis:100%;font-size:16px}
+  .paper div{gap:0 12px}
+  .versions blockquote{margin-left:16px}
+  .versions .sample{gap:12px}
+}

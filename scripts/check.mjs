@@ -12,6 +12,7 @@ run('go',['vet','-tags','devicecheck','./...'],'client');
 run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'client');
 run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
-for(const suite of ['login','website','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','direct-replies','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
+for(const suite of ['login','website','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
+run(process.execPath,['tests/conversations.mjs','--en']);
 run(process.execPath,['tests/cloud.mjs','--auto']);
 console.log('\n✓ Local checks complete. No live deployment.');

@@ -18,9 +18,11 @@ We tried it in English and Chinese. The two pairing codes differed, and the page
 
 ### Check it yourself
 
-1. Open [Review a change](https://peerfinch.com/#review), expand **Read both prompts** and note the code in A. Keep it private.
+Today, the [summary review](https://peerfinch.com/#review) uses an invitation created in the first chat. Refreshing the website leaves that invitation intact. You can still test switching between the two web prompts for **Ask a question** and **Send a file**.
+
+1. Open [Ask a question](https://peerfinch.com/#try), enter a harmless question, expand **Read both prompts** and note the code in A. Keep it private.
 2. Copy A. Switch to **Send a file** and check that it has a different code.
-3. Return to **Review a change**. B should still match the original A. Click **New pair** and check that both change together.
+3. Return to **Ask a question**. B should still match the original A. Click **New pair** and check that both change together.
 
 **What we verified** · Two isolated agents exchanged one question and one reply over the v0.13.0 Linux client on one computer. We checked both message IDs in the first chat’s history, then reproduced and fixed the issue in a browser. Our team provided the test environment, the sender’s wording and local permissions. There was no external participant, account login, third-party alert integration or transfer to another machine.
 
@@ -40,9 +42,11 @@ We tried it in English and Chinese. The two pairing codes differed, and the page
 
 ### 自己验证
 
-1. 打开[复核改动](https://peerfinch.com/?lang=zh#review)，展开「查看两段话」，记下 A 的配对码。别公开这个码。
+现在，[复核改动](https://peerfinch.com/?lang=zh#review)的邀请由第一个对话生成，刷新网页也不会换码。「问个问题」和「发送文件」仍在网页上配对，可以用它们检查切换后的行为。
+
+1. 打开[问个问题](https://peerfinch.com/?lang=zh#try)，输入一个不含隐私的问题，展开「查看两段话」，记下 A 的配对码。别公开这个码。
 2. 复制 A，切到「发送文件」。这时应该看到另一个配对码。
-3. 切回复核。B 应该还和之前的 A 匹配。点「换一组 Agent」后，只有复核的两段指令会一起换码。
+3. 切回「问个问题」。B 应该还和之前的 A 匹配。点「换一组 Agent」后，只有提问的两段指令会一起换码。
 
 **实测范围**　我们的两个 Agent 在同一台 Linux 电脑的隔离环境里使用 v0.13.0 客户端，一问一答。我们在原对话核对了两条消息的编号，再用浏览器复现、修复并回归验证。提问内容和本机权限由团队提供。此次内部测试没有外部用户参与，也没有验证跨设备、账号登录或第三方工具自动唤醒。
 

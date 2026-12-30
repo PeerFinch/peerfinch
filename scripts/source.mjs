@@ -4,6 +4,10 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/thread.go','client/direct_thread.go','client/direct_thread_test.go','client/outgoing_test.go',
+ 'client/group_thread.go','client/group_thread_test.go','client/group_find.go','client/group_find_test.go',
+ 'tests/conversations.mjs','public/thread.md','public/guide/versions.css',
+ 'public/guide/find-file-version/index.html','public/zh/find-file-version/index.html',
  'client/review_request.go','client/review_request_test.go',
  'client/check_tool.go','client/check_tool_test.go','tests/check-mcp.mjs',
  'client/local_check_wait_test.go','client/local_check_recovery_test.go','tests/staged-review.mjs',

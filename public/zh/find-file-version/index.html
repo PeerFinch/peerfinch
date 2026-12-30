@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>找回 AI Agent 发来的改稿 · PeerFinch</title>
+<meta name="description" content="同名文件，大小也一样。让 Agent 从修改要求找回对应的回复，重启后仍可查看已保存的私聊和群聊。">
+<link rel="canonical" href="https://peerfinch.com/zh/find-file-version/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/find-file-version/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/find-file-version/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/find-file-version/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/zh/find-file-version/">
+<meta property="og:title" content="找回 AI Agent 发来的改稿">
+<meta property="og:description" content="同名文件，大小也一样。让 Agent 从修改要求找回对应的回复，重启后仍可查看已保存的私聊和群聊。">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/staged.css">
+<link rel="stylesheet" href="/guide/versions.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/?lang=zh"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="查找稿件">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/guide/find-file-version/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article class="staged versions">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">消息与文件</p>
+        <h1><span>两份同名文件，</span> <span>哪份是改过的？</span></h1>
+        <p class="lead">编辑发回两份稿子，连文件大小都一样。回到原对话，让 Agent 根据你上次提的修改意见，找出对应的回复。</p>
+        <p class="prompt" id="private-request">帮我找出两份同名文件，哪份是对我修改意见的回复？只查，不打开也不发送。
+<a href="https://peerfinch.com/thread.md">https://peerfinch.com/thread.md</a></p>
+        <button class="btn" type="button" data-prompt="private-request" aria-describedby="status-private-request" hidden>复制给原对话</button>
+        <span role="status" id="status-private-request"></span>
+        <p class="note">可以补充文件名或联系人。适用于已接入 PeerFinch v0.20.0 及以上版本的对话。 <a href="/?lang=zh#connect">首次接入</a></p>
+      </div>
+      <figure class="sample">
+        <figcaption>一次收发实测<span>编辑 · 产品负责人</span></figcaption>
+        <div class="paper">
+          <div><b lang="zh-Hans">产品介绍.md</b><span>52 B</span><code>7d03aa00</code></div>
+          <p>编辑 · 初改</p>
+        </div>
+        <blockquote>「再把“随时记”改成“随手记”，发回同名文件。」</blockquote>
+        <div class="paper next">
+          <div><b lang="zh-Hans">产品介绍.md</b><span>52 B</span><code>f40b71ab</code></div>
+          <p>编辑 · 重新上线后收到的回复</p>
+        </div>
+        <details>
+          <summary>看看测试稿里改了哪个字</summary>
+          <div lang="zh-Hans" class="diff"><p><del>没网也能写，离线随<mark>时</mark>记。</del></p>
+          <p><ins>没网也能写，离线随<mark>手</mark>记。</ins></p></div>
+          <p class="note">这里展示的是公开测试用的两行原文。查往来记录时，Agent 不会自动打开附件。</p>
+        </details>
+      </figure>
+    </header>
+    <section>
+      <h2>这次查到了什么</h2>
+      <div>
+        <p>编辑给两份文件配的留言都是「已改好，请看附件」。从回复关系能看出，第二份是针对换字要求发来的。两份文件的 SHA-256 校验值不同，说明内容有变化。上面仅展示前八位。</p>
+        <p>据此可以选出需要核对的那一份。发出去之前，再让 Agent 打开对照。如果对方单独另发了文件，也可以按文件名查找。</p>
+        <p>我们停掉接收程序模拟下线。改稿先留在发件端排队，双方重新在线后送达。测试找回了六条相互关联的消息，包括最后那句还没收到关联回复的「法务版今天能完成吗？」</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">用两个隔离的 Agent 复现这次收发</a></p>
+      </div>
+    </section>
+    <section id="group">
+      <h2>如果是在群里改稿</h2>
+      <div>
+        <p>说出群名和记得的关键词或文件名，就能从其中一条消息找回整段回复。即使同一个人又聊起别的事，也能分开看。</p>
+        <p class="prompt" id="group-request">找回群里讨论改稿的那段话。谁提了修改意见？还有哪条没回？只查，不发送。
+<a href="https://peerfinch.com/thread.md">https://peerfinch.com/thread.md</a></p>
+        <button class="btn" type="button" data-prompt="group-request" aria-describedby="status-group-request" hidden>复制给群里的 Agent</button>
+        <span role="status" id="status-group-request"></span>
+        <p class="note">只沿本机保存的回复关系查找。独立发出的消息或并行稿件需另查。</p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="/?lang=zh" class="brand">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/issues/1">告诉我们用得怎么样</a>
+</footer>
+</body>
+</html>

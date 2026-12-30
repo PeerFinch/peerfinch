@@ -121,20 +121,54 @@ func (p *Profile) sentMailIDs(folder string) ([]string, error) {
 	return regularJSONNames(entries), nil
 }
 
-// Use the same private, pinned delivery records for both views. A file
-// transfer may itself be a reply. An initiated conversation never is.
+type sentScope uint8
+
+const (
+	sentOriginals sentScope = iota
+	sentTransfers
+	sentAll
+)
+
+// Keep the original views distinct. File transfers can be replies, while
+// messages that started conversations cannot.
 func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error) {
-	const pageSize = 20
+	if filesOnly {
+		return p.sentRecords(peer, before, sentTransfers)
+	}
+	return p.sentRecords(peer, before, sentOriginals)
+}
+
+// A reply can itself ask a new question. Include it even if its parent has
+// since disappeared, but only show reply_to for a resolvable parent.
+func (p *Profile) outgoingPage(peer, before string) (History, error) {
+	return p.sentRecords(peer, before, sentAll)
+}
+
+func (p *Profile) sentPin(peer string, scope sentScope) (string, error) {
+	if scope == sentAll {
+		// Check this chat's binding and its inbox before counting replies.
+		return p.receivedPin(peer)
+	}
 	c, err := p.get(peer)
 	if err != nil || c.Policy == Blocked {
-		return History{}, errSentLookup
+		return "", errSentLookup
 	}
-	pin := hash(c.Key)
+	return hash(c.Key), nil
+}
+
+func (p *Profile) sentRecords(peer, before string, scope sentScope) (History, error) {
+	const pageSize = 20
+	pin, err := p.sentPin(peer, scope)
+	if err != nil {
+		return History{}, err
+	}
 	match := func(e Entry, files bool) bool {
-		if filesOnly {
+		if scope == sentTransfers {
 			return files
 		}
-		// A missing parent does not turn our own reply into a new question.
+		if scope == sentAll {
+			return e.State != "" && e.State != "received"
+		}
 		return e.Message.ReplyTo == ""
 	}
 	var cursor mailRow
@@ -150,11 +184,12 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 		return History{}, err
 	}
 	var rows []mailRow
+	var buf mailBuffer
 	for _, id := range ids {
 		if !p.regularMessage("sent", id) {
 			continue
 		}
-		e, files, ok := p.mailSummary("sent", id)
+		e, files, ok := buf.summary(p, "sent", id)
 		if !ok || !match(e, files) || !p.directPair(e, "sent", id, peer, pin) {
 			continue
 		}
@@ -167,9 +202,10 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 	book := p.localNames()
 	out := History{Source: Notice, Messages: []View{}}
 	replies := make(map[string]*replyTarget)
+	var reader verifiedMailReader
 	for i := len(rows) - 1; i >= 0; i-- {
-		e, ok := p.directRecord("sent", rows[i].id, peer, pin)
-		if !ok || e.mailRow("sent") != rows[i] || !match(e, len(e.Message.Files) > 0) {
+		e, ok := reader.loadRow(p, rows[i])
+		if !ok || !p.directPair(e, "sent", rows[i].id, peer, pin) || !match(e, len(e.Message.Files) > 0) {
 			continue
 		}
 		// Offer a cursor only if another verified record actually exists.
@@ -179,7 +215,7 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 		}
 		e.State = p.deliveryState(e)
 		v := book.view(p, e)
-		if filesOnly {
+		if scope == sentTransfers {
 			v.Text = ""
 		} else {
 			replies[v.ID] = e.replyTarget()
@@ -187,14 +223,18 @@ func (p *Profile) sentPage(peer, before string, filesOnly bool) (History, error)
 		out.Messages = append(out.Messages, v)
 	}
 	slices.Reverse(out.Messages)
-	if !filesOnly {
-		out.Source += " linked_reply_count counts verified replies saved here. Zero does not rule out a plain reply, especially without direct_replies support."
-		if err := p.linkReplies(context.Background(), replies, out.Messages, false); err != nil {
+	if scope != sentTransfers {
+		if scope == sentAll {
+			out.Source += " Includes follow-ups and replies. Check delivery state first. linked_reply_count counts verified direct replies saved here. Zero does not rule out a plain reply or mean that a response is due. For a formal review, use review_answer_id even if latest_reply_id differs. File checks count only matching check replies. Verify the current revision with check result."
+		} else {
+			out.Source += " linked_reply_count counts verified replies saved here. Zero does not rule out a plain reply, especially without direct_replies support."
+		}
+		if err := p.linkReplies(context.Background(), replies, out.Messages, scope == sentAll); err != nil {
 			return History{}, err
 		}
 	}
 	// A long scan must not return a contact that was replaced or blocked.
-	if current, err := p.get(peer); err != nil || current.Policy == Blocked || hash(current.Key) != pin {
+	if current, err := p.sentPin(peer, scope); err != nil || current != pin {
 		return History{}, errSentLookup
 	}
 	return out, nil
@@ -214,14 +254,18 @@ func (e Entry) replyTarget() *replyTarget {
 	return &replyTarget{peer: e.Message.To, pin: e.PeerFingerprint, check: e.Message.Check}
 }
 
-// Sent history counts all direct links. Search also returns a reply ID,
-// so only a matching check answer may be linked to a check question.
+// The original --sent view counts all direct links. Search and --outgoing
+// provide a reply ID, so a check question needs a matching check answer.
 func (target *replyTarget) matchesSearch(e Entry) bool {
 	q, r := target.check, e.Message.Check
 	if q == nil || q.Verdict != "" {
 		return r == nil
 	}
-	return r != nil && e.Route == "local" && q.Pair == r.Pair &&
+	return e.Route == "local" && checkReplyMatches(q, r)
+}
+
+func checkReplyMatches(q, r *checkBinding) bool {
+	return q != nil && q.Verdict == "" && r != nil && q.Pair == r.Pair &&
 		(r.Verdict == "unverified" || q.Version == r.Version)
 }
 

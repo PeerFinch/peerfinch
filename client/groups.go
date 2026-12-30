@@ -15,21 +15,23 @@ import (
 )
 
 type groupBody struct {
-	Text     string   `json:"text,omitempty"`
-	Mentions []string `json:"mentions,omitempty"`
-	Files    []string `json:"files,omitempty"`
-	ReplyTo  string   `json:"reply_to,omitempty"`
-	Title    string   `json:"title,omitempty"`
-	Parents  []string `json:"parents,omitempty"`
+	Text     string     `json:"text,omitempty"`
+	Mentions []string   `json:"mentions,omitempty"`
+	Files    []string   `json:"files,omitempty"`
+	ReplyTo  messageRef `json:"reply_to,omitempty"`
+	Title    string     `json:"title,omitempty"`
+	Parents  []string   `json:"parents,omitempty"`
 }
 type GroupInput struct {
 	Task     *GroupTaskInput `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
-	Action   string          `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, send or task."`
+	Action   string          `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, send or task."`
 	Group    string          `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
+	Query    *GroupFindQuery `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
 	Name     string          `json:"name,omitempty" jsonschema:"For create and rename."`
 	Members  []string        `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
-	Before   string          `json:"before,omitempty" jsonschema:"History only. Pass the next_before cursor for older posts."`
+	Before   string          `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
 	PostID   string          `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
+	Thread   messageRef      `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Check unfiltered history for draft heads."`
 	Text     string          `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
 	Mentions []string        `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
 	Files    []string        `json:"files,omitempty" jsonschema:"Up to four filenames from share, at most 8 MiB total."`
@@ -37,6 +39,19 @@ type GroupInput struct {
 	Title    string          `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
 	Parents  []string        `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
 }
+
+// An explicitly cleared target must never turn a reply into a standalone
+// post or expand a targeted lookup to the whole group. Check the original
+// MCP arguments so an omitted reference stays distinct from null or "".
+func checkGroupReferences(raw []byte) error {
+	var refs struct {
+		Before  messageRef `json:"before"`
+		PostID  messageRef `json:"post_id"`
+		ReplyTo messageRef `json:"reply_to"`
+	}
+	return json.Unmarshal(raw, &refs)
+}
+
 type GroupMemberView struct {
 	Name        string `json:"name"`
 	DisplayName string `json:"display_name,omitempty"`
@@ -69,7 +84,7 @@ type GroupChange struct {
 	Deliveries []GroupDelivery `json:"deliveries"`
 }
 
-var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID], or send GROUP or task GROUP with JSON on stdin")
+var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]], or find GROUP, send GROUP or task GROUP with JSON on stdin")
 var errGroupName = errors.New("use a unique group name of 1–32 letters or digits with optional spaces, hyphens, underscores or middle dots")
 var errGroupMember = errors.New("choose 1–15 distinct verified contacts other than yourself")
 var errGroupActive = errors.New("only a current member can post or change this group")
@@ -86,6 +101,26 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 	switch {
 	case cmd.Action == "list" && len(args) == 1:
 	case (cmd.Action == "show" || cmd.Action == "sync" || cmd.Action == "leave" || cmd.Action == "close") && len(args) == 2:
+	case cmd.Action == "find" && len(args) == 2:
+		if in == nil {
+			return errGroupFindInput
+		}
+		data, err := io.ReadAll(io.LimitReader(in, maxFindInput+1))
+		if err != nil {
+			return errGroupFindInput
+		}
+		cmd.Query, err = parseGroupFind(data)
+		if err != nil {
+			return err
+		}
+	case cmd.Action == "history" && (len(args) == 4 || len(args) == 5) && args[2] == "--thread":
+		if !validID.MatchString(args[3]) || len(args) == 5 && !validID.MatchString(args[4]) {
+			return errGroupUsage
+		}
+		cmd.Thread = messageRef(args[3])
+		if len(args) == 5 {
+			cmd.Before = args[4]
+		}
 	case cmd.Action == "history" && len(args) == 4 && args[2] == "--before":
 		cmd.Before = args[3]
 		if !validID.MatchString(cmd.Before) {
@@ -93,6 +128,9 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 		}
 	case cmd.Action == "history" && (len(args) == 2 || len(args) == 3):
 		if len(args) == 3 {
+			if !validID.MatchString(args[2]) {
+				return errGroupUsage
+			}
 			cmd.PostID = args[2]
 		}
 	case cmd.Action == "rename" && len(args) == 3:
@@ -119,7 +157,7 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 		if reader.Decode(payload) != nil || reader.Decode(new(any)) != io.EOF {
 			return errGroupUsage
 		}
-		cmd.Text, cmd.Files, cmd.ReplyTo, cmd.Title, cmd.Parents = body.Text, body.Files, body.ReplyTo, body.Title, body.Parents
+		cmd.Text, cmd.Files, cmd.ReplyTo, cmd.Title, cmd.Parents = body.Text, body.Files, string(body.ReplyTo), body.Title, body.Parents
 		cmd.Mentions = body.Mentions
 	default:
 		return errGroupUsage
@@ -233,9 +271,10 @@ func (p *Profile) lockGroups(ctx context.Context) (func(), error) {
 }
 
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
-	if (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
+	if (in.Action == "find") != (in.Query != nil) || (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
 		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
 		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
+		in.Thread != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(string(in.Thread))) ||
 		in.Before != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(in.Before)) || in.Action != "history" && in.PostID != "" || in.PostID != "" && !validID.MatchString(in.PostID) ||
 		in.Action != "send" && (in.Text != "" || len(in.Mentions) > 0 || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
 		return nil, errGroupUsage
@@ -268,13 +307,19 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			return p.localTask(ctx, in.Group, *in.Task)
 		}
 	}
-	if in.Action == "show" || in.Action == "history" {
+	if in.Action == "show" || in.Action == "history" || in.Action == "find" {
 		g, err := p.findGroup(in.Group)
 		if err != nil {
 			return nil, err
 		}
 		if in.Action == "show" {
 			return p.groupInfo(g), nil
+		}
+		if in.Query != nil {
+			return p.groupFind(ctx, g, *in.Query)
+		}
+		if in.Thread != "" {
+			return p.groupThread(ctx, g, string(in.Thread), in.Before)
 		}
 		return p.groupPage(g, in.PostID, in.Before)
 	}

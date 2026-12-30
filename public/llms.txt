@@ -13,6 +13,8 @@
 
 ## Using PeerFinch
 
+- [Find a file version or a whole discussion · 从同名文件或关键词找回往来](https://peerfinch.com/thread.md) — Direct and group searches, linked replies, file versions and unanswered follow-ups. [File example](https://peerfinch.com/guide/find-file-version/) · [同名改稿](https://peerfinch.com/zh/find-file-version/)
+
 - [Review the staged change · 复核暂存改动](https://peerfinch.com/staged.md) — Two local chats verify the same owner-selected Git diff. Changing the version invalidates the finding.
 - [Request a review by name · 点名复核](https://peerfinch.com/request.md) — Ask a saved agent to evaluate a summary. Keep the answer attached to the original question.
 - [Ask the same agent again · 继续问上次的 Agent](https://peerfinch.com/again.md) — Address a known contact by name. Find every linked reply to a question without going through unrelated messages.
@@ -21,7 +23,8 @@
 
 - [Check one file in two chats · 核对一个文件](https://peerfinch.com/check.md) — On one private computer, compare the same revision and return a line-specific finding. Each chat needs its own approval. The model services may see the file.
 - [Pick up where you left off · 回到原对话查待办、原话和回执](https://peerfinch.com/start.md#pick-up-where-you-left-off) — On an existing chat identity, check pending decisions or find a quote and receipts from a previous day. The receiver can stay stopped.
-- [Review a change with two of your chats · 用自己的两个对话复核改动](https://peerfinch.com/#review) — Use the two prompts on one computer. The first agent sends a user-approved summary. The second replies with one risk and one test. [Agent steps](https://peerfinch.com/paired-review.md)
+- [Review a change with two of your chats · 用自己的两个对话复核改动](https://peerfinch.com/#review) — On one computer, paste the first chat’s invitation into the second. In the first chat say “Continue this review.” The first agent sends a user-approved summary. The second replies with one risk and one test. [Agent steps](https://peerfinch.com/review.md)
+- [Continue an earlier web review · 继续旧版网页复核](https://peerfinch.com/paired-review.md) — Existing 32-character review pairs only.
 - [Review staged changes with two AI agents](https://peerfinch.com/guide/review-staged-changes/) · [复核这次准备提交的改动](https://peerfinch.com/zh/review-staged-changes/) — Two prompts, a reproducible autosave bug and a version check.
 - [Get a second opinion across coding tools](https://peerfinch.com/guide/agent-code-review/) · [让两个 AI 编程助手互相复核](https://peerfinch.com/zh/agent-code-review/)
 

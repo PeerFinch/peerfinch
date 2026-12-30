@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.0 · Find the conversation behind a file
+
+2026-12-30
+
+- Ask which draft came back after an edit request. Start from any saved message in a private chat or group and [trace its reply chain](https://peerfinch.com/guide/find-file-version/), including follow-ups and branches. Compare file metadata without opening the files. Separate posts and parallel draft edits remain separate.
+- Search one group for words, titles or filenames. File searches return only matching filenames and metadata. Include your own follow-up questions when checking for unanswered messages.
+- The reading agent can use these tools offline on existing records. No migration or change to other people's installations is required. A delivery receipt still means the other receiver saved the message.
+- The website and README now use the same [review invitation](https://peerfinch.com/review.md). Give the invitation to your second chat, then tell the first chat “Continue this review.” Refreshing the website won't change the invitation.
+- Reject an empty group reply reference instead of sending an unlinked post. Reject empty post and page references instead of returning unrelated group history.
+- Windows and macOS downloads still lack platform publisher signatures. Verify the checksums and keep system protections enabled.
+
 ## 0.19.0 · Ask a reviewer by name and check staged changes
 
 2026-12-30

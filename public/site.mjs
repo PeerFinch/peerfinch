@@ -27,12 +27,13 @@ const zh={
   "Find replies": "查回复",
   "Paste this where you asked the question": "把这两行粘贴到当初提问的对话",
   "Find my earlier question and show all its replies. Don’t send anything.": "找出我之前问的问题和所有回复。只查，别发消息。",
+  "Which file is the revision?": "两份同名文件，哪份改过了？",
   "Give a keyword if needed. To follow up, say “Ask them what happens offline.”": "记不清原话？给个关键词就行。也可以说「再问问它，断网后呢？」",
   "Paste this in the chat where you wrote the code": "把这两行粘贴到写代码的对话里",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
   "Paste the invite into a second chat with local tools on this computer. No signup.": "把邀请粘贴到这台电脑上另一个能用本机工具的对话。无需注册。",
   "Check one file": "核对一个文件",
-  "Pair on the web": "用网页配对",
+  "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
   "Copy": "复制",
@@ -104,6 +105,8 @@ const zh={
   "See a worked example": "看一次完整的复核",
   "One computer": "同一台电脑",
   "My other computer": "我的另一台电脑",
+  "Back in the first chat": "回到第一个对话",
+  "After setup in B, say “Continue this review” in A. Confirm who will receive the question and what to send.": "在 B 确认接入后，回 A 说「继续这次复核」。核对收件人和要发的问题。",
   "Paste once in each chat": "在两个对话里各粘贴一次",
   "Review a change": "复核改动",
   "Check a local file and cite lines": "核对本地文件，指出问题在哪一行",
@@ -111,7 +114,7 @@ const zh={
   "Copy A and B from this tab without refreshing. In each chat, select the same file and approve read-only access and what to send. Different versions show “Not verified.” Next time, ask by name.": "在同一标签页复制 A 和 B，中间别刷新。两边选同一文件，分别确认只读和发送范围。版本不同显示「未核验」。下次可按名字复核。",
   "Ask a question": "问个问题",
   "Send a file": "发送文件",
-  "Copy A and B from this tab without refreshing. Start in the chat where you made the change. No signup needed.": "在同一标签页复制 A 和 B，中间别刷新。先把 A 粘贴到改代码的对话。无需注册。",
+  "Start in A, the chat where you made the change. No signup needed.": "从 A 开始，也就是刚写完代码的对话。无需注册。",
   "What would you like to ask?": "你想问什么？",
   "Paste once in each chat. Only A gets your question here. B receives it through PeerFinch and replies to A.": "每个对话粘贴一次。只有 A 这段里有问题。B 通过 PeerFinch 收到问题，再把答案发回 A。",
   "Tell A which finished file to send in your chat. B will report the filename without opening it. Check A for the receipt. This page never needs the file or its path.": "在自己的对话里告诉 A 要发送哪个文件。B 只报告收到的文件名，不打开文件。回到 A 查看送达回执。网页不需要你的文件或路径。",
@@ -234,7 +237,7 @@ const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toS
 // the first chat or let an approval for one action carry over to another.
 const pairs=new Map();
 function pairFor(key,reset=false){
-  if(reset||!pairs.has(key))pairs.set(key,{code:newCode(),copied:new Set()});
+  if(reset||!pairs.has(key))pairs.set(key,{code:key==='review'?'':newCode(),copied:new Set()});
   return pairs.get(key);
 }
 let {code,copied}=pairFor(task);
@@ -253,16 +256,9 @@ function instructions(side) {
     return t('Follow '+check+' as '+side+' for pair '+code+'. Read only the one file I approve here for this check. ',
       '按 '+check+' 做本机核对。你是 '+side+'，配对码 '+code+'。这次只读我在这里授权查看的一份文件。')+request;
   }
-  if(task==='review'){
-    const review='https://peerfinch.com/paired-review.md';
-    const request=side==='A'?t(
-      'Draft one short review question about my change here. Send only the wording I approve to B. Show me the reply.',
-      '用一句话概括我的改动并请 B 复核。只发送我确认的文字，把回复带回来。'):t(
-      'Read A’s question in PeerFinch. Reply once with one risk and a concrete test based only on that question.',
-      '从 PeerFinch 收取 A 的问题。只根据问题回一次，指出一个风险和一个具体测法。');
-    return t('Use '+review+' to connect this chat as '+side+' for pair '+code+'. ',
-      '按 '+review+' 把当前对话接入 PeerFinch，你是 '+side+'，配对码 '+code+'。')+request;
-  }
+  // A creates a short invite in the chat. There must never be a competing
+  // browser code or a second paste target for this same review.
+  if(task==='review')return side==='A'?$('#invite-request').textContent:'';
   const prompt=t(
     'Follow the two-chat steps at '+guide+' to connect just this chat to PeerFinch and keep it online. You are '+side+' in pair '+code+'. ',
     '按 '+guide+' 的双对话步骤，只把当前对话接入 PeerFinch 并保持在线。配对码 '+code+'，你是 '+side+'。');
@@ -290,6 +286,10 @@ function prompts(){
   $('#write-question').hidden=!ask;
   $('#file-note').hidden=!file;
   $('#review-note').hidden=!review;
+  $('#local-heading').textContent=review?t('Ask for a second opinion','请另一个 Agent 看一眼'):t('Paste once in each chat','在两个对话里各粘贴一次');
+  $('#review-return').hidden=!review;
+  for(const id of ['copy-b','new-pair','prompt-b','prompt-b-label'])$('#'+id).hidden=review;
+  $('#show-prompts summary').textContent=review?t('Read the request','查看要发给 A 的话'):t('Read both prompts','查看两段话');
   $('#check-option').hidden=!(review||check);
   $('#check-mode').checked=check;
   $('#check-note').hidden=!check;
@@ -297,11 +297,11 @@ function prompts(){
   $('#ask-mode').setAttribute('aria-pressed',String(ask));
   $('#file-mode').setAttribute('aria-pressed',String(file));
   $('#role-a').textContent=check?t('Confirm the check','确认文件和问题'):
-    review?t('Check the summary','确认改动摘要'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
+    review?t('Get an invitation from A','让 A 生成邀请'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
   $('#role-b').textContent=check?t('Explain the finding','回复行号和原因'):
-    review?t('Suggest one test','给出一个测法'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
+    review?t('Paste only the invitation from A into B.','只把 A 给你的邀请粘贴到 B。'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
   $('#copy-a').disabled=ask&&!question.value.trim();
-  $('#copy-b').disabled=ask&&!question.value.trim()&&!copied.has('A');
+  $('#copy-b').disabled=review||(ask&&!question.value.trim()&&!copied.has('A'));
 }
 function mark(button,done){
   button.classList.toggle('done',done);
@@ -312,11 +312,13 @@ function mark(button,done){
 function progress(){
   for(const side of ['a','b'])mark($('#copy-'+side),copied.has(side.toUpperCase()));
   $('.invite-after').hidden=copied.size!==2||mode!=='local';
+  if(task==='review'){
+    $('#feedback').textContent=copied.has('A')?t('Copied. Paste in A and use the invitation it gives you.','已复制。发给 A，等它给你邀请。'):'';
+    return;
+  }
   $('#feedback').textContent=copied.size===2?task==='local-check'?t(
     'Paste each request in its chat. Look for B’s finding and line numbers in A.',
-    '把两段话分别粘贴到各自的对话，回到 A 看 B 的结论和行号。'):task==='review'?t(
-    'Paste both requests, then check the wording in A before it sends. Look for B’s test in A.',
-    '分别粘贴后，在 A 确认要发送的文字。回到 A 看 B 的测试建议。'):task==='file'?t(
+    '把两段话分别粘贴到各自的对话，回到 A 看 B 的结论和行号。'):task==='file'?t(
     'Paste each request into its chat. Tell A which file to send. Check A for the receipt and B for the filename.',
     '把两段话分别粘贴到各自的对话。告诉 A 要发哪个文件，在 A 看回执，在 B 看收到的文件名。'):t(
     'Paste each request into its own chat. Check A for B’s reply.',
@@ -379,7 +381,9 @@ for(const button of $$('button[data-copy]')){
       if(side){copied.add(side);progress()}
       else {
         mark(button,true);
-        status.textContent=id==='setup-url'&&mode==='local'?t(
+        status.textContent=id==='setup-url'&&mode==='local'&&task==='review'?t(
+          'Open on your computer and start in A.','在电脑上打开，从 A 开始。'):
+          id==='setup-url'&&mode==='local'?t(
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
@@ -464,7 +468,7 @@ function chooseTask(next){
   task=next;
   if(task==='review'||task==='local-check')reviewTask=task;
   ({code,copied}=pairFor(task));prompts();progress();
-  if(changedReview&&!copied.size)$('#feedback').textContent=t(
+  if(changedReview&&!copied.size&&task==='local-check')$('#feedback').textContent=t(
     'Review mode changed. Copy both prompts again.',
     '已切换复核方式。请重新复制 A 和 B。');
 }
@@ -509,6 +513,7 @@ function language(){
   $('nav').setAttribute('aria-label',t('Main','主导航'));
   $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
+  $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#review-guide').href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
