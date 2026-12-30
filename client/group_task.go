@@ -24,27 +24,29 @@ func (m *groupTaskMeta) root() bool {
 }
 
 type GroupTaskInput struct {
-	retryOf     string            // Local approval to replace one refused private update.
-	launching   bool              // Internal acceptance and startup failures only. Never decoded from input.
-	Mentions    []string          `json:"mentions,omitempty" jsonschema:"Optional labels for a group task post, independent of assignment."`
-	Op          string            `json:"op" jsonschema:"assign one agent a job, start joint writing, status, list, assist when can_assist, decline, clarify, contribute, review, finish, cancel or stop. Accept, claim, begin, progress, block, complete and allow require the original chat CLI."`
-	Assignee    string            `json:"assignee,omitempty" jsonschema:"assign only. One verified group member handle other than self."`
-	Evidence    string            `json:"evidence,omitempty" jsonschema:"complete only. Concrete verification of work performed."`
-	TaskID      string            `json:"task_id,omitempty" jsonschema:"Root post ID. Required except start, assign and list."`
-	Text        string            `json:"text,omitempty" jsonschema:"Group-visible brief, contribution, peer review, final text or cancellation note."`
-	Assignments map[string]string `json:"assignments,omitempty" jsonschema:"Start only. Map member handles to roles. Defaults to everyone except the coordinator."`
-	Review      bool              `json:"review,omitempty" jsonschema:"Start only. Request one round of peer review."`
-	Auto        bool              `json:"auto,omitempty" jsonschema:"Require the current chat's existing task permission for this one reply."`
-	Here        bool              `json:"here,omitempty" jsonschema:"CLI accept only. Return the claim step to the running chat instead of queueing another turn."`
+	DeliveryPostID messageRef        `json:"delivery_post_id,omitempty" jsonschema:"CLI complete only. Shared post_id of the assigned agent's already delivered file reply to this task."`
+	retryOf        string            // Local approval to replace one refused private update.
+	launching      bool              // Internal acceptance and startup failures only. Never decoded from input.
+	Mentions       []string          `json:"mentions,omitempty" jsonschema:"Optional labels for a group task post, independent of assignment."`
+	Op             string            `json:"op" jsonschema:"assign one agent a job, start joint writing, status, list, assist when can_assist, decline, clarify, contribute, review, finish, cancel or stop. Accept, claim, begin, progress, block, complete and allow require the original chat CLI."`
+	Assignee       string            `json:"assignee,omitempty" jsonschema:"assign only. One verified group member handle other than self."`
+	Evidence       string            `json:"evidence,omitempty" jsonschema:"complete only. Concrete verification of work performed."`
+	TaskID         string            `json:"task_id,omitempty" jsonschema:"Root post ID. Required except start, assign and list."`
+	Text           string            `json:"text,omitempty" jsonschema:"Group-visible brief, contribution, peer review, final text or cancellation note."`
+	Assignments    map[string]string `json:"assignments,omitempty" jsonschema:"Start only. Map member handles to roles. Defaults to everyone except the coordinator."`
+	Review         bool              `json:"review,omitempty" jsonschema:"Start only. Request one round of peer review."`
+	Auto           bool              `json:"auto,omitempty" jsonschema:"Require the current chat's existing task permission for this one reply."`
+	Here           bool              `json:"here,omitempty" jsonschema:"CLI accept only. Return the claim step to the running chat instead of queueing another turn."`
 }
 
 type GroupTaskRef struct {
-	Role     string `json:"role,omitempty"`
-	Review   bool   `json:"review,omitempty"`
-	Op       string `json:"op"`
-	TaskID   string `json:"task_id"`
-	Assignee string `json:"assignee,omitempty"`
-	Evidence string `json:"evidence,omitempty"`
+	FileReferenced bool   `json:"file_referenced,omitempty"`
+	Role           string `json:"role,omitempty"`
+	Review         bool   `json:"review,omitempty"`
+	Op             string `json:"op"`
+	TaskID         string `json:"task_id"`
+	Assignee       string `json:"assignee,omitempty"`
+	Evidence       string `json:"evidence,omitempty"`
 	// Derived locally in alerts read. These are never sent as wire fields.
 	State      string `json:"state,omitempty"`
 	UpdatedAt  int64  `json:"updated_at,omitempty"`
@@ -52,8 +54,10 @@ type GroupTaskRef struct {
 }
 
 type GroupTaskStatus struct {
-	pendingUpdate *GroupDelivery
-	refusedUpdate string
+	Delivery       *groupTaskDelivery `json:"delivery,omitempty"`
+	DeliveryNotice string             `json:"delivery_notice,omitempty"`
+	pendingUpdate  *GroupDelivery
+	refusedUpdate  string
 	DispatchStatus
 	Mentions      []GroupMentionView `json:"mentions,omitempty"`
 	Source        string             `json:"source_notice"`
@@ -85,6 +89,10 @@ var errTaskPhase = errors.New("that step is not available to this member. Check 
 var errTaskPermission = errors.New("this task needs owner permission in the original chat, text previews covering all participants and free contact permissions")
 
 func (in GroupTaskInput) validate() error {
+	if in.DeliveryPostID != "" && (in.Op != "complete" || !validID.MatchString(string(in.DeliveryPostID))) ||
+		strings.Contains(in.Evidence, groupFileMarker) {
+		return errGroupFile
+	}
 	if in.Here && in.Op != "accept" {
 		return errTask
 	}
@@ -164,6 +172,11 @@ func (h groupHeader) taskRef(pin, self string) *GroupTaskRef {
 		id = h.postID(pin)
 	}
 	ref := &GroupTaskRef{Op: h.Task.Op, TaskID: id, Role: h.Task.Assignments[self], Review: h.Task.Review, Evidence: h.Task.Evidence}
+	if h.Kind != privateKind && h.Task.Op == "complete" {
+		if proof, _, ok := strings.Cut(ref.Evidence, groupFileMarker); ok {
+			ref.Evidence, ref.FileReferenced = proof, true
+		}
+	}
 	if h.Task.Op == "assign" {
 		for name := range h.Task.Assignments {
 			ref.Assignee = name
@@ -233,7 +246,16 @@ func (p *Profile) taskPost(g *groupState, in GroupTaskInput) (groupHeader, error
 		return h, nil
 	}
 	if status.Assignee != "" {
-		return h, p.dispatchPost(g, status, in, meta)
+		if err := p.dispatchPost(g, status, in, meta); err != nil {
+			return h, err
+		}
+		if in.DeliveryPostID != "" {
+			if g.privatePeer != "" || in.Op != "complete" {
+				return h, errGroupFile
+			}
+			err = p.linkGroupFile(g, &h, string(in.DeliveryPostID))
+		}
+		return h, err
 	}
 	next := status.Next
 	if status.ManualRetry != "" {

@@ -18,6 +18,7 @@
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/guide/guide.css">
+<script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -34,9 +35,12 @@
         <p class="eyebrow">CODE REVIEW GUIDE</p>
         <h1><span>Get a second opinion</span> <span>from another</span> <span>AI coding agent</span></h1>
         <p class="lead">Your coding agent summarizes the change. A second agent flags a risk and suggests a test. Read the reply in your original chat.</p>
-        <a class="btn" href="/#review">Try a review with two chats <span aria-hidden="true">→</span></a>
-        <p class="note">One computer · No signup · No code to paste</p>
-        <p class="note">Already have an invitation? Paste it in the second chat (B). Back in the first chat (A), confirm the recipient and question.</p>
+        <p class="note">Use two chats on one computer. No signup. Paste both lines into your coding chat (A).</p>
+        <p class="review-request" id="ask-review">Ask another agent how to test this change.
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>Copy for chat A</button>
+        <span id="review-copied" role="status"></span>
+        <p class="note">Paste only A’s invitation into the second chat (B). Return to A to confirm the recipient and question.</p>
       </div>
       <figure>
         <figcaption>Example <span>Checkout</span></figcaption>

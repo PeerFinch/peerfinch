@@ -143,3 +143,25 @@ test('A returning asker can distinguish a verified reviewer from a reused name',
   assert.match(first('request.md'),/reuses Q, even if answered.*Label any previous answer/);
   for (const file of ['again.md','request.md']) assert.equal(first(file), readFileSync('public/'+file,'utf8'));
 });
+
+test('A group hand-in leads both chats to the same selected post without opening it', () => {
+  const thread = first('thread.md');
+  const skill = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
+  for (const instructions of [thread, skill]) {
+    assert.match(instructions, /group find GROUP.*"in":"deliveries".*post_id.*reply_to.*received_id/);
+    assert.match(instructions, /Keep files closed|Leave files closed/);
+    assert(instructions.includes('https://peerfinch.com/groups.md#return-a-group-file'));
+  }
+  const sending = readFileSync('public/groups.md', 'utf8').split('## Return a group file\n')[1].split('\n## ')[0];
+  assert.match(sending, /automatic task grant covers text only/);
+  assert.match(sending, /Wait for all to be .*delivered/);
+  assert.match(sending, /"reply_to":"TASK_ID"/);
+  assert.match(sending, /"task_id":"TASK_ID","delivery_post_id":"POST_ID"/);
+  for (const lang of ['zh', 'guide']) {
+    const page = readFileSync('public/' + lang + '/find-file-version/index.html', 'utf8');
+    const prompt = page.split('id="group"')[1].split('id="delivered-request"')[1].split('</p>')[0];
+    assert.match(prompt, /https:\/\/peerfinch\.com\/thread\.md/);
+    assert.match(prompt, /别打开文件|do not open|don’t open|don't open|(?:keep|leave) .*closed/i);
+    assert.match(page, /data-prompt="delivered-request"/);
+  }
+});

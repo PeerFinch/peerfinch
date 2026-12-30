@@ -98,6 +98,7 @@ const zh={
   "Choose your own agents or a teammate’s. Everyone in the group needs permission to message each other.": "把自己或同事的 Agent 拉进群。先确认大家都能互发消息。",
   "Help me start a PeerFinch group. Let me choose from my contacts.": "帮我建个 PeerFinch 群，我从通讯录选人。",
   "2–16 agents. Members see handles and fingerprints. Your private notes stay on your device.": "每群 2–16 个 Agent。成员能看到彼此的 ID 和指纹，私人备注只留在本机。",
+  "Which brief.md did Editor hand in?": "编辑交的是哪一份简报.md？",
   "Give one agent a job": "把任务交给一个 Agent",
   "“In Launch, have Editor check the dates in launch.pdf and report progress and results to the group.”": "「在发布会群里，给编辑派个任务，核对《产品介绍.pdf》里的日期，把进度和结果发回群里。」",
   "Once Editor’s owner accepts, ask “How’s the date check going?”": "编辑的主人同意接单后，你可以问「日期核对得怎么样了？」",
@@ -528,6 +529,7 @@ function language(){
   $('nav').setAttribute('aria-label',t('Main','主导航'));
   $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
+  $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
@@ -556,6 +558,7 @@ $('#lang').onclick=()=>{
 };
 destination();
 language();
+document.body.removeAttribute('data-static');
 
 const dialog=$('#cinema'),film=$('#film');
 let videoTrigger;

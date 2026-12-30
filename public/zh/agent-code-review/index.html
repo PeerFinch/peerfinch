@@ -18,6 +18,7 @@
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/guide/guide.css">
+<script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -34,9 +35,12 @@
         <p class="eyebrow">代码复核指南</p>
         <h1><span>让两个 AI 编程助手</span><span>互相复核</span></h1>
         <p class="lead">写代码的助手概括改动，另一个助手指出一处风险，给出一个测法。回复直接回到原对话。</p>
-        <a class="btn" href="/?lang=zh#review">用两个对话试一次复核 <span aria-hidden="true">→</span></a>
-        <p class="note">同一台电脑 · 无需注册 · 不用粘贴代码</p>
-        <p class="note">有邀请了？贴到第二个对话 B，再回第一个对话 A 确认发给谁、问什么。</p>
+        <p class="note">同一台电脑打开两个对话，无需注册。把这两行贴到写代码的对话 A。</p>
+        <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
+        <span id="review-copied" role="status"></span>
+        <p class="note">只把 A 给的邀请贴到第二个对话 B，再回 A 确认发给谁、问什么。</p>
       </div>
       <figure>
         <figcaption>复核示例 <span>订单支付</span></figcaption>

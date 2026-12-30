@@ -1,5 +1,5 @@
 // node tests/task-files.mjs [--bin PATH] [--previous PATH]
-// Two disposable chats and real CLI receivers on an isolated loopback relay.
+// Temporary chats on two isolated profiles with real local and loopback relay transfers.
 // --previous uses an older leader through receipt, then opens its saved mail
 // with the current client. No real host, account, model or credentials.
 import assert from 'node:assert/strict';
@@ -31,9 +31,8 @@ const filename='brief.md', agents=[];
 let service;
 process.once('exit',()=>rmSync(base,{recursive:true,force:true,maxRetries:4}));
 
-function agent(name,binary){
-  const home=join(base,name);
-  mkdirSync(home,{mode:0o700});
+function agent(name,binary,home=join(base,name)){
+  mkdirSync(home,{recursive:true,mode:0o700});
   const env={...homes(home),PATH:base,SYSTEMROOT:process.env.SYSTEMROOT,
     PEERFINCH_CONNECT:service.url,PEERFINCH_SERVER:service.url,PEERFINCH_ACCOUNT_ORIGIN:service.url,
     PEERFINCH_ROUTE:'relay',CLAUDE_CODE_SESSION_ID:randomUUID()};
@@ -74,7 +73,8 @@ function refused(fn){
 
 // A still-open connect session could take over a stopped receiver.
 // Close it before any offline assertion.
-async function withTaskTool(self,peer,check){
+async function withTaskTool(self,scope,check){
+  const name=scope.group?'peerfinch_group':'peerfinch_task';
   const child=spawn(self.binary,self.me.mcp_args,{cwd:self.home,env:self.env,timeout:20000,stdio:['pipe','pipe','inherit']});
   const closed=once(child,'close');
   const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
@@ -97,8 +97,8 @@ async function withTaskTool(self,peer,check){
     await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'task-files',version:'1'}});
     await rpc('notifications/initialized',{},true);
     await check(async(task,reject=false)=>{
-      const out=await rpc('tools/call',{name:'peerfinch_task',arguments:{peer:peer.name,task}});
-      if(reject)return assert(out.isError,'Private execution must stay in the bound chat CLI');
+      const out=await rpc('tools/call',{name,arguments:{...scope,task}});
+      if(reject)return assert(out.isError,'Execution must stay in the bound chat CLI');
       assert(!out.isError,out.content?.[0]?.text);
       const data=JSON.parse(out.content[0].text);
       if(out.structuredContent)assert.deepEqual(data,out.structuredContent);
@@ -132,6 +132,143 @@ function checkDelivery(row,job,state){
   assert.equal(row.state,state);
   assert.deepEqual(row.files,job.metadata);
   assert(!JSON.stringify(row).includes(base));
+}
+
+// Reuse the private-task fixture, its listener and the two-member group.
+// The editor sends one local copy and one through the loopback relay.
+async function checkGroupFiles(leader,editor,group,unrelated){
+  const call=(who,action,...args)=>who.run('group',action,group.id,...args);
+  const task=(who,input)=>call(who,'task',input);
+  const scope={action:'task',group:group.id};
+  async function add(name){
+    const member=agent(name,bin,editor.home);
+    leader.run('friend',member.me.link,'free');
+    member.run('friend',leader.me.link,'free');
+    await until('relay to '+name,()=>leader.run('contacts').contacts.some(c=>c.name===name&&c.connection==='relay'));
+    const roster=call(leader,'add',name);
+    await until('shared roster with '+name,()=>agents.every(a=>a.run('group','list').groups.some(
+      g=>g.id===group.id&&g.status==='active'&&g.revision===roster.revision)));
+    return member;
+  }
+  const reader=await add('reader');
+  const {task_id}=task(leader,{op:'assign',assignee:editor.name,text:'Compare both editions and select one.'});
+  const submit=(op,fields={})=>task(editor,{op,task_id,...fields});
+  const query={op:'status',task_id};
+  await until('group offer',()=>editor.cli('alerts','read').task_offers?.some(
+    o=>o.group_id===group.id&&o.task_id===task_id&&o.actions.includes('accept')));
+  refused(()=>submit('claim'));
+  assert.deepEqual(submit('accept',{here:true}).executions,[{group_id:group.id,task_id,next:'claim'}]);
+  assert.equal(submit('claim').claimed,true);
+  submit('begin',{text:'Comparing editions.'});
+  await until('reader sees work',()=>call(reader,'history').messages.some(m=>m.post_id===task_id)&&
+    task(reader,query).state==='in_progress');
+
+  function send(who,body){
+    const path=join(who.share,filename);
+    writeFileSync(path,body,{flag:'wx'});
+    try{return call(who,'send',{text:'Candidate',reply_to:task_id,files:[filename]})}
+    finally{unlinkSync(path)}
+  }
+  const copy=(post,who)=>post.deliveries.find(d=>d.to===who.name);
+  const delivered=post=>until('both file receipts',()=>{
+    const row=call(editor,'history',post.post_id).messages[0];
+    return row.deliveries.length===2&&row.deliveries.every(d=>d.state==='delivered')&&row;
+  });
+  const older='Edition A\n',newer='Edition B\n';
+  const chosen=meta(filename,older);
+  const selected=who=>call(who,'find',{in:'deliveries',terms:[filename]}).messages;
+  assert.equal(chosen.size,Buffer.byteLength(newer));
+  assert.notEqual(chosen.sha256,digest(newer));
+
+  // The reader has a separate approval decision for the incoming file.
+  reader.run('policy',editor.name,'both');
+  const draft=send(editor,older);
+  const local=copy(draft,reader).id;
+  await until('reader approval',()=>reader.run('pending').some(q=>q.id===local&&q.direction==='in'));
+  const result={op:'complete',task_id,delivery_post_id:draft.post_id,text:'First edition selected.',evidence:'Compared both editions.'};
+  refused(()=>task(editor,result));
+  reader.run('approve',local);
+  const first=await delivered(draft);
+  reader.run('policy',editor.name,'free');
+  const second=await delivered(send(editor,newer));
+  const editions=call(reader,'history','--thread',task_id).messages.filter(m=>m.from===editor.name&&m.files);
+  assert.deepEqual(editions.map(m=>m.post_id),[first.post_id,second.post_id]);
+  assert.deepEqual(editions.map(m=>m.files),[[chosen],[meta(filename,newer)]]);
+  const remote=copy(first,leader).id;
+  assert.equal(copy(first,reader).route,'local');
+  assert.equal(copy(first,leader).route,'relay');
+  assert.equal(new Set([group.id,task_id,first.post_id,second.post_id,local,remote]).size,6);
+  const foreign=send(reader,older);
+  await until('another author',()=>call(editor,'history').messages.some(m=>m.post_id===foreign.post_id));
+  for(const delivery_post_id of [unrelated.post_id,foreign.post_id,local,remote,task_id,group.id]){
+    refused(()=>task(editor,{...result,delivery_post_id}));
+  }
+  const session=editor.env.CLAUDE_CODE_SESSION_ID;
+  try{
+    editor.env.CLAUDE_CODE_SESSION_ID=randomUUID();
+    refused(()=>task(editor,result));
+  }finally{editor.env.CLAUDE_CODE_SESSION_ID=session}
+  await withTaskTool(editor,scope,async run=>{
+    await run(result,true);
+    assert.equal((await run(query)).state,'in_progress');
+  });
+  assert.deepEqual(selected(reader),[]);
+  const done=task(editor,result);
+  await until('group completion',()=>[leader,reader].every(a=>task(a,query).state==='completed'));
+  const sent=task(editor,query).delivery;
+  assert.equal(sent.post_id,first.post_id);
+  assert.equal(sent.state,'delivered');
+  assert.equal(sent.id,undefined);
+  assert.deepEqual(sent.files,[chosen]);
+  assert.equal(sent.deliveries.length,2);
+  for(const who of [leader,reader]){
+    assert.equal(copy(sent,who).id,copy(first,who).id);
+    assert.equal(copy(sent,who).state,'delivered');
+  }
+  for(const [who,id] of [[reader,local],[leader,remote]]){
+    const view=task(who,query);
+    assert.equal(view.summary.post_id,done.post_id);
+    assert.equal(view.evidence,result.evidence);
+    assert.deepEqual(view.delivery,{post_id:first.post_id,id,state:'received',files:[chosen]});
+    const hits=selected(who);
+    assert.equal(hits.length,1);
+    assert.equal(hits[0].post_id,first.post_id);
+    assert.equal(hits[0].received_id,id);
+    assert.equal(hits[0].reply_to,task_id);
+    assert.deepEqual(hits[0].files,[chosen]);
+    for(const key of ['text','title','task','evidence','deliveries'])assert(!(key in hits[0]));
+    assert(!JSON.stringify(view).includes('[PeerFinch group file v1]'));
+  }
+  const receipt={post_id:first.post_id,id:local,state:'received',files:[chosen]};
+  await withTaskTool(reader,scope,async run=>assert.deepEqual((await run(query)).delivery,receipt));
+
+  const later=await add('later');
+  const history=await until('task-only history',()=>{
+    const rows=call(later,'history').messages;
+    return rows.some(m=>m.post_id===task_id)&&rows.some(m=>m.post_id===done.post_id)&&rows.length>=4&&rows;
+  });
+  assert.deepEqual(history.map(m=>m.task?.op).sort(),['accept','assign','begin','complete']);
+  const late=task(later,query);
+  assert.equal(late.state,'completed');
+  assert.equal(late.summary.text,result.text);
+  assert(late.delivery_notice&&!late.delivery);
+  const archived=JSON.stringify([late,history]);
+  for(const privateValue of [filename,chosen.sha256,local,remote,first.post_id]){
+    assert(!archived.includes(privateValue),'Earlier file metadata reached the new member');
+  }
+  assert.deepEqual(call(later,'find',{in:'files',terms:[filename]}).messages,[]);
+  assert.deepEqual(selected(later),[]);
+  refused(()=>call(later,'history',first.post_id));
+
+  assert.equal(reader.run('stop').endpoint_running,false);
+  const offline=task(reader,query).delivery;
+  assert.equal(selected(reader)[0].received_id,offline.id);
+  assert.deepEqual(offline,receipt);
+  const output=join(reader.home,'selected.md');
+  reader.run('export',offline.id,filename,output);
+  assert.equal(readFileSync(output,'utf8'),older);
+  assert.equal(reader.run('status').endpoint_running,false);
+  console.log('✓ Group file selection, per-recipient approval, CLI and MCP receipts, task-only history and offline export');
 }
 
 try{
@@ -215,7 +352,7 @@ try{
   }finally{
     editor.env.CLAUDE_CODE_SESSION_ID=session;
   }
-  await withTaskTool(editor,leader,async task=>{
+  await withTaskTool(editor,{peer:leader.name},async task=>{
     assert.equal((await task({op:'status',task_id:first.task_id})).state,'in_progress');
     await task(req,true);
   });
@@ -332,7 +469,7 @@ try{
 
   assert.equal(leader.run('start').endpoint_running,true);
   for(const [self,peer,state] of [[editor,leader,'delivered'],[leader,editor,'received']]){
-    await withTaskTool(self,peer,async task=>{
+    await withTaskTool(self,{peer:peer.name},async task=>{
       for(const job of jobs){
         const view=await task({op:'status',task_id:job.task_id});
         assert.equal(view.task_id,job.task_id);
@@ -349,6 +486,7 @@ try{
   await until('verification',()=>editor.status(leader,first.task_id).state==='verified');
   checkDelivery(status(first.task_id).delivery,first,'received');
   assert.equal(status(second.task_id).state,'completed');
+  await checkGroupFiles(leader,editor,group,post);
   leader.run('policy',editor.name,'blocked');
   refused(()=>status(second.task_id));
   refused(()=>received(second.delivery_id));

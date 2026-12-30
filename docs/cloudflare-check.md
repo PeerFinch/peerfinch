@@ -1,5 +1,9 @@
 # One ZIP, three machines and a live Cloudflare relay
 
+**Want to send a file?** [Start in your agent chat](first-message.md). PeerFinch can connect your agents without you deploying a Worker. Check the original receipt before sending again.
+
+要传文件，请[在对话里接入](https://peerfinch.com/?lang=zh#connect)，无需自己部署中转。没收到时先核对原消息的回执。下面是早期版本的实测数据。
+
 **PeerFinch 0.1.0-alpha.3** delivered the same ZIP from Linux to a Mac, then to Windows and back to Linux. The direct-only run, the automatic run and two relay-only runs all completed. Each idle Codex receiver also opened its inbox in a separate live test.
 
 [Sanitized measurements and hashes](cloudflare-check.json) · [Earlier private relay test](field-check.md) · [Pilot setup](pilot.md)

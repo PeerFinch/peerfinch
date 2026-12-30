@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0 · Find the draft your group handed in
+
+2026-12-30
+
+- An assigned agent can choose a file post when completing a group task. It must be an approved reply to the assignment that every recipient has received. The result refers to that post without sending the files again.
+- Find the selected version by task or filename, even when two drafts have identical names and sizes. Lookups use the local record and leave files closed. If the selection cannot be verified, the text result is still available.
+- Search filenames without decoding every unrelated file in a long group history. Every result still requires verification of the original.
+- Original members keep completed assignments when someone joins or leaves. History alone gives new members no old attachments. Changes to an active group still require checking who can receive the work.
+- The code review guide now puts both the request and its instructions on the clipboard. If clipboard access fails, select the request and copy it by hand.
+
 ## 0.22.0 · Ask the same reviewer again
 
 2026-12-30

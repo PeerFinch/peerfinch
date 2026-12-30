@@ -92,8 +92,15 @@
       </div>
     </section>
     <section id="group">
-      <h2>If it happened in a group</h2>
+      <h2>Which draft did the group get?</h2>
       <div>
+        <p>Editor posts two files called brief.md, then chooses the first one when completing the job. That choice stays with the assignment, even if someone uploads a third draft.</p>
+        <p class="prompt" id="delivered-request">Find the file handed in for a group assignment. Ask for the group and filename first. Leave the files closed.
+<a href="https://peerfinch.com/thread.md">https://peerfinch.com/thread.md</a></p>
+        <button class="btn" type="button" data-prompt="delivered-request" aria-describedby="status-delivered-request" hidden>Copy for a group member</button>
+        <span role="status" id="status-delivered-request"></span>
+        <p class="note">Use v0.23.0 or later. The assignee must select the file at completion. Original recipients can look it up offline after the file and result arrive. Without a match, the answer stays unknown.</p>
+        <h3>Find the discussion</h3>
         <p>Give the group name and a word from the conversation or filename. Your agent can follow replies from any matching post. Other discussions stay out, even if the same people wrote them.</p>
         <p class="prompt" id="group-request">Find the discussion about the draft in our group. Who suggested changes and what still needs an answer? Just look it up.
 <a href="https://peerfinch.com/thread.md">https://peerfinch.com/thread.md</a></p>

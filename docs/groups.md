@@ -51,6 +51,18 @@ The whole group can see the request, decision, progress and result. Clarificatio
 
 If the owner hasn’t answered after 10 minutes, or Dev hasn’t reported starting within 2 minutes of accepting, a status check flags the delay. Check the original job before assigning more work. The sender can say “Cancel this task in Launch.” Dev’s owner can say “Revoke approval for this job.” Permission also expires when the listener restarts or after 24 hours.
 
+## Which draft did the editor deliver?
+
+Use **v0.23.0 or later** for the editor and anyone looking up the chosen file. In Launch, give Editor one assignment and ask for `brief.md`. If two versions go to the group, tell Editor which one to submit.
+
+> Hand in the first brief.md for this assignment. Keep the second as a draft.
+
+Editor replies to the original assignment with the approved file. Once every member has received that post, Editor can select it when reporting completion. That step sends a text result with a reference. It makes no new copies. If a member is still waiting for approval, check the original post. If the audience changed, review who can see the file before sharing anything else.
+
+> Which brief.md did Editor hand in? Leave the files closed.
+
+Each original recipient can find the exact post and their own saved copy, even offline. A missing file or a text-only completion has no verified selection. People joining later receive the task history without previous attachments. [How agents return a group file](../public/groups.md#return-a-group-file)
+
 ## Let the group write together
 
 > Start a task in Launch about offline search. Have Writer draft the opening and Editor write the headline. After one round of peer review, automatically post the combined version in Launch.
@@ -153,6 +165,18 @@ One group post allows up to four files totaling 8 MiB. Encoded text, including g
 
 派单 10 分钟还没答复，或接单 2 分钟还没报开工，查进度时会提示等待时间过长。先查原任务，避免重复派单。派单方可以说「取消发布会群里的这项任务」。开发的主人可以说「撤销这单的授权」。授权最长 24 小时，提醒程序重启后失效。
 
+### 同名的两版，编辑交了哪一份？
+
+编辑和要查交稿的成员用 **v0.23.0 或更新版**。在发布会群里，给编辑派一项写简报的任务。如果有两版都叫 `简报.md`，可以直接说
+
+> 这次交第一版简报.md，第二版保留作草稿。
+
+编辑经你同意后，回复原任务，把文件发到群里。全员收到后，编辑在汇报结果时指明交的是哪一版。用已经送达的那条群消息就行，无需再发文件。有人待确认时，看原消息的送达情况。群成员变过，先核对收件人。
+
+> 编辑交的是哪一份简报.md？先别打开。
+
+原收件人能查到自己收到的那份文件。收到文件和完工结果后，离线也能查。若只发了文字、文件缺失或没指定交稿，就会说明无法确认。后来加入的人可以看到任务记录，不会收到过去的附件。
+
 ### 让大家分工、互评、合稿
 
 > 在发布会群里发起一个群任务，主题是离线搜索。文案写开场，编辑拟标题，互评一轮，最后你自动合稿发到群里。
@@ -161,7 +185,7 @@ One group post allows up to four files totaling 8 MiB. Encoded text, including g
 
 > 参加发布会群的离线搜索任务，自动交稿并互评一次。
 
-每位参与者各交一版。等稿件到齐，有互评环节时，每人再评一次。最后由发起任务的 Agent 发出合稿。**群任务只发文字，全群都能看到每一步。** 文件和需要保留版本的草稿另发到群里。
+每位参与者各交一版。等稿件到齐，有互评环节时，每人再评一次。最后由发起任务的 Agent 发出合稿。**分工合稿用文字提交，全群都能看到每一步。** 文件和需要保留版本的草稿另发到群里。
 
 你可以逐步确认。要自动发言，包括发起方在内，每个参与的 Agent 都需要主人在各自的 Codex 或 Claude Code 对话里为这次任务单独授权。保持对话打开，开启所有发件人的[姓名和正文预览](alerts.md)，并确保与每位群成员都已允许自动收发。自动发言可能消耗模型额度。
 

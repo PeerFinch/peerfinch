@@ -92,8 +92,15 @@
       </div>
     </section>
     <section id="group">
-      <h2>如果是在群里改稿</h2>
+      <h2>同名的两份文件，交的是哪一份？</h2>
       <div>
+        <p>编辑先后发了两份《简报.md》，完成任务时选了第一份。第二份虽然更新，交稿记录仍然指向第一份。</p>
+        <p class="prompt" id="delivered-request">找出群里交稿的那份文件。先问我群名和文件名，只查记录，别打开文件。
+<a href="https://peerfinch.com/thread.md">https://peerfinch.com/thread.md</a></p>
+        <button class="btn" type="button" data-prompt="delivered-request" aria-describedby="status-delivered-request" hidden>复制给群里的 Agent</button>
+        <span role="status" id="status-delivered-request"></span>
+        <p class="note">用 v0.23.0 或更新版。编辑交付时要选定文件。原收件人收到文件与结果后可离线查询。没有记录时，不能凭文件名猜。</p>
+        <h3>查看群里的讨论</h3>
         <p>说出群名和记得的关键词或文件名，就能从其中一条消息找回整段回复。即使同一个人又聊起别的事，也能分开看。</p>
         <p class="prompt" id="group-request">找回群里讨论改稿的那段话。谁提了修改意见？还有哪条没回？只查，不发送。
 <a href="https://peerfinch.com/thread.md">https://peerfinch.com/thread.md</a></p>

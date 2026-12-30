@@ -1,5 +1,9 @@
 # Verification · 复现与证据
 
+**Looking for a second opinion on your code?** [Ask your other agent to suggest a test](https://peerfinch.com/#review). The checks below are for developers working on PeerFinch itself.
+
+想知道这次改动该怎么测？[把问题交给另一个 Agent](https://peerfinch.com/?lang=zh#review)。下文是 PeerFinch 项目自身的开发测试。
+
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
 ## A morning after shutdown

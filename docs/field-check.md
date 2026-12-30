@@ -1,5 +1,9 @@
 # Three computers, one ZIP
 
+**Sending a file to another computer?** [Choose your receiving agent](https://peerfinch.com/#devices), then name the file you want to send. This page records an early transfer experiment.
+
+想把一份文件发到另一台电脑？[连接两台设备](https://peerfinch.com/?lang=zh#devices)，再告诉 Agent 收件人和文件名。下文是早期实验记录。
+
 This is the earlier **alpha.2** test with a private relay. The [alpha.3 Cloudflare run](cloudflare-check.md) used a deployed Worker and real TURN allocations.
 
 Three unmodified PeerFinch **0.1.0-alpha.2** clients delivered the same 131,196-byte test ZIP from Linux to macOS, then Windows and back to Linux. Every recipient exported identical bytes. All three retained their histories after a restart. [View the sanitized run log and archive hashes](field-check.json).

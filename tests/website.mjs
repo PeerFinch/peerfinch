@@ -42,6 +42,17 @@ try {
   await english(chineseBrowser);
  }
  await chineseBrowser.close();
+ // A page without the interactive module must still give A a selectable request.
+ const manual=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
+ await manual.goto(url+'/#review');
+ const firstReview=await manual.locator('#invite-request').textContent();
+ assert.equal(await manual.locator('#manual-request').textContent(),firstReview);
+ assert.equal(await manual.locator('[data-copy]:visible').count(),0);
+ const manualBox=await manual.locator('#manual-request').boundingBox();
+ assert(manualBox && manualBox.y>=0 && manualBox.y+manualBox.height<=568);
+ for(const path of ['/guide/agent-code-review/','/zh/agent-code-review/'])
+   assert(await manual.locator('#manual-review a[href="'+path+'"]').isVisible());
+ await manual.close();
  const guide=await p.request.get(url+'/start.md');
  assert.equal(guide.status(),200);
  assert.match(guide.headers()['content-type'],/^text\/markdown/i);
@@ -280,7 +291,7 @@ try {
    assert.equal(await p.locator('.diff').isVisible(),false);
    await p.locator('.sample summary').press('Enter');
    assert.deepEqual(await p.locator('.diff mark').allTextContents(),zh?['时','手']:['phone','watch']);
-   for(const role of ['private','group']){
+   for(const role of ['private','group','delivered']){
      const id=role+'-request', prompt=await p.locator('#'+id).textContent();
      assert.match(prompt,/^[^\n]+\nhttps:\/\/peerfinch\.com\/thread\.md$/);
      const btn=p.locator('button[data-prompt="'+id+'"]');
@@ -445,6 +456,7 @@ try {
    const keepTab=zh?/同一标签页.*别刷新/:/this tab without refreshing/;
    // A starts the review in chat. The web page has no second prompt or pairing code.
    async function reviewHandoff(page){
+     assert(await page.locator('#manual-review').isHidden());
      assert.equal(await page.locator('#prompt-a').textContent(),quickRequest);
      assert.equal(await page.locator('#invite-request').textContent(),quickRequest);
      assert(await page.locator('#copy-a').isVisible()&&await page.locator('#copy-a').isEnabled());
@@ -635,6 +647,24 @@ try {
    assert.match(exampleGuide,zh?/完整邀请.*按需确认接入.*收件人和问题草稿.*确认后.*B 的回复.*如果它已暂停.*继续这次复核/s:/In tools that show the invitation.*approve setup in B if prompted.*recipient and draft question.*approve the exact text.*B’s reply.*If A has paused.*Continue this review/s);
    assert(!(await reader.locator('.intro').innerText()).includes(resume));
    assert.doesNotMatch(exampleGuide,/原标签页复制 B|Copy B on the original tab/);
+   // The search landing page must offer the same request as the README without another page load.
+   assert.equal(await reader.locator('#ask-review').textContent(),quickRequest);
+   const copyGuide=reader.locator('button[data-prompt="ask-review"]');
+   await reader.bringToFront();
+   await copyGuide.press('Enter');
+   await reader.locator('#review-copied:not(:empty)').waitFor();
+   assert.equal(await reader.evaluate(()=>navigator.clipboard.readText()),quickRequest);
+   assert.equal(reader.url(),url+guidePath);
+   await reader.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+   await copyGuide.click();
+   assert.equal(await reader.evaluate(()=>String(getSelection())),quickRequest);
+   const plainGuide=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
+   await plainGuide.goto(url+guidePath);
+   assert.equal(await plainGuide.locator('#ask-review').textContent(),quickRequest);
+   assert(await plainGuide.locator('#ask-review').isVisible());
+   assert(await plainGuide.locator('button[data-prompt="ask-review"]').isHidden());
+   assert(await plainGuide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await plainGuide.close();
    const destination=await reader.locator('a[href$="#review"]').first().getAttribute('href');
    const fileLink=reader.locator('a[href$="#local-check"]');
    assert.equal('https://peerfinch.com'+await fileLink.getAttribute('href'),checkLink);
@@ -664,6 +694,8 @@ try {
    const groupRequest=(lang==='zh'?'帮我建个 PeerFinch 群，我从通讯录选人。':
      'Help me start a PeerFinch group. Let me choose from my contacts.')+'\n'+groupURL;
    assert.equal(await p.locator('#group-request').textContent(),groupRequest);
+   assert.equal(await p.locator('#delivery-guide').getAttribute('href'),(lang==='zh'?'/zh/':'/guide/')+'find-file-version/#group');
+   assert.match(await p.locator('#delivery-guide').innerText(),lang==='zh'?/简报.md/:/brief.md/);
    const groupExamples=await p.locator('#group-chat .steps').innerText();
    for(const phrase of lang==='zh'?['发布会','产品介绍.pdf','@编辑','全群','发布稿','互评一轮','合好先给我看']:
      ['Launch','launch.pdf','@Editor','Everyone sees','Release notes','Review each','Show me before posting'])assert(groupExamples.includes(phrase),phrase);

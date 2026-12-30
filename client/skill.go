@@ -15,8 +15,9 @@ var skillDocument []byte
 var errSkill = errors.New("use skill status|install|update|remove [claude|codex] inside the intended host")
 var errSkillExists = errors.New("there is a different PeerFinch skill here. No changes made")
 
-// Exact digests of the official v0.4 through v0.17.0 text skills. Never replace a fork,
+// Exact digests of the official v0.4 through v0.22.0 text skills. Never replace a fork,
 // personal edits, a linked file, or a directory managed by a plugin host.
+const skillV022 = "955b1c03ebb126913df81f4e25a5f38b088eb6253bf6df0b80cf7fbbe14348a4"
 const skillV021 = "26046781afad0e5f0ee969700cf47d71ca1abc9aad58a9f35c99900addb9e803"
 const skillV020 = "458f95e2a0c69fc6cdd91e0381583732f081bf9d08cb282f7e2a788a49b46501"
 const skillV019 = "ca41b82c7d4d2ee47eabca8778b23b1160a9606e59e6a1cc810dfbd02ca5ff8b"
@@ -59,7 +60,7 @@ func skillState(path string) (string, error) {
 		return "installed", nil
 	}
 	switch hash(data) {
-	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021:
+	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022:
 		return "older", nil
 	}
 	return "different", nil

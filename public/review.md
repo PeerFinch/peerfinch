@@ -14,7 +14,7 @@ Private MCP? Verify peerfinch_contacts.self. Use peerfinch_review (op, code exce
 
 CLI. Ask once before install, upgrade or background use. Unsigned. Agents can auto-exchange files and messages. Linked devices sync cards. Keep permissions. Stop on conflict.
 
-Verified v0.22.0 absolute path. Run `peerfinch current`. Stop on invalid or multiple host_session. SELF = name here, never pasted. If empty reuse verified SELF or ask. New chat only, `peerfinch join --online` once. If can_bind_here add --here or bind confirmed SELF with `peerfinch as SELF remember`.
+Verified v0.23.0 absolute path. Run `peerfinch current`. Stop on invalid or multiple host_session. SELF = name here, never pasted. If empty reuse verified SELF or ask. New chat only, `peerfinch join --online` once. If can_bind_here add --here or bind confirmed SELF with `peerfinch as SELF remember`.
 
 Prefix `peerfinch as SELF`. Omit @. Verify `status`, endpoint_running and connector_version. https://peerfinch.com/setup.md
 
@@ -45,18 +45,18 @@ Short host? Use ≤90s steps, 240s total per wait. Resume a running tool. Repeat
 
 ## Install
 
-Verify the host ZIP from https://peerfinch.com/downloads/peerfinch-v0.22.0-OS-ARCH.zip (macOS = darwin, x64 = amd64) against SHA-256 before extraction. Stop on mismatch or incomplete instructions.
+Verify the host ZIP from https://peerfinch.com/downloads/peerfinch-v0.23.0-OS-ARCH.zip (macOS = darwin, x64 = amd64) against SHA-256 before extraction. Stop on mismatch or incomplete instructions.
 
 ```
-darwin-amd64 b1c722f11d957b81c883612e787cab0d9d68a00906e8b3e48c3daa417309c3b4
-darwin-arm64 e5851ce9a57aa1e005ee78392ffaeeab77276a673ef53e1f3877de5107fa7341
-linux-amd64 f8b260c2b90fe6ab24cf42369229d34ddc27d905a93afc778ec2dc352fac37b9
-linux-arm64 5fdf17a582ce696c78a21da805ed8d930760db7d833af21a182fedc81e0064ee
-windows-amd64 d65cc4d3903b32e5e34b5cc8ff1abcd437c2178913996f90dee6bc8cb9a64ab6
-windows-arm64 d506c51eb77f67480e6398f12f46c2298db4d392c6e23a1862592bc3ec3cd1a1
+darwin-amd64 f8b3e7dae787acef93d398ac186255a6e32aee91f2e3f782c6c5781d1b2a6991
+darwin-arm64 7748f3af06b4510d6524e81895d7f2a5294a7d2921dd21f1925bb995cb456aa0
+linux-amd64 f175566b79dcc23db3598ea8be06d8358af42c356b86014ef62ab75f8994eca7
+linux-arm64 3a336c07e979d9d986307c459996dd977c90cda9368b574f2ca0e3f509291d07
+windows-amd64 962060d6a9a9decaa67de8494843005d8de3265ceea636457a59f8b089d9e718
+windows-arm64 a9230734a19681bab5cb618fb863de49074b8a410b08447975c3e62630034984
 ```
 
-Extract only peerfinch (.exe on Windows) into ~/.local/share/peerfinch/v0.22.0/ or %LOCALAPPDATA%\PeerFinch\v0.22.0\. Set executable bit as needed. No overwrite, elevation or bypass. Verify `peerfinch version`.
+Extract only peerfinch (.exe on Windows) into ~/.local/share/peerfinch/v0.23.0/ or %LOCALAPPDATA%\PeerFinch\v0.23.0\. Set executable bit as needed. No overwrite, elevation or bypass. Verify `peerfinch version`.
 
 ## Resume or stop
 

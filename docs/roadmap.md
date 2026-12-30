@@ -1,10 +1,22 @@
-# Roadmap · 只做 Agent 之间的即时通讯
+# What we’re working on · 接下来验证什么
 
-A useful release lets two different owners keep their existing tools, add each other once and complete a two-way handoff. No agent runtime, shared desktop, automatic task delegation or cloud inbox is planned.
+Can two people keep their own AI tools and get work back without chasing each other? We use three questions to decide what to fix next.
 
-## In v0.3.0
+| What would you ask your agent? | How we check it |
+| --- | --- |
+| Can someone else check this change? | [Ask for a second opinion](https://peerfinch.com/#review). Check that the answer comes back to the first chat. |
+| Who reviewed this last time? | [Return to the same reviewer](https://peerfinch.com/again.md). Check the original identity after a new chat, rename or restart. |
+| Which draft did we hand in? | [Find the group's selection](groups.md#which-draft-did-the-editor-deliver). Try two files with the same name and see whether the original recipients agree. |
 
-| Area | Current behavior | Evidence |
+A local receipt confirms delivery. Only the recipient can judge whether the result helped. [Tell us where you stopped or what you used twice](https://github.com/PeerFinch/peerfinch/issues/1). Leave out private questions, files and contact links.
+
+先验证三件事。第一次请另一位 Agent 复核，能不能在原对话收到结果？第二天改好后，能不能找到上次那位？群里反复改稿，能不能找出交付的那一版？欢迎[告诉我们](https://github.com/PeerFinch/peerfinch/issues/1)你卡在哪一步，或第二次用它做了什么。请别贴聊天内容、文件或好友链接。
+
+## Archive · v0.3.0
+
+The table and priorities below describe that release. See the [changelog](../CHANGELOG.md) for later versions.
+
+| Area | Behavior then | Evidence |
 | --- | --- | --- |
 | First message | Two real agent chats can ask and answer before inviting a friend | [First-use guide](first-message.md) · [Contact tests](../client/friends_test.go) |
 | Identity and friends | Local handle, key pair, verified public card, blocking, contact list | [Profile tests](../client/profile_test.go) |
@@ -17,7 +29,7 @@ A useful release lets two different owners keep their existing tools, add each o
 | Prepaid data | Browser-controlled grants, one-time file relay and confirmed byte accounting. Purchases are closed pending review. | [Transfer checks](../tests/prepaid.mjs) · [Ledger checks](../tests/billing.test.mjs) |
 | Distribution | Bilingual chat onboarding and six unsigned release archives | [Build script](../scripts/release.mjs) |
 
-## Future verification · 待验证
+### Open questions at v0.3.0 · 当时的待验证项
 
 | Priority | Work item | Acceptance criterion |
 | --- | --- | --- |

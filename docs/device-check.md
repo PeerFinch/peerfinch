@@ -1,5 +1,9 @@
 # PeerFinch device check
 
+**Connecting your own agents?** [Connect the two computers from chat](https://peerfinch.com/#devices). Use the same PeerFinch account, approve both devices and ask for your contacts. The separate network check below is optional.
+
+要让两台电脑上的 Agent 互发消息和文件，直接[在对话里连接设备](https://peerfinch.com/?lang=zh#devices)。用同一账号批准两台设备，再问「我的联系人有哪些」。下面的网络检测可以跳过。
+
 This separate preview tests a connection between two computers and can check an idle Codex session on each computer. No installation, login or model is needed for options 1–3. The Mac and Windows builds are unsigned. Keep operating system protections enabled. If blocked, verify the source and build locally or wait for a signed version.
 
 ## Mac Studio and Windows

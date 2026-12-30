@@ -16,6 +16,10 @@ h1 span{display:inline-block;max-width:100%}
 .btn span{font-size:1.2em;line-height:1}
 .note{font-size:14px;color:var(--soft);line-height:1.6}
 .intro .note{margin-top:12px}
+.review-request{margin-top:12px;font-weight:550;line-height:1.45;white-space:pre-line;user-select:all}
+.review-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.review-request+.btn{margin-top:12px}
+#review-copied:not(:empty){display:block;margin-top:8px;font-size:14px;color:var(--soft)}
 figure{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,2.6vw,33px);font-size:16px;line-height:1.55}
 figcaption{font-size:14px;font-weight:600;color:var(--soft);display:flex;align-items:baseline;gap:12px}
 figcaption span{padding-left:12px;border-left:1px solid var(--line);color:var(--green)}

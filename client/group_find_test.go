@@ -32,7 +32,7 @@ func runGroupFind(t *testing.T, p *Profile, group string, query GroupFindQuery) 
 		t.Fatal("CLI and MCP search differ", cli, mcp)
 	}
 	forbidden := []string{`"members":`, `"heads":`, `"parents":`, `"mentions":`, `"task":`, `"bytes":`, "PRIVATE_"}
-	if query.In == "files" {
+	if query.In == "files" || query.In == "deliveries" {
 		forbidden = append(forbidden, `"text":`, `"title":`, "Caption", "March")
 	} else {
 		forbidden = append(forbidden, `"files":`)

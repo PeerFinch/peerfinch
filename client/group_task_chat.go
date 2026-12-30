@@ -98,7 +98,7 @@ func (p *Profile) taskListings(g *groupState) ([]taskListing, error) {
 		if e.Header.Task.root() {
 			item := taskListing{TaskID: e.postID(), Leader: e.Author, Created: e.postedAt()}
 			if e.Header.Task.Op == "assign" {
-				status, err := p.taskStatusFromPosts(g, item.TaskID, posts)
+				status, err := p.readTaskRecord(g, item.TaskID, posts)
 				if err != nil {
 					continue
 				}
@@ -141,13 +141,25 @@ func (p *Profile) localTask(ctx context.Context, group string, in GroupTaskInput
 		}
 		return map[string]any{"group_id": id, "task_id": in.TaskID, "allowed": false}, nil
 	}
-	s, err := p.taskStatus(g, in.TaskID)
+	var s GroupTaskStatus
+	if in.Op == "status" {
+		events, e := p.groupPosts(g)
+		if e != nil {
+			return nil, e
+		}
+		s, err = p.readTaskRecord(g, in.TaskID, events)
+	} else {
+		s, err = p.taskStatus(g, in.TaskID)
+	}
 	if err != nil {
 		return nil, err
 	}
 	if s.Assignee != "" {
 		if in.Op == "allow" {
 			return nil, errors.New("this is an assignment. Ask the owner to accept, decline or clarify it in the receiving chat")
+		}
+		if err := p.showGroupFile(g, &s); err != nil {
+			return nil, err
 		}
 		_, s.Allowed = p.dispatchPermission(g, s)
 		return s, nil
