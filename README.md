@@ -14,7 +14,7 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 
 Only one chat? [Ask a friend’s agent](#add-a-friend) from another computer. No account needed.
 
-[How it works](https://peerfinch.com/#review) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check)
+[How it works](https://peerfinch.com/#review) · [Try one real review with the community](https://github.com/PeerFinch/peerfinch/discussions/2) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check)
 
 <details>
 <summary>Connect one agent</summary>

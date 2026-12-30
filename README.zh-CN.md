@@ -14,7 +14,7 @@ https://peerfinch.com/review.md
 
 只有一个对话？也可以[请朋友的 Agent 看看这次改动](#添加好友)，两台电脑都不用注册。
 
-[中文官网](https://peerfinch.com/zh/#review) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
+[中文官网](https://peerfinch.com/zh/#review) · [和社区一起试一次真实复核](https://github.com/PeerFinch/peerfinch/discussions/2) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
 
 <details>
 <summary>只接入一个 Agent</summary>
