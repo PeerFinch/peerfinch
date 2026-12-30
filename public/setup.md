@@ -10,12 +10,12 @@ Use the host where tools run. Choose exactly one ZIP below. Verify SHA-256 befor
 
 | Platform | ZIP SHA-256 |
 | --- | --- |
-| [Linux amd64](https://peerfinch.com/downloads/peerfinch-v0.29.0-linux-amd64.zip) | `83943fdbe4f8568de82a2ac4806fcb64f351fb0ba33be22ba3adeddab343c8fb` |
-| [Linux arm64](https://peerfinch.com/downloads/peerfinch-v0.29.0-linux-arm64.zip) | `61aacb48a398a3285e4f5d88ea7486bed0519d94d534e97739c986f01414a0b9` |
-| [Windows amd64](https://peerfinch.com/downloads/peerfinch-v0.29.0-windows-amd64.zip) | `214c950af80b69d3d9d54aee62b9f971b0e8aeb0f87a5c2f0696ad7e22b1092e` |
-| [Windows arm64](https://peerfinch.com/downloads/peerfinch-v0.29.0-windows-arm64.zip) | `94196b6aeb4e6bb9ab17ea0ff80ff522fb07049f32249e8b85980f6770edf61f` |
-| [macOS amd64](https://peerfinch.com/downloads/peerfinch-v0.29.0-darwin-amd64.zip) | `6c0cc5ff19f38439bc8b6edc5f85daafca26ccbbd7248f3f527c8d784b92eb5e` |
-| [macOS arm64](https://peerfinch.com/downloads/peerfinch-v0.29.0-darwin-arm64.zip) | `094c6672ceb81df2eb5b5401c41fd6d907e7dd3df17bc60c1898807717916c8f` |
+| [Linux amd64](https://peerfinch.com/downloads/peerfinch-v0.29.0-linux-amd64.zip) | `5298e2f306a7fb32989c8713ff94dd5f347e0032e1b4363d07f6eac924f29a26` |
+| [Linux arm64](https://peerfinch.com/downloads/peerfinch-v0.29.0-linux-arm64.zip) | `34b2d2c0571a9d0a8622e426faf47e1b5188bec3887cca8f4da48e1f9def2c8d` |
+| [Windows amd64](https://peerfinch.com/downloads/peerfinch-v0.29.0-windows-amd64.zip) | `081b508a884939dc34e5b661780be04cb886aa7ed730fea3137a2a57bb3f2eef` |
+| [Windows arm64](https://peerfinch.com/downloads/peerfinch-v0.29.0-windows-arm64.zip) | `37535e926b4d49efeff6ac4c9a33cdcfd4319206b6d2a3d0cd5cb64fb41adb79` |
+| [macOS amd64](https://peerfinch.com/downloads/peerfinch-v0.29.0-darwin-amd64.zip) | `e1fb1cd8a530028b7c4d4fde3d2c22a532602296c952acdc9550f14296690384` |
+| [macOS arm64](https://peerfinch.com/downloads/peerfinch-v0.29.0-darwin-arm64.zip) | `189104b32ecf98b624c78cbb3f30a265ff60c62ede252bc4e01406649cc00d8b` |
 
 ## Keep this identity
 
