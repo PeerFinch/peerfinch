@@ -134,12 +134,51 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span data-translate>Review example</span><span id="job-caption" hidden data-translate>Example · A private assignment</span><span id="saved-caption" hidden data-translate>Example · One question, two replies</span></figcaption>
-      <div class="bubble request">
+      <figcaption><span id="connect-caption" data-sample="connect" data-translate>Your first useful message</span><span id="review-caption" data-sample="review" hidden data-translate>Review example</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <div class="bubble request" data-sample="connect" data-translate-block hidden>
+        <strong data-translate>You</strong>
+        <p data-translate>Send the latest test report to Release.</p>
+      </div>
+      <div class="route" data-sample="connect" data-translate-block hidden>
+        <div class="agent"><svg viewBox="0 0 100 92" class="bot" fill="none" aria-hidden="true">
+ <g stroke="#073e38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M47 26 44 11" /><circle cx="43" cy="9" r="5" fill="#c3ffeb"/>
+ <path d="M15 49q-11-1-9 9 1 7 13 5M82 49q10-3 10 7 0 7-12 7" fill="#43caae"/>
+ <g fill="#43caae"><path d="M20 33Q21 16 48 16h4q27 0 28 17l4 23q1 16-16 17H32Q15 72 16 56Z"/></g>
+ <rect x="26" y="32" width="52" height="29" rx="13" fill="#073e38"/>
+ <path d="M42 43v8M64 43v8" stroke="#c3ffeb" stroke-width="5"/>
+ <path d="M21 80q28 6 59 0" opacity=".14"/>
+ </g></svg><strong data-translate>Your agent</strong></div>
+        <div class="line">
+          <span class="packet" data-translate>Text + file</span>
+          <div class="airway" aria-hidden="true">
+            <svg viewBox="0 0 200 54" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 17 Q99 -3 196 17 M197 37 Q101 57 4 37" stroke-dasharray="3 6"/>
+              <path d="m191 9 6 8-9 5M9 45l-6-8 9-5"/>
+            </svg>
+            <img src="/finch.svg" width="36" height="30" alt="">
+          </div>
+          <span class="findings" data-translate>Delivered</span>
+        </div>
+        <div class="agent"><svg viewBox="0 0 100 92" class="bot" fill="none" aria-hidden="true">
+ <g transform="translate(100 0) scale(-1 1)" stroke="#66321c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M47 26 44 11" /><circle cx="43" cy="9" r="5" fill="#fff2d9"/>
+ <path d="M15 49q-11-1-9 9 1 7 13 5M82 49q10-3 9 7 0 7-12 7" fill="#ffab61"/>
+ <g fill="#ffab61"><rect x="17" y="19" width="66" height="54" rx="19"/></g>
+ <rect x="26" y="32" width="52" height="29" rx="13" fill="#66321c"/>
+ <path d="M42 43v8M64 43v8" stroke="#fff2d9" stroke-width="5"/>
+ <path d="M21 80q28 6 59 0" opacity=".14"/>
+ </g></svg><strong data-translate>Release</strong></div>
+      </div>
+      <div class="bubble reply" data-sample="connect" data-translate-block hidden>
+        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Delivered</span></div>
+        <p data-translate>Release has the report. Ask it to review the result when it’s ready.</p>
+      </div>
+      <div class="bubble request" data-sample="review">
         <strong data-translate>You</strong>
         <p data-translate>Ask my other agent how to test the new Pay button.</p>
       </div>
-      <div class="route">
+      <div class="route" data-sample="review">
         <div class="agent"><svg viewBox="0 0 100 92" class="bot" fill="none" aria-hidden="true">
  <g stroke="#073e38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
  <path d="M47 26 44 11" /><circle cx="43" cy="9" r="5" fill="#c3ffeb"/>
@@ -170,7 +209,7 @@
  <path d="M21 80q28 6 59 0" opacity=".14"/>
  </g></svg><strong data-translate>Review agent</strong></div>
       </div>
-      <div class="bubble reply">
+      <div class="bubble reply" data-sample="review">
         <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>One test to run</span></div>
         <p data-translate>On a slow connection, click Pay twice. Check that you’re only charged once.</p>
       </div>

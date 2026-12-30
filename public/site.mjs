@@ -1,5 +1,12 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "Your first useful message": "你的第一条有效消息",
+  "Send the latest test report to Release.": "把最新测试报告发给发布助手。",
+  "Your agent": "你的 Agent",
+  "Text + file": "文字和文件",
+  "Delivered": "已送达",
+  "Release": "发布助手",
+  "Release has the report. Ask it to review the result when it’s ready.": "发布助手已经收到报告。准备好后，让它帮你复核结果。",
   "Git review · Internal test": "暂存复核 · 内部测试",
   "Two drafts, same name. One lost edit.": "两份同名草稿，只有一份自动保存。",
   "Want line numbers? Check one local file.": "想看行号？核对一份本地文件。",
@@ -374,9 +381,9 @@ function showQuickStart(selected) {
     $('#pick-'+kind).setAttribute('aria-pressed',String(active));
     $('#quick-'+kind).hidden=!active;
   }
-  const sample=selected==='again'?'saved':selected==='assign'?'job':'review';
+  const sample=selected==='connect'?'connect':selected==='again'?'saved':selected==='assign'?'job':'review';
   for(const part of $$('.exchange > div, .exchange figcaption span')){
-    const kind=part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review';
+    const kind=part.dataset.sample || (part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review');
     part.hidden=sample!==kind;
   }
   ++lastCopy;

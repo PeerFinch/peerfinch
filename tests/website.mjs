@@ -411,8 +411,12 @@ try {
    assert(readme.includes('https://peerfinch.com/start.md#upgrade'));
    assert.match(readme, zh ? /升级到 .*start\.md 列出的稳定版/ : /stable version listed at https:\/\/peerfinch\.com\/start\.md/);
    const example=await p.locator('.exchange').innerText();
-   assert.match(example,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
+   assert.match(example,zh?/第一条有效消息.*测试报告.*发布助手.*已送达/s:/Your first useful message.*test report.*Release.*Delivered/s);
    assert(!example.includes('release.zip'));
+   await p.click('#pick-review');
+   const reviewExample=await p.locator('.exchange').innerText();
+   assert.match(reviewExample,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
+   await p.click('#pick-connect');
    assert(!await p.locator('.hero textarea').count());
    const alertRequest=(lang==='en'?'Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.':'升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。')+'\n'+alertURL;
    assert(readme.includes('\n'+connectRequest+'\n')&&readme.includes('\n'+alertRequest+'\n'));
