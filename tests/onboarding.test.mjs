@@ -59,3 +59,18 @@ test('Short readers know when to stop, preserve disabled settings and distinguis
   for (const step of ['A lookup sends nothing', 'pending_delivery.next_action', 'history PEER SENT_ID', 'next_before as before', 'Never resend', 'can_message: false', 'replies_to', '--replies-to SENT_ID',
     'next_before', 'review_answer_id', 'Put older pages first', 'Do not open attachments']) assert(again.includes(step), step);
 });
+
+test('Known reviews and staged patches resume by the original question within one short read', () => {
+  for (const guide of ['request.md', 'staged.md']) {
+    for (const from of [review,first('SKILL.md'),first('.well-known/skills/peerfinch/SKILL.md')])
+      assert(from.includes('https://peerfinch.com/' + guide), guide);
+    assert.equal(readFileSync('public/' + guide,'utf8'),first(guide));
+  }
+  const request=first('request.md'), staged=first('staged.md');
+  for (const step of ['request --to REVIEWER', 'question_id', 'follow-up', 'question_received',
+    'answer --peer PEER --question Q --approved', 'answer.reply_to', 'cancel --peer', 'Never resend'])
+    assert(request.includes(step),step);
+  for (const step of ['each', 'working directory', '--git-dir=D --work-tree=E', '--literal-pathspecs',
+    '--no-ext-diff --no-textconv', '--full-index -- FILES', 'peerfinch_check', 'result Q',
+    'reply_to Q', 'unverified', 'Never resend']) assert(staged.includes(step),step);
+});

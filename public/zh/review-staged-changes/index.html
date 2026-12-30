@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>提交前，让另一个 AI Agent 复核暂存改动 · PeerFinch</title>
+<meta name="description" content="工作区已经改对了，这次提交里也改对了吗？让两个对话各自核对你选中的暂存改动。答案回来时，再确认版本是否一致。">
+<link rel="canonical" href="https://peerfinch.com/zh/review-staged-changes/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/review-staged-changes/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/review-staged-changes/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/review-staged-changes/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/zh/review-staged-changes/">
+<meta property="og:title" content="提交前，让另一个 AI Agent 复核暂存改动">
+<meta property="og:description" content="工作区已经改对了，这次提交里也改对了吗？让两个对话各自核对你选中的暂存改动。答案回来时，再确认版本是否一致。">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/staged.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/?lang=zh"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="复核指南">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/guide/review-staged-changes/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article class="staged">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">GIT · 提交前复核</p>
+        <h1><span>让另一个 Agent</span> <span>看你准备提交的改动</span></h1>
+        <p class="lead">让另一个 Agent 找出你可能漏掉的 bug。它只看你选中的暂存改动，结论和测法回到写代码的对话。重新暂存的内容有变化，旧结论就不再适用。</p>
+        <p class="prompt" id="ask-a">让另一个 Agent 复核我选的暂存改动。哪里可能出错？怎么测？
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>复制给写代码的对话</button>
+        <span id="copied-a" role="status"></span>
+        <p class="note">同一台电脑、同一系统用户下的两个对话，无需注册。 <a href="#reviewer">接入复核的对话</a></p>
+      </div>
+      <figure class="sample">
+        <figcaption>自动保存 <span>受控测试 · 两个工作区</span></figcaption>
+        <div>
+          <h2>两份文件都叫 draft.md</h2>
+          <p>在自动保存触发前，先在工作区 A 连改两次，再去 B 改一次。</p>
+          <p class="timeline"><span>A1</span> → <span>A2</span> → <span>B1</span></p>
+        </div>
+        <div class="finding">
+          <h2>复核发现 A 的编辑会丢失</h2>
+          <p>计时器只按文件名区分。B 开始编辑时，取消了 A 还没执行的保存。把工作区也加进标识里。</p>
+        </div>
+        <div class="result">
+          <div><p class="signal">修复前</p><strong class="lost">仅保存 B1</strong></div>
+          <div><p class="signal">修复后</p><strong class="fixed">保存了 A2 和 B1</strong></div>
+        </div>
+      </figure>
+    </header>
+
+    <section id="reviewer">
+      <h2>选一个复核的对话</h2>
+      <div>
+        <p>让两个能使用本地工具和 Git 的对话打开同一份可信项目。已有联系人，直接在写代码的对话里说出复核者的名字。第一次用，把下面两行发到另一个对话。</p>
+        <p class="prompt" id="ask-b">你来做 PeerFinch 复核。告诉我你的名字，只核对我在这里选中的暂存改动。
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>复制给复核的对话</button>
+        <span id="copied-b" role="status"></span>
+        <p class="note">两边都使用 v0.19.0 或以上的相同版本，后台接收程序也要一起更新。首次安装需要同意使用未签名客户端并允许后台接收。</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>看清这次提交的范围</h2>
+      <div>
+        <ol>
+          <li>在两个对话里分别选中相同的暂存文本文件，确认只读范围、复核对象和可以发送的内容。</li>
+          <li>复核方先核对版本，再给出行号、判断和测法。如果对话停着没有响应，让它查看 PeerFinch 里待复核的问题。</li>
+          <li>回原对话查看结论。工作区里尚未暂存的编辑不算在这次复核里。把修复也暂存后，可以请它再核对一次。</li>
+        </ol>
+        <p class="scope">两个 Agent 各自在本机读取获准的差异，模型服务商可能看到这些内容。PeerFinch 传递问题、结论和版本标记，不读取仓库或运行测试。复核意见仍需要你判断。</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>我们怎么验证的</h2>
+      <div>
+        <p>我们给另一个独立 Agent 看了两份合成的暂存改动，它找出了共用计时器的问题。我们用测试复现了编辑丢失，修复后又跑了一遍。重新暂存后，PeerFinch 没把旧结论当成新版本的结果。</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/v0.19.0/tests/staged-review.mjs">在 GitHub 看可复现的测试</a></p>
+        <p class="note">公开脚本用预设的复核意见检查版本处理。这里的结果来自内部测试。</p>
+        <p>只想分享一段简短说明？ <a href="/zh/agent-code-review/">问问该怎么测</a></p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/?lang=zh">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/issues/1">告诉我们用得怎么样</a>
+</footer>
+</body>
+</html>

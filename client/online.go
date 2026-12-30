@@ -34,18 +34,24 @@ const privateTaskProtocol = "peerfinch-friends/2"
 const replyProtocol = "peerfinch-friends/3"
 const localCheckProtocol = "peerfinch-local/1"
 
+// A stopped reviewer may restart with an older connector. A named request
+// or answer must wait in the original queue until both releases match.
+const namedReviewProtocol = "peerfinch-local-review/" + version
+
 func supportsPrivateTasks(tunnel *tls.Conn) bool {
 	version := tunnel.ConnectionState().NegotiatedProtocol
-	return version == privateTaskProtocol || version == replyProtocol || version == localCheckProtocol
+	return version == privateTaskProtocol || version == replyProtocol || version == localCheckProtocol || version == namedReviewProtocol
 }
 
 func supportsReplies(tunnel *tls.Conn) bool {
 	protocol := tunnel.ConnectionState().NegotiatedProtocol
-	return protocol == replyProtocol || protocol == localCheckProtocol
+	return protocol == replyProtocol || protocol == localCheckProtocol || protocol == namedReviewProtocol
 }
 
 func messageFeatures(tunnel *tls.Conn) linkFeatures {
-	return linkFeatures{privateTasks: supportsPrivateTasks(tunnel), replies: supportsReplies(tunnel), checks: tunnel.ConnectionState().NegotiatedProtocol == localCheckProtocol}
+	protocol := tunnel.ConnectionState().NegotiatedProtocol
+	return linkFeatures{privateTasks: supportsPrivateTasks(tunnel), replies: supportsReplies(tunnel),
+		checks: protocol == localCheckProtocol || protocol == namedReviewProtocol, namedReviews: protocol == namedReviewProtocol}
 }
 
 func friendRoute(origin, mode string) (routeConfig, error) {
@@ -92,7 +98,7 @@ func peerTLSConfig(p *Profile, friend Card, leader, local bool) (*tls.Config, er
 	}
 	protocols := []string{replyProtocol, privateTaskProtocol, friendProtocol}
 	if local {
-		protocols = append([]string{localCheckProtocol}, protocols...)
+		protocols = append([]string{namedReviewProtocol, localCheckProtocol}, protocols...)
 	}
 	cfg := &tls.Config{
 		MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true, NextProtos: protocols,

@@ -70,7 +70,7 @@ async function connect({name,host,args}){
   const tool=tools.find(t=>t.name==='peerfinch_review');
   assert.deepEqual(tool.inputSchema.required,['op']);
   assert.equal(tool.inputSchema.additionalProperties,false);
-  assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(),['code','from','op','reply_to','text','to','wait_seconds']);
+  assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(),['approved','code','from','op','peer','question_id','reply_to','text','to','wait_seconds']);
   async function call(tool,args={}){
     const out=await rpc('tools/call',{name:'peerfinch_'+tool,arguments:args});
     if(out.isError)throw Error('Rejected '+tool);
@@ -160,8 +160,48 @@ try{
   assert.equal(closed.own_delivery,'delivered');
   assert(closed.cancel_notice);
   await assert.rejects(y.review('read',{code}),/Rejected review/);
+
+  // The same local reviewer can return tomorrow without the invitation.
+  // Keep a direct request distinct from ordinary replies to the same parent.
+  const byName={to:b.name,text:'Would autosave collide across workspaces?'};
+  const direct=await x.review('request',byName);
+  assert.equal(direct.state,'requested');
+  assert(!direct.accepted && !direct.code);
+  const qid=direct.receipt.id;
+  assert.notEqual(qid,id);
+  const repeat=await x.review('request',byName);
+  assert.equal(repeat.receipt.id,qid);
+  assert(repeat.reused);
+  const bSide={peer:a.name,question_id:qid};
+  const aSide={peer:b.name,question_id:qid};
+  const pending=await y.review('read',{...bSide,wait_seconds:8});
+  assert.equal(pending.phase,'question_received');
+  assert.equal(pending.question.text,byName.text);
+  const jobs=await y.call('follow_up');
+  assert(jobs.reviews.some(r=>r.question_id===qid && r.peer===a.name && r.next==='read_by_question'));
+  const result={...bSide,text:'One timer drops the first workspace. Save in both within one debounce window.'};
+  await assert.rejects(y.review('answer',result),/Rejected review/);
+  await assert.rejects(y.review('answer',{...result,approved:false}),/Rejected review/);
+  await assert.rejects(x.review('answer',{...result,...aSide,approved:true}),/Rejected review/);
+  const chatter=await y.call('send',{to:a.name,reply_to:qid,text:result.text});
+  const mail=await x.call('inbox',{peer:b.name,reply_to:qid,wait_seconds:8});
+  assert.equal(mail.messages[0].id,chatter.id);
+  assert.equal((await x.review('read',aSide)).phase,'waiting_for_answer');
+  await x.close();
+  const written=await y.review('answer',{...result,approved:true});
+  assert.equal(written.receipt.reply_to,qid);
+  assert.equal(written.receipt.state,'queued');
+  x=await connect(a);
+  const outcome=await x.review('read',{...aSide,wait_seconds:8});
+  assert.equal(outcome.phase,'answer_received');
+  assert.equal(outcome.answer.reply_to,qid);
+  assert.equal(outcome.answer.id,written.receipt.id);
+  assert.notEqual(outcome.answer.id,chatter.id);
+  assert.equal(outcome.answer.text,result.text);
+  assert.equal((await x.review('cancel',aSide)).state,'canceled');
+  await assert.rejects(y.review('read',bSide),/Rejected review/);
 }finally{
   try{await Promise.all([...active].map(close=>close()))}
   finally{rmSync(home,{recursive:true,force:true,maxRetries:4})}
 }
-console.log('✓ Named MCP review · two local chats, exact answer, offline restart, send once and close');
+console.log('✓ Named MCP review · invitation, contact by name, exact answer, offline restart, send once and close');

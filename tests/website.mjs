@@ -66,7 +66,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/setup.md','/again.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/setup.md','/again.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -131,7 +131,7 @@ try {
  }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['review.md','paired-review.md','check.md','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
@@ -207,6 +207,24 @@ try {
    assert.match(await p.locator('.exchange').innerText(),zh?/一个问题，两条回复.*周一.*周二/s:/two replies.*Monday.*Tuesday/s);
    await p.click('#pick-connect');
    assert.notEqual(await p.evaluate(()=>location.hash),'#again');
+   await p.goto(url+'/?lang='+lang+'&tool=codex');
+   const stagedPath=zh?'/zh/review-staged-changes/':'/guide/review-staged-changes/';
+   assert(readme.includes('https://peerfinch.com'+stagedPath));
+   assert.equal(await p.locator('#staged-guide').getAttribute('href'),stagedPath);
+   await p.click('#staged-guide');
+   assert.equal(new URL(p.url()).pathname,stagedPath);
+   assert.equal(await p.locator('html').getAttribute('lang'),zh?'zh-Hans':'en');
+   assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+stagedPath);
+   assert.match(await p.locator('.sample').innerText(),/draft\.md[\s\S]*A2[\s\S]*B1/);
+   assert.equal(await p.locator('a[href$="/tests/staged-review.mjs"]').count(),1);
+   for(const role of ['a','b']){
+     const prompt=await p.locator('#ask-'+role).textContent();
+     assert.match(prompt,/^[^\n]+\nhttps:\/\/peerfinch\.com\/staged\.md$/);
+     await p.click('button[data-prompt="ask-'+role+'"]');
+     await p.waitForFunction(role=>document.getElementById('copied-'+role).textContent.length>0,role);
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   }
+   assert.notEqual(await p.locator('#ask-a').innerText(),await p.locator('#ask-b').innerText());
    await p.goto(url+'/?lang='+lang+'&tool=codex');
    const guidePath=zh?'/zh/agent-code-review/':'/guide/agent-code-review/';
    const reviewLink='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#review';

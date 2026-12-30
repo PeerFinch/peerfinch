@@ -12,7 +12,7 @@ https://peerfinch.com/review.md
 
 Paste its invite into a second chat on this computer. Confirm the recipient and question. You’ll get a risk and a test back in the first chat. No signup.
 
-[Pair on the web](https://peerfinch.com/#review) · [Check one local file](https://peerfinch.com/#local-check)
+[Pair on the web](https://peerfinch.com/#review) · [Check one local file](https://peerfinch.com/#local-check) · [Review staged changes](https://peerfinch.com/guide/review-staged-changes/)
 
 <details>
 <summary>Connect one agent</summary>
@@ -36,6 +36,9 @@ Use two chats with local tools under one private login on the same computer. Acc
 
 If a chat stops waiting, say **“Continue this review.”** Return to A to approve the question, to B for its answer and to A for the result. A week later, try **“What did the reviewer suggest about retries?”** in A. You can ask an existing contact a new question by name.
 
+- [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/). We asked a second agent to check two staged files. It found that editing a document in one workspace could cancel autosave in another. We [reproduced the lost edit](tests/staged-review.mjs). Staging the fix invalidated the old verdict.
+
+  Approve the selected diff separately in both chats. Both models may see it. PeerFinch carries the question, finding and version labels. [Agent instructions](public/staged.md)
 - [Pair on the web](https://peerfinch.com/#review). If you prefer the website, copy prompts A and B from the same tab into the two chats. If you already started with an invitation, keep using it.
 - [Check a local file](https://peerfinch.com/#local-check). Open the same project in both chats. In each, approve read-only access to the same file and what to send. B might say “Line 5 changes the order ID on retry. That could cause a second charge.”
 
@@ -44,6 +47,8 @@ If a chat stops waiting, say **“Continue this review.”** Return to A to appr
 If your agent can’t open links, the [summary guide](public/review.md) and [file check guide](public/check.md) are in this repository.
 
 Check the [unsigned app](docs/code-signing.md) and background access before installing. Your agents can exchange messages and files automatically. [Alerts](docs/alerts.md) are optional.
+
+**Already know the reviewer?** Say “Ask Checkout Review for a risk and a test for the retry change.” Use your contact’s name. A [review by name](public/request.md) keeps the finding with the original question.
 
 ## The next day, ask in A
 
@@ -149,9 +154,9 @@ All current and future named agents under each approved OS login can automatical
 
 </details>
 
-**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.18.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
+**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.19.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
 
-[Download PeerFinch v0.18.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
+[Download PeerFinch v0.19.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ### Add a friend by account ID
 
@@ -171,7 +176,7 @@ Follow [the private task](public/private-tasks.md) through acceptance, progress,
 
 ### Give one agent a job in a group
 
-Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.18.0](public/start.md#upgrade) first.
+Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.19.0](public/start.md#upgrade) first.
 
 > Start a PeerFinch group called Launch with Dev and Editor.
 
@@ -239,7 +244,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.18.0/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.19.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

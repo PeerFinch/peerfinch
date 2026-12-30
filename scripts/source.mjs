@@ -4,6 +4,9 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/review_request.go','client/review_request_test.go',
+ 'client/check_tool.go','client/check_tool_test.go','tests/check-mcp.mjs',
+ 'client/local_check_wait_test.go','client/local_check_recovery_test.go','tests/staged-review.mjs',
  'client/review_tool.go','client/review_tool_test.go','client/reply_page_test.go','tests/review-mcp.mjs',
  'client/review_invite.go','client/review_invite_test.go','client/review_exchange.go','client/review_exchange_test.go','client/review_progress_test.go','client/review_history_test.go','client/review_recovery_test.go',
  'client/alert_review.go','client/alert_review_test.go','client/find_sent_test.go',
@@ -132,6 +135,8 @@ const items=[
  'client/pending_expiry.go','client/pending_expiry_test.go',
  'client/transfer_test.go','client/profile_test.go','client/rtc_test.go','client/cmd/turnloop/main.go',
  'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
+ 'public/staged.md','public/request.md','public/guide/staged.css','public/guide/staged.mjs',
+ 'public/guide/review-staged-changes/index.html','public/zh/review-staged-changes/index.html',
  'public/again.md','public/setup.md',
  'public/review.md','public/paired-review.md','public/check.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
  'public/start.md','public/llms.txt','public/sitemap.xml','docs/first-message.md',

@@ -9,7 +9,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -34,9 +33,10 @@ var (
 )
 
 type checkInput struct {
-	Text    string `json:"text,omitempty"`
-	SHA256  string `json:"sha256,omitempty"`
-	Verdict string `json:"verdict,omitempty"`
+	requireChat bool   // Named MCP only. A meet code cannot establish chat identity.
+	Text        string `json:"text,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+	Verdict     string `json:"verdict,omitempty"`
 }
 
 type checkPair struct {
@@ -208,15 +208,11 @@ func (p *Profile) checkStatus(ctx context.Context, code, before string, wait int
 		if err != nil {
 			return checkList{}, errCheckData
 		}
-		view, err := p.checkPage(ctx, pair, before)
+		view, pending, err := p.checkPage(ctx, pair, before)
 		if err != nil {
 			return checkList{}, err
 		}
-		pending := slices.ContainsFunc(view.Checks, func(item checkItem) bool {
-			return item.Role == "reviewer" && item.State == "pending"
-		})
-		moreOpen := view.NextBefore != "" && view.Checks[len(view.Checks)-1].Reply == ""
-		if pending || moreOpen || !time.Now().Before(until) {
+		if pending || !time.Now().Before(until) {
 			if err := p.confirmCheck(ctx, code, pair); err != nil {
 				return checkList{}, err
 			}
@@ -265,16 +261,30 @@ func (p *Profile) queueCheck(ctx context.Context, pair checkPair, in checkInput,
 			return nil, errWriteCanceled
 		}
 		return nil, nil
-	}, 0, binding)
+	}, 0, binding, false)
 	return checkWrite{Entry: entry}, err
 }
 
 func (p *Profile) writeCheck(ctx context.Context, code, op, id string, in checkInput) (checkWrite, error) {
+	// Use the same owner-before-outbox lock order as local reviews. Release
+	// both before waiting for delivery. CLI checks keep their original rules.
+	if in.requireChat {
+		lock, err := ownerLock(ctx, p.owner)
+		if err != nil {
+			return checkWrite{}, err
+		}
+		defer lock.Close()
+	}
 	unlock, err := waitWriteLock(ctx, p.tryLockOutbox)
 	if err != nil {
 		return checkWrite{}, err
 	}
 	defer unlock()
+	if in.requireChat {
+		if err := p.followIdentity(); err != nil {
+			return checkWrite{}, err
+		}
+	}
 	pair, err := p.checkPair(code)
 	if err != nil {
 		return checkWrite{}, err

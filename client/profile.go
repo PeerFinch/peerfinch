@@ -382,14 +382,15 @@ type Attachment struct {
 	Blocks string `json:"blocks,omitempty"`
 }
 type Message struct {
-	ID      string        `json:"id"`
-	From    string        `json:"from"`
-	To      string        `json:"to"`
-	Created int64         `json:"created"`
-	Text    string        `json:"text"`
-	Files   []Attachment  `json:"files,omitempty"`
-	ReplyTo string        `json:"reply_to,omitempty"`
-	Check   *checkBinding `json:"local_check,omitempty"`
+	ID          string        `json:"id"`
+	From        string        `json:"from"`
+	To          string        `json:"to"`
+	Created     int64         `json:"created"`
+	Text        string        `json:"text"`
+	Files       []Attachment  `json:"files,omitempty"`
+	ReplyTo     string        `json:"reply_to,omitempty"`
+	Check       *checkBinding `json:"local_check,omitempty"`
+	NamedReview bool          `json:"named_review,omitempty"`
 }
 type Entry struct {
 	Replies         bool    `json:"direct_replies,omitempty"`
@@ -482,6 +483,9 @@ func safeName(n string) bool {
 		strings.IndexFunc(n, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }) < 0
 }
 func validate(m Message) error {
+	if m.NamedReview && (m.Check != nil || len(m.Files) != 0 || strings.HasPrefix(m.Text, groupPrefix)) {
+		return errProtocol
+	}
 	if m.Check != nil && !m.Check.valid(m) {
 		return errCheckData
 	}
@@ -660,9 +664,9 @@ func (p *Profile) queueDirect(ctx context.Context, to, pin, text string, files [
 }
 
 func (p *Profile) queueFromLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64) (Entry, error) {
-	return p.queueMessageLocked(to, pin, text, replyTo, snapshot, archivedAt, nil)
+	return p.queueMessageLocked(to, pin, text, replyTo, snapshot, archivedAt, nil, false)
 }
-func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding) (Entry, error) {
+func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot func(string) ([]Attachment, error), archivedAt int64, check *checkBinding, namedReview bool) (Entry, error) {
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
@@ -684,7 +688,7 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 		return Entry{}, err
 	}
 	now := time.Now().UnixMilli()
-	m := Message{ID: id, From: p.self.Name, To: to, Created: now, Text: text, Files: att, ReplyTo: replyTo, Check: check}
+	m := Message{ID: id, From: p.self.Name, To: to, Created: now, Text: text, Files: att, ReplyTo: replyTo, Check: check, NamedReview: namedReview}
 	// The archived post keeps its original timestamp. Transport approval and
 	// expiry always use the time of this new delivery.
 	if archivedAt > 0 {
@@ -850,7 +854,7 @@ func (p *Profile) deliveryState(e Entry) string {
 	if p.isCancelled(id) {
 		return "cancelled"
 	}
-	if e.Message.Check != nil && (e.State == "queued" || e.State == "awaiting_owner") {
+	if e.Message.Check != nil && (e.State == "queued" || strings.HasPrefix(e.State, "awaiting_")) {
 		if state := p.checkQueueState(e); state != "" {
 			return state
 		}

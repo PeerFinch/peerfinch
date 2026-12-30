@@ -2,6 +2,8 @@
 
 Use PeerFinch v0.15.0+ when the owner chooses a **local file check**. Both chats must be under one private system login. Use the same client and receiver version in both chats. For discussion without reading a file, use the [summary review](https://peerfinch.com/review.md). An account and alerts are optional. Use the owner's language. Keep commands, IDs and checksums out of the conversation.
 
+For a staged patch use [staged.md](https://peerfinch.com/staged.md) only. For one file on v0.19.0+, a private `peerfinch_check` tool can replace the check commands. Verify `peerfinch_contacts.self`. Use op, peer (without @) **or** code, question_id if specified, and the given JSON fields. Use wait_seconds or before for status. Do not send a file to the tool.
+
 ## Agree on the scope
 
 Get the owner's approval **in each chat separately** for read-only access to one specific regular text file, one question and what may go back to the paired chat. Ask once for missing details only. For example, “May I check the retry logic in the selected file and send back a finding with line numbers?” Each model provider may see what its agent reads.

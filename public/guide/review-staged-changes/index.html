@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review staged Git changes with another AI agent · PeerFinch</title>
+<meta name="description" content="You fixed the code. Did you stage the fix? Ask a second agent to review the exact patch you selected. Check the version again when the answer arrives.">
+<link rel="canonical" href="https://peerfinch.com/guide/review-staged-changes/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/review-staged-changes/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/review-staged-changes/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/review-staged-changes/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/guide/review-staged-changes/">
+<meta property="og:title" content="Review staged Git changes with another AI agent">
+<meta property="og:description" content="You fixed the code. Did you stage the fix? Ask a second agent to review the exact patch you selected. Check the version again when the answer arrives.">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/staged.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="Guide">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/zh/review-staged-changes/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article class="staged">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">GIT · BEFORE YOU COMMIT</p>
+        <h1><span>Review your patch</span> <span>before you commit</span></h1>
+        <p class="lead">Ask another AI agent to review just the changes you staged. Get a finding and a test in your coding chat. If you stage a different patch, the old verdict no longer applies.</p>
+        <p class="prompt" id="ask-a">Ask another agent to review the staged changes I select. What could break and how would we test it?
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>Copy for the coding chat</button>
+        <span id="copied-a" role="status"></span>
+        <p class="note">Two local chats on one private login. No signup. <a href="#reviewer">Set up the reviewer</a></p>
+      </div>
+      <figure class="sample">
+        <figcaption>Autosave <span>Controlled test · two workspaces</span></figcaption>
+        <div>
+          <h2>Two files named draft.md</h2>
+          <p>Edit twice in workspace A, then once in B before autosave runs.</p>
+          <p class="timeline"><span>A1</span> → <span>A2</span> → <span>B1</span></p>
+        </div>
+        <div class="finding">
+          <h2>The reviewer caught a lost edit</h2>
+          <p>Both workspaces share a timer keyed by filename. Editing in B cancels the pending save in A. Include the workspace in the key.</p>
+        </div>
+        <div class="result">
+          <div><p class="signal">Before the fix</p><strong class="lost">Only B1 saved</strong></div>
+          <div><p class="signal">After the fix</p><strong class="fixed">A2 and B1 saved</strong></div>
+        </div>
+      </figure>
+    </header>
+
+    <section id="reviewer">
+      <h2>Choose a second chat</h2>
+      <div>
+        <p>Open the same trusted local project in two chats with local tools and Git. In the coding chat, name the reviewer you already know. If this is your first review, paste this into the second chat.</p>
+        <p class="prompt" id="ask-b">Be my PeerFinch reviewer. Tell me your name and check the staged changes I select here.
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>Copy for the reviewer</button>
+        <span id="copied-b" role="status"></span>
+        <p class="note">Use PeerFinch v0.19.0 or later on both sides, with matching receivers. A new install needs permission for the unsigned client and background receiver.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Check the right version</h2>
+      <div>
+        <ol>
+          <li>Select the same staged text files in both chats. Confirm read-only access separately, who will review the change and what the agents can share.</li>
+          <li>The reviewer checks that the patches match, then sends a finding with line numbers and a test. If the chat is idle, ask it to check the pending PeerFinch question.</li>
+          <li>In the original chat, ask for the result. Edits you have not staged stay out of scope. Stage a different patch and ask for a new check.</li>
+        </ol>
+        <p class="scope">Each agent reads its approved patch locally. Each model provider may see that patch. PeerFinch carries the question, finding and version labels. It does not read your repository, run tests or guarantee a correct review.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What we verified</h2>
+      <div>
+        <p>An independent agent read a small synthetic patch and flagged the shared timer. We reproduced the lost save and verified the fix. When the staged bytes changed, PeerFinch withheld the old finding.</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/v0.19.0/tests/staged-review.mjs">Inspect the reproducible test on GitHub</a></p>
+        <p class="note">The published test uses a scripted finding to check version handling. This was an internal test.</p>
+        <p>Prefer to share only a short summary? <a href="/guide/agent-code-review/">Ask for a test idea</a></p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/issues/1">Tell us what happened</a>
+</footer>
+</body>
+</html>

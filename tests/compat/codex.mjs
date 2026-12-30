@@ -35,7 +35,7 @@ export async function codex(env,cwd,server='finch',{named=false}={}) {
     const state=await rpc('mcpServerStatus/list',{});
     const tools=Object.keys(state.data.find(s=>s.name===server).tools);
     const expected=['alias','contacts','group','history','inbox','mailbox','send','task'];
-    if(named)expected.push('find','follow_up','review');
+    if(named)expected.push('find','follow_up','review','check');
     assert.deepEqual(tools.sort(),expected.map(x=>'peerfinch_'+x).sort());
     const {thread}=await rpc('thread/start',{ephemeral:true,approvalPolicy:'never',sandbox:'read-only'});
     return {

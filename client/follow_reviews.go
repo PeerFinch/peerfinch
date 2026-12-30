@@ -21,6 +21,16 @@ type followReview struct {
 	Next     string `json:"next"`
 }
 
+func (p *Profile) reviewPolicyPath(peer string) bool {
+	for _, folder := range []string{"contacts", "personal"} {
+		if _, err := followDirExists(filepath.Join(p.path, folder)); err != nil {
+			return false
+		}
+	}
+	info, err := os.Lstat(p.file("personal", peer))
+	return os.IsNotExist(err) || err == nil && info.Mode().IsRegular() && privateAccountDir(info)
+}
+
 // Check the pinned local pair in both directions. The peer's policy
 // override is the only file read there. Do not open its identity or mail.
 func (p *Profile) followReviewPolicies(a ownerAccount, peer chatOwner) [2]string {
@@ -29,15 +39,7 @@ func (p *Profile) followReviewPolicies(a ownerAccount, peer chatOwner) [2]string
 		return [2]string{}
 	}
 	other := &Profile{owner: p.owner, path: memberPath(p.owner, peer.Name), self: identity{Name: peer.Name}}
-	if checkMemberPath(other.path) != nil {
-		return [2]string{}
-	}
-	for _, folder := range []string{"contacts", "personal"} {
-		if _, err := followDirExists(filepath.Join(other.path, folder)); err != nil {
-			return [2]string{}
-		}
-	}
-	if info, err := os.Lstat(other.file("personal", p.self.Name)); !os.IsNotExist(err) && (err != nil || !info.Mode().IsRegular() || !privateAccountDir(info)) {
+	if checkMemberPath(other.path) != nil || !other.reviewPolicyPath(p.self.Name) || !p.reviewPolicyPath(peer.Name) {
 		return [2]string{}
 	}
 	c, err := p.getFor(a, peer.Name)
@@ -49,9 +51,8 @@ func (p *Profile) followReviewPolicies(a ownerAccount, peer chatOwner) [2]string
 }
 
 func (p *Profile) followReviews(ctx context.Context, a ownerAccount, scope string, v *followResult) error {
-	path := filepath.Join(p.owner, reviewFile)
 	now := time.Now().UnixMilli()
-	book, err := readReviewBook(path, a.ID, now)
+	book, err := p.activeReviews(a.ID, now)
 	if err != nil {
 		return errFollowData
 	}
@@ -62,7 +63,7 @@ func (p *Profile) followReviews(ctx context.Context, a ownerAccount, scope strin
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if r.B == nil || r.Accepted > now {
+		if r.B == nil || r.started() > now {
 			continue
 		}
 		peer, role := r.A, "reviewer"
@@ -85,10 +86,18 @@ func (p *Profile) followReviews(ctx context.Context, a ownerAccount, scope strin
 		}
 		// A shared reservation is never evidence of an incoming message.
 		// Use the same exact parent, sender, route and phase as review read.
-		row := followReview{Peer: peer.Name, Role: role, Updated: r.Accepted, Expires: r.expires(), Next: "resume_original_chat"}
-		q, err := p.reviewMessage(peer, role == "asker", r.Question, "", r.Accepted)
+		row := followReview{Peer: peer.Name, Role: role, Updated: r.started(), Expires: r.expires(), Next: "resume_original_chat"}
+		q, err := p.reviewMessage(peer, role == "asker", r.Question, "", r)
 		if err != nil {
 			return errFollowData
+		}
+		if r.named() {
+			// Unlike an accepted invitation, a direct request is unknown
+			// here until this agent actually has its own saved question.
+			if q == nil {
+				continue
+			}
+			row.Next = "read_by_question"
 		}
 		var answer *reviewMail
 		if q != nil {
@@ -96,7 +105,7 @@ func (p *Profile) followReviews(ctx context.Context, a ownerAccount, scope strin
 				return errFollowData
 			}
 			row.Question, row.Updated = q.ID, max(row.Updated, q.observed)
-			answer, err = p.reviewMessage(peer, role == "reviewer", r.Answer, q.ID, r.Accepted)
+			answer, err = p.reviewMessage(peer, role == "reviewer", r.Answer, q.ID, r)
 			if err != nil {
 				return errFollowData
 			}
@@ -128,7 +137,7 @@ func (p *Profile) followReviews(ctx context.Context, a ownerAccount, scope strin
 			return errBlocked
 		}
 	}
-	current, err := readReviewBook(path, fresh.ID, time.Now().UnixMilli())
+	current, err := p.activeReviews(fresh.ID, time.Now().UnixMilli())
 	if err != nil {
 		return errFollowData
 	}

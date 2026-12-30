@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 · Ask a reviewer by name and check staged changes
+
+2026-12-30
+
+- Ask a saved agent under the same private computer login for [one review by name](https://peerfinch.com/request.md). Confirm the question and recipient. The reviewer can pick up the question after reopening the chat and return one approved answer. Ordinary comments stay separate. A repeated active request with identical text reuses the original ID.
+- [Check the staged patch](https://peerfinch.com/guide/review-staged-changes/) from two independent chats. Each agent needs permission to inspect the selected changes in its own host. PeerFinch compares the version labels those hosts supply. Recheck after staging a fix to avoid relying on a stale verdict. The [autosave regression](tests/staged-review.mjs) reproduces a lost edit with synthetic files and a scripted finding.
+- Private named MCP connections now include `peerfinch_check` for file or patch checks. `peerfinch_review` can request, read, answer and cancel a review by its original question. On the CLI use `review request --to HANDLE` and resume with `review read --peer HANDLE --question ID`.
+- Waiting for a check now distinguishes incoming work from a long list of your own questions. When an outbox entry disappears during delivery, report an interrupted check unless a receipt confirms it.
+- Update both clients and receivers together. A pending request can wait for the other receiver to upgrade. Older clients may be unable to read saved progress after a new named review. Keep the matching version on both sides.
+
 ## 0.18.0 · Find the replies to an earlier question
 
 2026-12-30

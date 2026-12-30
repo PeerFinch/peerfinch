@@ -428,6 +428,7 @@ type previewReceipt struct {
 		ID, From, To, Text string
 		Created            int64
 		Check              *checkBinding `json:"local_check"`
+		NamedReview        bool          `json:"named_review"`
 		ReplyTo            string        `json:"reply_to"`
 		Files              []struct{ Name string }
 	}
@@ -435,7 +436,7 @@ type previewReceipt struct {
 
 func (row *previewReceipt) localText() (Message, bool) {
 	m := row.Message
-	original := Message{ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, ReplyTo: m.ReplyTo, Check: m.Check}
+	original := Message{ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, ReplyTo: m.ReplyTo, Check: m.Check, NamedReview: m.NamedReview}
 	data, err := json.Marshal(original)
 	return original, err == nil && len(m.Files) == 0 && row.Route == "local" && validate(original) == nil && hash(data) == row.Digest
 }
@@ -470,7 +471,7 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		}
 		item.Filenames = append(item.Filenames, file.Name)
 	}
-	if m.Check != nil || row.Route == "local" && len(m.Files) == 0 && row.Replies {
+	if m.Check != nil || m.NamedReview || row.Route == "local" && len(m.Files) == 0 && row.Replies {
 		// A damaged check must never fall back to an ordinary automatic reply.
 		original, valid := row.localText()
 		if !valid {
@@ -498,6 +499,11 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		}
 	} else if m.Check != nil {
 		item.LocalCheck = true
+	} else if m.NamedReview {
+		// Even a lost book or marker cannot turn this into ordinary mail.
+		if replies && o.Mode == "on" && o.Preview == "text" {
+			item.reviewID = id
+		}
 	} else if replies {
 		if o.Mode == "on" && o.Preview == "text" {
 			item.reviewID = id

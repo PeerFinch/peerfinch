@@ -54,7 +54,7 @@ func approvedReviewText(in io.Reader, code string) (string, error) {
 func validReviewText(text, code string) bool {
 	compact := func(s string) string { return strings.ToUpper(strings.ReplaceAll(s, "-", "")) }
 	return len(text) <= MaxText && strings.TrimSpace(text) != "" && !strings.HasPrefix(text, groupPrefix) &&
-		!strings.Contains(compact(text), compact(code))
+		(code == "" || !strings.Contains(compact(text), compact(code)))
 }
 
 // Phase describes only this chat's evidence. A write exposes its own
@@ -105,7 +105,11 @@ func (p *Profile) reviewCommand(ctx context.Context, args []string, in io.Reader
 		return err
 	}
 	if req.writesMail() {
-		req.text, err = approvedReviewText(in, args[1])
+		code := ""
+		if req.key != "" {
+			code = args[1]
+		}
+		req.text, err = approvedReviewText(in, code)
 		if err != nil {
 			return err
 		}
@@ -143,6 +147,11 @@ func (p *Profile) runReview(ctx context.Context, req reviewRequest) (reviewResul
 		if req.op == "read" || req.writesMail() {
 			v.Phase = v.reviewPhase()
 		}
+		if v.Receipt != nil && v.Receipt.State == "awaiting_peer_upgrade" ||
+			v.Question != nil && v.Question.State == "awaiting_peer_upgrade" ||
+			v.Answer != nil && v.Answer.State == "awaiting_peer_upgrade" {
+			v.SourceNotice = strings.TrimSpace(v.SourceNotice + " Update both existing receivers to the same release. Keep the original delivery. Do not resend.")
+		}
 		waiting := v.State == "waiting" || v.Phase == "waiting_for_question" || v.Phase == "waiting_for_answer"
 		if !waiting || req.wait == 0 || !time.Now().Before(end) {
 			return v, nil
@@ -168,7 +177,7 @@ func (p *Profile) reviewDelivery(e Entry) string {
 
 // A reference on the other agent's side is never proof of receipt. In
 // particular, an unapproved message must be absent on the receiving side.
-func (p *Profile) reviewMessage(peer chatOwner, own bool, id, parent string, accepted int64) (*reviewMail, error) {
+func (p *Profile) reviewMessage(peer chatOwner, own bool, id, parent string, r reviewInvitation) (*reviewMail, error) {
 	if id == "" {
 		return nil, nil
 	}
@@ -186,7 +195,8 @@ func (p *Profile) reviewMessage(peer chatOwner, own bool, id, parent string, acc
 		return nil, errReviewStopped
 	}
 	m := e.Message
-	if m.Check != nil || len(m.Files) != 0 || m.ReplyTo != parent || m.Created < accepted || strings.TrimSpace(m.Text) == "" || !own && e.Route != "local" {
+	if m.NamedReview != r.named() || m.Check != nil || len(m.Files) != 0 || m.ReplyTo != parent ||
+		m.Created < r.started() || m.Created >= r.expires() || strings.TrimSpace(m.Text) == "" || !own && (e.Route != "local" || !e.Replies) {
 		return nil, errReviewData
 	}
 	state := e.State
@@ -198,21 +208,23 @@ func (p *Profile) reviewMessage(peer chatOwner, own bool, id, parent string, acc
 
 // Called under the owner and contact locks after verifying both directions.
 // A write also holds the sender's outbox lock. No IO to a peer takes place here.
-func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v reviewResult, book reviewBook, path string, peer chatOwner, other *Profile) (reviewResult, error) {
+func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v reviewResult, book reviewBook, r reviewInvitation, path string, peer chatOwner, other *Profile) (reviewResult, error) {
 	var none reviewResult
-	r := book.Items[req.key]
 	if !p.reviewMarkersMatch(r, req.key) {
 		return none, errReviewData
 	}
 	asker := v.Role == "asker"
-	q, err := p.reviewMessage(peer, asker, r.Question, "", r.Accepted)
+	q, err := p.reviewMessage(peer, asker, r.Question, "", r)
 	if err != nil {
 		return none, err
+	}
+	if req.peer != "" && q == nil {
+		return none, errReviewUnavailable
 	}
 	if req.op == "read" {
 		if q != nil {
 			v.Question = q
-			v.Answer, err = p.reviewMessage(peer, !asker, r.Answer, r.Question, r.Accepted)
+			v.Answer, err = p.reviewMessage(peer, !asker, r.Answer, r.Question, r)
 			if err != nil {
 				return none, err
 			}
@@ -228,7 +240,7 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 		if q == nil || q.ID != req.parent {
 			return none, errReviewNoQuestion
 		}
-		prior, err = p.reviewMessage(peer, true, r.Answer, q.ID, r.Accepted)
+		prior, err = p.reviewMessage(peer, true, r.Answer, q.ID, r)
 		if err != nil {
 			return none, err
 		}
@@ -267,12 +279,18 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 	// If a process dies after reservation we prefer an interrupted review
 	// to sending a second copy. Retries use the same ID or fail closed.
 	original := r
-	entry, err := p.queueFromLocked(peer.Name, peer.Pin, req.text, req.parent, func(id string) ([]Attachment, error) {
+	entry, err := p.queueMessageLocked(peer.Name, peer.Pin, req.text, req.parent, func(id string) ([]Attachment, error) {
 		if ctx.Err() != nil {
 			return nil, errWriteCanceled
 		}
 		if time.Now().UnixMilli() >= r.expires() {
 			return nil, errReviewUnavailable
+		}
+		if req.op == "request" {
+			req.key = namedReviewKey(id)
+			if _, exists := book.Items[req.key]; exists {
+				return nil, errReviewData
+			}
 		}
 		key := req.key
 		if !asker {
@@ -289,7 +307,7 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 		}
 		book.Items[req.key] = r
 		return nil, writeJSON(path, book)
-	}, 0)
+	}, 0, nil, r.named())
 	if errors.Is(err, errPendingFull) {
 		// An incoming request can still take the last slot. Only this
 		// explicit rejection proves that the outbox was never published.
@@ -300,7 +318,11 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 		if _, e := os.Lstat(p.file("sent", id)); !os.IsNotExist(e) {
 			return none, errReviewStopped
 		}
-		book.Items[req.key] = original
+		if req.op == "request" {
+			delete(book.Items, req.key)
+		} else {
+			book.Items[req.key] = original
+		}
 		if writeJSON(path, book) != nil {
 			return none, errReviewStopped
 		}
@@ -392,7 +414,7 @@ func (p *Profile) stopReviewSend(r reviewInvitation, asker bool, key string) str
 	if !p.reviewMarkersMatch(r, key) {
 		return "unverified"
 	}
-	item, err := p.reviewMessage(peer, true, id, parent, r.Accepted)
+	item, err := p.reviewMessage(peer, true, id, parent, r)
 	if err != nil || item == nil || item.Created >= r.expires() {
 		return "unverified"
 	}
@@ -402,7 +424,7 @@ func (p *Profile) stopReviewSend(r reviewInvitation, asker bool, key string) str
 	}
 	if err := p.cancel(id); err != nil {
 		// A receipt may have arrived between the check and cancellation.
-		if fresh, err := p.reviewMessage(peer, true, id, parent, r.Accepted); err == nil && fresh != nil && fresh.State == "delivered" {
+		if fresh, err := p.reviewMessage(peer, true, id, parent, r); err == nil && fresh != nil && fresh.State == "delivered" {
 			return "delivered"
 		}
 		return "not_stopped"

@@ -205,14 +205,20 @@ func checkOrder(questions []Entry, answers map[string]Entry, before string) ([]E
 	return questions[:20], cursor, nil
 }
 
-func (p *Profile) checkPage(ctx context.Context, pair checkPair, before string) (checkList, error) {
+func (p *Profile) checkPage(ctx context.Context, pair checkPair, before string) (checkList, bool, error) {
 	questions, answers, err := p.readChecks(ctx, pair, "status", "")
 	if err != nil {
-		return checkList{}, err
+		return checkList{}, false, err
 	}
+	// A contact page can contain questions in both directions. Wait for
+	// incoming work across all pages, even if our own questions fill page one.
+	pending := slices.ContainsFunc(questions, func(q Entry) bool {
+		_, answered := answers[q.Message.ID]
+		return q.Message.To == p.self.Name && !answered
+	})
 	questions, next, err := checkOrder(questions, answers, before)
 	if err != nil {
-		return checkList{}, err
+		return checkList{}, false, err
 	}
 	view := checkList{Source: Notice, Checks: []checkItem{}, NextBefore: next}
 	for _, q := range questions {
@@ -237,7 +243,7 @@ func (p *Profile) checkPage(ctx context.Context, pair checkPair, before string) 
 		}
 		view.Checks = append(view.Checks, item)
 	}
-	return view, nil
+	return view, pending, nil
 }
 
 // If the writer was killed between saving a check and publishing its

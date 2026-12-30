@@ -27,8 +27,8 @@ const (
 )
 
 var (
-	errReviewUsage       = errors.New("use as HANDLE review with invite, preview, accept, status, ask, read, answer or cancel. See peerfinch help")
-	errReviewUnavailable = errors.New("review invitation unavailable. Check the original invitation and local agents")
+	errReviewUsage       = errors.New("use as HANDLE review with request, invite, preview, accept, status, ask, read, answer or cancel. See peerfinch help")
+	errReviewUnavailable = errors.New("review unavailable. Check the original invitation or question, local identities and permissions")
 	errReviewData        = errors.New("cannot verify the local review invitations")
 	errReviewFull        = errors.New("too many active local review invitations. Cancel an unused invitation or wait for expiry")
 )
@@ -116,14 +116,20 @@ func (r reviewInvitation) valid() bool {
 	if r.Question != "" && !validID.MatchString(r.Question) || r.Answer != "" && (r.Question == "" || r.Question == r.Answer || !validID.MatchString(r.Answer)) {
 		return false
 	}
-	return r.Accepted >= r.Created && r.Accepted-r.Created < reviewTTL &&
-		handle.MatchString(r.B.Name) && validHash.MatchString(r.B.Pin) &&
+	if r.named() {
+		if r.Question == "" {
+			return false
+		}
+	} else if r.Accepted < r.Created || r.Accepted-r.Created >= reviewTTL {
+		return false
+	}
+	return handle.MatchString(r.B.Name) && validHash.MatchString(r.B.Pin) &&
 		r.A.Name != r.B.Name && r.A.Pin != r.B.Pin
 }
 
 func (r reviewInvitation) expires() int64 {
 	if r.B != nil {
-		return r.Accepted + reviewRetention
+		return r.started() + reviewRetention
 	}
 	return r.Created + reviewTTL
 }
@@ -158,8 +164,9 @@ func readReviewBook(path, owner string, now int64) (reviewBook, error) {
 	if err != nil || !bytes.Equal(data, encoded) {
 		return reviewBook{}, errReviewData
 	}
+	requests := filepath.Base(path) == reviewRequestFile
 	for key, r := range b.Items {
-		if !validHash.MatchString(key) || !r.valid() {
+		if !validHash.MatchString(key) || !r.valid() || r.named() != requests || requests && key != namedReviewKey(r.Question) {
 			return reviewBook{}, errReviewData
 		}
 		if now >= r.expires() {
@@ -233,7 +240,7 @@ func reviewVersion(p *Profile) string {
 
 func (req reviewRequest) receiver(p *Profile) (*bool, string) {
 	running := reviewRunning(p)
-	if running == nil || !*running || req.op != "preview" && req.op != "status" && req.op != "accept" {
+	if running == nil || !*running || req.op != "preview" && req.op != "status" && req.op != "accept" && req.op != "request" && req.peer == "" {
 		return running, ""
 	}
 	release := reviewVersion(p)
@@ -245,17 +252,43 @@ func (req reviewRequest) receiver(p *Profile) (*bool, string) {
 }
 
 type reviewRequest struct {
-	op, key, from, to, parent, text string
-	wait                            time.Duration
+	op, key, from, to, peer, parent, text string
+	wait                                  time.Duration
 }
 
-func (r reviewRequest) writesMail() bool { return r.op == "ask" || r.op == "answer" }
+func (r reviewRequest) writesMail() bool {
+	return r.op == "request" || r.op == "ask" || r.op == "answer"
+}
 
 func parseReview(args []string) (reviewRequest, error) {
 	var r reviewRequest
 	switch {
 	case len(args) == 1 && args[0] == "invite":
 		return reviewRequest{op: "invite"}, nil
+	case len(args) == 3 && args[0] == "request" && args[1] == "--to":
+		r.op, r.to = "request", strings.TrimPrefix(args[2], "@")
+		if !handle.MatchString(r.to) {
+			return reviewRequest{}, errReviewUsage
+		}
+		return r, nil
+	case len(args) >= 5 && args[1] == "--peer" && args[3] == "--question":
+		r.op, r.peer, r.parent = args[0], strings.TrimPrefix(args[2], "@"), args[4]
+		if !handle.MatchString(r.peer) || !validID.MatchString(r.parent) {
+			return reviewRequest{}, errReviewUsage
+		}
+		switch {
+		case (r.op == "read" || r.op == "cancel") && len(args) == 5:
+		case r.op == "answer" && len(args) == 6 && args[5] == "--approved":
+		case r.op == "read" && len(args) == 7 && args[5] == "--wait":
+			seconds, err := strconv.Atoi(args[6])
+			if err != nil || seconds < 1 || seconds > 120 {
+				return reviewRequest{}, errReviewUsage
+			}
+			r.wait = time.Duration(seconds) * time.Second
+		default:
+			return reviewRequest{}, errReviewUsage
+		}
+		return r, nil
 	case len(args) == 2 && (args[0] == "preview" || args[0] == "status" || args[0] == "read" || args[0] == "cancel"):
 	case len(args) == 4 && (args[0] == "status" || args[0] == "read") && args[2] == "--wait":
 		seconds, err := strconv.Atoi(args[3])
@@ -303,12 +336,21 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 	if err = p.followIdentity(); err != nil {
 		return none, err
 	}
+	if (req.op == "request" || req.peer != "") && p.checkFollowFolders() != nil {
+		return none, errMembership
+	}
 	a, err := p.members()
 	if err != nil {
 		return none, err
 	}
 	self := chatOwner{p.self.Name, hash(p.card().Key)}
-	path := filepath.Join(p.owner, reviewFile)
+	file := reviewFile
+	// A marker selects a book only. Both paths verify the current pair,
+	// exact question and local mail before showing data or sending.
+	if req.op == "request" || req.peer != "" && p.savedReviewStamp(req.parent) == reviewStamp(req.parent, namedReviewKey(req.parent)) {
+		file = reviewRequestFile
+	}
+	path := filepath.Join(p.owner, file)
 	now := time.Now().UnixMilli()
 	book, err := readReviewBook(path, a.ID, now)
 	if err != nil {
@@ -332,9 +374,25 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 		result.Created, result.Expires = now, now+reviewTTL
 		return result, nil
 	}
-	r, ok := book.Items[req.key]
-	if !ok || now < r.Created || now < r.Accepted {
-		return none, errReviewUnavailable
+	var r reviewInvitation
+	if req.op == "request" {
+		card, local := a.find(req.to)
+		if !local || req.to == self.Name {
+			return none, errReviewUnavailable
+		}
+		r = reviewInvitation{A: self, B: &chatOwner{card.Name, hash(card.Key)}, Created: now}
+	} else {
+		if req.peer != "" {
+			req.key, err = p.questionKey(book, self, req)
+			if err != nil {
+				return none, err
+			}
+		}
+		var ok bool
+		r, ok = book.Items[req.key]
+		if !ok || now < r.Created || now < r.Accepted {
+			return none, errReviewUnavailable
+		}
 	}
 	asker := r.A == self
 	reviewer := r.B != nil && *r.B == self
@@ -360,7 +418,7 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 		}
 		result.State = "canceled"
 		return result, nil
-	case "status", "read", "ask", "answer":
+	case "status", "read", "ask", "request", "answer":
 		if !asker && !reviewer {
 			return none, errReviewUnavailable
 		}
@@ -414,6 +472,9 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 			defer policyLock.Close()
 		}
 	}
+	if !p.reviewPolicyPath(peer.Name) || !other.reviewPolicyPath(self.Name) {
+		return none, errReviewUnavailable
+	}
 	c, err := p.getFor(a, peer.Name)
 	back, e := other.getFor(a, self.Name)
 	if err != nil || e != nil || c.Policy == Blocked || back.Policy == Blocked ||
@@ -426,11 +487,24 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 	switch {
 	case reviewer || asker:
 		result.State = "accepted"
+		if req.op == "request" {
+			req.key, err = p.namedRequest(ctx, book, r, req.text)
+			if err != nil {
+				return none, err
+			}
+			if req.key != "" {
+				r = book.Items[req.key]
+				result.Created, result.Expires = r.Created, r.expires()
+			}
+		}
+		if r.named() {
+			result.State = "requested"
+		}
 		if req.writesMail() || req.op == "read" {
 			if time.Now().UnixMilli() >= r.expires() {
 				return none, errReviewUnavailable
 			}
-			return p.reviewExchange(ctx, req, result, book, path, peer, other)
+			return p.reviewExchange(ctx, req, result, book, r, path, peer, other)
 		}
 		result.Reused = req.op == "accept"
 	case req.op == "preview":

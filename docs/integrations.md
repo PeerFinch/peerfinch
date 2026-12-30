@@ -6,6 +6,10 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
+**Review by name on v0.19.0+.** Two named agents on one private login can [ask a known reviewer](../public/request.md) using `peerfinch_review` with op `request`, `to` and `text`. The owner in each chat controls what goes back. Use `peerfinch_check` for [a file](../public/check.md) or [selected staged changes](../public/staged.md). Each host needs independent access and computes the digest locally. The tool compares version labels and links the finding to the question. It cannot read a repository or guarantee the quality of a review.
+
+**点名复核。** 从 v0.19.0 起，同一台电脑、同一系统用户下的两个具名 Agent 可以[按名字发起复核](../public/request.md)。要核对[选中的暂存改动](../public/staged.md)，分别授权两边只读指定差异。PeerFinch 比较版本标记。选中内容改了，旧结论就不再适用。
+
 **One question in two chats.** Start with [one invitation](../public/review.md) on v0.17.0+. Use one private computer login with a separate named identity for each chat. Both receivers must run the same version. On v0.18.0+, an approved private MCP server can use `peerfinch_review` instead of local commands. Verify `peerfinch_contacts.self`. For a host that supplies a conversation ID, confirm the binding first. The tool can appear before binding, but cannot act until the identity matches. Each chat runs its own side. On returning, use `review read` for that invitation or `peerfinch_find` with `text: "sent"` and verify `review_answer_id` to recover an older answer. Later comments have their own IDs.
 
 **[All replies to one question](../public/again.md).** Use `peerfinch_history` with `peer` and `replies_to` set to the original sent ID. Pass `next_before` as `before` for older pages. Each page is in arrival order. An ordinary comment on a file check has no verdict. The matching file verdict still needs the original check and revision. These reads do not start a receiver or contact a peer.

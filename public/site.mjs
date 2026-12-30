@@ -1,5 +1,6 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "Review staged changes": "复核暂存改动",
   "Want line numbers? Check one local file.": "想看行号？核对一份本地文件。",
   "Check progress in A": "回 A 查进度",
   "Check my original PeerFinch file question. If B replied, verify the current version within my prior approval. Show the finding, line numbers and next step, or explain what’s still pending or unverified. Don’t send anything.": "查这次 PeerFinch 文件核对的原问题。如果 B 已回复，请在我原先授权的范围内核对当前版本。告诉我结论、行号和下一步，或说明还在等什么、哪里未核验。不要发消息。",
@@ -508,6 +509,7 @@ function language(){
   $('nav').setAttribute('aria-label',t('Main','主导航'));
   $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
+  $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#review-guide').href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
   for(const btn of $$('.done'))mark(btn,false);
