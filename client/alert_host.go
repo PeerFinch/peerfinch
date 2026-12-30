@@ -24,25 +24,47 @@ var errNoChat = errors.New("no unambiguous local chat target here. Use the host'
 var errNoHost = errors.New("the current host has no usable local alert interface")
 var errQueue = errors.New("this Codex installation does not expose queue --thread --message")
 
-func detectChat(host string) (chatTarget, error) {
+// A single valid session identifies a host conversation, not a PeerFinch
+// agent. Keep this separate from the saved binding and alert capabilities.
+type hostSession string
+
+const (
+	sessionNone     hostSession = "none"
+	sessionInvalid  hostSession = "invalid"
+	sessionMultiple hostSession = "multiple"
+	sessionSingle   hostSession = "single"
+)
+
+func inspectChat(host string) (chatTarget, hostSession) {
 	claude, codex := os.Getenv("CLAUDE_CODE_SESSION_ID"), os.Getenv("CODEX_THREAD_ID")
 	if host == "" {
 		switch {
-		case claude != "" && codex == "":
+		case claude != "" && codex != "":
+			return chatTarget{}, sessionMultiple
+		case claude != "":
 			host = "claude"
-		case codex != "" && claude == "":
+		case codex != "":
 			host = "codex"
 		default:
-			return chatTarget{}, errNoChat
+			return chatTarget{}, sessionNone
 		}
 	}
 	if host == "claude" && sessionID.MatchString(claude) {
-		return chatTarget{Host: host, Session: claude, Socket: os.Getenv("CLAUDE_CODE_MESSAGING_SOCKET"), Token: os.Getenv("CLAUDE_CODE_MESSAGING_TOKEN")}, nil
+		return chatTarget{Host: host, Session: claude, Socket: os.Getenv("CLAUDE_CODE_MESSAGING_SOCKET"), Token: os.Getenv("CLAUDE_CODE_MESSAGING_TOKEN")}, sessionSingle
 	}
 	if host == "codex" && sessionID.MatchString(codex) {
-		return chatTarget{Host: host, Session: codex}, nil
+		return chatTarget{Host: host, Session: codex}, sessionSingle
 	}
-	return chatTarget{}, errNoChat
+	return chatTarget{}, sessionInvalid
+}
+
+// Alert integrations keep their existing host selection and recovery advice.
+func detectChat(host string) (chatTarget, error) {
+	t, state := inspectChat(host)
+	if state != sessionSingle {
+		return chatTarget{}, errNoChat
+	}
+	return t, nil
 }
 
 func (t chatTarget) digest() string {
@@ -148,8 +170,9 @@ func (t chatTarget) remember(p *Profile) error {
 }
 
 func currentChat(out io.Writer) error {
-	t, e := detectChat("")
-	result := map[string]any{"host": t.Host, "in_chat_alerts": false, "can_bind_here": e == nil}
+	t, state := inspectChat("")
+	result := map[string]any{"host": t.Host, "host_session": state, "in_chat_alerts": false, "can_bind_here": state == sessionSingle}
+	e := state.identityError()
 	if e == nil {
 		p, bound, err := t.binding()
 		if err != nil {
@@ -174,9 +197,7 @@ func currentChat(out io.Writer) error {
 		}
 		_, e = t.adapter(context.Background())
 	}
-	if errors.Is(e, errNoChat) {
-		result["reason"] = "No stable binding for this chat. Reuse the verified handle from this conversation. Only join once in a new chat. If unsure, ask the owner."
-	} else if e != nil {
+	if e != nil {
 		result["reason"] = e.Error()
 	} else {
 		result["in_chat_alerts"] = true

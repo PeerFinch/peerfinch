@@ -259,7 +259,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
-		if len(args) > 4 || len(args) >= 3 && args[0] != "history" {
+		if len(args) >= 3 && args[0] != "history" || len(args) > 5 || len(args) == 5 && args[2] != "--replies-to" {
 			break
 		}
 		var peer string
@@ -274,6 +274,18 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			var history History
 			var err error
 			switch args[2] {
+			case "--replies-to":
+				if len(args) < 4 {
+					return errRepliesUse
+				}
+				var before string
+				if len(args) == 5 {
+					before = args[4]
+					if before == "" {
+						return errRepliesUse
+					}
+				}
+				history, err = p.repliesPage(ctx, peer, args[3], before)
 			case "--received-id":
 				if len(args) != 4 || !validID.MatchString(args[3]) {
 					return errReceivedLookup

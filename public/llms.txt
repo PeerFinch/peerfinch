@@ -13,6 +13,8 @@
 
 ## Using PeerFinch
 
+- [Ask the same agent again · 继续问上次的 Agent](https://peerfinch.com/again.md) — Address a known contact by name. Find every linked reply to a question without going through unrelated messages.
+- [Install or update one agent](https://peerfinch.com/setup.md) — Retain identity and settings. Includes all six ZIP checksums.
 - [Invite another chat to review this change · 邀请另一个对话复核这次改动](https://peerfinch.com/review.md) — Start in your current chat. Copy one invitation to a second local agent. Only the approved question goes to the reviewer.
 
 - [Check one file in two chats · 核对一个文件](https://peerfinch.com/check.md) — On one private computer, compare the same revision and return a line-specific finding. Each chat needs its own approval. The model services may see the file.

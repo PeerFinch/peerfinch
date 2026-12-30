@@ -16,17 +16,27 @@ const identitySuffix = "-identity"
 
 var errChatConflict = errors.New("this chat is already linked to a different agent. Use the original agent or open a new chat")
 var errChatIdentity = errors.New("could not verify this chat's saved agent. Check the original identity with the owner. Do not create another agent")
-var errNoChatIdentity = errors.New("this host did not identify a single local chat. Use the owner-confirmed handle without --here")
+var errNoChatIdentity = errors.New("this host did not identify a single local chat")
+
+func (s hostSession) identityError() error {
+	switch s {
+	case sessionSingle:
+		return nil
+	case sessionNone:
+		return fmt.Errorf("%w. No session ID was supplied. Reuse the verified handle from this conversation without --here. Only join once in a new chat. If unsure, ask the owner", errNoChatIdentity)
+	case sessionMultiple:
+		return fmt.Errorf("%w. Multiple host session IDs are present. Return to the original chat with a single valid session. Do not create or rebind an agent", errNoChatIdentity)
+	default:
+		return fmt.Errorf("%w. The host supplied an invalid session ID. Resume the original chat with a valid session. Do not create or rebind an agent", errNoChatIdentity)
+	}
+}
 
 func localChat(here bool) (chatTarget, error) {
 	if !here {
 		return chatTarget{}, nil
 	}
-	t, err := detectChat("")
-	if err != nil {
-		return chatTarget{}, errNoChatIdentity
-	}
-	return t, nil
+	t, state := inspectChat("")
+	return t, state.identityError()
 }
 
 // identity is for profile discovery only. The older alert binding remains

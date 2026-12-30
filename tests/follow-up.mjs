@@ -77,6 +77,8 @@ try{
   const file={files:['changes.txt'],text:'PRIVATE_COMMENT release'};
   const sent=cli(as(a,'send',b),{...file,reply_to:question.id});
   assert.equal(sent.state,'delivered');
+  const comment=cli(as(a,'send',b),{text:'A later comment.',reply_to:question.id});
+  assert.equal(comment.state,'delivered');
   const original='Keep the identifier?';
   const same=cli(as(a,'send',b),{text:original});
   assert.equal(same.state,'delivered');
@@ -101,6 +103,16 @@ try{
   assert(check.local_check);
   const exact=cli(as(a,'history',check.to,'--received-id',check.latest_reply_id));
   assert.deepEqual(exact.messages.map(m=>[m.id,m.reply_to,m.text]),[[reply.id,check.id,'Line 2 changes it.']]);
+  // The file reply and later comment belong to B's question. The newer
+  // direct question and file check share a contact but have different IDs.
+  const linked=()=>cli(as(b,'history',a,'--replies-to',question.id));
+  const replies=linked();
+  assert.deepEqual(replies.messages.map(m=>[m.id,m.reply_to,m.text]),[
+    [sent.id,question.id,file.text],[comment.id,question.id,'A later comment.']
+  ]);
+  assert.equal(replies.messages[0].files[0].name,'changes.txt');
+  assert.doesNotMatch(JSON.stringify(replies),/PRIVATE_BYTES|Keep the identifier/);
+  assert(!replies.next_before);
   await withMcp(a,async call=>{
     assert.deepEqual(await call('find',{terms}),incoming);
     assert.deepEqual(await call('find',lookup),asked);
@@ -122,13 +134,16 @@ try{
   assert.equal(new Set(all).size,21);
   stop(a);
   stop(b);
+  assert.deepEqual(linked(),replies);
 
   // A fresh conversation cannot select a mailbox just by naming a handle.
   env.CLAUDE_CODE_SESSION_ID=randomUUID();
+  cli(as(b,'history',a,'--replies-to',question.id),undefined,true);
   const words={terms:['release','Line 2']};
   cli(as(a,'find'),words,true);
   cli(as(a,'follow-up'),undefined,true);
   assert.equal(cli(as(a,'remember')).name,a);
+  cli(as(b,'history',a,'--replies-to',question.id),undefined,true);
   cli(as(b,'find'),words,true);
   cli(as(b,'follow-up'),undefined,true);
   assert.deepEqual(find(lookup),asked);
@@ -139,7 +154,7 @@ try{
   const page=follow();
   assert.equal(page.self,a);
   assert.equal(page.totals.received,2);
-  assert.equal(page.totals.sent,2);
+  assert.equal(page.totals.sent,3);
   assert.equal(page.totals.unconfirmed,20);
   assert.equal(page.totals.deliveries,21);
   assert.deepEqual(page.checks.map(x=>[x.id,x.reply_id,x.next]),[[q.id,reply.id,'check_result']]);
@@ -177,6 +192,16 @@ try{
   assert.doesNotMatch(JSON.stringify([files,first,last]),/PRIVATE_/);
   assert.deepEqual(ids(cli(as(a,'pending'))),ids(drafts));
   for(const name of agents)assert.equal(cli(as(name,'status')).endpoint_running,false);
+  // Reopen B in its own confirmed chat. Both interfaces must still return
+  // exactly the two linked replies, without resending or consuming either.
+  env.CLAUDE_CODE_SESSION_ID=randomUUID();
+  assert.equal(cli(as(b,'remember')).name,b);
+  assert.equal(cli(as(b,'start')).endpoint_running,true);
+  await withMcp(b,async call=>{
+    assert.deepEqual(await call('history',{peer:a,replies_to:question.id}),replies);
+  });
+  stop(b);
+  assert.deepEqual(linked(),replies);
   console.log('✓ Offline follow-up and find · CLI/MCP parity, same question twice, exact reply, 21 files, both cursors and unchanged approvals');
 }finally{
   const errors=[];

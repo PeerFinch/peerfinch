@@ -66,7 +66,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/setup.md','/again.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -196,8 +196,18 @@ try {
  }
  for(const lang of ['en','zh']){
    const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
-   await p.goto(url+'/?lang='+lang+'&tool=codex');
    const zh=lang==='zh';
+   const linked=(zh?'找出我之前问的问题和所有回复。只查，别发消息。':'Find my earlier question and show all its replies. Don’t send anything.')+'\nhttps://peerfinch.com/again.md';
+   const fromReadme='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#again';
+   assert(readme.includes(fromReadme));
+   await p.goto(fromReadme.replace('https://peerfinch.com',url));
+   await p.waitForSelector('#quick-again:not([hidden])');
+   assert.equal(await p.locator('#pick-again').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#again-request').textContent(),linked);
+   assert.match(await p.locator('.exchange').innerText(),zh?/一个问题，两条回复.*周一.*周二/s:/two replies.*Monday.*Tuesday/s);
+   await p.click('#pick-connect');
+   assert.notEqual(await p.evaluate(()=>location.hash),'#again');
+   await p.goto(url+'/?lang='+lang+'&tool=codex');
    const guidePath=zh?'/zh/agent-code-review/':'/guide/agent-code-review/';
    const reviewLink='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#review';
    const checkLink=reviewLink.replace('#review','#local-check');
@@ -267,6 +277,21 @@ try {
      assert.equal(await p.evaluate(()=>location.hash),'');
      assert(await p.locator('#first-status').isVisible());
      assert(!/connected|已连接/i.test(await p.locator('#first-status').innerText()));
+     await p.focus('#pick-again');
+     await p.keyboard.press('Enter');
+     assert(await p.locator('#get-started').isHidden());
+     assert(await p.locator('#first-status').isHidden());
+     assert(await p.locator('#saved-thread').isVisible());
+     const again=await p.locator('#find-replies').boundingBox();
+     assert(again.y>=0 && again.y+again.height<=height && again.x+again.width<=width);
+     await p.click('#find-replies');
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),linked);
+     assert.match(await p.locator('#first-status').innerText(),zh?/当初提问/:/original chat/);
+     assert.equal(await p.locator('#prompt-a').textContent(),oldPair);
+     assert.equal(await p.evaluate(()=>location.hash),'');
+     await p.click('#pick-connect');
+     assert(await p.locator('#saved-thread').isHidden());
+     assert(await p.locator('#first-status').isHidden());
    }
    await p.click('.find-guide summary');
    assert.equal(await p.locator('#setup-guide').getAttribute('href'),guideURL);
@@ -716,6 +741,10 @@ try {
  await p.click('#start-review');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#invite-request').textContent());
+ await p.click('#pick-again');
+ await p.click('#find-replies');
+ await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#again-request').textContent());
  await p.click('#pick-connect');
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
@@ -820,7 +849,12 @@ try {
    assert(sums.includes('  peerfinch-source.zip'));
    for(const line of sums.trim().split('\n')){
      const [sha,file]=line.split('  ');
-     if(file!=='peerfinch-source.zip')assert(instructions.split('\n').some(line=>line.includes(file)&&line.includes(sha)),'published setup hash for '+file);
+     if(file!=='peerfinch-source.zip'){
+       const target=file.slice(('peerfinch-v'+version+'-').length,-4);
+       const shortSetup=readFileSync('public/setup.md','utf8');
+       for(const guide of [instructions,shortSetup])assert(guide.split('\n').some(line=>line.includes(file)&&line.includes(sha)),'published setup hash for '+file);
+       assert(shortGuide.includes(target+' '+sha),'published review hash for '+file);
+     }
      const binary=await fetch(url+'/downloads/'+file);
      assert.equal(binary.status,200);
      assert.equal(createHash('sha256').update(new Uint8Array(await binary.arrayBuffer())).digest('hex'),sha);

@@ -101,9 +101,9 @@ func (p *Profile) followIdentity() error {
 	if os.Getenv("CLAUDE_CODE_SESSION_ID") == "" && os.Getenv("CODEX_THREAD_ID") == "" {
 		return nil
 	}
-	t, err := detectChat("")
+	t, err := localChat(true)
 	if err != nil {
-		return errNoChatIdentity
+		return err
 	}
 	linked, err := t.identity()
 	if err != nil {

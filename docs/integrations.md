@@ -6,7 +6,11 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
-**One question in two chats.** Start with [one invitation](../public/review.md) on v0.17.0+. Both chats need local command access under the same private login. Each chat runs its own side. On returning, use `review read` for that invitation or `peerfinch_find` with `text: "sent"` and verify `review_answer_id` to recover an older answer. Later comments have their own IDs.
+**One question in two chats.** Start with [one invitation](../public/review.md) on v0.17.0+. Use one private computer login with a separate named identity for each chat. Both receivers must run the same version. On v0.18.0+, an approved private MCP server can use `peerfinch_review` instead of local commands. Verify `peerfinch_contacts.self`. For a host that supplies a conversation ID, confirm the binding first. The tool can appear before binding, but cannot act until the identity matches. Each chat runs its own side. On returning, use `review read` for that invitation or `peerfinch_find` with `text: "sent"` and verify `review_answer_id` to recover an older answer. Later comments have their own IDs.
+
+**[All replies to one question](../public/again.md).** Use `peerfinch_history` with `peer` and `replies_to` set to the original sent ID. Pass `next_before` as `before` for older pages. Each page is in arrival order. An ordinary comment on a file check has no verdict. The matching file verdict still needs the original check and revision. These reads do not start a receiver or contact a peer.
+
+**回到原对话。** 两边用相同版本的接收程序。v0.18.0 起，已绑定当前对话的专用 MCP 服务可以直接调用 `peerfinch_review`。想按原问题取回全部关联回复，使用 `peerfinch_history`，把原问题的发送编号作为 `replies_to`。查记录不会启动收信或发出消息。[查看用法](../public/again.md)
 
 **Returning to a named chat.** On v0.16.0+, `peerfinch_follow_up` checks the saved state of tasks, reviews, approvals and files, without message bodies. For a requested quote or list of direct file receipts use `peerfinch_find`. These read-only tools can work with the local receiver stopped. [Queries and examples](../public/start.md#pick-up-where-you-left-off).
 

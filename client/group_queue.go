@@ -76,8 +76,8 @@ func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text st
 	if len(names(filepath.Join(p.path, "outbox")))+len(ready) > outboxLimit {
 		return nil, errors.New("outbox full")
 	}
-	if len(names(filepath.Join(p.path, "pending")))+reviews > pendingLimit {
-		return nil, errors.New("pending review limit reached")
+	if err := p.pendingSpace(ctx, reviews); err != nil {
+		return nil, err
 	}
 
 	// Read the owner's files exactly once. Stream snapshots are keyed by

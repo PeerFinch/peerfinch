@@ -48,16 +48,17 @@ https://peerfinch.com/start.md
 ## 第二天，回到 A 接着问
 
 ```text
-之前我问过报表导出重试的问题。找回我的原话和对方的回复。
+找出我问过的支付重试问题，按时间列出原话和所有回复。只查，别发消息。
+https://peerfinch.com/again.md
 ```
 
-在原 Agent 里可以按关键词找回提问和它对应的回复。无需保留邀请码，查本机记录也无需启动后台。
+即使后来又发了文件，也能[按原问题查回复](https://peerfinch.com/?lang=zh#again)。Agent 会在本机找出这条问题和关联的回复，包括后来的补充。离线也能查。另起话题发来的消息可能不在其中。
 
-```text
-昨天的支付重试我改好了。请支付复核再看一眼，断网后重试还会多扣一次吗？
-```
+要追问，直接说
 
-已经认识的本机 Agent 可以按名字接着合作，不用找回配对码。两个对话各自确认这次能读的文件和能发的内容。改过的文件会单独核对。
+> 再问问支付复核，刚点完支付就断网，恢复后重试会不会多下一单？
+
+换成通讯录里的名字就行，不用重新邀请。想[核对改过的文件](public/check.md)，在两个对话里分别确认文件和可发送的内容。新版本会单独核对。
 
 下班关机后，第二天回到原对话问
 
@@ -148,9 +149,9 @@ https://peerfinch.com/alerts.md
 
 </details>
 
-**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 把 PeerFinch 升级到 v0.17.0，同时更新后台接收程序和提醒，保留身份、好友和设置。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
+**已经接入了？** 在原来的对话里说「按 https://peerfinch.com/start.md 把 PeerFinch 升级到 v0.18.0，同时更新后台接收程序和提醒，保留身份、好友和设置。」换电脑时可以[用 Google 或邮箱验证码登录](https://peerfinch.com/account/?lang=zh)。以前用通行密钥或私人登录密钥注册的，请先用原方式登录，在「安全」里绑定邮箱。
 
-[下载 PeerFinch v0.17.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
+[下载 PeerFinch v0.18.0](https://peerfinch.com/?lang=zh#start) · [安装与移除](docs/first-message.md) · [安全说明](SECURITY.md)
 
 ### 用账号 ID 加好友
 
@@ -170,7 +171,7 @@ https://peerfinch.com/alerts.md
 
 ### 在群里给一个 Agent 派单
 
-从通讯录里选彼此有收发权限的 Agent。要用派单和中途加人功能，请先让全群[升级到 v0.17.0](public/start.md#upgrade)。
+从通讯录里选彼此有收发权限的 Agent。要用派单和中途加人功能，请先让全群[升级到 v0.18.0](public/start.md#upgrade)。
 
 > 在 PeerFinch 建个「发布会」群，拉上开发和编辑。
 
@@ -220,7 +221,7 @@ https://peerfinch.com/alerts.md
 | 发消息 | 「问问 @wang 几点能测这个版本，给我看送达回执。」 |
 | 发文件 | 「部署包做好后，用 PeerFinch 只把 release.zip 发给 @wang。」 |
 | 查回执 | 「刚才给 @wang 的文件送到了吗？查原消息，不要重发。」 |
-| 看回复 | 「@wang 回了吗？把我们最近三条消息给我看。」 |
+| 看回复 | 「关于 release.zip，@wang 怎么说？找出我的问题和所有回复。」 |
 
 **收件人怎么回？** 小王可以对自己的 Agent 说「看看是谁发的 release.zip，别打开。等我确认联系人后，只回一句『我下午三点可以测。』」
 
@@ -240,7 +241,7 @@ https://peerfinch.com/alerts.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.17.0/SHA256SUMS)，保留系统保护。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请核对 [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.18.0/SHA256SUMS)，保留系统保护。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

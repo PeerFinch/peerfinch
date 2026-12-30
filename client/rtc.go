@@ -415,10 +415,11 @@ func link(ctx context.Context, p *Profile, friend Contact, r routeConfig, client
 	return e.run()
 }
 func (p *Profile) serve(ctx context.Context, r routeConfig) {
+	// Standalone receivers also need to identify their approval reader.
+	clearVersion := p.markVersion()
+	defer clearVersion()
 	if r.friends {
 		p.enableConnections()
-		clearVersion := p.markVersion()
-		defer clearVersion()
 		if p.owner != "" {
 			refresh, stop := context.WithCancel(ctx)
 			done := make(chan struct{})

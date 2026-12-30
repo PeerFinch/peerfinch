@@ -1,0 +1,61 @@
+// Agent readers can stop at a fixed byte budget or ignore a URL fragment.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const version = JSON.parse(readFileSync('package.json')).version;
+const first = (file) => readFileSync('public/' + file).subarray(0, 4096).toString('utf8');
+const review = first('review.md');
+const start = first('start.md');
+const upgrade = first('setup.md');
+const again = first('again.md');
+
+test('The first 4 KiB include both roles, binding and resume, including offline in the skill', () => {
+  const core = review.slice(review.indexOf('## One question'), review.indexOf('## Install')).trim();
+  for (const step of ['owner', 'peerfinch_contacts.self', 'peerfinch_review', 'host_session', 'can_bind_here',
+    'absolute path', 'peerfinch current', 'peerfinch join --online', 'review invite', 'review preview CODE',
+    'review accept CODE --from ASKING_HANDLE', 'approval of recipient and exact words',
+    'review ask CODE --to REVIEWER_HANDLE', 'review read CODE --wait 90', 'review answer CODE --reply-to QUESTION_ID',
+    'answer.reply_to', 'Never resend', 'Continue this review', '继续这次复核', 'On timeout resume A', 'B to answer', 'awaiting_owner', 'awaiting_peer', 'Never self-approve', 'Never replace missing codes', 'again.md']) {
+    assert(core.includes(step), step);
+  }
+  assert.match(core, /Join .*@ASKING_HANDLE .*CODE.*https:\/\/peerfinch\.com\/review\.md/);
+  assert.match(core, /请加入 @ASKING_HANDLE .*CODE.*https:\/\/peerfinch\.com\/review\.md/);
+  for (const entry of ['SKILL.md', '.well-known/skills/peerfinch/SKILL.md']) {
+    assert(first(entry).includes(core), entry);
+    for (const link of ['start.md','again.md','setup.md']) assert(first(entry).includes(link));
+  }
+});
+
+test('Every host ZIP and integrity check fits before truncation, with no digests inside the embedded skill', () => {
+  const hashes = new Set();
+  for (const os of ['darwin', 'linux', 'windows']) for (const arch of ['amd64', 'arm64']) {
+    const target = os + '-' + arch;
+    const url = 'https://peerfinch.com/downloads/peerfinch-v' + version + '-' + target + '.zip';
+    const line = start.split('\n').filter(v => v.includes(url));
+    assert.equal(line.length, 1, target);
+    const digest = line[0].match(/[a-f0-9]{64}/)?.[0];
+    assert(digest && !hashes.has(digest), target);
+    hashes.add(digest);
+    assert(upgrade.includes(line[0]), 'upgrade ' + target);
+    assert(review.includes(target + ' ' + digest), 'review ' + target);
+    assert(!readFileSync('public/SKILL.md','utf8').includes(digest));
+  }
+  assert(review.includes('https://peerfinch.com/downloads/peerfinch-v'+version+'-OS-ARCH.zip'));
+  for (const doc of [start, review, upgrade]) {
+    assert.match(doc, /SHA-256/);
+    assert.match(doc, /[Ss]top on mismatch/);
+    assert.match(doc, /[Uu]nsigned/);
+    assert.match(doc, /peerfinch version|P version/);
+    assert.match(doc, /executable bit/i);
+  }
+});
+
+test('Short readers know when to stop, preserve disabled settings and distinguish a lookup from a new send', () => {
+  for (const step of ['One setup decision', 'can_bind_here', 'host_session', 'endpoint_running: true',
+    'contacts', 'peerfinch skill install', 'Offer account sign-in separately']) assert(start.includes(step), step);
+  for (const step of ['Never rejoin', 'P skill status', 'alerts refresh', 'connector_version', 'listener_version',
+    'keeps stopped receivers and disabled alerts off']) assert(upgrade.includes(step), step);
+  for (const step of ['A lookup sends nothing', 'pending_delivery.next_action', 'history PEER SENT_ID', 'next_before as before', 'Never resend', 'can_message: false', 'replies_to', '--replies-to SENT_ID',
+    'next_before', 'review_answer_id', 'Put older pages first', 'Do not open attachments']) assert(again.includes(step), step);
+});

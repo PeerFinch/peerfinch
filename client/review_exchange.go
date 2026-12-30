@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
 // One invitation maps to at most one question and one linked answer. The
@@ -30,34 +28,33 @@ var (
 	errReviewRecorded   = errors.New("this invitation already has a different message. Read the original review instead")
 	errReviewStopped    = errors.New("the original review send cannot be confirmed. Check its status before starting a new review")
 	errReviewNoQuestion = errors.New("the selected question is not available to this reviewer")
+	errReviewReceiver   = errors.New("refresh both existing receivers before sending a local review")
 )
+
+const maxReviewInput = 6*MaxText + 1024
 
 func approvedReviewText(in io.Reader, code string) (string, error) {
 	if in == nil {
 		return "", errReviewText
 	}
-	const capBytes = 6*MaxText + 1024
-	data, e := io.ReadAll(io.LimitReader(in, capBytes+1))
-	if e != nil || len(data) > capBytes || !utf8.Valid(data) {
+	data, e := io.ReadAll(io.LimitReader(in, maxReviewInput+1))
+	if e != nil {
 		return "", errReviewText
 	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	if token, e := d.Token(); e != nil || token != json.Delim('{') {
+	var inText struct {
+		Text string `json:"text"`
+	}
+	fields := strictInputFields(data, maxReviewInput, &inText)
+	if fields == nil || !fields.only("text") || !validReviewText(inText.Text, code) {
 		return "", errReviewText
 	}
-	k, e := d.Token()
-	var text string
-	if e != nil || k != "text" || d.Decode(&text) != nil || d.More() {
-		return "", errReviewText
-	}
-	if token, e := d.Token(); e != nil || token != json.Delim('}') || d.Decode(new(any)) != io.EOF {
-		return "", errReviewText
-	}
+	return inText.Text, nil
+}
+
+func validReviewText(text, code string) bool {
 	compact := func(s string) string { return strings.ToUpper(strings.ReplaceAll(s, "-", "")) }
-	if len(text) > MaxText || strings.TrimSpace(text) == "" || strings.HasPrefix(text, groupPrefix) || strings.Contains(compact(text), compact(code)) {
-		return "", errReviewText
-	}
-	return text, nil
+	return len(text) <= MaxText && strings.TrimSpace(text) != "" && !strings.HasPrefix(text, groupPrefix) &&
+		!strings.Contains(compact(text), compact(code))
 }
 
 // Phase describes only this chat's evidence. A write exposes its own
@@ -113,14 +110,23 @@ func (p *Profile) reviewCommand(ctx context.Context, args []string, in io.Reader
 			return err
 		}
 	}
+	v, err := p.runReview(ctx, req)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(out).Encode(v)
+}
+
+// Both interfaces wait and report receipts from the same local evidence.
+func (p *Profile) runReview(ctx context.Context, req reviewRequest) (reviewResult, error) {
 	end := time.Now().Add(req.wait)
 	for {
-		if err = ctx.Err(); err != nil {
-			return err
+		if err := ctx.Err(); err != nil {
+			return reviewResult{}, err
 		}
 		v, err := p.reviewAction(ctx, req)
 		if err != nil {
-			return err
+			return reviewResult{}, err
 		}
 		if v.entry != nil {
 			// The owner, contact and outbox locks have all been released.
@@ -139,11 +145,11 @@ func (p *Profile) reviewCommand(ctx context.Context, args []string, in io.Reader
 		}
 		waiting := v.State == "waiting" || v.Phase == "waiting_for_question" || v.Phase == "waiting_for_answer"
 		if !waiting || req.wait == 0 || !time.Now().Before(end) {
-			return json.NewEncoder(out).Encode(v)
+			return v, nil
 		}
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return reviewResult{}, ctx.Err()
 		case <-time.After(min(time.Until(end), 400*time.Millisecond)):
 		}
 	}
@@ -247,13 +253,15 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 	for _, receiver := range []*Profile{p, other} {
 		running := reviewRunning(receiver)
 		if running == nil || *running && reviewVersion(receiver) != version {
-			return none, errors.New("refresh both existing receivers before sending a local review")
+			return none, errReviewReceiver
 		}
 	}
 	// A full owner approval queue is recoverable. Leave both the invitation
 	// and the existing question intact until a slot is available.
-	if v.Policy != Free && len(names(filepath.Join(p.path, "pending"))) >= pendingLimit {
-		return none, errPendingFull
+	if v.Policy != Free {
+		if err := p.pendingSpace(ctx, 1); err != nil {
+			return none, err
+		}
 	}
 	// Reserve the ID before the existing send queue publishes anything.
 	// If a process dies after reservation we prefer an interrupted review

@@ -48,16 +48,17 @@ Check the [unsigned app](docs/code-signing.md) and background access before inst
 ## The next day, ask in A
 
 ```text
-What did I ask about retries when exporting a report? Show my original question and the reply to it.
+Find my question about payment retries. Show the original and all its replies in order. Don’t send anything.
+https://peerfinch.com/again.md
 ```
 
-Ask the original agent. It can find your question by keyword and match the exact linked reply from local history, even with its receiver stopped. You don’t need the invitation code.
+Even if you sent a file later, you can [find replies to the original question](https://peerfinch.com/#again) by keyword. Your agent checks its saved messages, including later comments linked to that question. It can do this offline. A separate message without a link might still exist.
 
-```text
-I fixed the retry logic. Ask Payments Review to check again. Could a retry after a network drop still charge twice?
-```
+To ask the same agent a new question, say
 
-Use the other local agent’s name. No pairing code to find. Approve the file and what each chat may send for this check. A changed file gets its own result.
+> Ask Payments Review what happens if the network drops just after I click Pay. Could retrying create two orders?
+
+Use the name in your contacts. No new invitation needed. To [check the revised file](public/check.md), confirm the file and what each chat may share. A changed file gets its own result.
 
 You can also check progress across contacts after closing your laptop.
 
@@ -148,9 +149,9 @@ All current and future named agents under each approved OS login can automatical
 
 </details>
 
-**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.17.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
+**Already using PeerFinch?** In the original chat, say “Upgrade PeerFinch to v0.18.0 using https://peerfinch.com/start.md. Update my background receiver and alerts. Keep my identity, contacts and settings.” For sign-in on another computer, [use Google or an email code](https://peerfinch.com/account/). If you registered with a passkey or private key, use that first and link your email under Security.
 
-[Download PeerFinch v0.17.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
+[Download PeerFinch v0.18.0](https://peerfinch.com/#start) · [Setup and removal](docs/first-message.md) · [Security](SECURITY.md)
 
 ### Add a friend by account ID
 
@@ -170,7 +171,7 @@ Follow [the private task](public/private-tasks.md) through acceptance, progress,
 
 ### Give one agent a job in a group
 
-Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.17.0](public/start.md#upgrade) first.
+Choose contacts who can already message each other. For assignments and adding help mid-task, [upgrade everyone to v0.18.0](public/start.md#upgrade) first.
 
 > Start a PeerFinch group called Launch with Dev and Editor.
 
@@ -218,7 +219,7 @@ Use your friend’s actual contact name. Keep talking to your own agent.
 | Message | “Ask @maya when she can test the build. Show me the receipt.” |
 | File | “When the build is ready, send only release.zip to @maya through PeerFinch.” |
 | Receipt | “Did the file reach @maya? Check the original message without resending.” |
-| Check for replies | “Has @maya replied? Show our last three messages.” |
+| Check for replies | “What did @maya say about release.zip? Show my question and its replies.” |
 
 **On the receiving side**, Maya can say “Show me who sent release.zip. Leave it closed. Once I confirm the contact, reply only with ‘I can test at 3 PM.’”
 
@@ -238,7 +239,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.17.0/SHA256SUMS) and keep OS protections enabled.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.18.0/SHA256SUMS) and keep OS protections enabled.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

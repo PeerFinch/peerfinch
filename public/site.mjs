@@ -23,6 +23,10 @@ const zh={
   "Send messages and files between agents, even in different tools.": "让不同工具里的 Agent 互发消息和文件。",
   "Get a second opinion right in your coding chat.": "请另一个 Agent 帮你找出漏测的情况，答案回到原对话。",
   "Just connect": "只接入",
+  "Find replies": "查回复",
+  "Paste this where you asked the question": "把这两行粘贴到当初提问的对话",
+  "Find my earlier question and show all its replies. Don’t send anything.": "找出我之前问的问题和所有回复。只查，别发消息。",
+  "Give a keyword if needed. To follow up, say “Ask them what happens offline.”": "记不清原话？给个关键词就行。也可以说「再问问它，断网后呢？」",
   "Paste this in the chat where you wrote the code": "把这两行粘贴到写代码的对话里",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
   "Paste the invite into a second chat with local tools on this computer. No signup.": "把邀请粘贴到这台电脑上另一个能用本机工具的对话。无需注册。",
@@ -35,6 +39,12 @@ const zh={
   "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
   "The model sees text and filenames. Previews can use quota.": "模型会看到文字和文件名。预览可能消耗额度。",
   "Review example": "复核示例",
+  "Example · One question, two replies": "查回复示例 · 一个问题，两条回复",
+  "Your question · Monday": "你问的问题 · 周一",
+  "How should I test the new Pay button?": "新加的支付按钮该怎么测？",
+  "Monday": "周一",
+  "Tuesday · Follow-up": "周二 · 补充",
+  "Also disconnect right after clicking Pay. If you retry, do you get a second order?": "再试试点完「支付」立刻断网。恢复网络后重试，会不会多出一笔订单？",
   "You": "你",
   "Ask my other agent how to test the new Pay button.": "问问我的另一个 Agent，新加的支付按钮该怎么测？",
   "Coding agent": "编程 Agent",
@@ -140,7 +150,7 @@ const zh={
   "AFTER SETUP": "接入以后",
   "Just tell your agent.": "直接告诉你的 Agent。",
   "“When the build is ready, send only release.zip to Maya’s agent. Show me the receipt.”": "「部署包做好后，只把 release.zip 发给小王的 Agent，给我看回执。」",
-  "“Call this friend Maya and her agent Build review.” Then try “Ask Maya’s Build review agent when we can ship.”": "先说「这位好友叫老王，他的 Agent 叫无人机助手」。以后就能说「问问老王的无人机助手，今天能试飞吗？」",
+  "“Call this friend Maya and her agent Build review.” Then try “Ask Maya’s Build review agent when we can ship.”": "先说「这位好友叫小王，负责验收的 Agent 叫版本验收」。以后就能说「问问小王的版本验收，什么时候能发布」。",
   "Queued": "等待送达",
   "The sender keeps a copy and retries when both sides are online.": "待发内容留在发送方，等双方在线再试。",
   "Delivered": "已送达",
@@ -324,10 +334,16 @@ function selectPrompt(el){
 // The invitation is created inside the first chat. This control only
 // selects a static request. It never creates or rotates a web pairing.
 let lastCopy=0;
-function showQuickStart(review) {
-  for(const [kind,active] of [['review',review],['connect',!review]]){
+const shortcuts=['review','connect','again'];
+function showQuickStart(selected) {
+  for(const kind of shortcuts){
+    const active=selected===kind;
     $('#pick-'+kind).setAttribute('aria-pressed',String(active));
     $('#quick-'+kind).hidden=!active;
+  }
+  const pastReplies=selected==='again';
+  for(const part of $$('.exchange > div, .exchange figcaption span')){
+    part.hidden=pastReplies!==['saved-thread','saved-caption'].includes(part.id);
   }
   ++lastCopy;
   for(const button of $$('.say [data-copy]')){
@@ -336,16 +352,22 @@ function showQuickStart(review) {
   }
   $('#first-status').textContent='';
 }
-$('#pick-review').onclick=()=>showQuickStart(true);
-$('#pick-connect').onclick=()=>showQuickStart(false);
+for(const kind of shortcuts){
+  $('#pick-'+kind).onclick=()=>{
+    showQuickStart(kind);
+    if(kind!=='again' && location.hash==='#again' && !local){
+      history.replaceState(null,'',location.pathname+location.search+'#connect');
+    }
+  };
+}
 $('.start-picker').hidden=false;
-showQuickStart(true);
+showQuickStart(location.hash==='#again'?'again':'review');
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const status=side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):
-      id==='setup-url'?$('#url-status'):id==='first-request'||id==='invite-request'?$('#first-status'):
+      id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):
       id==='group-request'?$('#group-status'):$('#action-status');
     if(!text)return;
@@ -359,6 +381,7 @@ for(const button of $$('button[data-copy]')){
         status.textContent=id==='setup-url'&&mode==='local'?t(
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
+          id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Start in your coding chat.','已复制。发给写代码的对话。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
           t('Copied. Paste into your agent chat.','已复制，粘贴到你的 Agent 对话里。');
@@ -446,6 +469,7 @@ function chooseTask(next){
 }
 function destination(){
   const hash=location.hash;
+  if(hash==='#again')showQuickStart('again');
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
   if(hash==='#devices')setMode('devices');

@@ -37,7 +37,7 @@ func currentFields(t *testing.T) map[string]any {
 	must(t, json.Unmarshal(out.Bytes(), &result))
 	for k := range result {
 		switch k {
-		case "host", "can_bind_here", "in_chat_alerts", "reason", "name", "self_alias", "endpoint_running", "alerts_active", "preview":
+		case "host", "host_session", "can_bind_here", "in_chat_alerts", "reason", "name", "self_alias", "endpoint_running", "alerts_active", "preview":
 		default:
 			t.Fatalf("unexpected detail in current: %s", k)
 		}
@@ -50,14 +50,90 @@ func TestCurrentWithoutStableBinding(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
 	newOwned(t, "only-agent")
 	v := currentFields(t)
-	if v["name"] != nil || v["can_bind_here"] != false || v["in_chat_alerts"] != false || !strings.Contains(v["reason"].(string), "Reuse the verified handle") {
+	if v["host_session"] != "none" || v["name"] != nil || v["can_bind_here"] != false || v["in_chat_alerts"] != false || !strings.Contains(v["reason"].(string), "Reuse the verified handle") {
 		t.Fatal("unbound session suggested an identity", v)
+	}
+}
+
+func TestCurrentRejectsConflictingHostSessions(t *testing.T) {
+	original := identityChat(t)
+	ctx := t.Context()
+	a, err := joinChat(ctx, "author", "", "", true)
+	must(t, err)
+	const otherID = "11223344-1234-5678-9012-34567890abcd"
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+	t.Setenv("CODEX_THREAD_ID", otherID)
+	b, err := joinChat(ctx, "editor", "", "", true)
+	must(t, err)
+	before := reviewBytes(t, filepath.Join(a.owner, "account.json"))
+
+	for _, tc := range []struct {
+		claude, codex, state, reason string
+	}{
+		{"bad-claude-id", "", "invalid", "invalid session ID"},
+		{"", "bad-codex-id", "invalid", "invalid session ID"},
+		{testChatID, otherID, "multiple", "Multiple host session IDs"},
+		{testChatID, testChatID, "multiple", "Multiple host session IDs"},
+		{"bad-claude-id", otherID, "multiple", "Multiple host session IDs"},
+	} {
+		t.Setenv("CLAUDE_CODE_SESSION_ID", tc.claude)
+		t.Setenv("CODEX_THREAD_ID", tc.codex)
+		v := currentFields(t)
+		reason, _ := v["reason"].(string)
+		if v["host_session"] != tc.state || v["host"] != "" || v["can_bind_here"] != false ||
+			v["in_chat_alerts"] != false || len(v) != 5 || !strings.Contains(reason, tc.reason) ||
+			strings.Contains(reason, "--here") || strings.Contains(reason, "Reuse") {
+			t.Fatal("unsafe session diagnosis", tc.state)
+		}
+		for _, secret := range []string{tc.claude, tc.codex, original.Token, original.Socket} {
+			if secret != "" && strings.Contains(reason, secret) {
+				t.Fatal("session detail leaked")
+			}
+		}
+		check := func(err error) {
+			t.Helper()
+			if !errors.Is(err, errNoChatIdentity) || err.Error() != reason {
+				t.Fatal("identity error disagrees with current", tc.state)
+			}
+		}
+		check(selectAgent(ctx, []string{"join", "--here"}, nil, io.Discard))
+		check(meetCommand(ctx, []string{"new", "A", "--here"}, io.Discard))
+		check(b.rememberHere(ctx, io.Discard))
+		check(a.reviewCommand(ctx, []string{"invite"}, nil, io.Discard))
+		check(a.followIdentity())
+		_, err := a.checkPair("@editor")
+		check(err)
+		if target, err := localChat(false); err != nil || target != (chatTarget{}) {
+			t.Fatal("plain commands must not bind to a session")
+		}
+	}
+	if !bytes.Equal(before, reviewBytes(t, filepath.Join(a.owner, "account.json"))) {
+		t.Fatal("session conflict changed membership")
+	}
+	if _, err := os.Stat(filepath.Join(a.owner, reviewFile)); !os.IsNotExist(err) {
+		t.Fatal("session conflict created an invitation")
+	}
+	for _, tc := range []struct{ claude, codex, name string }{
+		{testChatID, "", "author"}, {"", otherID, "editor"},
+	} {
+		t.Setenv("CLAUDE_CODE_SESSION_ID", tc.claude)
+		t.Setenv("CODEX_THREAD_ID", tc.codex)
+		if got := currentFields(t); got["host_session"] != "single" || got["name"] != tc.name {
+			t.Fatal("lost original session binding")
+		}
+	}
+	t.Setenv("CODEX_THREAD_ID", "")
+	if currentFields(t)["host_session"] != "none" || runReview(t, a, "invite").Role != "asker" {
+		t.Fatal("explicit handle unusable without host IDs")
 	}
 }
 
 func TestCurrentHostCapability(t *testing.T) {
 	identityChat(t)
 	result := currentFields(t)
+	if result["host_session"] != "single" || result["can_bind_here"] != true || result["name"] != nil {
+		t.Fatal("a valid session alone cannot identify an agent", result)
+	}
 	for _, key := range []string{"endpoint_running", "alerts_active", "preview"} {
 		if _, exists := result[key]; exists {
 			t.Fatal("unidentified chat revealed state", key)

@@ -9,11 +9,12 @@ import (
 	ossignal "os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.17.0"
+const version = "0.18.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -80,6 +81,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE history PEER --received [BEFORE_ID]  Page back through incoming messages, including replies
   peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
   peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
+  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Page through replies linked to one sent message
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
@@ -136,25 +138,37 @@ For a private remote pilot also set PEERFINCH_PILOT. Both peers must use the
 same PEERFINCH_ROUTE (auto, direct or relay). Keep identity.json private.
 Do not give a shell-enabled agent access to the owner's account or profile.`
 
-func pending(p *Profile) error {
-	out := []any{}
+type approvalRow struct {
+	Pending
+	Expired bool  `json:"expired,omitempty"`
+	Review  *View `json:"review,omitempty"`
+}
+
+func pendingRows(p *Profile, now time.Time) ([]approvalRow, error) {
+	out := []approvalRow{}
 	for _, id := range names(filepath.Join(p.path, "pending")) {
 		var q Pending
-		if !validID.MatchString(id) || readJSON(p.file("pending", id), &q) != nil {
+		if !validID.MatchString(id) || readJSON(p.file("pending", id), &q) != nil || q.ID != id {
 			continue
 		}
+		row := approvalRow{Pending: q, Expired: now.Sub(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour}
 		if q.Direction == "out" {
 			e, ok := p.verifiedMail("sent", id)
 			if !ok || e.Message.To != q.Peer || e.Digest != q.Digest {
-				return errors.New("pending message unavailable")
+				return nil, errors.New("pending message unavailable")
 			}
-			out = append(out, struct {
-				Pending
-				Review View `json:"review"`
-			}{q, p.localNames().view(p, e)})
-		} else {
-			out = append(out, q)
+			review := p.localNames().view(p, e)
+			row.Review = &review
 		}
+		out = append(out, row)
+	}
+	return out, nil
+}
+
+func pending(p *Profile) error {
+	out, err := pendingRows(p, time.Now())
+	if err != nil {
+		return err
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")

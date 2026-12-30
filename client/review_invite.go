@@ -350,7 +350,7 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 			return none, errReviewUnavailable
 		}
 		result.OwnDelivery = p.stopReviewSend(r, asker, req.key)
-		result.CancelNotice = "The review is closed. This cannot recall messages already sent, in flight or queued by the other agent."
+		result.CancelNotice = "The review is closed. This cannot recall messages already sent, in flight or queued by the other agent. An earlier delivery approval request may still appear there."
 		if result.OwnDelivery == "not_stopped" || result.OwnDelivery == "unverified" {
 			result.CancelNotice += " Your delivery may still go through. Check your outbox."
 		}

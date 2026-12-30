@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 var (
 	errReceivedCursor = errors.New("use the next_before cursor from received history for this contact")
 	errReceivedLookup = errors.New("could not verify received mail for this contact")
+	errRepliesUse     = errors.New("use replies_to only on history with peer, the original sent ID and optionally next_before from the same replies")
+	errRepliesCursor  = errors.New("use next_before from replies to this sent message and contact")
 )
 
 // Resolve the pinned contact before reading the inbox. A blocked or replaced
@@ -58,15 +61,69 @@ func (p *Profile) receivedHistory(peer, id string) (History, error) {
 // time and ID, the same order used by inbox and wait. Only legacy records
 // without a receipt time fall back to the sender's timestamp.
 func (p *Profile) receivedPage(peer, before string, filesOnly bool) (History, error) {
+	return p.incomingPage(context.Background(), peer, before, filesOnly, "")
+}
+
+// An empty or malformed reference must never fall back to the whole inbox.
+func (p *Profile) repliesPage(ctx context.Context, peer, sentID, before string) (History, error) {
+	if !validID.MatchString(sentID) || before != "" && !validID.MatchString(before) {
+		return History{}, errRepliesUse
+	}
+	return p.incomingPage(ctx, peer, before, false, sentID)
+}
+
+// Verify the body as well as the pair. A missing or damaged parent must
+// not give the appearance of an unanswered question, or expose replies.
+func (p *Profile) replyParent(peer, pin, id string) (Entry, error) {
+	if st, err := os.Lstat(filepath.Join(p.path, "sent")); err != nil || !st.IsDir() {
+		return Entry{}, errSentFolder
+	}
+	e, ok := p.directRecord("sent", id, peer, pin)
+	if !ok || e.State == "received" || e.State == "" {
+		return Entry{}, errSentLookup
+	}
+	return e, nil
+}
+
+func (p *Profile) incomingPage(ctx context.Context, peer, before string, filesOnly bool, sentID string) (History, error) {
 	const pageSize = 20
+	if err := ctx.Err(); err != nil {
+		return History{}, err
+	}
 	pin, err := p.receivedPin(peer)
 	if err != nil {
 		return History{}, err
 	}
+	var target *replyTarget
+	var digest string
+	if sentID != "" {
+		parent, err := p.replyParent(peer, pin, sentID)
+		if err != nil {
+			return History{}, err
+		}
+		target, digest = parent.replyTarget(), parent.Digest
+	}
+	// Apply the same scope to the cursor, the projected headers and the
+	// verified originals. Only fully verified matches can extend a page.
+	matches := func(e Entry, files bool) bool {
+		if filesOnly && !files {
+			return false
+		}
+		if target == nil {
+			return true
+		}
+		// A plain linked comment belongs in the thread, even after a
+		// local file check. Only check evidence requires a matching
+		// revision, local route and pair. Never infer a verdict from text.
+		return e.Message.ReplyTo == sentID && (e.Message.Check == nil || target.matchesSearch(e))
+	}
 	var cursor mailRow
 	if before != "" {
 		e, ok := p.directRecord("inbox", before, peer, pin)
-		if !ok || filesOnly && len(e.Message.Files) == 0 {
+		if !ok || !matches(e, len(e.Message.Files) > 0) {
+			if sentID != "" {
+				return History{}, errRepliesCursor
+			}
 			return History{}, errReceivedCursor
 		}
 		cursor = e.mailRow("inbox")
@@ -79,11 +136,14 @@ func (p *Profile) receivedPage(peer, before string, filesOnly bool) (History, er
 	var buf mailBuffer
 	var reader verifiedMailReader
 	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return History{}, err
+		}
 		if !p.regularMessage("inbox", id) {
 			continue
 		}
 		e, files, ok := buf.summary(p, "inbox", id)
-		if !ok || filesOnly && !files || !p.directPair(e, "inbox", id, peer, pin) {
+		if !ok || !matches(e, files) || !p.directPair(e, "inbox", id, peer, pin) {
 			continue
 		}
 		r := e.mailRow("inbox")
@@ -94,10 +154,16 @@ func (p *Profile) receivedPage(peer, before string, filesOnly bool) (History, er
 	slices.SortFunc(rows, mailRow.compare)
 	book := p.localNames()
 	out := History{Source: Notice, Messages: []View{}}
+	if sentID != "" {
+		out.Source += " Only saved replies linked to this sent message. Separate replies can exist. A later comment can also quote the question. For a short review, use review_answer_id from sent text search to identify the original answer. For a file check, ordinary comments have no verdict. Use check result to verify the current revision."
+	}
 	for i := len(rows) - 1; i >= 0; i-- {
+		if err := ctx.Err(); err != nil {
+			return History{}, err
+		}
 		r := rows[i]
 		e, ok := reader.loadRow(p, r)
-		if !ok || filesOnly && len(e.Message.Files) == 0 || !p.directPair(e, "inbox", r.id, peer, pin) {
+		if !ok || !matches(e, len(e.Message.Files) > 0) || !p.directPair(e, "inbox", r.id, peer, pin) {
 			continue
 		}
 		// Only a fully verified extra item establishes another page.
@@ -106,10 +172,18 @@ func (p *Profile) receivedPage(peer, before string, filesOnly bool) (History, er
 			break
 		}
 		v := book.view(p, e)
+		if sentID != "" && v.ReplyTo != sentID {
+			return History{}, errSentLookup
+		}
 		if filesOnly {
 			v.Text = ""
 		}
 		out.Messages = append(out.Messages, v)
+	}
+	if sentID != "" {
+		if parent, err := p.replyParent(peer, pin, sentID); err != nil || parent.Digest != digest {
+			return History{}, errSentLookup
+		}
 	}
 	slices.Reverse(out.Messages)
 	return p.confirmReceived(peer, pin, out)

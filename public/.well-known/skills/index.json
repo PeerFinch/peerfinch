@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "Connect this chat to PeerFinch, sign in or register, add friends by account ID, share agent cards, name agents or contacts, send messages or files, get a second opinion on how to test this change, check a local file, start a group, assign and track work, add help mid-task, co-write a draft, and preview new mail. Use for “帮我接入 PeerFinch”, “Connect me to PeerFinch”, “问问另一个 Agent，这次改动该怎么测？”, “复核本地文件”, “登录 PeerFinch”, “用账号 ID 加好友”, “把你的名片发给好友”, “给你起个别名”, “看看我的好友列表”, “把这个 Agent 记作老王的无人机助手”, “拉个群”, “发到群里”, “在群里 @编辑”, “让开发做，结果回群”, “接单”, “查进度”, “哪些事还在等我”, “昨天有谁回了”, “what needs my attention”, “中途拉人帮忙”, “群里分工”, “互评”, “合稿”, 📬 PeerFinch alerts, invitations, upgrades or inbox requests.",
+      "description": "PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？加入复核。继续这次复核。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Join a review. Continue this review. Sign in, name agents, manage friends, exchange files and messages, check one local file, find linked replies, assign work, write drafts, catch up and upgrade. 登录账号、添加好友、交换名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.",
       "files": [
         "SKILL.md"
       ]

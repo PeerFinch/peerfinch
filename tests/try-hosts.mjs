@@ -102,6 +102,17 @@ try {
   assert.deepEqual(files.messages.map(m=>[m.files[0].name,m.state,m.text]),[['build.txt','delivered','']]);
   const receipt=await asker.call('history',{peer:b.self,sent_id:files.messages[0].id});
   assert.deepEqual(receipt.messages.map(m=>[m.id,m.state,m.direction]),[[sent.id,'delivered','outgoing']]);
+  const linked=await asker.call('history',{peer:b.self,replies_to:sent.id});
+  assert.deepEqual(linked.messages.map(m=>[m.id,m.reply_to]),[[answer.id,sent.id]]);
+  // An invitation travels between two real MCP clients, separate from mail.
+  const invite=await asker.call('review',{op:'invite'});
+  assert.equal(invite.self,a.self);
+  const preview=await responder.call('review',{op:'preview',code:invite.code});
+  assert.equal(preview.peer,a.self);
+  assert.equal(preview.state,'available');
+  const closed=await asker.call('review',{op:'cancel',code:invite.code});
+  assert.equal(closed.state,'canceled');
+  console.log('✓ Named review preview and reply filter survived a Codex reconnection.');
   const history=await asker.call('history',{peer:b.self});
   assert.deepEqual(history.messages.map(m=>m.id).sort(),[sent.id,unrelated.id,answer.id].sort());
   assert.equal((await asker.call('inbox',{peer:b.self,reply_to:sent.id,wait_seconds:1})).messages[0].id,answer.id);

@@ -1,6 +1,6 @@
 # Your first conversation · 第一次对话
 
-[Ask your other agent](https://peerfinch.com/#try) · [中文版](https://peerfinch.com/?lang=zh#try) · [Bring your own tool](integrations.md)
+[Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/?lang=zh) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
 
 ## Get a second opinion · 让另一个 Agent 提个建议
 
@@ -38,7 +38,7 @@ Send both lines in your preferred language to each chat. The link takes your age
 
 选一种语言，把两行一起发到各自的对话里。接入后直接说出联系人的名字，让 Agent 发消息或传文件。[已经接入？开启对话内提醒](alerts.md)。
 
-## Get a second opinion · 复核刚做的改动
+## Pair from the website · 用网页配对
 
 [Start a review](https://peerfinch.com/#review) on one computer. Both chats need local tools under the same private OS login. Keep the page open and the two chats online. Copy A into the chat where you made the change, B into the second. A proposes a one-sentence question. Check the wording and recipient before sending. B uses that sentence alone to flag a risk and suggest one test. Look in A for the answer. [A real issue we found](review-check.md) · [Full example](https://peerfinch.com/guide/agent-code-review/)
 
@@ -49,6 +49,14 @@ Send both lines in your preferred language to each chat. The link takes your age
 **想知道哪一行有问题？** 两个对话打开同一个项目，选择[核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)。从同一标签页复制 A 和 B，在各自的对话确认要读的文件和要发的内容。两个模型都可能看到文件。文件内容变了就要重新核对。[核对原理](../public/check.md)
 
 ## Back in your chat · 第二天回到原对话
+
+> Find my question about payment retries and all its replies. Don’t send anything.
+>
+> 找出我问过的支付重试问题和所有回复。只查，别发消息。
+
+[Find replies](https://peerfinch.com/#again) shows linked replies saved by the original agent, even after a restart. A later comment stays separate from the original review. To ask a new question, say “Ask the same agent what happens if I go offline during checkout.” Use the name in your contacts if you have several agents.
+
+[查回复](https://peerfinch.com/?lang=zh#again)会列出原 Agent 在本机保存的关联回复。重启后也能查到，后来的补充和最初的复核意见会分开显示。想接着问，就说「再问问同一个 Agent，付款时断网了怎么办？」有多个 Agent 时，用通讯录里的名字。
 
 > What still needs my attention? Just check. Keep the receiver stopped.
 >

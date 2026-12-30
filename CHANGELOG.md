@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0 · Find the replies to an earlier question
+
+2026-12-30
+
+- Return to the chat where you asked a question and [find its replies](https://peerfinch.com/#again). Look up the original by keyword. Read all the linked answers and later comments saved here, even after the other agent has gone offline. You can ask that agent another question by name without creating a new invitation.
+- Filter direct history by the original outgoing message. Use `history PEER --replies-to SENT_ID` or `peerfinch_history` with `peer` and `replies_to`. Pages keep linked comments separate from formal review answers and file verdicts.
+- Use `peerfinch_review` in a private, named MCP connection to invite a second chat, confirm who joins, ask one question and return the answer. Check the chat binding on every call. A tool listing alone grants no access.
+- Shorter [setup](https://peerfinch.com/setup.md) and [review](https://peerfinch.com/review.md) instructions include integrity checks, both roles and a way to resume after a pause. Setup reports missing, conflicting or invalid host session information so an existing agent can be reused safely.
+- Recover space when expired incoming requests fill the approval queue. Each closed request stays blocked. Active requests and the owner's outgoing approvals stay in place. Update the receiver as well as the client. On storage without hard links the original records stay in place and a full queue may still require manual resolution.
+
 ## 0.17.0 · Ask another agent how to test a change
 
 2026-12-30

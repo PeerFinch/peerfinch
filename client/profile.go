@@ -72,6 +72,9 @@ func randomID() string {
 	return hex.EncodeToString(b[:])
 }
 func writeJSON(path string, v any) error {
+	return publishJSON(path, v, os.Rename)
+}
+func publishJSON(path string, v any, publish func(string, string) error) error {
 	data, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -91,7 +94,7 @@ func writeJSON(path string, v any) error {
 	if ce != nil {
 		return ce
 	}
-	return os.Rename(f.Name(), path)
+	return publish(f.Name(), path)
 }
 func readJSON(path string, v any) error {
 	f, err := os.Open(path)
@@ -725,15 +728,29 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 	return entry, nil
 }
 func (p *Profile) pending(q Pending) error {
+	unlock, err := waitWriteLock(context.Background(), p.tryLockPending)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	// A decision may have appeared while this request waited for the lock.
+	if _, err := os.Lstat(p.file("decisions", q.ID)); !os.IsNotExist(err) {
+		return errBlocked
+	}
 	var old Pending
 	if err := readJSON(p.file("pending", q.ID), &old); err == nil {
-		if q.Digest != old.Digest || q.Peer != old.Peer || q.Direction != old.Direction {
+		if q.ID != old.ID || q.Digest != old.Digest || q.Peer != old.Peer || q.Direction != old.Direction {
 			return errors.New("conflicting approval request")
 		}
+		if time.Since(time.UnixMilli(old.FirstSeen)) >= 24*time.Hour {
+			return errBlocked
+		}
 		return nil
+	} else if !os.IsNotExist(err) {
+		return errBlocked
 	}
-	if len(names(filepath.Join(p.path, "pending"))) >= pendingLimit {
-		return errPendingFull
+	if err := p.pendingSpaceLocked(1); err != nil {
+		return err
 	}
 	return writeJSON(p.file("pending", q.ID), q)
 }
@@ -741,8 +758,16 @@ func (p *Profile) decide(id, choice string) error {
 	if !validID.MatchString(id) || !slices.Contains([]string{"approve", "deny"}, choice) {
 		return errors.New("bad decision")
 	}
+	unlock, err := waitWriteLock(context.Background(), p.tryLockPending)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	var q Pending
 	if readJSON(p.file("pending", id), &q) != nil || q.ID != id {
+		return errors.New("no pending request")
+	}
+	if _, err := os.Lstat(p.file("decisions", id)); !os.IsNotExist(err) {
 		return errors.New("no pending request")
 	}
 	if time.Since(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour && choice == "approve" {
@@ -766,7 +791,7 @@ func (p *Profile) decide(id, choice string) error {
 			return err
 		}
 	}
-	err := os.Remove(p.file("pending", id))
+	err = os.Remove(p.file("pending", id))
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -783,6 +808,11 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 	if err != nil || c.Policy == Blocked {
 		return errBlocked
 	}
+	// Writers publish the decision before removing the pending request.
+	// Read in the opposite order so a concurrent expiry can never leave
+	// a gap that would authorize a replay under a free policy.
+	var q Pending
+	pendingErr := readJSON(p.file("pending", id), &q)
 	var d Decision
 	if err := readJSON(p.file("decisions", id), &d); err == nil {
 		if d.ID != id || d.Peer != name || d.Digest != digest || d.Direction != direction || d.Choice != "approve" || time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour {
@@ -793,13 +823,12 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 		return errBlocked
 	}
 	// Switching a contact to free must not silently release an already pending item.
-	var q Pending
-	if err := readJSON(p.file("pending", id), &q); err == nil {
+	if pendingErr == nil {
 		if q.ID != id || q.Digest != digest || q.Peer != name || q.Direction != direction || time.Since(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour {
 			return errBlocked
 		}
 		return errApproval
-	} else if !os.IsNotExist(err) {
+	} else if !os.IsNotExist(pendingErr) {
 		return errBlocked
 	}
 	if c.Policy == Both || (c.Policy == Send && direction == "out") {

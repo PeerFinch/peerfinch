@@ -4,6 +4,7 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/review_tool.go','client/review_tool_test.go','client/reply_page_test.go','tests/review-mcp.mjs',
  'client/review_invite.go','client/review_invite_test.go','client/review_exchange.go','client/review_exchange_test.go','client/review_progress_test.go','client/review_history_test.go','client/review_recovery_test.go',
  'client/alert_review.go','client/alert_review_test.go','client/find_sent_test.go',
  'client/alert_check.go','client/alert_check_test.go',
@@ -127,8 +128,10 @@ const items=[
  'docs/wake.md','docs/recording.json','docs/field-check.md','docs/field-check.json','tests/fixtures/recorded-build.zip','tests/fixtures/orders-site/package.json','tests/fixtures/orders-site/site/index.html','tests/fixtures/orders-site/site/site.css',
  'docs/device-check.md','scripts/devices.mjs','scripts/notices.mjs',
  'client/bundle_windows.go','client/bundle_unix.go',
+ 'client/pending_expiry.go','client/pending_expiry_test.go',
  'client/transfer_test.go','client/profile_test.go','client/rtc_test.go','client/cmd/turnloop/main.go',
  'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
+ 'public/again.md','public/setup.md',
  'public/review.md','public/paired-review.md','public/check.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
  'public/start.md','public/llms.txt','public/sitemap.xml','docs/first-message.md',
  'public/recordings/en.mp4','public/recordings/en.vertical.mp4',
@@ -138,7 +141,7 @@ const items=[
  'worker/paddle.mjs','worker/ledger.mjs','worker/capacity.mjs','worker/pack-relay.mjs','worker/pricing.mjs','worker/store.mjs','worker/support.mjs',
  'public/details.mjs','public/details.css','tests/billing.test.mjs','tests/store.test.mjs','scripts/operator.mjs',
  'tests/compat/package.json','tests/compat/package-lock.json','tests/compat/roundtrip.mjs','tests/compat/codex.mjs','tests/try-hosts.mjs','tests/fixtures/orders-1.8.2.zip',
- 'tests/signals.test.mjs','tests/probe.test.mjs','tests/summary.test.mjs','tests/media.test.mjs','scripts/source.mjs','scripts/summary.mjs',
+ 'tests/signals.test.mjs','tests/probe.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/media.test.mjs','scripts/source.mjs','scripts/summary.mjs',
  'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/delivery-en.png','media/delivery-zh.png','media/delivery-mobile-en.png','media/delivery-mobile-zh.png','media/peerfinch.png'
 ];
 const files={};

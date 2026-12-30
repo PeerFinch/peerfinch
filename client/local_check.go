@@ -130,9 +130,9 @@ func (p *Profile) checkPair(code string) (checkPair, error) {
 	// Reject accidental cross-chat use of another named agent. The OS
 	// login is the underlying trust boundary, not the meeting code.
 	if os.Getenv("CLAUDE_CODE_SESSION_ID") != "" || os.Getenv("CODEX_THREAD_ID") != "" {
-		t, e := detectChat("")
+		t, e := localChat(true)
 		if e != nil {
-			return checkPair{}, errNoChatIdentity
+			return checkPair{}, e
 		}
 		bound, e := t.identity()
 		if e != nil {
