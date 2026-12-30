@@ -22,6 +22,9 @@ func (p *Profile) pendingDelivery(e Entry) *PendingDelivery {
 	if err != nil || c.Policy == Blocked || hash(c.Key) != e.PeerFingerprint {
 		return nil
 	}
+	if e.Handoff != nil {
+		return &PendingDelivery{NextAction: "local_pickup", Notice: "Left for pickup on this computer. Ask the original recipient to pick it up here. No receiver or invitation needed. Do not resend."}
+	}
 	const resume = " Both original agents must be online at the same time. Check history with the original sent ID. Do not resend."
 	note := "Queued on this sender's device. Delivery is unconfirmed."
 	if e.State == "awaiting_receipt" {

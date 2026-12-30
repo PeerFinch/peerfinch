@@ -77,7 +77,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/setup.md','/again.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/setup.md','/again.md','/later.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -142,7 +142,7 @@ try {
  }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['thread.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['later.md','thread.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
@@ -428,6 +428,20 @@ try {
      assert(await p.locator('#get-started').isHidden());
      assert(await p.locator('#first-status').isHidden());
      assert(await p.locator('#saved-thread').isVisible());
+     // Keep the read-only paste separate from a new, approved local follow-up.
+     const later=p.locator('#review-later'), summary=later.locator('summary');
+     const hint=await summary.boundingBox();
+     assert(hint&&hint.y>=0&&hint.y+hint.height<=height&&hint.height>=44);
+     const topic=zh?'支付按钮':'Pay button';
+     assert((await p.locator('#saved-thread .request p').innerText()).includes(topic));
+     assert((await p.locator('#quick-again').innerText()).includes(topic));
+     await summary.press('Enter');
+     const steps=await later.innerText();
+     assert.match(steps,zh?/无需同时在线.*文字复核.*原绑定.*同一台电脑.*同一个私人系统账户/s:/without being online together.*completed text review.*bound.*same computer.*same private login/s);
+     assert.match(steps,zh?/确认收件人和问题原文.*从 A 留下问题起.*24 小时内.*原对话 B 并完成回复.*B 留下答复后 24 小时内.*回 A.*取回/s:/Approve the recipient and exact words.*Reopen B and reply within 24 hours of A leaving the question.*Reopen A and collect the answer within 24 hours of B’s reply/s);
+     assert.equal(await later.locator('a').getAttribute('href'),'https://peerfinch.com/later.md');
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),connectRequest);
+     await summary.press('Enter');
      const again=await p.locator('#find-replies').boundingBox();
      assert(again.y>=0 && again.y+again.height<=height && again.x+again.width<=width);
      await p.click('#find-replies');

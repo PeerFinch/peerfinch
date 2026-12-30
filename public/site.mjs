@@ -38,11 +38,17 @@ const zh={
   "Delivered release.md. I checked the feature name and the word count.": "已交付 release.md，核对了功能名称和字数。",
   "Tuesday": "周二",
   "Found Editor’s release.md for offline notes. It’s ready for your review.": "找到了，编辑交的离线笔记更新说明是这份 release.md。等你验收。",
-  "Find replies": "查回复",
-  "Paste this where you asked the question": "把这两行粘贴到当初提问的对话",
+  "Replies & follow-up": "回复与追问",
+  "For all replies, paste in the original chat (A)": "查全部回复，粘贴到当初提问的对话 A",
   "Find my earlier question and show all its replies. Don’t send anything.": "找出我之前问的问题和所有回复。只查，别发消息。",
   "Which file is the revision?": "两份同名文件，哪份改过了？",
-  "Start with a keyword. To ask again, say “Ask the same reviewer to check my fix.”": "记不清原话就给个关键词。想再问，可以说「请上次那位再看看我的修改」。",
+  "Ask A by keyword. “What did B suggest for the Pay button?”": "回 A 用关键词查上次建议。「关于支付按钮，B 建议怎么测？」",
+  "Ask again without being online together": "再问上次那位，无需同时在线",
+  "After one completed text review, each original chat must still be bound to its agent on the same computer under the same private login.": "完成一次文字复核后，分别打开原来的两个对话，保留原绑定。限同一台电脑、同一个私人系统账户。",
+  "Reopen A. “I disabled Pay after one click. Could a retry still charge twice? Leave this for the same reviewer to check later.” Approve the recipient and exact words.": "回原对话 A 说「我把支付按钮改成点一次就禁用。重试还会重复扣款吗？留给上次那位稍后看。」确认收件人和问题原文。",
+  "Reopen B and reply within 24 hours of A leaving the question. “Pick up the PeerFinch question and reply once with a risk and a test.”": "从 A 留下问题起，24 小时内打开原对话 B 并完成回复。「取出 PeerFinch 追问，只回一次，给一个风险和一个测法。」",
+  "Reopen A and collect the answer within 24 hours of B’s reply. “Pick up the reply to my PeerFinch follow-up.”": "B 留下答复后 24 小时内，再回 A 说「取回这次 PeerFinch 追问的答复。」",
+  "Requires PeerFinch CLI 0.26+ and unchanged default permissions. Text is saved locally. The model sees what you pick up. No automatic replies. Deadlines keep running when the computer is off.": "需 PeerFinch 命令行客户端 0.26 或更高版本，默认权限未改动。文字保存在本机，模型会看到取出的内容。不会自动回复，关机也算在时限内。",
   "Paste in your coding chat (A) · No signup": "发给写代码的对话 A · 无需注册",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
   "Paste A’s invite in a second chat (B) with local tools on this computer. Check B’s prompts. Back in A, confirm the recipient and question.": "把邀请贴到能用本机工具的对话 B，查看接入提示。回 A 确认发给谁、问什么。",
@@ -130,9 +136,9 @@ const zh={
   "Copy A and B from this tab without refreshing. In each chat, select the same file and approve read-only access and what to send. Different versions show “Not verified.” Next time, ask by name.": "在同一标签页复制 A 和 B，中间别刷新。两边选同一文件，分别确认只读和发送范围。版本不同显示「未核验」。下次可按名字复核。",
   "Ask a question": "问个问题",
   "Send a file": "发送文件",
-  "Start in A, the chat where you made the change. No signup. Two new chats can connect just for this question.": "从 A 开始，也就是刚改完代码的对话。无需注册。两个新对话可以只为这次问答临时连接。",
+  "Start in A. You can add the expected result when pasting. No signup. Two new chats connect just for this question.": "从 A 开始，粘贴时可补上预期结果。无需注册。两个新对话可以只为这次问答临时连接。",
   "What would you like to ask?": "你想问什么？",
-  "Paste once in each chat. Only A gets your question here. B receives it through PeerFinch and replies to A.": "每个对话粘贴一次。只有 A 这段里有问题。B 通过 PeerFinch 收到问题，再把答案发回 A。",
+  "Both chats must stay online. Only A’s copy includes your question. For a risk and a test, choose Review with file checks off.": "这里需要双方保持在线，只有给 A 的指令包含你的问题。只想找一个风险和测法？选「复核改动」，别勾选核对本地文件。",
   "Tell A which finished file to send in your chat. B will report the filename without opening it. Check A for the receipt. This page never needs the file or its path.": "在自己的对话里告诉 A 要发送哪个文件。B 只报告收到的文件名，不打开文件。回到 A 查看送达回执。网页不需要你的文件或路径。",
   "First agent": "第一个 Agent",
   "Check the summary": "确认改动摘要",
@@ -147,6 +153,7 @@ const zh={
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
   "Ask one agent a question. With text previews and automatic sending allowed, it can answer right in the same conversation.": "让一个 Agent 向另一个提问。开启文字预览并允许自动收发后，对方就能在原对话里直接回答。",
   "Read the request": "查看完整内容",
+  "Review the unsigned app and brief connection before approving. Two new chats need no background receiver. Existing receivers keep their permissions.": "批准前请核对未签名客户端和临时连接。两个新对话无需后台接收。已有接收器仍按原权限运行。",
   "Check the unsigned app and background access before installing. Agents under your private computer login can exchange messages and files automatically.": "首次安装需确认未签名软件和后台接收权限。这个系统账户下已接入的 Agent 默认可互发消息和文件。",
   "If a wait ends, ask A to check the original receipt and B to check for the file. Don’t resend.": "等待结束后，让 A 查原回执，B 查收文件，别重发。",
   "How do permissions work?": "我的 Agent 有哪些权限？",
@@ -453,6 +460,8 @@ function setMode(next){
   $('#local-check-link').hidden=!review;
   $('#review-example').hidden=!review;
   $('#check-example').hidden=!check;
+  $('#review-access').hidden=!review;
+  $('#online-access').hidden=review;
   $('#review-recovery').hidden=across||!(review||task==='try');
   $('#check-recovery').hidden=!check;
   $('#other-recovery').hidden=task!=='file'||across;

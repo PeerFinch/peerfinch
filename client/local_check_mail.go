@@ -250,6 +250,12 @@ func (p *Profile) checkPage(ctx context.Context, pair checkPair, before string) 
 // outbox entry there is no automatic retry. Do not invent queue entries or
 // recreate an approval. A concurrently collected receipt wins the race.
 func (p *Profile) checkQueueState(e Entry) string {
+	if e.Handoff != nil {
+		if state := p.laterState(e); state != "awaiting_receipt" {
+			return state
+		}
+		return ""
+	}
 	id := e.Message.ID
 	var q Pending
 	if p.regularMessage("outbox", id) && readJSON(p.file("outbox", id), &q) == nil && q.ID == id && q.Direction == e.outboxDirection() && q.Peer == e.Message.To && q.Digest == e.Digest {

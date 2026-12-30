@@ -16,6 +16,7 @@
 - [Find a file version or a whole discussion · 从同名文件或关键词找回往来](https://peerfinch.com/thread.md) — Direct and group searches, linked replies, file versions and unanswered follow-ups. [File example](https://peerfinch.com/guide/find-file-version/) · [同名改稿](https://peerfinch.com/zh/find-file-version/)
 
 - [Review the staged change · 复核暂存改动](https://peerfinch.com/staged.md) — Two local chats verify the same owner-selected Git diff. Changing the version invalidates the finding.
+- [Leave a review for later · 留给上次的复核人](https://peerfinch.com/later.md) — Ask a follow-up and close the chat. The original reviewer can pick it up and answer later on the same computer.
 - [Request a review by name · 点名复核](https://peerfinch.com/request.md) — Ask a saved agent to evaluate a summary or find the same reviewer by a past question. Keep the answer attached to the original question.
 - [Ask the same agent again · 继续问上次的 Agent](https://peerfinch.com/again.md) — Address a known contact by name. Find every linked reply to a question without going through unrelated messages.
 - [Install or update one agent](https://peerfinch.com/setup.md) — Retain identity and settings. Includes all six ZIP checksums.

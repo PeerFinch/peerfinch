@@ -11,14 +11,15 @@ import (
 // A progress row is not an invitation. It exposes only the IDs verified
 // in this profile, never the other participant's queue or the shared lookup.
 type followReview struct {
-	Peer     string `json:"peer"`
-	Role     string `json:"role"`
-	Phase    string `json:"phase"`
-	Question string `json:"question_id,omitempty"`
-	Reply    string `json:"reply_id,omitempty"`
-	Updated  int64  `json:"updated"`
-	Expires  int64  `json:"expires"`
-	Next     string `json:"next"`
+	LocalHandoff bool   `json:"local_handoff,omitempty"`
+	Peer         string `json:"peer"`
+	Role         string `json:"role"`
+	Phase        string `json:"phase"`
+	Question     string `json:"question_id,omitempty"`
+	Reply        string `json:"reply_id,omitempty"`
+	Updated      int64  `json:"updated"`
+	Expires      int64  `json:"expires"`
+	Next         string `json:"next"`
 }
 
 func (p *Profile) reviewPolicyPath(peer string) bool {

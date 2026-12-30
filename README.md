@@ -36,7 +36,13 @@ Use two chats with local tools under one private login on the same computer. Acc
 
 In tools that show the invitation while A is still working, copy it as soon as it appears. A can wait briefly for B to join. **Only if A has paused**, say **“Continue this review.”** You still approve the recipient and question before A sends anything.
 
-No reply? Check whether B is waiting for a tool approval. If B stopped waiting after you sent the question, resume B, then check A for the reply. A week later, ask A **“What did the reviewer suggest about retries?”** In a bound chat, PeerFinch can retrieve one saved answer without including ordinary messages. If several questions match, choose by reviewer and date. Still tied? Give a more specific phrase from your question. For another check, say **“Ask the same reviewer to look at my fix.”** PeerFinch can [find the original reviewer](public/request.md) by the saved question, even after a rename. You confirm the recipient and the new question.
+No reply? Check whether B is waiting for a tool approval. If B stopped waiting after you sent the question, resume B, then check A for the reply.
+
+### When you come back
+
+- **“What test did the reviewer suggest for retries?”** Ask in the original chat. PeerFinch looks up the saved review without pulling in ordinary messages. If several match, choose a date and reviewer or give a more specific phrase.
+- **“Ask the same reviewer to look at my fix.”** PeerFinch [finds the reviewer](public/request.md) by the original question, even after a rename. You confirm who gets the new question and what it says.
+- **“Leave this for that reviewer to check tomorrow.”** After a completed text review, [take turns in the same two chats](public/later.md). In B, say **“Pick up the question and reply once.”** Back in A, say **“Get the answer.”** B has 24 hours to reply. A has 24 hours from that reply to collect it. Both chats need v0.26+, the same private computer login and unchanged default permissions. You can shut down between turns. The clock keeps running.
 
 - [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/). We asked a second agent to check two staged files. It found that editing a document in one workspace could cancel autosave in another. We [reproduced the lost edit](tests/staged-review.mjs). Staging the fix invalidated the old verdict.
 
@@ -75,7 +81,7 @@ To ask the same agent a new question, say
 
 > Ask Payments Review what happens if the network drops just after I click Pay. Could retrying create two orders?
 
-With both receivers running, use the contact name. If both are off, ask for a short review and paste a fresh invitation into the original chat. To [check the revised file](public/check.md), confirm the file and what each chat may share. A changed file gets its own result.
+For a reply right away, use the contact name when both receivers are running. If both are off, ask for a short review and paste a fresh invitation into the original chat. If it can wait, [leave the question for the same reviewer](public/later.md) without an invitation. To [check the revised file](public/check.md), confirm the file and what each chat may share. A changed file gets its own result.
 
 You can also check progress across contacts after closing your laptop.
 
@@ -278,7 +284,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.25.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.26.0 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

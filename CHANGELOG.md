@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.0 · Leave a review for later
+
+2026-12-30
+
+- Ask the same reviewer about a fix, then close the asking chat. In the original review chat, pick up the question and leave an answer. Return to the first chat to collect it. [How to hand off a review](https://peerfinch.com/later.md)
+- Use two bound chats that already completed a formal review under the same private OS login, with their original default permissions. No invitation to copy or receiver to restart. The reviewer has 24 hours to reply, then the asker has 24 hours to collect the answer. Text stays in local files. Both chats must use v0.26.0 or later.
+- Check who still needs to pick up a question or an answer. Multiple matches show names and dates first. A saved copy and a waiting item have separate states. Withdrawn and expired handoffs leave the active list. After a question closes without an answer, you can approve a revised question separately.
+- The first-run page now shows the permissions for the selected action. Two new chats can review a change without starting a background receiver.
+
 ## 0.25.0 · Find the review that changed your plan
 
 2026-12-30

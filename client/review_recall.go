@@ -77,6 +77,9 @@ func reviewHistory(ctx context.Context, p *Profile, in reviewReadInput) (reviewR
 			v.Phase = "not_found"
 		case page.answer == nil:
 			v.Phase = "no_saved_answer"
+			if page.Reviews[0].LocalHandoff {
+				v.SourceNotice += " Check local handoffs with review later. Only with permission, use review pickup for the exact question. No receiver or resend."
+			}
 		default:
 			v.Phase = "answer_received"
 			v.Answer = page.answer

@@ -15,6 +15,7 @@ const reviewRecentLimit = 12
 var errReviewRecentCursor = errors.New("use next_before from this agent's recent reviews or restart without before")
 
 type reviewRecentItem struct {
+	LocalHandoff   bool   `json:"local_handoff,omitempty"`
 	QuestionID     string `json:"question_id"`
 	Peer           string `json:"peer"`
 	DisplayName    string `json:"display_name,omitempty"`
@@ -213,7 +214,7 @@ func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, in 
 		if i > reviewRecentLimit {
 			return nil
 		}
-		item := reviewRecentItem{QuestionID: m.ID, Peer: m.To, Created: m.Created, State: e.State, OnDevice: peer.onDevice}
+		item := reviewRecentItem{LocalHandoff: e.Handoff != nil, QuestionID: m.ID, Peer: m.To, Created: m.Created, State: e.State, OnDevice: peer.onDevice}
 		q := recentReviewQuestion{reviewRecentItem: item, stamp: stamp, digest: e.Digest, named: m.NamedReview}
 		rows = slices.Insert(rows, i, q)
 		rows = rows[:min(len(rows), reviewRecentLimit+1)]
@@ -240,7 +241,7 @@ func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, in 
 func (q recentReviewQuestion) matchesAnswer(e Entry, stamp, pin string) bool {
 	m := e.Message
 	return m.ReplyTo == q.QuestionID && m.From == q.Peer && e.PeerFingerprint == pin &&
-		m.NamedReview == q.named && m.Created >= q.Created && m.Created-q.Created < reviewRetention &&
+		(e.Handoff != nil) == q.LocalHandoff && m.NamedReview == q.named && m.Created >= q.Created && m.Created-q.Created < reviewRetention &&
 		stamp == reviewStamp(m.ID, q.stamp)
 }
 
@@ -322,7 +323,7 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 		}
 		e, stamp := p.recentReviewMail(&reader, "sent", q.QuestionID)
 		pin := peers[q.Peer].pin
-		if e.Message.ReplyTo != "" || stamp != q.stamp || e.Digest != q.digest || e.PeerFingerprint != pin {
+		if (e.Handoff != nil) != q.LocalHandoff || e.Message.ReplyTo != "" || stamp != q.stamp || e.Digest != q.digest || e.PeerFingerprint != pin {
 			return empty, errFollowData
 		}
 		state, err := p.followState(e)

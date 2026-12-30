@@ -14,6 +14,17 @@ A named endpoint can run separately from the agent. One process owns its network
 
 Member communication is automatic unless restricted. An external friend cannot self-enroll through contact data. Enrollment and new contact reservations share an owner lock. Explicitly removed handles and keys are reserved. Owners can approve devices through the [online directory](accounts.md) or manually link verified public cards. An independent local pin remains in effect even when an online grant ends.
 
+## Taking turns on one computer
+
+A [local review handoff](../public/later.md) is a text follow-up to an answered PeerFinch review. The two original bound chats can run at different times, under one private operating-system login. Both sides must still recognize the same local identities and retain the original default contact settings. Each side independently verifies its own earlier question and matching reply before acting. A permission override, including blocking and subsequently unblocking, stops handoffs for this pair. Don't reset contact settings to continue.
+
+1. A reserves one follow-up for the previous question and B reserves one answer for this one. Repeating the same action can recover its original ID. Requests with changed text stop. After an unanswered handoff closes, the owner may approve a revised question with `--instead-of` and the closed question ID. A separate ID preserves the original history. An open pickup window or a saved answer prevents replacement. No invitation, normal transfer queue, chat wake, payment or remote account operation is involved.
+2. The owner's local `.review-later-v1` directory holds signed addresses in `pending.json` and one temporary plain-text body per pending letter. Like the saved histories, these files are readable by other programs running under that login. Use a private login. The model in a chat can see any text you choose to pick up there.
+3. Listing uses metadata. A recipient must select one item before opening it. The recipient checks the sender and text, saves the message in its own history, then signs a receipt. Only the receipt confirms storage. On an interrupted write an approved retry can finish the same operation. A withdrawal stops subsequent pickups but cannot retract a saved copy.
+4. B has 24 hours from A's question to pick it up and answer. A has 24 hours from B's answer to pick it up. The clock runs while the machine is off. A successful pickup or withdrawal removes the staged copy when possible. Expired items disappear from selection. A later write cleans up expired copies, so wall-clock expiry alone does not erase data. Sent and received histories, ID reservations and receipts persist. A can read a collected answer later with `review recall`.
+
+Use v0.26 or later in both chats. Older readers may show an interrupted delivery while waiting for a receipt. Check the original question on the current client before taking action. No receiving process starts for these steps. A person must resume each chat. There is no automatic response on wake.
+
 ## Group discussion and documents
 
 Each member keeps a local index scoped to its own profile. A group ID binds the creator’s public key fingerprint to a fresh nonce. Only a snapshot from that authenticated owner can change the roster or title. Membership binds the handle, full key fingerprint and revision when the member joined. Members can announce their own departure. A later invitation starts a new membership period.

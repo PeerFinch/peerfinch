@@ -241,6 +241,13 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 			return empty, err
 		}
 	}
+	for _, r := range v.Reviews {
+		if r.LocalHandoff {
+			if err := add(r.Peer, r.Updated); err != nil {
+				return empty, err
+			}
+		}
+	}
 	book := p.localNames()
 	for name, previous := range seen {
 		c, err := p.getFor(now, name)
@@ -280,7 +287,7 @@ func (p *Profile) localReadStatus(notice *string) *bool {
 	case running == nil:
 		*notice += " Local receiver state unknown. Missing local records cannot rule out a reply."
 	case !*running:
-		*notice += " Local receiver stopped. Show saved results. A missing reply or file may still be queued elsewhere. With consent resume this receiver, then recheck the same request when both sides are online. Never resend on a miss."
+		*notice += " Local receiver stopped. Show saved results. Local handoffs use review later and approved pickup without a receiver. For ordinary mail only, a missing reply or file may still be queued elsewhere. With consent resume this receiver, then recheck the same request when both sides are online. Never resend on a miss."
 	default:
 		*notice += " A running local receiver does not confirm a remote connection. Results cover saved records only."
 	}
@@ -293,6 +300,9 @@ func (p *Profile) savedMailStatus(h History) History {
 	var status string
 	h.Running = p.localReadStatus(&status)
 	h.ReceiverNotice = strings.TrimSpace(status)
+	if len(h.Messages) > 0 && !slices.ContainsFunc(h.Messages, func(m View) bool { return !m.LocalHandoff }) {
+		h.ReceiverNotice = "Local handoff. Check review later in the original chat. Approved pickup saves exactly one item. No receiver or invitation needed. Never resend."
+	}
 	return h
 }
 

@@ -1,6 +1,9 @@
 # Ask the same agent again
 
-Use the owner’s language. A lookup sends nothing. Saved results first. If endpoint_running is false, newer mail may be pending. Ask before restarting. Recheck when both are online. No invitation, sign-in, new identity or file access for lookups. Resume a live review at https://peerfinch.com/review.md
+A lookup sends nothing. Owner’s language. Saved results first. No new identity, sign-in or files.
+Same reviewer later or local_handoff? https://peerfinch.com/later.md
+Live https://peerfinch.com/review.md
+Ordinary mail if endpoint_running is false? Ask before restart. Recheck when both are online.
 Groups or file versions https://peerfinch.com/thread.md
 Private assignments https://peerfinch.com/private-tasks.md
 
@@ -10,9 +13,9 @@ In the original bound chat on v0.25.0+ use trusted `peerfinch review recall` dir
 
 ## Other requests
 
-Private MCP? Verify peerfinch_contacts.self and skip CLI. Else `peerfinch current` and `peerfinch as SELF status`. SELF is this chat. Stop on invalid or multiple host_session or conflict. Unbound? Prefer original chat. To restore on request (can_bind_here, v0.22+), `peerfinch agents --local`. Number self_alias + handle choices. Ask which to bind, even for one. Only with permission `peerfinch as SELF remember` and recheck current and status. No binding for read-only requests. CLI prefix `peerfinch as SELF`. Pass arguments as arrays.
+Private MCP? Verify peerfinch_contacts.self and skip CLI. Else `peerfinch current` and `peerfinch as SELF status`. SELF is this chat. Stop on invalid/multiple host_session or conflict. Unbound? Prefer original chat. To restore on request (can_bind_here, v0.22+), `peerfinch agents --local`. Number self_alias + handle choices. Ask which to bind, even for one. Only with permission `peerfinch as SELF remember` and recheck current and status. No binding for read-only requests. CLI prefix `peerfinch as SELF`. Pass arguments as arrays.
 
-Match one contact via contacts or peerfinch_contacts by handle, device and exchange. Stop if unsure. Never substitute or downgrade a review.
+Match contacts or peerfinch_contacts by handle, device and exchange. Stop if unsure. Never substitute or downgrade a review.
 
 Last reviewer (v0.22+)? `review recent` or peerfinch_review_read op recent. Page with next_before as before. Match original question_id and peer. Names change. Verify review_answer_id and reply_to. Keep existing requests on their route. New review? Check endpoint_running and peer_running. https://peerfinch.com/request.md
 

@@ -93,7 +93,7 @@ func (exchanges followExchanges) appendTo(v *followResult) error {
 }
 
 func (p *Profile) followState(e Entry) (string, error) {
-	if e.State == "received" && e.Message.To == p.self.Name || e.State == "delivered" {
+	if e.State == "received" && e.Message.To == p.self.Name || e.State == "delivered" && e.Handoff == nil {
 		return e.State, nil
 	}
 	id := e.Message.ID
@@ -154,6 +154,7 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 	active := map[string]Contact{}
 	pairs := map[string]*followPair{}
 	checks := followExchanges{}
+	later := laterProgress{}
 	var buf mailBuffer
 	var reader verifiedMailReader
 	var endpointHint string
@@ -224,6 +225,15 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 				continue
 			}
 			pair.activity.record(e, folder, state)
+			if e.Handoff != nil {
+				if err := p.addLaterRow(later, e, folder, name, state, a); err != nil {
+					return nil, err
+				}
+				// Keep the stopped count and exact history, without prompting a retry.
+				if state == "cancelled" || state == "expired" {
+					continue
+				}
+			}
 			if folder == "inbox" && e.Message.ReplyTo != "" && e.Message.ReplyTo != id {
 				p.linkFileReply(v, e, outgoing)
 			}
@@ -241,12 +251,12 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 				// Only ordinary deliveries share a receiver. A temporary
 				// review depends on its own invitation and receipt.
 				r.Next = endpointHint
-				if r.Next == "" || e.Foreground {
+				if r.Next == "" || e.Foreground || e.Handoff != nil {
 					r.Next = ""
 					e.State = state
 					if hint := p.pendingDelivery(e); hint != nil {
 						r.Next = hint.NextAction
-						if !e.Foreground {
+						if !e.Foreground && e.Handoff == nil {
 							endpointHint = r.Next
 						}
 					}
@@ -259,6 +269,9 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 			}
 			v.Deliveries = append(v.Deliveries, r)
 		}
+	}
+	if err := p.followLater(ctx, a, scope, later, v); err != nil {
+		return nil, err
 	}
 	if err := checks.appendTo(v); err != nil {
 		return nil, err

@@ -206,6 +206,11 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .start-picker button{min-height:40px;padding:7px 12px;border:1px solid transparent;border-radius:10px;line-height:1.25;font-size:15px;color:var(--soft);font-weight:600}
 .start-picker button:hover{color:var(--green)}
 .start-picker [aria-pressed=true]{background:#fff;color:#06604e;border-color:#d5e6dc;box-shadow:0 2px 5px #113e3614}
+#pick-again:lang(en){text-wrap:balance}
+#review-later{margin:0}
+#review-later summary{padding:11px 0;min-height:44px}
+#review-later ol{margin:10px 0;padding-inline-start:1.6em}
+#review-later li+li{margin-top:6px}
 .quick-label{font-size:15px;font-weight:600;margin-bottom:9px}
 .quick-help{font-size:14px;line-height:1.56;color:var(--soft);margin:10px 0 1px}
 .review-links{display:block}.review-links a{white-space:nowrap;color:var(--green);text-decoration:underline;text-underline-offset:3px}

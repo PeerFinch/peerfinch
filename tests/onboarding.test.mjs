@@ -10,6 +10,21 @@ const start = first('start.md');
 const upgrade = first('setup.md');
 const again = first('again.md');
 
+test('Local review defaults to brief access and ordinary questions explain online access', () => {
+  const page = readFileSync('public/index.html', 'utf8');
+  const site = readFileSync('public/site.mjs', 'utf8');
+  // The manual review is also the fallback if the interactive module never loads.
+  assert.match(page, /id="manual-review">\s*<p[^>]*>[^<]*add the expected result/);
+  assert.match(page, /id="review-access" data-translate>[^<]*unsigned app.*brief connection.*no background receiver.*Existing receivers/);
+  assert.match(page, /id="online-access" data-translate hidden>[^<]*background access/);
+  assert(site.includes("$('#review-access').hidden=!review") && site.includes("$('#online-access').hidden=review"));
+  assert.match(page, /id="review-note"[^>]*>[^<]*expected result/);
+  assert.match(page, /id="write-question"[\s\S]*?Both chats must stay online.*Only A’s copy.*Review with file checks off/);
+  assert.match(site, /粘贴时可补上预期结果/);
+  assert.match(site, /未签名客户端.*临时连接.*新对话无需后台接收.*已有接收器仍按原权限/);
+  assert.match(site, /双方保持在线.*只有给 A.*复核改动.*别勾选核对本地文件/);
+});
+
 test('The first 4 KiB include both roles, binding and resume, including offline in the skill', () => {
   const core = review.slice(review.indexOf('## One question'), review.indexOf('## Install')).trim();
   for (const step of ['owner', 'peerfinch_contacts.self', 'peerfinch_review', 'host_session', '--new-unbound NEW_HANDLE', 'Never guess, rejoin',
@@ -237,4 +252,18 @@ test('Account approval explains which agents can register and what happens on a 
   assert.match(ui,/64 per device.*每台设备最多登记 64 个/s);
   assert.match(ui,/including paused agents.*包含已暂停的/);
   assert.doesNotMatch(ui,/All current and future named agents under this computer login will join/);
+});
+
+test('A different-time review is discoverable without changing the first invitation or ordinary mail',()=>{
+  const later = first('later.md');
+  assert.equal(later,readFileSync('public/later.md','utf8'));
+  for (const guide of ['start.md','request.md','again.md','review.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md'])
+    assert(first(guide).includes('https://peerfinch.com/later.md'),guide);
+  for (const step of ['same private OS login','unchanged default permissions','One completed formal text review',
+    'No background listener or notification','previous_question_id','multiple_matches','Never create, switch or rebind',
+    'review leave --after LAST --to B --approved','question_left','24 hours from leaving','review later',
+    'review pickup --question Q --approved','question_received','review respond --question Q --to A --approved',
+    'answer_left','answer_received','answer.reply_to=Q','answer.id=review_answer_id','window_closed','Never resend','--instead-of Q','replaces_question_id=Q'])
+    assert(later.includes(step), step);
+  assert.doesNotMatch(later,/--online|--create-if-missing|peerfinch_send|review invite|review accept/);
 });

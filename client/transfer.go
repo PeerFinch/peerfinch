@@ -89,6 +89,9 @@ func (p *Profile) cancel(id string) error {
 	if readJSON(p.file("sent", id), &e) != nil || e.State == "delivered" {
 		return errors.New("no undelivered message")
 	}
+	if e.Handoff != nil {
+		return p.cancelLater(id)
+	}
 	// A cancellation cannot retract data already in flight. Keep the marker
 	// separate from the entry so a simultaneous state update cannot erase it.
 	if err := writeJSON(p.file("cancelled", id), true); err != nil {

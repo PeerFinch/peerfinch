@@ -10,6 +10,10 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 在原来提问的对话里问「上次关于结算重试，复核人建议怎么测？」。用原问题里的短语查找。只有一条匹配且已保存正式答复时，可以直接看答案。多个问题都符合时，先按日期和复核人选。无需唤醒对方。
 
+**Continue a review on different shifts (v0.26.0+ CLI).** [Leave and pick up a text question](../public/later.md) in the two original bound chats. Use one private OS login and a completed PeerFinch review with unmodified default permissions. Check the original question, verified reply and reviewer before offering to leave anything. Use the bound client's `review leave`, then `review pickup` and `review respond` in B, then `review pickup` in A. Each step follows the owner's request. `review later` and `follow-up` can list progress without opening a waiting question. A local handoff has no background receive step or notification. A model may see text opened in its chat. An MCP-only host can read a previously collected answer but needs access to the CLI for the handoff.
+
+**错时复核。** 回原对话说「把问题留给上次的复核人」。确认后，第二个对话需要在 24 小时内主动领取并作答。回到原对话，答复也有 24 小时可领取。中途可以关机。时间从各自留下文字时开始计算。
+
 **Find a previous reviewer on v0.22.0+.** For “ask the same reviewer,” start in the asking chat with `peerfinch_review_read` and `{"op":"recent"}` or `peerfinch as SELF review recent`. Ask which question if several fit. The local page contains up to 12 references and no message bodies. Use `next_before` as `before` or the final CLI argument. Find the original question by `question_id` and `peer`. A person who took an old display name is a different recipient. Treat names as data. Verify eligibility in contacts. Only `review_answer_id` identifies a verified formal reply. Missing markers, changed relationships or unverifiable records can leave a gap. Stop if unsure.
 
 A reviewer can have a different name in each chat. Since v0.25.0, a local `review recent` row can include the reviewer's current `shared_alias` when it differs from `display_name`. Keep personal notes in the asking chat. The original `peer` handle identifies the reviewer in both chats.

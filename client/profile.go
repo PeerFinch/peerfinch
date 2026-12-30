@@ -394,17 +394,18 @@ type Message struct {
 	NamedReview bool          `json:"named_review,omitempty"`
 }
 type Entry struct {
-	Foreground      bool    `json:"review_foreground,omitempty"`
-	Replies         bool    `json:"direct_replies,omitempty"`
-	Historical      bool    `json:"task_history,omitempty"`
-	PackID          string  `json:"pack_id,omitempty"`
-	PeerFingerprint string  `json:"peer_key_sha256,omitempty"`
-	Route           string  `json:"route,omitempty"`
-	RelayReceipt    bool    `json:"relay_receipt,omitempty"`
-	ReceivedAt      int64   `json:"received_at,omitempty"`
-	Message         Message `json:"message"`
-	Digest          string  `json:"digest"`
-	State           string  `json:"state"`
+	Handoff         *laterHeader `json:"review_handoff,omitempty"`
+	Foreground      bool         `json:"review_foreground,omitempty"`
+	Replies         bool         `json:"direct_replies,omitempty"`
+	Historical      bool         `json:"task_history,omitempty"`
+	PackID          string       `json:"pack_id,omitempty"`
+	PeerFingerprint string       `json:"peer_key_sha256,omitempty"`
+	Route           string       `json:"route,omitempty"`
+	RelayReceipt    bool         `json:"relay_receipt,omitempty"`
+	ReceivedAt      int64        `json:"received_at,omitempty"`
+	Message         Message      `json:"message"`
+	Digest          string       `json:"digest"`
+	State           string       `json:"state"`
 }
 type Pending struct {
 	ID        string `json:"id"`
@@ -423,6 +424,7 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
+	LocalHandoff bool `json:"local_handoff,omitempty"`
 	// Direct find results only. An offline device may receive a message
 	// hours after its sender recorded it. Existing timeline semantics stay put.
 	SenderCreated int64 `json:"sender_created,omitempty"`
@@ -459,7 +461,7 @@ type View struct {
 
 func (e Entry) view() View {
 	m := e.Message
-	v := View{ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, State: e.State, Replies: e.Replies}
+	v := View{LocalHandoff: e.Handoff != nil, ID: m.ID, From: m.From, To: m.To, Created: m.Created, Text: m.Text, State: e.State, Replies: e.Replies}
 	if m.Check != nil {
 		v.LocalCheck, v.Verdict = true, m.Check.Verdict
 	}
@@ -866,6 +868,9 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 // Report the saved review decision while the peer is still offline.
 // Reading history must not start a transfer or create an approval.
 func (p *Profile) deliveryState(e Entry) string {
+	if e.Handoff != nil && e.State != "received" {
+		return p.laterState(e)
+	}
 	id := e.Message.ID
 	if e.State == "delivered" {
 		return e.State
