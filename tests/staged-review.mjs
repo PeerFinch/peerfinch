@@ -2,6 +2,7 @@
 // and a cached Go build, or set PEERFINCH_BINARY to an existing client.
 // The two hosts and the reviewer's explicit conclusion are scripted.
 import assert from 'node:assert/strict';
+import {byName,byPair,makeAutosave,makeTabs,simulate} from './autosave.test.mjs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
@@ -11,44 +12,8 @@ import {setTimeout as pause} from 'node:timers/promises';
 
 // Stage text rendered from these trusted functions. Never import, evaluate
 // or execute anything from the index, worktree or another agent.
-const byName=(_workspace,file)=>file;
-const byPair=(workspace,file)=>JSON.stringify([workspace,file]);
-function makeAutosave(keyFor){
-  return (store,clock=globalThis)=>{
-    const pending=new Map();
-    return (workspace,file,text)=>{
-      const key=keyFor(workspace,file);
-      clock.clearTimeout(pending.get(key));
-      pending.set(key,clock.setTimeout(()=>{
-        pending.delete(key);
-        store(workspace,file,text);
-      },60));
-    };
-  };
-}
-function makeTabs(autosave){
-  return (store,clock)=>{
-    const save=autosave(store,clock);
-    return (workspace,file)=>({edit:text=>save(workspace,file,text)});
-  };
-}
 const source=key=>`${makeAutosave}\nexport const autosave = makeAutosave(${key});\n`;
 const tabs=`import { autosave } from './autosave.mjs';\n${makeTabs}\nexport const open = makeTabs(autosave);\n`;
-function simulate(key){
-  const writes=[],timers=new Set();
-  const clock={
-    setTimeout(fn,ms){assert.equal(ms,60);timers.add(fn);return fn},
-    clearTimeout(fn){timers.delete(fn)}
-  };
-  const open=makeTabs(makeAutosave(key))((...row)=>writes.push(row),clock);
-  const a=open('A','draft.md'),b=open('B','draft.md');
-  a.edit('A1');
-  a.edit('A2');
-  b.edit('B1');
-  assert.deepEqual(writes,[]);
-  for(const save of timers)save();
-  return writes;
-}
 
 const root=mkdtempSync(join(tmpdir(),'pf-staged-'));
 const home=join(root,'login'),empty=join(root,'empty');

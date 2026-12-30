@@ -15,6 +15,34 @@ var (
 	errRepliesCursor  = errors.New("use next_before from replies to this sent message and contact")
 )
 
+// Replies stay separate from the original receipt. Do not copy the
+// parent's text, files, other references or private labels into this view.
+type replyParentDelivery struct {
+	ID              string           `json:"id"`
+	To              string           `json:"to"`
+	State           string           `json:"state"`
+	PendingDelivery *PendingDelivery `json:"pending_delivery,omitempty"`
+}
+
+// This read already verified the parent against the pinned pair. Apply the
+// same queue and approval checks as find. Missing status must never hide an
+// independently verified reply, or turn an interrupted send into a retry.
+func (p *Profile) replyDelivery(parent Entry) *replyParentDelivery {
+	if parent.State != "delivered" || parent.Handoff != nil {
+		for _, folder := range []string{"pending", "outbox", "decisions", "cancelled"} {
+			if _, err := followDirExists(filepath.Join(p.path, folder)); err != nil {
+				return nil
+			}
+		}
+	}
+	state, err := p.followState(parent)
+	if err != nil {
+		return nil
+	}
+	parent.State = state
+	return &replyParentDelivery{ID: parent.Message.ID, To: parent.Message.To, State: state, PendingDelivery: p.pendingDelivery(parent)}
+}
+
 // Resolve the pinned contact before reading the inbox. A blocked or replaced
 // contact cannot reuse its previous handle to recover old correspondence.
 func (p *Profile) receivedPin(peer string) (string, error) {
@@ -181,8 +209,15 @@ func (p *Profile) incomingPage(ctx context.Context, peer, before string, filesOn
 		out.Messages = append(out.Messages, v)
 	}
 	if sentID != "" {
-		if parent, err := p.replyParent(peer, pin, sentID); err != nil || parent.Digest != digest {
+		parent, err := p.replyParent(peer, pin, sentID)
+		if err != nil || parent.Digest != digest {
 			return History{}, errSentLookup
+		}
+		out.ParentDelivery = p.replyDelivery(parent)
+		if out.ParentDelivery == nil {
+			out.Source += " Could not confirm the original delivery state. Do not resend."
+		} else {
+			out.Source += " parent_delivery describes the original send only. A receipt confirms storage. A reply may arrive before the receipt."
 		}
 	}
 	slices.Reverse(out.Messages)

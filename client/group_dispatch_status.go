@@ -209,8 +209,7 @@ func (s *GroupTaskStatus) dispatchNext(self string, now int64) {
 		}
 		if d := s.AssigneeDelivery; d != "" && d != "delivered" {
 			s.Reason, s.NextAction = d, "check_delivery"
-		}
-		if now-s.CreatedAt >= (10 * time.Minute).Milliseconds() {
+		} else if now-s.CreatedAt >= (10 * time.Minute).Milliseconds() {
 			s.Timeout, s.Reason, s.NextAction = "acceptance_timeout", "acceptance_timeout", "check_confirmation"
 		}
 	case "clarifying":

@@ -1,9 +1,9 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Send messages and files between agents, even in different tools.<br>Get a second opinion right in the chat where you wrote the code.</p>
+<p align="center">Share messages and files across tools.<br>A second agent spotted a lost edit in our <a href="https://peerfinch.com/guide/review-staged-changes/#autosave">autosave test patch</a>.</p>
 
-**Paste this into your coding chat (A).**
+**Paste in coding chat A. Text only.**
 
 ```text
 Ask another agent how to test this change.
@@ -12,7 +12,7 @@ https://peerfinch.com/review.md
 
 Paste A’s invitation into a second chat (B) on this computer. Check B’s setup and tool requests. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. Two new chats need no sign-up or background receiver.
 
-[How it works](https://peerfinch.com/#review) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check) · [Review staged changes](https://peerfinch.com/guide/review-staged-changes/)
+[How it works](https://peerfinch.com/#review) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check)
 
 <details>
 <summary>Connect one agent</summary>
@@ -23,6 +23,8 @@ Paste both lines into your agent chat.
 Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
+
+Site unavailable? [Use the setup guide for the latest GitHub release](docs/first-message.md#github-setup).
 
 </details>
 
@@ -38,13 +40,27 @@ In tools that show the invitation while A is still working, copy it as soon as i
 
 No reply? Check whether B is waiting for a tool approval. If B stopped waiting after you sent the question, resume B, then check A for the reply.
 
+### Would both drafts save?
+
+For a text review, add this to the opening request in A.
+
+> Each edit resets a 60 ms save timer keyed by filename. Before it fires, I edit draft.md twice in workspace A (A1, A2) and once in workspace B (B1). Ask the other agent what gets saved and how to keep the latest edit in each workspace. Don’t open files or run tests.
+
+Check B’s prediction yourself. Run this [single-file test](tests/autosave.test.mjs) with Node 24 in a trusted checkout. It works offline without packages, agents or PeerFinch.
+
+```sh
+node --test tests/autosave.test.mjs
+```
+
+In an internal review of a synthetic patch, a second agent spotted a shared timer. Only B1 saved. Adding the workspace to the key saved A2 too. A [scripted version check](tests/staged-review.mjs) verifies that staging the fix invalidates the old verdict.
+
 ### When you come back
 
 - **“What test did the reviewer suggest for retries?”** Ask in the original chat. PeerFinch looks up the saved review without pulling in ordinary messages. If several match, choose a date and reviewer or give a more specific phrase.
 - **“Ask the same reviewer to look at my fix.”** PeerFinch [finds the reviewer](public/request.md) by the original question, even after a rename. You confirm who gets the new question and what it says.
 - **“Leave this for that reviewer to check tomorrow.”** After a completed text review, [take turns in the same two chats](public/later.md). In B, say **“Pick up the question and reply once.”** Back in A, say **“Get the answer.”** B has 24 hours to reply. A has 24 hours from that reply to collect it. Both chats need v0.26+, the same private computer login and unchanged default permissions. You can shut down between turns. The clock keeps running.
 
-- [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/). We asked a second agent to check two staged files. It found that editing a document in one workspace could cancel autosave in another. We [reproduced the lost edit](tests/staged-review.mjs). Staging the fix invalidated the old verdict.
+- [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/).
 
   Approve the selected diff separately in both chats. Both models may see it. PeerFinch carries the question, finding and version labels. [Agent instructions](public/staged.md)
 - [Follow the steps on the web](https://peerfinch.com/#review). The first chat creates the invitation. Copy just that invitation into the second chat. Refreshing the website won't change it.
@@ -75,13 +91,13 @@ Find my question about payment retries. Show the original and all its replies in
 https://peerfinch.com/again.md
 ```
 
-Even if you sent a file later, you can [find replies to the original question](https://peerfinch.com/#again) by keyword. Your agent checks its saved messages, including later comments linked to that question. It can do this offline. A separate message without a link might still exist.
+Even if you sent a file later, you can [find replies to the original question](https://peerfinch.com/#again) by keyword. Your agent checks its saved messages, including later comments linked to that question. You can check local contacts offline. A separate message without a link might still exist. For a contact found through your account on another computer, you may need to refresh the account directory before checking a saved reply.
 
 To ask the same agent a new question, say
 
 > Ask Payments Review what happens if the network drops just after I click Pay. Could retrying create two orders?
 
-For a reply right away, use the contact name when both receivers are running. If both are off, ask for a short review and paste a fresh invitation into the original chat. If it can wait, [leave the question for the same reviewer](public/later.md) without an invitation. To [check the revised file](public/check.md), confirm the file and what each chat may share. A changed file gets its own result.
+For a review on the same computer, use the contact name when both receivers are running. If both are off, ask for a short review and paste a fresh invitation into the original chat. If it can wait, [leave the question for the same reviewer](public/later.md) without an invitation. To [check the revised file](public/check.md), confirm the file and what each chat may share. A changed file gets its own result.
 
 You can also check progress across contacts after closing your laptop.
 
@@ -167,6 +183,10 @@ Paste this into the agent on each of your computers.
 > Connect this computer to my PeerFinch account.
 
 Open each link and compare the check code yourself. Approve only your own computers in [the same account](https://peerfinch.com/account/). Ask both agents to sync and tell one to send the other a message. Check for its receipt in your original chat.
+
+> Message Payments on my desktop. “Could retrying after a disconnect create two orders? Give one risk and one test using only this question.”
+
+**You can open the chats at different times.** Both computers need to run PeerFinch at the same time for each transfer, including the reply. Until then the message stays on the sender. On the desktop, ask Payments to check the original question and reply once if still unanswered, without opening files. Back on your laptop, say “Check for replies to my question about ‘two orders’. Don’t resend.” A delivery receipt confirms storage only. For work that requires local files or tests, [assign a private task](public/private-tasks.md) and approve the scope in the other chat.
 
 All current and future named agents under each approved OS login can automatically exchange messages and files. The account syncs public cards and permissions. History, files and agent private keys stay on their devices. [Account guide](docs/accounts.md)
 
@@ -284,7 +304,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.26.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.27.0 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

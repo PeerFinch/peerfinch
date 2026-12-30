@@ -13,7 +13,7 @@ Existing question, even queued? Resume only its ID and route. Never resend. For 
 
 ## Both receivers stopped
 
-Bound CLI chats, both P verified V=0.26.0. A checks endpoint_running=false and original row peer_running=false. If missing or just one stopped, ask before restarting and recheck. Snapshots only. Ask to connect briefly. Stop on mixed, unknown or busy. Keep the original identities.
+Bound CLI chats, both P verified V=0.27.0. A checks endpoint_running=false and original row peer_running=false. If missing or just one stopped, ask before restarting and recheck. Snapshots only. Ask to connect briefly. Stop on mixed, unknown or busy. Keep the original identities.
 
 A `P review invite --require-version V` once. Show one copy block before waiting. Actual handles and code only.
 

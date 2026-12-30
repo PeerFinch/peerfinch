@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	errReviewEntryUsage   = errors.New("use review invite or review accept CODE --from HANDLE, with --require-version VERSION and optionally --create-if-missing or --new-unbound NEW_HANDLE. Only accept supports --foreground SECONDS")
+	errReviewEntryUsage   = errors.New("use review invite or review accept CODE --from HANDLE, with --require-version VERSION and optionally --create-if-missing or --new-unbound NEW_HANDLE. Only accept supports --foreground SECONDS. A dedicated interactive terminal can add --reply-once-approved for one authorized answer")
 	errReviewEntryVersion = errors.New("unexpected PeerFinch version. Verify the approved client before proceeding")
 	errReviewUnbound      = errors.New("no stable host session. Use only this chat's own verified as HANDLE. For an approved new identity, explicitly use --new-unbound NEW_HANDLE once")
 	errReviewInProgress   = errors.New("a previous review is still open. Resume its original code in this chat. Use as SELF review invite only for a deliberately separate question")
@@ -34,13 +34,14 @@ func (p *Profile) receivedReviewAnswer(r reviewInvitation, key string) bool {
 	return err == nil && question != nil
 }
 
-// Only the CLI can enter this path. The command accepts no question,
-// answer, file, ordinary connection, account switch or alert operation.
+// Only the CLI can enter this path. A single interactive reply needs its
+// own explicit flag, a stable chat and an exact question received here.
 type reviewEntryOptions struct {
-	request reviewRequest
-	create  bool
-	unbound string
-	wait    time.Duration
+	request   reviewRequest
+	create    bool
+	replyOnce bool
+	unbound   string
+	wait      time.Duration
 }
 
 func parseReviewEntry(args []string) (reviewEntryOptions, error) {
@@ -66,6 +67,9 @@ func parseReviewEntry(args []string) (reviewEntryOptions, error) {
 			}
 			checked = true
 			tail = tail[2:]
+		case tail[0] == "--reply-once-approved" && r.op == "accept" && !opts.replyOnce:
+			opts.replyOnce = true
+			tail = tail[1:]
 		case tail[0] == "--create-if-missing" && !opts.create:
 			opts.create = true
 			tail = tail[1:]
@@ -84,7 +88,7 @@ func parseReviewEntry(args []string) (reviewEntryOptions, error) {
 			return opts, errReviewEntryUsage
 		}
 	}
-	if !checked {
+	if !checked || opts.replyOnce && (opts.wait == 0 || opts.unbound != "") {
 		return opts, errReviewEntryUsage
 	}
 	return opts, nil
@@ -287,6 +291,21 @@ func reviewEntry(ctx context.Context, args []string, out io.Writer) error {
 	default:
 		return state.identityError()
 	}
+	if opts.replyOnce {
+		if state != sessionSingle {
+			return errReviewUnbound
+		}
+		tty, err := openReviewTerminal(os.Stdin)
+		if err != nil {
+			return err
+		}
+		return opts.interactive(ctx, t, tty, args[1], out)
+	}
+	return opts.receive(ctx, t, state, nil, "", out)
+}
+
+func (opts reviewEntryOptions) receive(ctx context.Context, t chatTarget, state hostSession, tty reviewTerminal, code string, out io.Writer) error {
+	until := time.Now().Add(opts.wait)
 	p, v, created, err := opts.begin(ctx, t)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -297,7 +316,19 @@ func reviewEntry(ctx context.Context, args []string, out io.Writer) error {
 	// A repeated claim returns the existing pairing only. Resuming a
 	// previous exchange is a separate, explicit read of the original code.
 	if opts.wait != 0 && !v.Reused {
-		v, err = p.runReview(ctx, reviewRequest{op: "read", key: opts.request.key, foreground: opts.wait, questionOnly: true})
+		wait := opts.wait
+		if tty != nil {
+			// The invitation is already claimed. Report that fact before
+			// waiting for the asker, separately from permission to write.
+			if err := opts.reportPair(v, out); err != nil {
+				return fmt.Errorf("accepted as @%s. Check this review in the same chat. Do not rejoin: %w", p.self.Name, err)
+			}
+			wait = time.Until(until)
+		}
+		if wait <= 0 {
+			return errReviewReplyInput
+		}
+		v, err = p.runReview(ctx, reviewRequest{op: "read", key: opts.request.key, foreground: wait, questionOnly: true})
 		if err != nil {
 			return fmt.Errorf("accepted as @%s. Resume with as %s review read and the original code. Do not rejoin: %w", p.self.Name, p.self.Name, err)
 		}
@@ -307,6 +338,9 @@ func reviewEntry(ctx context.Context, args []string, out io.Writer) error {
 		if a, e := loadOwner(p.owner); e == nil {
 			result.AccountNotice = p.enrollmentNotice(a)
 		}
+	}
+	if tty != nil && opts.interactiveQuestion(result) {
+		return opts.reply(ctx, t, p, tty, code, result, until, out)
 	}
 	return json.NewEncoder(out).Encode(result)
 }

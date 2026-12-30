@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>提交前，让另一个 AI Agent 复核暂存改动 · PeerFinch</title>
+<title>提交前，让另一个助手复核暂存改动 · PeerFinch</title>
 <meta name="description" content="工作区已经改对了，这次提交里也改对了吗？让两个对话各自核对你选中的暂存改动。答案回来时，再确认版本是否一致。">
 <link rel="canonical" href="https://peerfinch.com/zh/review-staged-changes/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/review-staged-changes/">
@@ -11,9 +11,11 @@
 <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/review-staged-changes/">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://peerfinch.com/zh/review-staged-changes/">
-<meta property="og:title" content="提交前，让另一个 AI Agent 复核暂存改动">
+<meta property="og:title" content="提交前，让另一个助手复核暂存改动">
 <meta property="og:description" content="工作区已经改对了，这次提交里也改对了吗？让两个对话各自核对你选中的暂存改动。答案回来时，再确认版本是否一致。">
-<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://peerfinch.com/zh/delivery.png">
+<meta property="og:image:alt" content="复核示例。另一个助手给出测法，答复回到写代码的对话。">
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
@@ -23,7 +25,7 @@
 </head>
 <body>
 <header class="top wrap">
-  <a class="brand" href="/?lang=zh"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
   <nav aria-label="复核指南">
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/guide/review-staged-changes/" lang="en" hreflang="en">English</a>
@@ -42,8 +44,8 @@
         <span id="copied-a" role="status"></span>
         <p class="note">同一台电脑、同一系统用户下的两个对话，无需注册。 <a href="#reviewer">接入复核的对话</a></p>
       </div>
-      <figure class="sample">
-        <figcaption>自动保存 <span>受控测试 · 两个工作区</span></figcaption>
+      <figure class="sample" id="autosave">
+        <figcaption>自动保存 <span>内部测试 · 合成补丁</span></figcaption>
         <div>
           <h2>两份文件都叫 draft.md</h2>
           <p>在自动保存触发前，先在工作区 A 连改两次，再去 B 改一次。</p>
@@ -51,7 +53,7 @@
         </div>
         <div class="finding">
           <h2>复核发现 A 的编辑会丢失</h2>
-          <p>计时器只按文件名区分。B 开始编辑时，取消了 A 还没执行的保存。把工作区也加进标识里。</p>
+          <p>计时器只看文件名，B 取消了 A 的保存。把工作区也计入标识。<a href="#reproduce">自己复现</a></p>
         </div>
         <div class="result">
           <div><p class="signal">修复前</p><strong class="lost">仅保存 B1</strong></div>
@@ -84,19 +86,21 @@
       </div>
     </section>
 
-    <section>
-      <h2>我们怎么验证的</h2>
+    <section id="reproduce">
+      <h2>离线复现漏存</h2>
       <div>
-        <p>我们给另一个独立 Agent 看了两份合成的暂存改动，它找出了共用计时器的问题。我们用测试复现了编辑丢失，修复后又跑了一遍。重新暂存后，PeerFinch 没把旧结论当成新版本的结果。</p>
-        <p><a href="https://github.com/PeerFinch/peerfinch/blob/v0.19.0/tests/staged-review.mjs">在 GitHub 看可复现的测试</a></p>
-        <p class="note">公开脚本用预设的复核意见检查版本处理。这里的结果来自内部测试。</p>
+        <p>用 Node 24 在可信的仓库副本里运行这个<a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/autosave.test.mjs">单文件测试</a>。无需装包、接入 Agent 或启动 PeerFinch。</p>
+        <p><code>node --test tests/autosave.test.mjs</code></p>
+        <p>先让 B 用另一个文件名，A2 和 B1 都能保存。改成同名，只剩 B1。加入工作区后，A2 和 B1 都保住了。</p>
+        <p>我们又按复核 Agent 的建议测了一次。先在 A 改一份草稿，20 毫秒后去 B 改同名草稿。再过 60 毫秒，修复后两份草稿各保存了一次。</p>
+        <p class="note">独立 Agent 从合成的暂存改动中找出了共用计时器的问题。另一个<a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/staged-review.mjs">版本测试</a>用预设的复核意见验证，重新暂存修复后，旧结论不再适用。两者都是内部测试。</p>
         <p>只想分享一段简短说明？ <a href="/zh/agent-code-review/">问问该怎么测</a></p>
       </div>
     </section>
   </article>
 </main>
 <footer class="wrap">
-  <a class="brand" href="/?lang=zh">PeerFinch</a>
+  <a class="brand" href="/zh/">PeerFinch</a>
   <a href="https://github.com/PeerFinch/peerfinch/issues/1">告诉我们用得怎么样</a>
 </footer>
 </body>

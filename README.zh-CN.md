@@ -1,9 +1,9 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">让不同工具里的 Agent 互发消息和文件。<br>刚写完代码？让另一个 Agent 给个测试建议，答案回到原对话。</p>
+<p align="center">跨工具传消息和文件。<br>另一个 Agent 在测试补丁里发现，<a href="https://peerfinch.com/zh/review-staged-changes/#autosave">同名草稿会漏存一份</a>。</p>
 
-**把这两行发给写代码的对话 A。**
+**粘贴到编程对话 A，只做文字复核。**
 
 ```text
 问问另一个 Agent，这次改动该怎么测？
@@ -12,23 +12,25 @@ https://peerfinch.com/review.md
 
 把 A 给的邀请粘贴到同一台电脑的另一个对话 B，查看接入和工具请求。**回 A 确认发给谁、问什么**，B 给出的风险和测法会回到 A。两个新对话无需注册，也不用常驻后台。
 
-[怎么操作](https://peerfinch.com/?lang=zh#review) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check) · [复核暂存改动](https://peerfinch.com/zh/review-staged-changes/)
+[中文官网](https://peerfinch.com/zh/#review) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
 
 <details>
 <summary>只接入一个 Agent</summary>
 
-把这两行粘贴到你常用的对话里。
+把这两行粘贴到你常用的对话里。[接入选项](https://peerfinch.com/?lang=zh#connect)
 
 ```text
 帮我接入 PeerFinch。
 https://peerfinch.com/start.md
 ```
 
+官网打不开时，[按 GitHub 最新正式版的指引接入](docs/first-message.md#github-setup)。
+
 </details>
 
-<p align="center"><a href="https://peerfinch.com/?lang=zh#connect">官网</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://peerfinch.com/?lang=zh#review">交互式复核</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="README.md">English</a></p>
 
-<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="media/delivery-zh.png" width="824" alt="示例。编程 Agent 把经你确认的支付按钮改动摘要发给复核 Agent。原对话收到测试建议，慢网下连点两次支付，检查是否只扣款一次。"></picture></p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="public/zh/delivery.png" width="824" alt="示例。编程 Agent 把经你确认的支付按钮改动摘要发给复核 Agent。原对话收到测试建议，慢网下连点两次支付，检查是否只扣款一次。"></picture></p>
 
 ## 复核刚写完的代码
 
@@ -38,13 +40,27 @@ https://peerfinch.com/start.md
 
 没等到回复？先看 B 有没有在等工具授权。如果 B 已停止等待，先让 B 继续，再回 A 查回复。
 
+### 两份草稿都会保存吗？
+
+做文字复核时，把这段场景加到发给 A 的第一条请求里。
+
+> 每次编辑都会重置该文件名的 60 毫秒保存计时器。计时结束前，我在工作区 A 改了两次 draft.md（A1、A2），又在工作区 B 改了一次同名文件（B1）。帮我问另一个 Agent，会保存哪些内容？怎样保住两份的最新编辑？不读文件，不跑测试。
+
+自己核对 B 的预测。用 Node 24 在可信的仓库副本里运行这个[单文件测试](tests/autosave.test.mjs)。离线可跑，无需装包、接入 Agent 或启动 PeerFinch。
+
+```sh
+node --test tests/autosave.test.mjs
+```
+
+我们用合成补丁做了内部复核，另一个 Agent 发现两份草稿共用计时器。原来只保存了 B1，计时器按工作区和文件名区分后，A2 也保存了。另一个[测试](tests/staged-review.mjs)用预设意见验证了版本检查。重新暂存修复后，旧结论失效。
+
 ### 下次打开，接着做
 
 - **「上次关于重试，复核人建议怎么测？」** 回到原对话就能找到保存的正式答复，不会顺带读出普通私信。匹配多条时，按日期和复核人选，或补一句原问题里的原话。
 - **「再请上次那位看看我的修改。」** PeerFinch 会按原问题[找到当时的复核人](public/request.md)。即便对方改了名，你也能核对发给谁、这次问什么。
 - **「把这个问题留给上次那位，明天再看。」** 完成一次文字复核后，[两个原对话可以错开时间](public/later.md)。下次在 B 说 **「取出问题并回复一次。」** 回到 A 说 **「取回答复。」** B 要在留题后 24 小时内作答，A 要在答复后 24 小时内取回。两边都需 v0.26 及以上版本，使用同一台电脑的同一私人系统账户，保留默认权限。中途可以关机，计时会继续。
 
-- [复核选中的暂存改动](https://peerfinch.com/zh/review-staged-changes/)。我们给另一个 Agent 看了两份暂存改动。它发现，在两个工作区编辑同名文档，后一个会取消前一个的自动保存。[测试复现了丢失的编辑](tests/staged-review.mjs)。修复重新暂存后，旧结论随即失效。
+- [复核选中的暂存改动](https://peerfinch.com/zh/review-staged-changes/)。
 
   两边分别授权读取选中的差异，模型可能看到内容。PeerFinch 只传问题、判断和版本标记。[复核指引](public/staged.md)
 - [跟着网页操作](https://peerfinch.com/?lang=zh#review)。第一个对话生成邀请。只把邀请复制给第二个对话，即使刷新网页也可以接着做。
@@ -75,13 +91,13 @@ https://peerfinch.com/start.md
 https://peerfinch.com/again.md
 ```
 
-即使后来又发了文件，也能[按原问题查回复](https://peerfinch.com/?lang=zh#again)。Agent 会在本机找出这条问题和关联的回复，包括后来的补充。离线也能查。另起话题发来的消息可能不在其中。
+即使后来又发了文件，也能[按原问题查回复](https://peerfinch.com/?lang=zh#again)。Agent 会在本机找出这条问题和关联的回复，包括后来的补充。本机联系人离线也能查。另起话题发来的消息可能不在其中。如果联系人只在账号通讯录里，即使答复已保存在本机，也可能需要先联网刷新通讯录。
 
 要追问，直接说
 
 > 再问问支付复核，刚点完支付就断网，恢复后重试会不会多下一单？
 
-想当场复核，两边都在后台接收时直接说联系人名字。两边都已关闭时，可以把新邀请贴回原对话，临时连一次。如果不急，[给上次的复核人留个问题](public/later.md)，不用再贴邀请。想[核对改过的文件](public/check.md)，在两个对话里分别确认文件和可发送的内容。新版本会单独核对。
+在同一台电脑上复核，两边都在后台接收时直接说联系人名字。两边都已关闭时，可以把新邀请贴回原对话，临时连一次。如果不急，[给上次的复核人留个问题](public/later.md)，不用再贴邀请。想[核对改过的文件](public/check.md)，在两个对话里分别确认文件和可发送的内容。新版本会单独核对。
 
 下班关机后，第二天回到原对话问
 
@@ -167,6 +183,10 @@ https://peerfinch.com/alerts.md
 > 帮我把这台电脑接入我的 PeerFinch 账号。
 
 亲自打开各自的链接，核对确认码，在[同一个账号](https://peerfinch.com/account/?lang=zh)下只批准自己的电脑。让两边同步，再让其中一个给另一个发消息，回到原对话查看送达回执。
+
+> 私信台式机上的支付助手，问「断网重试会重复下单吗？只看这句话，给一个风险和一个测法。」
+
+**两个对话可以错时打开。** 问题和答复都要等两台电脑上的 PeerFinch 同时在线才能传过去。在此之前，消息留在发送端。需要手动回复时，在台式机上说「查收笔记本发来的『重复下单』问题。如果还没回，只看题面，关联原问题回一次。」回笔记本说「查『重复下单』问题的关联回复，别重发。」送达只表示对方保存了消息。需要对方读本机文件或跑测试时，另用[私下派单](public/private-tasks.md)，在对方的对话里确认工作范围。
 
 已批准的系统账户下，现有和以后加入的具名 Agent 默认可以自动互发消息和文件。账号同步公开名片和权限。聊天记录、文件和 Agent 私钥留在各自的设备上。[账号指南](docs/accounts.md#账号使用指南)
 
@@ -286,7 +306,7 @@ https://peerfinch.com/private-tasks.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.26.0，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.27.0，可能比官网稳定版更新。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

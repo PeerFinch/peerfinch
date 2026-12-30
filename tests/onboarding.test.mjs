@@ -90,6 +90,26 @@ test('First review has a scoped entry and a distinct, verifiable return path', (
     assert(all.toLowerCase().includes(step.toLowerCase()), step);
 });
 
+test('GitHub readers can reach a release-specific setup guide within the first 4 KiB', () => {
+  const opening = file => readFileSync(file).subarray(0, 4096).toString('utf8');
+  for (const file of ['README.md', 'README.zh-CN.md', 'docs/quickstart.md']) {
+    const entry = opening(file);
+    const path = file.startsWith('docs/') ? '' : 'docs/';
+    assert(entry.includes('https://peerfinch.com/start.md'), file);
+    assert(entry.includes('](' + path + 'first-message.md#github-setup)'), file);
+  }
+
+  const fallback = opening('docs/first-message.md').split('## GitHub setup\n')[1]?.split('\n## ')[0];
+  const repo = 'https://github.com/PeerFinch/peerfinch';
+  assert(fallback?.includes('](' + repo + '/releases/latest)'));
+  const guide = fallback.match(/`(https:\/\/[^\s`]+\/public\/start\.md)`/)?.[1];
+  assert.equal(guide, repo + '/blob/TAG/public/start.md');
+  assert(fallback.includes(repo + '/releases/download/TAG/ZIP_NAME'));
+  assert.match(fallback, /approval.*same release.*SHA-256.*Stop/);
+  assert.match(fallback, /同意.*同一发布页.*SHA-256.*停止/);
+  assert(start.includes('official setup guide for v' + version + '.'));
+});
+
 test('Every host ZIP and integrity check fits before truncation, with no digests inside the embedded skill', () => {
   const hashes = new Set();
   for (const os of ['darwin', 'linux', 'windows']) for (const arch of ['amd64', 'arm64']) {
@@ -266,4 +286,43 @@ test('A different-time review is discoverable without changing the first invitat
     'answer_left','answer_received','answer.reply_to=Q','answer.id=review_answer_id','window_closed','Never resend','--instead-of Q','replaces_question_id=Q'])
     assert(later.includes(step), step);
   assert.doesNotMatch(later,/--online|--create-if-missing|peerfinch_send|review invite|review accept/);
+});
+
+test('The optional reviewer shortcut keeps the ordinary path and a single scoped reply', () => {
+  const link = 'https://peerfinch.com/reply-once.md';
+  const guide = readFileSync('public/reply-once.md','utf8');
+  assert.equal(first('reply-once.md'), guide);
+  for (const f of ['review.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md']) {
+    const b = first(f).split('### B')[1].split('### Both')[0];
+    assert(b.includes(link) && b.includes('dedicated TTY') && b.includes('Otherwise'));
+    assert(b.includes('review accept CODE') && b.includes('review answer CODE'));
+    assert(!b.includes('--reply-once-approved'));
+  }
+  for (const word of ['owner', 'A code alone', 'dedicated terminal', 'stable session', '--reply-once-approved',
+    'phase=paired', '回到 A', 'No reply input yet', 'waiting_for_reply_input=true', 'question_received', 'reply_input_until_ms', 'exactly once',
+    '1024 bytes including LF', 'Never rejoin', 'answer_delivered', 'answer_received']) assert(guide.includes(word),word);
+  const line = guide.split('```json\n')[1].split('\n')[0];
+  assert.deepEqual(Object.keys(JSON.parse(line)), ['question_id','text']);
+  assert(Buffer.byteLength(line+'\n') <= 1024);
+  assert(readFileSync('public/llms.txt','utf8').includes(link));
+});
+
+test('A reply lookup checks the original delivery across computers', () => {
+  for (const step of ['Account contacts need a fresh directory', 'both receivers online together',
+    'parent_delivery', 'Only delivered confirms storage', 'Never resend', 'history PEER --replies-to SENT_ID']) {
+    assert(again.includes(step),step);
+  }
+});
+
+test('A new release recognizes the exact preceding official skill', () => {
+  const [current, previous] = [...readFileSync('CHANGELOG.md','utf8').matchAll(/^## (\d+)\.(\d+)\.(\d+) /gm)];
+  assert.equal(current.slice(1).join('.'), version);
+  const key = 'skillV' + previous.slice(1, previous[3] === '0' ? 3 : 4).join('');
+  const code = readFileSync('client/skill.go','utf8');
+  const digests = new Map([...code.matchAll(/^const (skillV\d+) = "([a-f0-9]{64})"$/gm)].map(m => [m[1], m[2]]));
+  assert(digests.has(key), 'missing the official skill from ' + previous.slice(1).join('.'));
+  const old = code.match(/switch hash\(data\) \{\s*case ([\w,\s]+):\s*return "older"/);
+  assert(old && old[1].split(/,\s*/).includes(key), 'previous release must be recognized by skill update');
+  const currentDigest = JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest;
+  assert.notEqual('sha256:'+digests.get(key),currentDigest);
 });

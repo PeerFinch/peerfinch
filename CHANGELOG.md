@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.27.0 · Finish a review with fewer trips between chats
+
+2026-12-30
+
+- In a chat that can write to a dedicated interactive terminal, let the reviewer [accept one question and send one approved text reply](https://peerfinch.com/reply-once.md) in the same foreground process. Return to the asking chat to approve who gets the question and read the result there. Regular accept and answer commands still work.
+- On a new interactive match, the reviewer immediately sees that the chats are paired. Input stays closed until the actual question arrives.
+- [Look up a reply from another device](https://peerfinch.com/again.md). The original delivery state now appears next to replies, even when the reply list is empty. A task still waiting to reach the other agent keeps its delivery status after ten minutes.
+- The [Chinese starting page](https://peerfinch.com/zh/) now includes both requests in the HTML, so you can copy them without JavaScript.
+- Upgrade an official v0.26.0 skill in place. Locally edited copies stay untouched.
+- Ask what needs your attention across days. The guides now distinguish a saved item from a question or answer still waiting for pickup, even when names are on another page.
+- [See an edit disappear](https://peerfinch.com/guide/review-staged-changes/#autosave) when two workspaces share one save timer. Run the offline regression suggested by an independent agent that reviewed the sample patch.
+
 ## 0.26.0 · Leave a review for later
 
 2026-12-30

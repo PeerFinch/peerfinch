@@ -36,6 +36,11 @@ jobs:
       - name: Verify alert recovery during a Codex update
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^TestCodexAlert' .
+      - name: Verify a single authorized foreground reply
+        working-directory: client
+        env:
+          PEERFINCH_TEST_REVIEW_CONSOLE: '1'
+        run: go test -mod=readonly -count=1 -run '^Test(InteractiveReview|InteractiveReply|ReviewReply|ReviewWin)' .
       - name: Verify idle arrivals on a single thread
         env:
           PEERFINCH_TEST_CODEX_UPDATE: ${{ runner.os == 'Linux' && '1' || '0' }}

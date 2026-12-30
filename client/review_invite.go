@@ -265,6 +265,7 @@ func (req reviewRequest) receiver(p *Profile) (*bool, string, bool) {
 type reviewRequest struct {
 	op, key, from, to, peer, parent, text string
 	wait, foreground                      time.Duration
+	freshReply                            bool // A pending interactive reply must never resume a recorded send.
 	questionOnly                          bool // A first-time reviewer must never resume a saved answer.
 }
 
@@ -437,6 +438,10 @@ func (p *Profile) reviewAsMember(ctx context.Context, req reviewRequest, a owner
 	if req.questionOnly && (req.op != "read" || !reviewer || r.Answer != "") {
 		return none, errReviewUnavailable
 	}
+	if req.freshReply && (req.op != "answer" || req.foreground <= 0 || !reviewer ||
+		req.from != r.A.Name || req.parent != r.Question || r.Answer != "" || r.named()) {
+		return none, errReviewUnavailable
+	}
 	result.Role = "reviewer"
 	if asker {
 		result.Role = "asker"
@@ -528,6 +533,9 @@ func (p *Profile) reviewAsMember(ctx context.Context, req reviewRequest, a owner
 	}
 	result.Peer, result.Policy = peer.Name, c.Policy
 	result.approvalPolicy = c.Policy != Free || back.Policy != Free
+	if req.freshReply && result.approvalPolicy {
+		return none, errReviewUnavailable
+	}
 	result.PeerRunning, result.PeerConnectorVersion, result.peerForeground = req.receiver(other)
 	result.DisplayName = p.labelsFor(a, c, PeerNames{LocalNames: p.localNames().lookup(peer.Name, peer.Pin)}).DisplayName
 	switch {

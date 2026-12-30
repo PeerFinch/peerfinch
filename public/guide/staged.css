@@ -2,6 +2,9 @@
 .staged h1 span:last-child{color:var(--green)}
 .staged .sample{background:linear-gradient(138deg,#e1f6eb,#f5f7dd);display:grid;gap:22px;padding:clamp(18px,2.8vw,36px);font-size:16px}
 .staged .sample figcaption{color:var(--ink)}
+#autosave figcaption span{flex:1}
+@media(max-width:900px){#autosave:target{order:-1}}
+@media(min-width:901px){#autosave{scroll-margin-top:96px}}
 .sample .finding{background:var(--white);box-shadow:0 5px 20px #143c2810;border-radius:19px 19px 19px 4px;padding:20px}
 .sample h2{font-size:19px;line-height:1.35;margin:0 0 8px}
 .sample .result{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -28,3 +31,7 @@
   .sample .result{gap:10px}
   .sample .finding{padding:16px}
 }
+
+.staged .sample figcaption span{flex:1}
+.staged .finding a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#reproduce code{display:block;font-size:clamp(12px,3.9vw,16px);user-select:all}

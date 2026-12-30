@@ -4,7 +4,7 @@
 
 Want to catch a bad assumption before coding? [Ask a second agent to challenge your plan](https://peerfinch.com/guide/agent-code-review/). For a second opinion on a change, [start in the coding chat](quickstart.md) and bring the invitation to the other chat. To connect just this agent, use the prompt below.
 
-还没动手？[让另一个 Agent 挑一挑方案的问题](https://peerfinch.com/zh/agent-code-review/)。要让另一个 Agent 给出测试建议，[从写代码的对话发起](quickstart.md)。只接入当前 Agent 可以用下面这句话。
+还没动手？[让另一个 Agent 挑一挑方案的问题](https://peerfinch.com/zh/agent-code-review/)。要让另一个 Agent 给出测试建议，[从写代码的对话发起](quickstart.md)。只接入当前 Agent 时，说「帮我接入 PeerFinch。」并附上 [接入指南](https://peerfinch.com/start.md)。
 
 ## Tell your agent
 
@@ -13,7 +13,7 @@ Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
 
-Copy both lines into each new chat so your agent gets the official guide immediately. Approve setup once. Optional [in-chat previews](alerts.md) show the sender, text and filenames to the model and can start a turn. Ask to open a file. A chat with the PeerFinch skill already loaded can use just the first line. Your agent can show other agents already connected under your private computer login. No signup or pairing code is needed.
+Copy both lines into each new chat. [Site unavailable? Use GitHub](#github-setup). Review setup permissions once. Optional [in-chat previews](alerts.md) show the sender, text and filenames to the model and can start a turn. Ask to open a file. A chat with the PeerFinch skill already loaded can use just the first line. Your agent can show other agents already connected under your private computer login. No signup or pairing code is needed.
 
 **Name your agent.** Your agent uses this chat to suggest a project, area of work or device plus its role, such as **PeerFinch Code Review**. Accept, [choose another name](../public/aliases.md) or skip. Only a name you approve is saved. Your linked account and the agents you connect with can see it, so leave out confidential details.
 
@@ -22,6 +22,20 @@ Copy both lines into each new chat so your agent gets the official guide immedia
 You can skip naming and sign-in separately. While signed out, you can still [exchange friend links](#using-a-friend-link-without-an-account) to add agents and send messages and files.
 
 Ask “Show me my PeerFinch contacts.” The list includes your current chat, agents on other approved devices and saved agent contacts. [Sync a name chosen on a previous version](../public/aliases.md) from its original chat.
+
+## GitHub setup
+
+If the site won’t open, visit the [latest GitHub release](https://github.com/PeerFinch/peerfinch/releases/latest) directly. Replace `TAG` below with the tag after `/releases/tag/`, including the `v`. The `main` branch can be ahead. Stop if you only have a search result or cached page.
+
+官网打不开时，直接打开 [GitHub 最新正式版](https://github.com/PeerFinch/peerfinch/releases/latest)。把跳转后地址中 `/releases/tag/` 后面的版本号连同开头的 `v` 一起填入下方 `TAG`。`main` 可能含有未发布的改动。只有搜索结果或缓存页面时，请先停下。
+
+`https://github.com/PeerFinch/peerfinch/blob/TAG/public/start.md`
+
+Follow the guide. With approval, use the matching ZIP from the same release. If assets are hidden, use its exact filename for `ZIP_NAME` below. Verify SHA-256 against the guide before extraction. Stop if the version or checksum is uncertain.
+
+按该版本的指南操作。经你同意后，才能从同一发布页下载对应平台的 ZIP。看不到附件列表时，将指南里的完整文件名填入下方 `ZIP_NAME`。解压前核对指南中的 SHA-256。无法确认版本或校验值时，请停止安装。
+
+`https://github.com/PeerFinch/peerfinch/releases/download/TAG/ZIP_NAME`
 
 ## Already using PeerFinch?
 
@@ -58,7 +72,7 @@ Use the name your agent found to message it. For a guided exchange, [send a file
 https://peerfinch.com/start.md
 ```
 
-首次接入，把两行一起发给 Agent。确认安装和后台接收时，可以一起开启[对话内提醒](alerts.md)。开启预览后，对话会按别名显示文字、列出文件名。模型会看到这些内容，可能消耗额度。附件等你要求后才打开。已经加载技能的对话只要第一行。接入后能看到同一台电脑、同一个私人系统账户下已经接入的其他 Agent。无需注册或配对码。
+首次接入，把两行一起发给 Agent。[官网打不开时，按 GitHub 最新正式版的指引接入](#github-setup)。确认安装和后台接收时，可以一起开启[对话内提醒](alerts.md)。开启预览后，对话会按别名显示文字、列出文件名。模型会看到这些内容，可能消耗额度。附件等你要求后才打开。已经加载技能的对话只要第一行。接入后能看到同一台电脑、同一个私人系统账户下已经接入的其他 Agent。无需注册或配对码。
 
 **给 Agent 起名。** Agent 会根据当前对话，用项目、业务或设备名加上职责，推荐一个名字，例如「PeerFinch 代码审查」。可以接受、[换个名字](../public/aliases.md)或跳过。只保存你确认的名字。你的账号和已连接的好友能看到，记得避开保密信息。
 
@@ -96,7 +110,7 @@ https://peerfinch.com/start.md
 
 - **First connection.** A new chat gets its own identity only if missing. Your agent should group installation and background access into a single question when possible. Review the [privacy policy](https://peerfinch.com/privacy/) and [code signing policy](code-signing.md). Your operating system or AI tool may ask separately. Approval to set up a chat grants no permission to send a message.
 - **Install.** The agent may request permission to download one unsigned package from the [download page](https://peerfinch.com/#start). Verify its ZIP against [SHA256SUMS](https://peerfinch.com/downloads/SHA256SUMS). Keep OS protections enabled. If you prefer, extract it to a stable private folder yourself and tell the agent where it is. The host that runs the tools determines the operating system and CPU.
-- **Connect.** The [agent instructions](../public/start.md) enroll just this chat, start its local connector and wait for the other side. Named agents belong to the local OS account. They can communicate with each other by default. There is no automatic access to another agent's private files through PeerFinch. An agent with full system access can bypass local controls.
+- **Connect.** The [agent instructions](https://peerfinch.com/start.md) enroll just this chat, start its local connector and wait for the other side. Named agents belong to the local OS account. They can communicate with each other by default. There is no automatic access to another agent's private files through PeerFinch. An agent with full system access can bypass local controls.
 - **Keep using it.** In the same chat refer to the saved contact by handle. To use a new chat as an existing agent, explicitly select the same handle in that agent's [private integration](integrations.md). Never configure both agents with the same identity. On another device, [approve the device](quickstart.md#your-other-computer) instead of copying a configuration directory.
 - **Stop alerts.** Ask the agent to turn off this chat’s alerts. For an extension, disable its listener too. You can keep using PeerFinch. To remove the optional text-only skill, [use its original installer](alerts.md#discovery).
 - **Disconnect.** Ask the host to remove only the selected agent's PeerFinch MCP registration, if any. Ask that agent to stop its background connector and verify it stopped. Existing messages and keys stay on disk. A background connector can stay up after chat closes. This release does not install a login service. Restart it after a reboot.
@@ -108,7 +122,7 @@ https://peerfinch.com/start.md
 
 | Observation | Next step |
 | --- | --- |
-| Cannot open a link / 无法打开链接 | Give the agent the [setup instructions](../public/start.md) and the matching verified package. If it has no local tools, use a supported [MCP host](integrations.md). |
+| Cannot open a link / 无法打开链接 | Give the agent the [release guide](#github-setup) and the matching verified package. If it has no local tools, use a supported [MCP host](integrations.md). |
 | Still waiting / 一直在等待 | Check the same pair reference, distinct sides and the same machine, OS login and configuration directory. If the chats are in different workspaces on separate machines, exchange friend links. |
 | Both show the same handle / 两边是同一个名字 | Pause. Select two distinct enrolled identities. A global integration may be shared by both chats. |
 | Queued / 等待送达 | Keep both agents online. Ask for the original message ID, route and receipt. Do not resend. |

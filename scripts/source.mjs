@@ -8,6 +8,9 @@ const items=[
  'client/task_history.go','client/task_history_test.go','client/review_foreground_test.go','client/review_read.go','client/review_read_test.go',
  'client/review_recent.go','client/review_recent_test.go','client/review_recall.go','client/review_recall_test.go','tests/task-files.mjs',
  'client/review_transport.go','client/review_transport_test.go',
+ 'client/review_reply.go','client/review_reply_test.go',
+ 'client/review_terminal_unix.go','client/review_terminal_linux.go','client/review_terminal_darwin.go','client/review_terminal_other.go',
+ 'client/review_terminal_windows.go','client/review_terminal_windows_test.go',
  'client/review_entry.go','client/review_entry_test.go','client/review_entry_completion_test.go','client/review_after_status_test.go',
  'client/review_restart_test.go','client/review_restart_backlog_test.go',
  'client/review_mcp_resume_test.go',
@@ -17,10 +20,10 @@ const items=[
  'client/group_find_names.go','client/group_find_names_test.go',
  'tests/conversations.mjs','public/thread.md','public/guide/versions.css',
  'public/guide/find-file-version/index.html','public/zh/find-file-version/index.html',
- 'client/review_later.go','client/review_later_command.go','client/review_later_store.go','client/review_later_follow.go','client/review_later_test.go',
+ 'client/review_later.go','client/review_later_command.go','client/review_later_store.go','client/review_later_follow.go','client/review_later_test.go','client/review_later_ready_test.go',
  'client/review_request.go','client/review_request_test.go',
  'client/check_tool.go','client/check_tool_test.go','tests/check-mcp.mjs',
- 'client/local_check_wait_test.go','client/local_check_recovery_test.go','tests/staged-review.mjs',
+ 'client/local_check_wait_test.go','client/local_check_recovery_test.go','tests/staged-review.mjs','tests/autosave.test.mjs',
  'client/review_tool.go','client/review_tool_test.go','client/reply_page_test.go','tests/review-mcp.mjs',
  'client/review_invite.go','client/review_invite_test.go','client/review_exchange.go','client/review_exchange_test.go','client/review_progress_test.go','client/review_history_test.go','client/review_recovery_test.go',
  'client/alert_review.go','client/alert_review_test.go','client/find_sent_test.go',
@@ -160,7 +163,7 @@ const items=[
  'public/_headers','public/base.css','public/finch.svg','public/flight.svg','public/index.html','public/site.css','public/site.mjs','public/social.png',
  'public/staged.md','public/request.md','public/guide/staged.css','public/guide/staged.mjs',
  'public/guide/review-staged-changes/index.html','public/zh/review-staged-changes/index.html',
- 'public/again.md','public/later.md','public/setup.md',
+ 'public/again.md','public/later.md','public/reply-once.md','public/setup.md',
  'public/review.md','public/paired-review.md','public/check.md','public/guide/guide.css','public/guide/agent-code-review/index.html','public/zh/agent-code-review/index.html',
  'public/start.md','public/llms.txt','public/sitemap.xml','docs/first-message.md',
  'public/recordings/en.mp4','public/recordings/en.vertical.mp4',
@@ -171,7 +174,7 @@ const items=[
  'public/details.mjs','public/details.css','tests/billing.test.mjs','tests/store.test.mjs','scripts/operator.mjs',
  'tests/compat/package.json','tests/compat/package-lock.json','tests/compat/roundtrip.mjs','tests/compat/codex.mjs','tests/try-hosts.mjs','tests/fixtures/orders-1.8.2.zip',
  'tests/signals.test.mjs','tests/probe.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/media.test.mjs','scripts/source.mjs','scripts/summary.mjs',
- 'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/delivery-en.png','media/delivery-zh.png','media/delivery-mobile-en.png','media/delivery-mobile-zh.png','media/peerfinch.png'
+ 'scripts/release.mjs','scripts/check.mjs','media/roundtrip.gif','media/delivery-en.png','media/delivery-zh.png','public/zh/index.html','public/zh/delivery.png','media/delivery-mobile-en.png','media/delivery-mobile-zh.png','media/peerfinch.png'
 ];
 const files={};
 // Never add local files implicitly. A client change that misses the

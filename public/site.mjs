@@ -1,6 +1,7 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
-  "Review staged changes": "复核暂存改动",
+  "Git review · Internal test": "暂存复核 · 内部测试",
+  "Two drafts, same name. One lost edit.": "两份同名草稿，只有一份自动保存。",
   "Want line numbers? Check one local file.": "想看行号？核对一份本地文件。",
   "Check progress in A": "回 A 查进度",
   "Check my original PeerFinch file question. If B replied, verify the current version within my prior approval. Show the finding, line numbers and next step, or explain what’s still pending or unverified. Don’t send anything.": "查这次 PeerFinch 文件核对的原问题。如果 B 已回复，请在我原先授权的范围内核对当前版本。告诉我结论、行号和下一步，或说明还在等什么、哪里未核验。不要发消息。",
@@ -531,7 +532,9 @@ window.addEventListener('popstate',()=>{
 });
 function language(){
   document.documentElement.lang=t('en','zh-Hans');
-  $('link[rel="canonical"]').href='https://peerfinch.com/'+t('','?lang=zh');
+  $('link[rel="canonical"]').href='https://peerfinch.com/'+t('','zh/');
+  $('#lang').href=t('/zh/','/');
+  $('#lang').hreflang=t('zh-Hans','en');
   $('#lang').textContent=t('ZH','EN');
   $('#lang').setAttribute('aria-label',t('Switch to Chinese','切换到英文'));
   $('#target').setAttribute('aria-label',t('Platform','系统版本'));
@@ -542,7 +545,7 @@ function language(){
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
-  $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
+  $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';
   for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
   for(const btn of $$('.done'))mark(btn,false);
@@ -562,7 +565,9 @@ function language(){
   for(const link of $$('.policy-link'))link.href=link.pathname+t('','?lang=zh');
   if(repository)$('#home .link-source span').textContent='GitHub';
 }
-$('#lang').onclick=()=>{
+$('#lang').onclick=event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
   en=!en;language();
   if(!local)history.replaceState(null,'',location.pathname+t('','?lang=zh')+location.hash);
 };

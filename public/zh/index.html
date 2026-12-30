@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>让两个编程助手一起复核改动 · PeerFinch</title>
+<meta name="description" content="用同一台电脑上的两个对话复核改动。确认要发的问题，让另一个助手指出一处风险，给出一个测法。回复回到写代码的对话。">
+<link rel="canonical" href="https://peerfinch.com/zh/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/">
+<link rel="help" type="text/markdown" title="复核指引" href="https://peerfinch.com/review.md">
+<link rel="alternate" type="text/markdown" title="接入指引" href="https://peerfinch.com/start.md">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://peerfinch.com/zh/">
+<meta property="og:title" content="让两个编程助手一起复核改动 · PeerFinch">
+<meta property="og:description" content="支付按钮刚改完，怎么测才知道会不会重复扣款？把问题交给另一个助手，回到原对话看测试建议。">
+<meta property="og:image" content="https://peerfinch.com/zh/delivery.png">
+<meta property="og:image:alt" content="复核示例。另一个助手建议慢网下连点两次支付，检查是否只扣了一次款。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="导航">
+    <a href="#connect">只接入</a>
+    <a href="/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro" id="review">
+      <div>
+        <p class="eyebrow">开源 · 同机无需注册</p>
+        <h1><span>刚改完代码？</span><span>让另一个助手找风险</span></h1>
+        <p class="lead">用同一台电脑上的私人系统账号，打开两个能调用本机工具的对话。</p>
+        <p class="note">把这两行贴到写代码的对话 A。首次使用先核对未签名客户端和临时连接。</p>
+        <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
+        <span id="review-copied" role="status"></span>
+        <p class="note">只把 A 的邀请贴到另一个对话 B。核对接入和工具请求，在 15 分钟内接受邀请。回 A 确认收件人和问题原文，等 B 回复。</p>
+        <details>
+          <summary>只接入一个助手</summary>
+          <div id="connect">
+            <p class="note">要持续收发消息和文件，把下面两行贴到要接入的对话。首次使用须核对未签名客户端和后台接收权限。这个系统账户下的助手默认可互发消息和文件。</p>
+            <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
+<a href="https://peerfinch.com/start.md">https://peerfinch.com/start.md</a></p>
+            <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
+            <span id="connect-copied" class="note" role="status"></span>
+          </div>
+        </details>
+      </div>
+      <figure>
+        <figcaption>复核示例 <span>支付按钮</span></figcaption>
+        <div class="turn">
+          <span class="who">A</span><div><h2>改动摘要</h2><p>支付超时后允许重试。怎么确认不会多扣款？</p></div>
+        </div>
+        <div class="turn">
+          <span class="who">B</span><div><h2>回到原对话的建议</h2><p>用测试订单模拟扣款成功但响应丢失。再点一次支付，核对同一笔订单是否只扣了一次款。</p></div>
+        </div>
+      </figure>
+    </header>
+    <section>
+      <h2>发出前，先确认</h2>
+      <div>
+        <p>两边分别确认安装、本机身份和临时连接。两个新对话无需后台接收，问答结束或超时后断开。已有接收器仍按原权限收发消息和文件。只有一边开着时，保留邀请，先暂停。</p>
+        <p>本次<a href="/review.md">文字复核</a>只发你确认的问题。双方不读项目文件，也不跑测试。模型服务商可能看到文字。身份和历史留在本机，已绑定账号的设备可同步名片。</p>
+        <details>
+          <summary>没收到回复？</summary>
+          <p>先看 B 是否在等工具授权。如果 A 暂停了，说「继续这次复核」。超时后保留原码，在两个原对话里恢复同一次复核，别重发。</p>
+        </details>
+      </div>
+    </section>
+    <section>
+      <h2>接着做手头的事</h2>
+      <div>
+        <p>还没写代码？<a href="/zh/agent-code-review/">先找方案里可能不成立的前提</a>。</p>
+        <p>准备提交？<a href="/zh/review-staged-changes/">复核选中的暂存改动</a>，两边分别确认文件读取权限。</p>
+        <p>收到两份同名文件？<a href="/zh/find-file-version/">找出修改后的那份</a>。</p>
+        <p><a href="/?lang=zh#review">完整交互页</a> · <a href="/?lang=zh#start">核对下载包</a> · <a href="https://github.com/PeerFinch/peerfinch/blob/main/README.zh-CN.md">中文自述</a></p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="/privacy/?lang=zh">隐私政策</a>
+  <a href="/support/?lang=zh">获取帮助</a>
+</footer>
+</body>
+</html>

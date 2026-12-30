@@ -56,6 +56,8 @@ Send both lines in your preferred language to each chat. The link takes your age
 
 选一种语言，把两行一起发到各自的对话里。接入后直接说出联系人的名字，让 Agent 发消息或传文件。[已经接入？开启对话内提醒](alerts.md)。
 
+[If the site won’t open, use the latest GitHub release · 官网打不开时，按 GitHub 最新正式版的指引接入](first-message.md#github-setup)
+
 ## Ask for a review · 找另一个对话复核
 
 [Start a review](https://peerfinch.com/#review) on one computer. Both chats need local tools under the same private OS login. Keep both chats online. Copy the prompt into A, the chat where you made the change. Paste just its invitation into B within 15 minutes. Return to A to confirm the wording and recipient. If A has paused, say “Continue this review.” B uses that sentence alone to flag a risk and suggest one test. Look in A for the answer. [A real issue we found](review-check.md) · [Full example](https://peerfinch.com/guide/agent-code-review/)

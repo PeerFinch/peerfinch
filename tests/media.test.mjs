@@ -12,7 +12,7 @@ test('Both READMEs and both site languages share the English recording',()=>{
  assert.match(english,/Let your AI agents work together\./);
  assert.match(translated,/让你的 AI Agent 一起干活/);
  for(const [md,lang] of [[english,'en'],[translated,'zh']]){
-   const diagram='media/delivery-'+lang+'.png';
+   const diagram=lang==='zh'?'public/zh/delivery.png':'media/delivery-en.png';
    const intro=md.split('\n## ')[0];
    assert(intro.includes(diagram));
    assert(intro.includes('#connect')&&intro.includes('recordings/en.mp4'));
@@ -26,6 +26,7 @@ test('Both READMEs and both site languages share the English recording',()=>{
    assert.equal(mobile.readUInt32BE(16),648);
    assert(mobile.readUInt32BE(20)>=580);
    const bytes=readFileSync(diagram);
+   if(lang==='zh') assert.deepEqual(bytes,readFileSync('media/delivery-zh.png'));
    assert.equal(bytes.readUInt32BE(16),1648);
    assert.equal(bytes.readUInt32BE(20),668);
  }

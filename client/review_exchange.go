@@ -315,7 +315,7 @@ func (p *Profile) reviewExchange(ctx context.Context, req reviewRequest, v revie
 	}
 	prior := q
 	if !asker {
-		if q == nil || q.ID != req.parent {
+		if q == nil || q.ID != req.parent || req.freshReply && (!q.foreground || q.State != "received") {
 			return none, errReviewNoQuestion
 		}
 		// Reopening a chat or resolving a question by ID does not grant

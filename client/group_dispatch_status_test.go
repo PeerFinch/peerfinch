@@ -203,3 +203,20 @@ func TestDispatchStatusTimeoutHints(t *testing.T) {
 		})
 	}
 }
+
+func TestDispatchTimeoutDoesNotReplacePendingDelivery(t *testing.T) {
+	const started = int64(1000000)
+	after := started + (11 * time.Minute).Milliseconds()
+	for _, state := range []string{"queued", "awaiting_owner", "awaiting_peer", "awaiting_receipt", "awaiting_peer_upgrade"} {
+		s := GroupTaskStatus{DispatchStatus: DispatchStatus{State: "waiting_confirmation", Assignee: "wang", AssigneeDelivery: state, CreatedAt: started}}
+		s.dispatchNext("lin", after)
+		if s.Reason != state || s.NextAction != "check_delivery" || s.Timeout != "" || s.Next != "wait" || s.Allowed {
+			t.Errorf("unconfirmed %s replaced by an acceptance timeout: %+v", state, s.DispatchStatus)
+		}
+	}
+	s := GroupTaskStatus{DispatchStatus: DispatchStatus{State: "waiting_confirmation", Assignee: "wang", AssigneeDelivery: "delivered", CreatedAt: started}}
+	s.dispatchNext("lin", after)
+	if s.Timeout != "acceptance_timeout" || s.NextAction != "check_confirmation" || s.Allowed {
+		t.Fatal("lost the existing confirmation hint after delivery")
+	}
+}

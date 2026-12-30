@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.26.0"
+const version = "0.27.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -43,7 +43,10 @@ const usage = `PeerFinch · a messenger for your agents
     Supply {"topic":"short phrase"} or {"question_id":"ID"} on stdin. For more matches keep topic and add before.
   peerfinch as HANDLE review recent [BEFORE]         Find prior reviewers in this chat without message text
   peerfinch review invite --require-version VERSION [--create-if-missing]
-  peerfinch review accept CODE --from ASKING_HANDLE --require-version VERSION [--create-if-missing] [--foreground SECONDS]
+  peerfinch review accept CODE --from ASKING_HANDLE --require-version VERSION [--create-if-missing] [--foreground SECONDS [--reply-once-approved]]
+    Only for one approved reply from a new claim in a dedicated interactive terminal,
+    phase=paired means wait. Only on waiting_for_reply_input=true send {"question_id":"ID","text":"answer"}
+    as one UTF-8 line including LF (1024 bytes max). See https://peerfinch.com/reply-once.md
     For one temporary review under the same private OS login, reuse the current chat binding.
     Only with permission, --create-if-missing adds a new local identity if needed. Without a
     stable chat ID, use --new-unbound NEW_HANDLE instead and keep your exact new handle.

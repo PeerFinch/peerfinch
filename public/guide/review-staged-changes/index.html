@@ -42,8 +42,8 @@
         <span id="copied-a" role="status"></span>
         <p class="note">Two local chats on one private login. No signup. <a href="#reviewer">Set up the reviewer</a></p>
       </div>
-      <figure class="sample">
-        <figcaption>Autosave <span>Controlled test · two workspaces</span></figcaption>
+      <figure class="sample" id="autosave">
+        <figcaption>Autosave <span>Internal test · Synthetic patch</span></figcaption>
         <div>
           <h2>Two files named draft.md</h2>
           <p>Edit twice in workspace A, then once in B before autosave runs.</p>
@@ -51,7 +51,7 @@
         </div>
         <div class="finding">
           <h2>The reviewer caught a lost edit</h2>
-          <p>Both workspaces share a timer keyed by filename. Editing in B cancels the pending save in A. Include the workspace in the key.</p>
+          <p>One timer per filename lets B cancel A’s save. Include the workspace too. <a href="#reproduce">Run the test</a></p>
         </div>
         <div class="result">
           <div><p class="signal">Before the fix</p><strong class="lost">Only B1 saved</strong></div>
@@ -84,12 +84,14 @@
       </div>
     </section>
 
-    <section>
-      <h2>What we verified</h2>
+    <section id="reproduce">
+      <h2>Reproduce the lost save offline</h2>
       <div>
-        <p>An independent agent read a small synthetic patch and flagged the shared timer. We reproduced the lost save and verified the fix. When the staged bytes changed, PeerFinch withheld the old finding.</p>
-        <p><a href="https://github.com/PeerFinch/peerfinch/blob/v0.19.0/tests/staged-review.mjs">Inspect the reproducible test on GitHub</a></p>
-        <p class="note">The published test uses a scripted finding to check version handling. This was an internal test.</p>
+        <p>Run this <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/autosave.test.mjs">single-file test</a> with Node 24 in a trusted checkout. No packages, agents or PeerFinch needed.</p>
+        <p><code>node --test tests/autosave.test.mjs</code></p>
+        <p>Give B a different filename and both A2 and B1 save. Use the same name and only B1 saves. Include the workspace in the key and both edits survive.</p>
+        <p>We also tried the reviewer’s test. Edit one draft in A, wait 20 ms, then edit a different draft with the same name in B. Advance the clock by 60 ms. The fix saves each draft exactly once.</p>
+        <p class="note">An independent agent flagged the shared timer in a synthetic patch. A separate <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/staged-review.mjs">version check</a> uses a scripted finding to check that staging the fix invalidates the old verdict. This was an internal test.</p>
         <p>Prefer to share only a short summary? <a href="/guide/agent-code-review/">Ask for a test idea</a></p>
       </div>
     </section>

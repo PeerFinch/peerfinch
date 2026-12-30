@@ -149,7 +149,7 @@ type Filter struct {
 	Received      sentFlag   `json:"received,omitempty" jsonschema:"History only. With peer, page through received direct mail including replies. Up to 20 messages, oldest first within each page."`
 	ReceivedFiles sentFlag   `json:"received_files,omitempty" jsonschema:"History only. With peer, page through incoming file metadata without message text."`
 	ReceivedID    messageRef `json:"received_id,omitempty" jsonschema:"History only. With peer, read one incoming direct message from this contact by ID. No other filters."`
-	RepliesTo     messageRef `json:"replies_to,omitempty" jsonschema:"History only. With peer, use the original sent ID for up to 20 direct replies to that message, oldest first within each page. Use before for earlier pages."`
+	RepliesTo     messageRef `json:"replies_to,omitempty" jsonschema:"History only. With peer and the original sent ID, check parent_delivery and up to 20 direct replies, oldest first within each page. Use before for earlier pages. An empty page alone says nothing about delivery."`
 	Sent          sentFlag   `json:"sent,omitempty" jsonschema:"History only. Set true with peer to list up to 20 direct messages you initiated. linked_reply_count counts only saved replies with a verified link. A zero count does not rule out a plain reply."`
 	Before        messageRef `json:"before,omitempty" jsonschema:"With peer and one of tasks, sent, outgoing, sent_files, received, received_files, replies_to or thread. Copy next_before from the previous page with the same filter."`
 	SentFiles     sentFlag   `json:"sent_files,omitempty" jsonschema:"History only. With peer and optional before, find up to 20 outgoing file deliveries when an ID is missing. Returns file metadata and status without message text."`
@@ -163,6 +163,8 @@ type Filter struct {
 	Wake          bool       `json:"wake,omitempty" jsonschema:"Inbox only. Set true on a local PeerFinch wake notice to fetch only pending deliveries from the bound friend. Omit peer and limit."`
 }
 type History struct {
+	ParentDelivery *replyParentDelivery `json:"parent_delivery,omitempty"`
+
 	Tasks          *[]privateBrief `json:"tasks,omitempty"`
 	Task           *taskReadback   `json:"task,omitempty"`
 	ThreadRoot     string          `json:"thread_root,omitempty"`

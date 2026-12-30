@@ -302,3 +302,79 @@ func TestRepliesPageCheckScope(t *testing.T) {
 		t.Fatal("lost a comment or presented it as a check", v)
 	}
 }
+
+func TestRepliesPageParentDelivery(t *testing.T) {
+	a, b := friends(t)
+	client, err := probeClient(t.Context(), a)
+	must(t, err)
+	defer client.Close()
+	must(t, os.WriteFile(filepath.Join(a.path, "share", "private.txt"), []byte("private bytes"), 0600))
+	q, err := a.queue("wang", "private question", []string{"private.txt"})
+	must(t, err)
+	id := q.Message.ID
+	check := func(state, action, answer string) {
+		t.Helper()
+		before := taskHistoryDisk(t, a)
+		var body bytes.Buffer
+		must(t, a.liveProfileCommand(t.Context(), []string{"history", "@wang", "--replies-to", id}, nil, &body))
+		var cli, remote History
+		must(t, json.Unmarshal(body.Bytes(), &cli))
+		must(t, invoke(t.Context(), client, "history", map[string]any{"peer": "wang", "replies_to": id}, &remote))
+		if !reflect.DeepEqual(cli, remote) || !reflect.DeepEqual(before, taskHistoryDisk(t, a)) || strings.Contains(body.String(), "private") || strings.Contains(body.String(), a.path) {
+			t.Fatal("different responses, writes or unrelated parent data")
+		}
+		p := cli.ParentDelivery
+		if p == nil || p.ID != id || p.To != "wang" || p.State != state {
+			t.Fatalf("wrong parent receipt, want %s, got %+v", state, p)
+		}
+		if action == "" && p.PendingDelivery != nil || action != "" && (p.PendingDelivery == nil || p.PendingDelivery.NextAction != action) {
+			t.Fatal("incorrect delivery guidance", p.PendingDelivery)
+		}
+		if answer == "" && len(cli.Messages) != 0 || answer != "" && (len(cli.Messages) != 1 || cli.Messages[0].ID != answer || cli.Messages[0].ReplyTo != id) {
+			t.Fatal("receipt changed the linked replies")
+		}
+	}
+	check("queued", "start_sender", "")
+	lock, err := a.endpointLock()
+	must(t, err)
+	check("queued", "keep_both_online", "")
+	must(t, lock.Close())
+	lost, back := pipe(t, a, b, true)
+	lost.replies, back.replies = true, true
+	deliver(t, lost)
+	check("awaiting_receipt", "start_sender", "")
+	// The reply can arrive before the original ACK is recovered.
+	reply, err := b.queueDirect(t.Context(), "lin", "", "Use one order ID.", nil, id)
+	must(t, err)
+	x, y := replyPipe(t, a, b)
+	deliver(t, y)
+	check("awaiting_receipt", "start_sender", reply.Message.ID)
+	// A damaged status record cannot suppress an independently verified answer.
+	badStatus := a.file("decisions", id)
+	must(t, os.Mkdir(badStatus, 0700))
+	page, err := a.repliesPage(t.Context(), "wang", id, "")
+	must(t, err)
+	if page.ParentDelivery != nil || len(page.Messages) != 1 || page.Messages[0].ID != reply.Message.ID || !strings.Contains(page.Source, "Do not resend") {
+		t.Fatal("invented a receipt or hid the answer")
+	}
+	must(t, os.Remove(badStatus))
+	deliver(t, x)
+	check("delivered", "", reply.Message.ID)
+	h, err := a.receivedPage("wang", "", false)
+	must(t, err)
+	if h.ParentDelivery != nil {
+		t.Fatal("unfiltered mail gained an unrelated delivery")
+	}
+	stopped, err := a.queue("wang", "private unsent question", nil)
+	must(t, err)
+	id = stopped.Message.ID
+	must(t, os.Remove(a.file("outbox", id)))
+	check("interrupted", "", "")
+	must(t, a.policy("wang", Send))
+	held, err := a.queue("wang", "private second question", nil)
+	must(t, err)
+	id = held.Message.ID
+	check("awaiting_owner", "", "")
+	must(t, a.decide(id, "deny"))
+	check("cancelled", "", "")
+}

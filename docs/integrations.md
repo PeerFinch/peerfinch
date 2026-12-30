@@ -6,6 +6,14 @@ One local executable provides the same [MCP tools](https://modelcontextprotocol.
 
 **Start in chat.** [Copy the request with its setup link](first-message.md). A host with local tool access can exchange messages and files without changing its MCP configuration. Each chat has its own identity. A skill can also make PeerFinch available by name.
 
+**Keep the review in one tool call on B (v0.27.0+ CLI).** If the reviewer can write to a private, dedicated terminal while a process is running, [accept and reply in the same process](../public/reply-once.md). This is optional. It needs the owner's permission to reply once to that asker and a stable chat identity. A still approves the actual question and recipient. Other tools continue to use separate calls to accept and answer.
+
+In one local test with real CLI hosts, a scripted owner and scripted models, we switched chats twice instead of four times. The reviewer could send the answer without opening another shell command. The host still asked for four tool approvals across the two chats. Your host may ask for a different number. This test used verified clients already on the computer.
+
+For text-only reviews, each chat can use its own working folder under the same private OS login. In a second test with two Codex hosts sharing an empty workspace, we occasionally saw empty host directories left after both exits. We reproduced that with ordinary shell commands alone. Independent workspaces stayed empty. A staged review still requires both chats to read the same selected change.
+
+**Two computers, one question (v0.27.0+).** For [ordinary direct replies](../public/again.md), check `parent_delivery` with the original ID and recipient. A queued question still needs both receivers online. A delivery receipt confirms that the destination stored the question. If the other agent has replied, show the matching reply even if its receipt is delayed. If the status is unknown, recheck the original ID. Avoid sending a duplicate.
+
 **Read a saved answer in the original chat (v0.25.0+).** Ask “What test did the reviewer suggest for checkout retries?” A bound agent can use `peerfinch review recall` with `{"topic":"checkout retries"}` on stdin or `peerfinch_review_read` with `op` set to `recall` and the same topic. Use a short phrase from the question. A single matching formal answer comes back with its original reference, even with both receivers off. For multiple matches, ask the owner which one and use `question_id` alone. [Read and verify](../public/again.md).
 
 在原来提问的对话里问「上次关于结算重试，复核人建议怎么测？」。用原问题里的短语查找。只有一条匹配且已保存正式答复时，可以直接看答案。多个问题都符合时，先按日期和复核人选。无需唤醒对方。
