@@ -54,6 +54,19 @@ func (p *Profile) dispatchPost(g *groupState, s GroupTaskStatus, in GroupTaskInp
 	if s.Assignee != p.self.Name || s.Next == "wait" || dispatchTransition(s.State, in.Op) == "" {
 		return errTaskPhase
 	}
+	if g.privatePeer != "" && !(in.launching && in.Op == "block") {
+		if s.pendingUpdate != nil {
+			return errTaskUpdateWait
+		}
+		if in.retryOf != "" {
+			if s.refusedUpdate != in.retryOf || s.ManualRetry != in.Op {
+				return errTaskPermission
+			}
+			// Clear only this local copy. Normal grant, chat, claim and
+			// expiry checks below still apply to the replacement.
+			s.ManualRetry = ""
+		}
+	}
 	switch in.Op {
 	case "accept":
 		a, ok := p.taskChat(g, s)
@@ -91,15 +104,20 @@ func (p *Profile) dispatchPath(group, task string) string {
 	return filepath.Join(p.path, "dispatch", group+"-"+task+".json")
 }
 
-func (p *Profile) dispatchPermission(g *groupState, s GroupTaskStatus) (dispatchGrant, bool) {
+func (p *Profile) dispatchBinding(g *groupState, s GroupTaskStatus) (dispatchGrant, alertState, bool) {
 	var grant dispatchGrant
 	if s.Assignee != p.self.Name || (s.Next != "begin" && s.Next != "work") || s.ManualRetry != "" ||
 		readJSON(p.dispatchPath(s.GroupID, s.TaskID), &grant) != nil || grant.Task != s.TaskID ||
 		grant.Group != s.GroupID || grant.Peer != g.privatePeer || grant.Roster != s.roster || grant.Brief != hash([]byte(s.Text)) || grant.Expires <= time.Now().Unix() {
-		return grant, false
+		return grant, alertState{}, false
 	}
 	a, ok := p.taskChat(g, s)
-	return grant, ok && a.Dispatch && grant.Run == a.ID && grant.Session == a.Session
+	return grant, a, ok && a.Dispatch && grant.Session == a.Session
+}
+
+func (p *Profile) dispatchPermission(g *groupState, s GroupTaskStatus) (dispatchGrant, bool) {
+	grant, a, bound := p.dispatchBinding(g, s)
+	return grant, bound && grant.Run == a.ID
 }
 
 type dispatchClaim struct {

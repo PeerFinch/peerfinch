@@ -399,7 +399,7 @@ func TestReviewInviteSyntaxAndBinding(t *testing.T) {
 		{}, {"invite", "builder"}, {"invite", "--online"}, {"list"}, {"accept", v.Code},
 		{"accept", v.Code, "--from", "@@builder"}, {"accept", v.Code, "--from", "Builder"},
 		{"accept", v.Code, "--as", "builder"}, {"preview", v.Code, "--from", "builder"},
-		{"cancel", v.Code, "extra"}, {"status"}, {"status", v.Code, "--wait", "121"},
+		{"cancel", v.Code, "extra"}, {"status"}, {"status", v.Code, "--wait", "241"},
 	} {
 		rejectReview(t, b, errReviewUsage, args...)
 	}

@@ -155,6 +155,8 @@ func validGroupMembers(members []groupMember, revision int) bool {
 // sender's per-recipient receipts. Post bodies and attachment bytes stay in the original entries.
 // Headers do include metadata such as draft titles, role labels and mentions.
 type groupEvent struct {
+	// Local retry identity only. It never enters the shared message header.
+	RetryOf    string          `json:"retry_of,omitempty"`
 	OriginalAt int64           `json:"original_at,omitempty"`
 	Historical bool            `json:"historical,omitempty"`
 	Header     groupHeader     `json:"header"`

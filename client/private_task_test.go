@@ -53,6 +53,25 @@ func privateChats(t *testing.T) (*taskTestChat, *taskTestChat, GroupChange) {
 	return sender, worker, post
 }
 
+// Use a real receipt for each prerequisite. copyTaskEvent alone only
+// creates a receiver-side copy and leaves the sender awaiting delivery.
+func deliverPrivateStep(t *testing.T, from, to *Profile, post GroupChange) {
+	t.Helper()
+	recipient, err := from.get(to.self.Name)
+	must(t, err)
+	sender, err := to.get(from.self.Name)
+	must(t, err)
+	x := &transfer{p: from, peer: recipient, privateTasks: true}
+	y := &transfer{p: to, peer: sender, privateTasks: true}
+	defer x.close()
+	defer y.close()
+	x.send, y.send = y.receive, x.receive
+	deliver(t, x)
+	if entry, ok := from.verifiedMail("sent", post.Deliveries[0].ID); !ok || entry.State != "delivered" {
+		t.Fatal("private step still unconfirmed")
+	}
+}
+
 func TestPrivateTaskApprovedWorkflow(t *testing.T) {
 	sender, worker, root := privateChats(t)
 	lead, p, id := sender.Profile, worker.Profile, root.TaskID
@@ -78,7 +97,7 @@ func TestPrivateTaskApprovedWorkflow(t *testing.T) {
 		t.Fatal("group interface accepted a private claim")
 	}
 	clarify := privateSendTest(t, p, "lead", PrivateTaskInput{Op: "clarify", Text: "Include 2025?", TaskID: id})
-	copyTaskEvent(t, p, lead, clarify)
+	deliverPrivateStep(t, p, lead, clarify)
 	if s := privateStatusTest(t, lead, "worker", id); s.State != "clarifying" || s.NextAction != "answer_question" {
 		t.Fatal("question missing", s)
 	}
@@ -92,7 +111,7 @@ func TestPrivateTaskApprovedWorkflow(t *testing.T) {
 	if accepted.Launch != "here" || !slices.Equal(accepted.Executions, []privateExecution{{"lead", id, "claim"}}) {
 		t.Fatal("acceptance did not expose the private claim", accepted)
 	}
-	copyTaskEvent(t, p, lead, GroupChange{Deliveries: accepted.Deliveries})
+	deliverPrivateStep(t, p, lead, GroupChange{Deliveries: accepted.Deliveries})
 	if s := privateStatusTest(t, lead, "worker", id); s.State != "accepted" || s.StartedAt != 0 {
 		t.Fatal("acceptance counted as work", s)
 	}
@@ -132,6 +151,13 @@ func TestPrivateTaskApprovedWorkflow(t *testing.T) {
 			t.Fatal("retry produced a second delivery")
 		}
 		posts = append(posts, post)
+		if op != "complete" {
+			deliverPrivateStep(t, p, lead, post)
+			// Delay projection on the receiving side to simulate a legacy
+			// out-of-order arrival while keeping real sender receipts.
+			ev := groupEvent{Header: groupHeader{Kind: privateKind, ID: g.latest.Header.ID}, InboxID: post.Deliveries[0].ID}
+			must(t, os.Remove(ev.path(lead)))
+		}
 	}
 	copyTaskEvent(t, p, lead, posts[2])
 	if s := privateStatusTest(t, lead, "worker", id); s.Reason != "missing_updates" || s.Next != "wait" {
@@ -320,8 +346,8 @@ func TestPrivateTaskDeniedAndRevoked(t *testing.T) {
 			case "block":
 				_, err = p.privateTaskAction(t.Context(), "lead", PrivateTaskInput{Op: "claim", TaskID: id})
 				must(t, err)
+				deliverPrivateStep(t, p, lead.Profile, res)
 				blocked := privateSendTest(t, p, "lead", PrivateTaskInput{Op: "block", TaskID: id, Text: "Missing input"})
-				copyTaskEvent(t, p, lead.Profile, res)
 				copyTaskEvent(t, p, lead.Profile, blocked)
 				if s := privateStatusTest(t, lead.Profile, "worker", id); s.State != "blocked" || s.Reason != "Missing input" {
 					t.Fatal(s)

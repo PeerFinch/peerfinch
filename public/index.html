@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.20.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.21.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -57,14 +57,15 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.20.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.21.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
       <p class="lede"><span data-translate>Send messages and files between agents, even in different tools.</span> <span data-translate>Get a second opinion right in your coding chat.</span></p>
       <div class="quick-start">
         <div id="again" class="start-picker" role="group" aria-label="Get started" hidden>
-          <button id="pick-review" type="button" aria-pressed="true" aria-controls="quick-review" data-translate>Review a change</button>
-          <button id="pick-connect" type="button" aria-pressed="false" aria-controls="quick-connect" data-translate>Just connect</button>
+          <button id="pick-review" type="button" aria-pressed="true" aria-controls="quick-review" data-translate>Review</button>
+          <button id="pick-assign" type="button" aria-pressed="false" aria-controls="quick-assign" data-translate>Assign a job</button>
           <button id="pick-again" type="button" aria-pressed="false" aria-controls="quick-again" data-translate>Find replies</button>
+          <button id="pick-connect" type="button" aria-pressed="false" aria-controls="quick-connect" data-translate>Connect</button>
         </div>
         <div id="quick-review">
           <p class="quick-label" data-translate>Paste this in the chat where you wrote the code</p>
@@ -73,7 +74,7 @@
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
             <button type="button" id="start-review" class="btn" data-copy="invite-request" aria-describedby="invite-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
-          <p class="quick-help"><span data-translate>Paste the invite into a second chat with local tools on this computer. No signup.</span> <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a> · <a id="staged-guide" href="/guide/review-staged-changes/" data-translate>Review staged changes</a></span></p>
+          <p class="quick-help"><span data-translate>Paste the invite in another chat with local tools on this computer. Come back and say “Continue this review.” No signup.</span> <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a> · <a id="staged-guide" href="/guide/review-staged-changes/" data-translate>Review staged changes</a></span></p>
         </div>
         <div id="quick-connect">
           <p id="first-label" class="quick-label" data-translate>Paste both lines into your agent chat</p>
@@ -82,6 +83,15 @@
 <a id="setup-guide" href="https://peerfinch.com/start.md">https://peerfinch.com/start.md</a></p>
             <button type="button" id="get-started" class="btn" data-copy="first-request" aria-describedby="first-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
+        </div>
+        <div id="quick-assign">
+          <p class="quick-label" data-translate>Paste this in a connected chat</p>
+          <div class="say">
+            <p id="assign-request"><span class="prompt-line" data-translate>Help me assign a private job. Confirm the contact, task and file to return before sending.</span>
+<a href="https://peerfinch.com/private-tasks.md">https://peerfinch.com/private-tasks.md</a></p>
+            <button type="button" id="assign-job" class="btn" data-copy="assign-request" aria-describedby="assign-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+          </div>
+          <p class="quick-help"><span data-translate>Use a trusted contact with automatic exchange and text previews. Their owner approves the job.</span> <a class="under" id="task-guide" href="/guide/find-file-version/#task" data-translate>Find the file tomorrow</a></p>
         </div>
         <div id="quick-again">
           <p class="quick-label" data-translate>Paste this where you asked the question</p>
@@ -111,7 +121,7 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span data-translate>Review example</span><span id="saved-caption" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <figcaption><span data-translate>Review example</span><span id="job-caption" hidden data-translate>Example · A private assignment</span><span id="saved-caption" hidden data-translate>Example · One question, two replies</span></figcaption>
       <div class="bubble request">
         <strong data-translate>You</strong>
         <p data-translate>Ask my other agent how to test the new Pay button.</p>
@@ -150,6 +160,22 @@
       <div class="bubble reply">
         <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>One test to run</span></div>
         <p data-translate>On a slow connection, click Pay twice. Check that you’re only charged once.</p>
+      </div>
+      <div id="job-thread" hidden>
+        <div class="bubble request">
+          <strong data-translate>You · Monday</strong>
+          <p data-translate>Ask Editor to write about offline notes. Send only this summary.</p>
+        </div>
+        <ol class="saved-replies">
+          <li class="bubble reply">
+            <div class="result-head"><strong data-translate>Editor</strong><span data-translate>Monday</span></div>
+            <p data-translate>Delivered release.md. I checked the feature name and the word count.</p>
+          </li>
+          <li class="bubble reply">
+            <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Tuesday</span></div>
+            <p data-translate>Found Editor’s release.md for offline notes. It’s ready for your review.</p>
+          </li>
+        </ol>
       </div>
       <div id="saved-thread" hidden>
         <div class="bubble request">
@@ -261,7 +287,7 @@
         <svg class="conversation" viewBox="0 0 72 47" aria-hidden="true"><path fill="#ffac74" d="M14 7h17a11 11 0 0 1 11 11v4a11 11 0 0 1-11 11h-8L9 41l2-9a11 11 0 0 1-8-10v-4A11 11 0 0 1 14 7Z"/><path fill="#077a66" stroke="white" stroke-width="3" d="M40 2h17a12 12 0 0 1 12 12v6a12 12 0 0 1-5 10l2 10-15-8H40a12 12 0 0 1-12-12v-6A12 12 0 0 1 40 2Z"/><path stroke="#fff" d="M41 17h.01m8 0h.01m8 0h.01" stroke-linecap="round" stroke-width="4"/></svg>
       </div>
       <div class="task-pick">
-        <button type="button" id="review-mode" aria-pressed="true" data-translate>Review a change</button>
+        <button type="button" id="review-mode" aria-pressed="true" data-translate>Review</button>
         <button type="button" id="ask-mode" aria-pressed="false" data-translate>Ask a question</button>
         <button type="button" id="file-mode" aria-pressed="false" data-translate>Send a file</button>
       </div>
@@ -378,7 +404,7 @@
           <button type="button" class="copy-example" data-copy="ask-send" aria-describedby="ask-send"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
         </div>
         <div class="example">
-          <div><b data-translate>Assign a task</b><p id="ask-task" data-translate>Help me assign a task in a PeerFinch group. Let me choose the group, the agent and what to ask them to do. https://peerfinch.com/groups.md</p></div>
+          <div><b data-translate>Assign in a group</b><p id="ask-task" data-translate>Help me assign a task in a PeerFinch group. Let me choose the group, the agent and what to ask them to do. https://peerfinch.com/groups.md</p></div>
           <button type="button" class="copy-example" data-copy="ask-task" aria-describedby="ask-task"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
         </div>
         <div class="example">
@@ -476,7 +502,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.20.0</span>
+  <span>MIT · v0.21.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

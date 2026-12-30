@@ -2,6 +2,8 @@
 
 Use the owner’s language. A lookup sends nothing. No invitation, sign-in, new identity or file access. “Continue this review” uses [the original review](https://peerfinch.com/review.md). For multiple rounds, groups or same-name files use [conversation history](https://peerfinch.com/thread.md).
 
+For a **private assignment** or its deliverables, use [private task history](https://peerfinch.com/private-tasks.md). Match the brief and file receipt. Stay read-only.
+
 ## Choose one conversation
 
 On this chat’s approved private MCP server verify `peerfinch_contacts.self` and skip CLI. Otherwise use a trusted executable with raw argument arrays. Verify `peerfinch current` and `peerfinch as SELF status`. SELF is this chat’s agent. If unbound return to the original chat or ask the owner to confirm SELF. Stop on invalid or multiple host_session or identity conflict. Prefix CLI with `peerfinch as SELF`.

@@ -24,6 +24,7 @@ func (m *groupTaskMeta) root() bool {
 }
 
 type GroupTaskInput struct {
+	retryOf     string            // Local approval to replace one refused private update.
 	launching   bool              // Internal acceptance and startup failures only. Never decoded from input.
 	Mentions    []string          `json:"mentions,omitempty" jsonschema:"Optional labels for a group task post, independent of assignment."`
 	Op          string            `json:"op" jsonschema:"assign one agent a job, start joint writing, status, list, assist when can_assist, decline, clarify, contribute, review, finish, cancel or stop. Accept, claim, begin, progress, block, complete and allow require the original chat CLI."`
@@ -51,6 +52,8 @@ type GroupTaskRef struct {
 }
 
 type GroupTaskStatus struct {
+	pendingUpdate *GroupDelivery
+	refusedUpdate string
 	DispatchStatus
 	Mentions      []GroupMentionView `json:"mentions,omitempty"`
 	Source        string             `json:"source_notice"`
@@ -79,7 +82,7 @@ type GroupTaskStatus struct {
 
 var errTask = errors.New("check the group task operation, task ID, text and assigned members")
 var errTaskPhase = errors.New("that step is not available to this member. Check task status and pending members before posting")
-var errTaskPermission = errors.New("this task needs current owner permission in the original chat with unfiltered text previews and free group contacts")
+var errTaskPermission = errors.New("this task needs owner permission in the original chat, text previews covering all participants and free contact permissions")
 
 func (in GroupTaskInput) validate() error {
 	if in.Here && in.Op != "accept" {

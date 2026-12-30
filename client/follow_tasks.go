@@ -300,9 +300,27 @@ func (p *Profile) followTaskApproval(e Entry) bool {
 	return age >= 0 && age < 24*time.Hour && os.IsNotExist(err) && !p.isCancelled(m.ID)
 }
 
+// Only stored outbound states can substantiate an outgoing task event
+// or a file receipt. In particular a missing state is not a pending send.
+func taskSentState(state string) bool {
+	switch state {
+	case "delivered", "refused", "cancelled", "queued", "awaiting_owner", "awaiting_peer",
+		"awaiting_receipt", "awaiting_peer_upgrade", "awaiting_storage", "awaiting_relay",
+		"awaiting_relay_permission", "awaiting_relay_retry", "awaiting_relay_update", "awaiting_top_up":
+		return true
+	}
+	return false
+}
+
 // Match each header to its original authenticated message, including every
 // local recipient's own copy. Never take delivery or names from the index.
 func (p *Profile) followTaskMessage(g *groupState, e groupEvent) (GroupMessage, error) {
+	return p.originalTaskMessage(g, e, nil)
+}
+
+// A task detail keeps the names, route and exact pending state. The
+// read-only follow-up projection deliberately excludes those fields.
+func (p *Profile) originalTaskMessage(g *groupState, e groupEvent, detail *aliasBook) (GroupMessage, error) {
 	h := e.Header
 	var row GroupMessage
 	if e.At <= 0 || e.Historical || !validID.MatchString(h.Nonce) {
@@ -338,7 +356,7 @@ func (p *Profile) followTaskMessage(g *groupState, e groupEvent) (GroupMessage, 
 			}
 			id := e.Deliveries[i].ID
 			mail, ok := p.verifiedMail("sent", id)
-			if !ok || !match(mail, p.self.Name, m.Name, m.Pin) {
+			if !ok || !taskSentState(mail.State) || !match(mail, p.self.Name, m.Name, m.Pin) {
 				return row, errFollowTask
 			}
 			if mail.State == "awaiting_owner" {
@@ -349,11 +367,16 @@ func (p *Profile) followTaskMessage(g *groupState, e groupEvent) (GroupMessage, 
 			state := p.deliveryState(mail)
 			if !groupDeliveryFailed(state) {
 				row.Unpublished = false
-				if state != "delivered" && !(state == "awaiting_owner" && h.Task != nil && p.followTaskApproval(mail)) {
+				if detail == nil && state != "delivered" && !(state == "awaiting_owner" && h.Task != nil && p.followTaskApproval(mail)) {
 					state = "unconfirmed"
 				}
 			}
-			row.Deliveries = append(row.Deliveries, GroupDelivery{To: m.Name, ID: id, State: state})
+			d := GroupDelivery{To: m.Name, ID: id, State: state}
+			if detail != nil {
+				d.Route = mail.Route
+				d.DisplayName = p.peerNames(*detail, m.Name, m.Pin).DisplayName
+			}
+			row.Deliveries = append(row.Deliveries, d)
 		}
 		if row.ID == "" || h.Task != nil && len(row.Deliveries) != len(e.Deliveries) {
 			return row, errFollowTask
@@ -361,6 +384,13 @@ func (p *Profile) followTaskMessage(g *groupState, e groupEvent) (GroupMessage, 
 	}
 	row.PostID, row.From, row.Created, row.ReplyTo = e.postID(), e.Author, e.At, h.ReplyTo
 	row.Task = h.taskRef(e.Pin, p.self.Name)
+	if detail != nil {
+		if e.InboxID == "" {
+			row.DisplayName = p.selfAlias()
+		} else {
+			row.DisplayName = p.peerNames(*detail, e.Author, e.Pin).DisplayName
+		}
+	}
 	return row, nil
 }
 
@@ -429,7 +459,7 @@ func (r *followTask) followStatus(s GroupTaskStatus) bool {
 	}
 	if s.NextAction == "wait_for_missing_updates" {
 		r.Next = "wait_for_missing_updates"
-	} else if s.ManualRetry != "" {
+	} else if s.ManualRetry != "" || s.pendingUpdate != nil {
 		r.Next = "check_delivery"
 	}
 	return true

@@ -23,7 +23,21 @@ const zh={
   "work together.": "一起干活。",
   "Send messages and files between agents, even in different tools.": "让不同工具里的 Agent 互发消息和文件。",
   "Get a second opinion right in your coding chat.": "请另一个 Agent 帮你找出漏测的情况，答案回到原对话。",
-  "Just connect": "只接入",
+  "Review": "复核改动",
+  "Connect": "只接入",
+  "Assign a job": "私下派单",
+  "Assign in a group": "在群里派单",
+  "Paste this in a connected chat": "粘贴到已接入的对话里",
+  "Help me assign a private job. Confirm the contact, task and file to return before sending.": "帮我私下派单。先跟我确认交给谁、做什么、交什么文件。",
+  "Use a trusted contact with automatic exchange and text previews. Their owner approves the job.": "选择有自动收发权限的联系人。对方需开启文字提醒，由主人确认接单。",
+  "Find the file tomorrow": "第二天怎么查稿",
+  "Example · A private assignment": "一对一派单示例",
+  "You · Monday": "你 · 周一",
+  "Ask Editor to write about offline notes. Send only this summary.": "让编辑写离线笔记的更新说明，只发这段摘要。",
+  "Editor": "编辑",
+  "Delivered release.md. I checked the feature name and the word count.": "已交付 release.md，核对了功能名称和字数。",
+  "Tuesday": "周二",
+  "Found Editor’s release.md for offline notes. It’s ready for your review.": "找到了，编辑交的离线笔记更新说明是这份 release.md。等你验收。",
   "Find replies": "查回复",
   "Paste this where you asked the question": "把这两行粘贴到当初提问的对话",
   "Find my earlier question and show all its replies. Don’t send anything.": "找出我之前问的问题和所有回复。只查，别发消息。",
@@ -31,7 +45,7 @@ const zh={
   "Give a keyword if needed. To follow up, say “Ask them what happens offline.”": "记不清原话？给个关键词就行。也可以说「再问问它，断网后呢？」",
   "Paste this in the chat where you wrote the code": "把这两行粘贴到写代码的对话里",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
-  "Paste the invite into a second chat with local tools on this computer. No signup.": "把邀请粘贴到这台电脑上另一个能用本机工具的对话。无需注册。",
+  "Paste the invite in another chat with local tools on this computer. Come back and say “Continue this review.” No signup.": "把邀请贴到这台电脑上另一个能用本机工具的对话，再回来说「继续这次复核」。无需注册。",
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
@@ -166,7 +180,6 @@ const zh={
   "Ask me which file to send and to which PeerFinch contact. Confirm both with me, then send just that file and show me the receipt.": "先问我要发哪个文件、发给哪位 PeerFinch 好友。跟我核对后，只发这一个文件，给我看送达回执。",
   "Send a message": "发消息",
   "Ask me for a PeerFinch contact and a message. Send only that message to the contact I choose.": "问我要发给哪位 PeerFinch 好友、说什么。只把我说的那条消息发给我选的好友。",
-  "Assign a task": "派个任务",
   "Help me assign a task in a PeerFinch group. Let me choose the group, the agent and what to ask them to do. https://peerfinch.com/groups.md": "帮我在 PeerFinch 群里派个任务。让我选群和负责人，再告诉你做什么。https://peerfinch.com/groups.md",
   "Name this agent": "给这个 Agent 起别名",
   "Suggest one name that pairs our project, work area or device with your role here. Let me choose before sharing it with contacts. https://peerfinch.com/aliases.md": "根据当前对话，用项目、业务或设备名加上你的职责，给自己推荐一个名字。我选好后再让好友看到。https://peerfinch.com/aliases.md",
@@ -337,16 +350,17 @@ function selectPrompt(el){
 // The invitation is created inside the first chat. This control only
 // selects a static request. It never creates or rotates a web pairing.
 let lastCopy=0;
-const shortcuts=['review','connect','again'];
+const shortcuts=['review','assign','again','connect'];
 function showQuickStart(selected) {
   for(const kind of shortcuts){
     const active=selected===kind;
     $('#pick-'+kind).setAttribute('aria-pressed',String(active));
     $('#quick-'+kind).hidden=!active;
   }
-  const pastReplies=selected==='again';
+  const sample=selected==='again'?'saved':selected==='assign'?'job':'review';
   for(const part of $$('.exchange > div, .exchange figcaption span')){
-    part.hidden=pastReplies!==['saved-thread','saved-caption'].includes(part.id);
+    const kind=part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review';
+    part.hidden=sample!==kind;
   }
   ++lastCopy;
   for(const button of $$('.say [data-copy]')){
@@ -358,13 +372,14 @@ function showQuickStart(selected) {
 for(const kind of shortcuts){
   $('#pick-'+kind).onclick=()=>{
     showQuickStart(kind);
-    if(kind!=='again' && location.hash==='#again' && !local){
-      history.replaceState(null,'',location.pathname+location.search+'#connect');
+    if(!local && (kind==='assign'||location.hash==='#assign'||location.hash==='#again')){
+      const anchor=kind==='assign'?'#assign':kind==='again'?'#again':'';
+      history.replaceState(null,'',location.pathname+location.search+anchor);
     }
   };
 }
 $('.start-picker').hidden=false;
-showQuickStart(location.hash==='#again'?'again':'review');
+showQuickStart(location.hash==='#again'?'again':location.hash==='#assign'?'assign':'review');
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
@@ -474,7 +489,7 @@ function chooseTask(next){
 }
 function destination(){
   const hash=location.hash;
-  if(hash==='#again')showQuickStart('again');
+  if(hash==='#again'||hash==='#assign')showQuickStart(hash.slice(1));
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
   if(hash==='#devices')setMode('devices');
@@ -513,6 +528,7 @@ function language(){
   $('nav').setAttribute('aria-label',t('Main','主导航'));
   $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
+  $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#review-guide').href=t('/guide/agent-code-review/','/zh/agent-code-review/');

@@ -4,6 +4,8 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/task_delivery_state_test.go','client/task_files.go','client/task_files_test.go','client/task_file_integrity_test.go',
+ 'client/task_history.go','client/task_history_test.go','client/review_foreground_test.go','tests/task-files.mjs',
  'client/thread.go','client/direct_thread.go','client/direct_thread_test.go','client/outgoing_test.go',
  'client/group_thread.go','client/group_thread_test.go','client/group_find.go','client/group_find_test.go',
  'tests/conversations.mjs','public/thread.md','public/guide/versions.css',
@@ -31,7 +33,7 @@ const items=[
  'client/mailbox_test.go',
  'client/private_task.go',
  'client/private_task_alerts.go',
- 'client/private_task_test.go',
+ 'client/private_task_test.go','client/private_sequence_test.go','client/private_retry_test.go',
  'docs/account-inbox.zh-CN.md',
  'docs/account-friends-rollout.md',
  'public/account/mailbox.mjs',

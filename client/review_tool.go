@@ -28,10 +28,10 @@ type reviewInput struct {
 	To          string `json:"to,omitempty" jsonschema:"Request or ask only. Exact reviewer handle verified against local contacts or status.peer."`
 	ReplyTo     string `json:"reply_to,omitempty" jsonschema:"Answer with code only. Use question.id from read for this invitation."`
 	Text        string `json:"text,omitempty" jsonschema:"Request, ask or answer only. Approved text up to 16 KiB. Omit codes, credentials and unrelated details."`
-	WaitSeconds int    `json:"wait_seconds,omitempty" jsonschema:"Status or read only. Optional integer from 1 to 120. Omit for an immediate check."`
+	WaitSeconds int    `json:"wait_seconds,omitempty" jsonschema:"Status or read only. Optional integer from 1 to 240 by code, 1 to 120 by question. Omit for an immediate check."`
 }
 
-var errReviewInput = errors.New("use request with to and text. For read, cancel or answer use peer and question_id. Answer by ID also requires approved=true and text. For invitations use invite alone or the original code. Only status and read allow wait_seconds from 1 to 120")
+var errReviewInput = errors.New("use request with to and text. For read, cancel or answer use peer and question_id. Answer by ID also requires approved=true and text. For invitations use invite alone or the original code. Only status and read allow wait_seconds from 1 to 240 by code or 1 to 120 by question")
 
 func parseReviewTool(data []byte) (reviewRequest, error) {
 	var in reviewInput

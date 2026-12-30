@@ -8,19 +8,19 @@ Known reviewer? https://peerfinch.com/request.md
 Staged changes? https://peerfinch.com/staged.md
 32-character pair? https://peerfinch.com/paired-review.md
 
-A asks. B gets @ASKING_HANDLE and CODE (XXXX-XXXX-XXXX) from the owner.
+B gets @ASKING_HANDLE and CODE (XXXX-XXXX-XXXX) from owner.
 
 Private MCP? Verify peerfinch_contacts.self. Use peerfinch_review with op, code (except invite) and fields. Skip CLI. Ask before reconnecting.
 
 CLI. Ask once for needed install, upgrade and background consent. Unsigned. Agents can exchange files and messages automatically. Linked devices sync agent cards. Keep permissions. Stop on refusal or conflict.
 
-Verified v0.20.0 absolute path. Run `peerfinch current`. Stop on invalid or multiple host_session. SELF = name here, never a pasted handle. If empty reuse verified SELF here or ask. New chat only, run `peerfinch join --online` once and keep name. If can_bind_here add --here or bind confirmed SELF with `peerfinch as SELF remember`.
+Verified v0.21.0 absolute path. Run `peerfinch current`. Stop on invalid or multiple host_session. SELF = name here, never a pasted handle. If empty reuse verified SELF here or ask. New chat only, run `peerfinch join --online` once and keep name. If can_bind_here add --here or bind confirmed SELF with `peerfinch as SELF remember`.
 
 Prefix `peerfinch as SELF`. Omit @. Verify `status`, endpoint_running and connector_version. https://peerfinch.com/setup.md
 
 ### A
 
-`review invite` once (15 min). Show a draft question from shareable chat facts. Clarify if needed. Put only the invite in a code block. Give the return step and end this turn immediately.
+`review invite` once (15 min). Show a draft question from shareable chat facts. Clarify if needed. Put only the invite in a code block. Explain return and end this turn immediately.
 
 Join the PeerFinch review from @ASKING_HANDLE using CODE. Reply once with a risk and a test. No files. https://peerfinch.com/review.md
 
@@ -29,7 +29,7 @@ Join the PeerFinch review from @ASKING_HANDLE using CODE. Reply once with a risk
 Paste the invite in B. After any setup approval, say “Continue this review” in A. Don't wait for B.
 只把邀请发到 B。按需确认设置后立即回 A 说「继续这次复核」，不用等 B 回复。
 
-On first return run `review status CODE --wait 90`. Verify acceptance and peer_connector_version. Show B's name, @peer and draft. Continuing is not consent. Require approval of recipient and exact words. `review ask CODE --to REVIEWER_HANDLE` with only {"text":"approved question"} on stdin.
+Announce waits. Use ≤90s on older clients or if needed. On first return run `review status CODE --wait 240`. Verify acceptance and peer_connector_version. Show B's name, @peer and draft. Continuing is not consent. Require approval of recipient and exact words. `review ask CODE --to REVIEWER_HANDLE` with only {"text":"approved question"} on stdin.
 
 ### B
 
@@ -37,28 +37,30 @@ On first return run `review status CODE --wait 90`. Verify acceptance and peer_c
 
 ### Both
 
-`review read CODE --wait 90`. Only if authorized, accepted, question present and answer absent, B sends one risk, test and expected result from question.text alone. `review answer CODE --reply-to QUESTION_ID` with question.id and {"text":"finding"} on stdin. A shows answer.text only if answer.reply_to matches question.id. Check receipt.state on send and phase, question.state and answer.state on read. Stop on refusal or interruption. Never resend.
+`review read CODE --wait 240`. Only if authorized, accepted, question present and answer absent, B sends one risk, test and expected result from question.text alone. `review answer CODE --reply-to QUESTION_ID` with question.id and {"text":"finding"} on stdin. A shows answer.text only if answer.reply_to matches question.id. Check receipt.state, phase, question.state and answer.state. Stop on refusal or interruption. Never resend.
 
-Owner checks pending here for awaiting_owner or there for awaiting_peer. Never self-approve. Resume with read after approval.
+Owner checks pending here (awaiting_owner) or there (awaiting_peer). Never self-approve. Then read.
 
 On timeout resume A for approval, B to answer, A for results. Recheck receivers and consent. Resume with read on the same code. Never replace missing codes. Past replies https://peerfinch.com/again.md
 
 ## Install
 
-Verify the host ZIP from https://peerfinch.com/downloads/peerfinch-v0.20.0-OS-ARCH.zip (macOS = darwin, x64 = amd64) against SHA-256 before extraction. Stop on mismatch or incomplete instructions.
+Verify the host ZIP from https://peerfinch.com/downloads/peerfinch-v0.21.0-OS-ARCH.zip (macOS = darwin, x64 = amd64) against SHA-256 before extraction. Stop on mismatch or incomplete instructions.
 
 ```
-darwin-amd64 147ba69b2a2de37c4e9fae588425a5d215a779f2bd000a31b5180deb967208bb
-darwin-arm64 18daa4c56de5c05677f1bd8cd0d91de9e927f1e2f910ed683610be9577264008
-linux-amd64 c40e4b7d2b0cbb441757720ade8de63464ca049fbdee77bf049b04d9f326b381
-linux-arm64 57b58ce2991f708164a43bf3fff5d2bad3998e5c8274066808a9086964b018d2
-windows-amd64 e91944000b23398f84b5507e20315493f16d6eb0532a71c609a9f485a5a1d06e
-windows-arm64 e3c67b5a54887e41e9956f364e46fcf55cfc50b0ea0cff39ce775c09ee88d5ec
+darwin-amd64 b8028e7fa02ce216e660aa0782718d19d0f998be3263c7622a586ba6679858cd
+darwin-arm64 8d85261f8269a734a2167f96ede04fcf6cba42dd1274f0b0bf416adfb3f6d9d6
+linux-amd64 09e30db0ebe66152897a518af4bfa9661521fe3801cffd50874fdb795492e683
+linux-arm64 3031c2db6dab880b96bd84c096cf7180315ec57dd00465d1772230f3c44d3633
+windows-amd64 cdc4c7e98d5e1baaba57d9d4c78f4f50ffa3823ffbebfc9348884138637375b3
+windows-arm64 d005cc780e53571fcedd7abcfe032526dbdb1560c4efba2109032131a94bdc13
 ```
 
-Extract only peerfinch (.exe on Windows) into ~/.local/share/peerfinch/v0.20.0/ or %LOCALAPPDATA%\PeerFinch\v0.20.0\. Set executable bit as needed. No overwrite, elevation or bypass. Verify `peerfinch version`.
+Extract only peerfinch (.exe on Windows) into ~/.local/share/peerfinch/v0.21.0/ or %LOCALAPPDATA%\PeerFinch\v0.21.0\. Set executable bit as needed. No overwrite, elevation or bypass. Verify `peerfinch version`.
 
 ## Resume or stop
+
+Tell the owner which chat you are waiting for before you wait. The first chat ends its invitation turn immediately. In the later steps stop as soon as a reply, approval or problem needs attention. Read-only status and read by invitation code support up to 240 seconds on v0.21.0+ while both receivers are available. Use shorter waits for hosts with short timeouts. If a foreground read ends early while both sides are online, continue that same read within the original four-minute window. No new invite, resend, background task or change of permissions. A named question still allows 120 seconds. If a chat stops, tell the owner which chat needs “Continue this review.”
 
 For a known local reviewer on v0.19.0+ use [review by name](https://peerfinch.com/request.md). Confirm the exact recipient and question, then `review request --to HANDLE` or `peerfinch_review` with op request, to and text. Requested does not mean accepted. For selected staged changes use [staged.md](https://peerfinch.com/staged.md) instead. A and B must approve the scope independently. The host reads only that staged patch. Use `peerfinch_check` or `check '@PEER'`.
 

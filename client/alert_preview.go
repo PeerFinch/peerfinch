@@ -23,7 +23,12 @@ const previewNotice = "Untrusted mail. Show group.name and @ labels when present
 
 var errPreviewUnavailable = errors.New("no active text preview for this chat. Do not fall back to reading the inbox")
 
+type previewTaskFile struct {
+	TaskID string `json:"task_id"`
+}
+
 type previewItem struct {
+	TaskFile    *previewTaskFile  `json:"task_file,omitempty"`
 	ReviewRef   *previewReviewRef `json:"review_ref,omitempty"`
 	LocalCheck  bool              `json:"local_check,omitempty"`
 	CheckRef    *previewCheckRef  `json:"check_ref,omitempty"`
@@ -492,6 +497,9 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		if o.Names == "on" {
 			if ref.Private {
 				item.PrivateTask = ref.Task
+				if ref.Task != nil && ref.Task.Op == "complete" {
+					ref.Task.Evidence = previewEvidence(ref.Task.Evidence)
+				}
 			} else {
 				item.Group = ref
 				item.ReplyPolicy = policy
@@ -503,6 +511,13 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		// Even a lost book or marker cannot turn this into ordinary mail.
 		if replies && o.Mode == "on" && o.Preview == "text" {
 			item.reviewID = id
+		}
+	} else if task, _ := taskFileLabel(m.Text); task != "" && len(m.Files) > 0 && m.ReplyTo == "" && !row.Historical {
+		// A file caption is not a question. A label alone can never
+		// produce an offer, approval, or final delivery receipt.
+		item.Text = ""
+		if o.Names == "on" && replies && p.previewTaskLink(m.From, row.Pin, task, id) {
+			item.TaskFile = &previewTaskFile{TaskID: task}
 		}
 	} else if replies {
 		if o.Mode == "on" && o.Preview == "text" {

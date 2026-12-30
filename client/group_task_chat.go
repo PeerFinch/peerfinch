@@ -49,8 +49,18 @@ func (p *Profile) taskChat(g *groupState, s GroupTaskStatus) (alertState, bool) 
 		return none, false
 	}
 	a, active := p.alertState()
-	if !active || !a.GroupTasks || a.Version != version || p.connectorVersion() != version || a.From != "" || a.Names != "on" || a.previewMode() != "text" {
+	if !active || !a.GroupTasks || a.Version != version || p.connectorVersion() != version || a.Names != "on" || a.previewMode() != "text" {
 		return none, false
+	}
+	// A single-sender preview covers a private job only when the pinned
+	// sender is the entire audience. Groups still need unfiltered previews.
+	if a.From != "" || a.Pin != "" {
+		if g.privatePeer == "" || a.From != g.privatePeer || !validHash.MatchString(a.Pin) {
+			return none, false
+		}
+		if _, ok := memberAt(g.active, a.From, a.Pin); !ok {
+			return none, false
+		}
 	}
 	t, err := detectChat("")
 	if err != nil || t.Host != a.Host || t.digest() != a.Session {

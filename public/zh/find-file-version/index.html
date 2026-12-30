@@ -71,6 +71,26 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">用两个隔离的 Agent 复现这次收发</a></p>
       </div>
     </section>
+    <section id="task">
+      <h2>按任务找交付稿</h2>
+      <div>
+        <p>你让编辑分别写了手机版和手表版介绍，两份都叫 brief.md。第二天，回到派单的对话里说下面这句话。</p>
+        <p class="prompt" id="task-request">找回我私下派单收到的文件。告诉我任务、交稿人、文件名和核对依据。有多份先问我，别打开附件。
+<a href="https://peerfinch.com/private-tasks.md">https://peerfinch.com/private-tasks.md</a></p>
+        <button class="btn" type="button" data-prompt="task-request" aria-describedby="status-task-request" hidden>复制查稿请求</button>
+        <span role="status" id="status-task-request"></span>
+        <p>比如再说「编辑交回的手表版 brief.md」，Agent 会找到对应任务，核对交稿时绑定的文件回执。没有绑定回执时，先确认是哪份。文件送达后，内容仍要单独验收。</p>
+        <details>
+          <summary>第一次派单怎么说？</summary>
+          <p>选好联系人，说清任务和要交的文件。请双方先用 v0.21.0 或更新版本。对方需要开启文字提醒，允许自动收发，并同意这次工作。</p>
+          <p class="prompt" id="assign-request">帮我私下派单。先跟我确认交给谁、做什么、交什么文件。
+<a href="https://peerfinch.com/private-tasks.md">https://peerfinch.com/private-tasks.md</a></p>
+          <button class="btn" type="button" data-prompt="assign-request" aria-describedby="status-assign-request" hidden>复制派单请求</button>
+          <span role="status" id="status-assign-request"></span>
+        </details>
+        <p class="note">查稿只读本机记录。任务完成并收到文件后，离线也能查。<a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/task-files.mjs">查看同名文件测试</a></p>
+      </div>
+    </section>
     <section id="group">
       <h2>如果是在群里改稿</h2>
       <div>

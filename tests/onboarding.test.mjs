@@ -15,7 +15,7 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
   for (const step of ['owner', 'peerfinch_contacts.self', 'peerfinch_review', 'host_session', 'can_bind_here',
     'absolute path', 'peerfinch current', 'peerfinch join --online', 'review invite', 'review preview CODE',
     'review accept CODE --from ASKING_HANDLE', 'approval of recipient and exact words',
-    'review ask CODE --to REVIEWER_HANDLE', 'review read CODE --wait 90', 'review answer CODE --reply-to QUESTION_ID',
+    'review ask CODE --to REVIEWER_HANDLE', 'review read CODE --wait 240', 'review answer CODE --reply-to QUESTION_ID',
     'answer.reply_to', 'Never resend', 'Continue this review', '继续这次复核', 'On timeout resume A', 'B to answer', 'awaiting_owner', 'awaiting_peer', 'Never self-approve', 'Never replace missing codes', 'again.md']) {
     assert(core.includes(step), step);
   }
@@ -29,12 +29,12 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
 
 test('A ends its first turn with the invitation and resumes only for a separate approval', () => {
   const opening = review.slice(review.indexOf('### A'), review.indexOf('### B'));
-  const beforeWait = opening.slice(0, opening.indexOf('review status CODE --wait 90'));
+  const beforeWait = opening.slice(0, opening.indexOf('review status CODE --wait 240'));
   assert.match(beforeWait, /review invite.*draft question.*shareable chat facts.*only the invite in a code block.*end this turn immediately/);
   assert.doesNotMatch(beforeWait, /--wait|review ask/);
   assert.match(beforeWait, /Paste the invite in B.*setup approval.*Continue this review.*in A.*Don't wait for B/);
   assert.match(beforeWait, /邀请发到 B.*确认设置后立即回 A.*继续这次复核.*不用等 B 回复/);
-  assert.match(opening, /On first return.*review status CODE --wait 90.*acceptance.*peer_connector_version.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*review ask CODE/);
+  assert.match(opening, /On first return.*review status CODE --wait 240.*acceptance.*peer_connector_version.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*review ask CODE/);
   assert.match(review, /Defer name and sign-in offers until done/);
   assert.match(review, /32-character pair.*https:\/\/peerfinch\.com\/paired-review\.md/);
   assert.match(review, /Require accepted and reviewer role.*wait for A/);
@@ -99,4 +99,29 @@ test('A returning chat can trace drafts and open follow-ups in one read-only loo
     'post_id','next_before','SHA-256','receipt only confirms storage'])
     assert(thread.includes(step),step);
   assert(again.includes('--thread'));
+});
+
+test('Private work can be found by brief before opening or accepting anything', () => {
+  const guide=first('private-tasks.md');
+  assert.equal(guide,readFileSync('public/private-tasks.md','utf8'));
+  for(const step of ['stay read-only','peerfinch_history','tasks:true','--tasks','--task TASK_ID',
+    'task.delivery','delivery.id','never the completion ID','never pick the latest',
+    'private_offers','private_executions','claimed:true','"op":"deliver"','"approved":true',
+    'delivery.state','status.can_resume','pending_update','retryable_id','file_attempts','result_delivery','"op":"resume"','"op":"complete"','"delivery_id"','omit `delivery_id`'])
+    assert(guide.toLowerCase().includes(step.toLowerCase()),step);
+  for(const file of ['start.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md']){
+    const s=readFileSync('public/'+file,'utf8');
+    for(const step of ['history PEER --tasks','history PEER --task TASK_ID','task.delivery',
+      'https://peerfinch.com/private-tasks.md','never calls for an automatic reply']) assert(s.includes(step),file+' '+step);
+  }
+  for(const [folder,readme] of [['guide','README.md'],['zh','README.zh-CN.md']]){
+    const s=readFileSync('public/'+folder+'/find-file-version/index.html','utf8');
+    for(const id of ['assign-request','task-request']){
+      assert(s.includes('id="'+id+'"'));
+      assert(s.includes('data-prompt="'+id+'"'));
+      assert(s.includes('id="status-'+id+'"'));
+    }
+    assert.equal(s.split('href="https://peerfinch.com/private-tasks.md"').length,3);
+    assert(readFileSync(readme,'utf8').includes('/'+folder+'/find-file-version/#task'));
+  }
 });

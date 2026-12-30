@@ -123,7 +123,8 @@ func (p *Profile) reviewCommand(ctx context.Context, args []string, in io.Reader
 
 // Both interfaces wait and report receipts from the same local evidence.
 func (p *Profile) runReview(ctx context.Context, req reviewRequest) (reviewResult, error) {
-	end := time.Now().Add(req.wait)
+	started := time.Now()
+	end := started.Add(req.wait)
 	for {
 		if err := ctx.Err(); err != nil {
 			return reviewResult{}, err
@@ -153,6 +154,15 @@ func (p *Profile) runReview(ctx context.Context, req reviewRequest) (reviewResul
 			v.SourceNotice = strings.TrimSpace(v.SourceNotice + " Update both existing receivers to the same release. Keep the original delivery. Do not resend.")
 		}
 		waiting := v.State == "waiting" || v.Phase == "waiting_for_question" || v.Phase == "waiting_for_answer"
+		if waiting && req.wait > 120*time.Second {
+			// This foreground wait never confirms a send or starts a receiver.
+			if v.Running == nil || !*v.Running || (v.State != "waiting" && (v.PeerRunning == nil || !*v.PeerRunning)) {
+				return v, nil
+			}
+			if v.approvalPolicy {
+				end = started.Add(90 * time.Second)
+			}
+		}
 		if !waiting || req.wait == 0 || !time.Now().Before(end) {
 			return v, nil
 		}

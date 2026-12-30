@@ -34,6 +34,7 @@ var (
 )
 
 type reviewResult struct {
+	approvalPolicy       bool   // Private, used to avoid extending a wait across contact approvals.
 	Phase                string `json:"phase,omitempty"`
 	ConnectorVersion     string `json:"connector_version,omitempty"`
 	PeerConnectorVersion string `json:"peer_connector_version,omitempty"`
@@ -292,7 +293,7 @@ func parseReview(args []string) (reviewRequest, error) {
 	case len(args) == 2 && (args[0] == "preview" || args[0] == "status" || args[0] == "read" || args[0] == "cancel"):
 	case len(args) == 4 && (args[0] == "status" || args[0] == "read") && args[2] == "--wait":
 		seconds, err := strconv.Atoi(args[3])
-		if err != nil || seconds < 1 || seconds > 120 {
+		if err != nil || seconds < 1 || seconds > 240 {
 			return reviewRequest{}, errReviewUsage
 		}
 		r.wait = time.Duration(seconds) * time.Second
@@ -482,6 +483,7 @@ func (p *Profile) reviewAction(ctx context.Context, req reviewRequest) (reviewRe
 		return none, errReviewUnavailable
 	}
 	result.Peer, result.Policy = peer.Name, c.Policy
+	result.approvalPolicy = c.Policy != Free || back.Policy != Free
 	result.PeerRunning, result.PeerConnectorVersion = req.receiver(other)
 	result.DisplayName = p.labelsFor(a, c, PeerNames{LocalNames: p.localNames().lookup(peer.Name, peer.Pin)}).DisplayName
 	switch {

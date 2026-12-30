@@ -182,7 +182,7 @@ func TestReviewToolStrictArguments(t *testing.T) {
 		`{"op":"cancel","code":"CODE","from":""}`,
 		`{"op":"cancel","code":"CODE","op":"cancel"}`,
 		`{"op":"status","code":"CODE","wait_seconds":0}`,
-		`{"op":"status","code":"CODE","wait_seconds":121}`,
+		`{"op":"status","code":"CODE","wait_seconds":241}`,
 		`{"op":"read","code":"CODE","wait_seconds":1.0}`,
 		`{"op":"read","code":"CODE","wait_seconds":-1}`,
 		`{"op":"read","code":"CODE","wait_seconds":true}`,

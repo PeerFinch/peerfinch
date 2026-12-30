@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.20.0"
+const version = "0.21.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -35,7 +35,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE review cancel CODE              Close and stop own pending send. In-flight mail may still arrive.
   peerfinch as HANDLE review accept CODE --from ASKING_HANDLE
     Pair only. No message, file access, sign-in or new identity. Unused invites expire in 15 minutes.
-  peerfinch as HANDLE review status|read CODE [--wait SECONDS]  Pair status or just this exchange (1–120s)
+  peerfinch as HANDLE review status|read CODE [--wait SECONDS]  Pair status or just this exchange (1–240s)
   peerfinch as HANDLE review ask CODE --to REVIEWER             One approved question as {"text":"…"} on stdin
   peerfinch as HANDLE review answer CODE --reply-to QUESTION_ID  One approved answer as {"text":"…"} on stdin
   peerfinch as HANDLE check CODE|@PEER status [--wait SECONDS | --before CURSOR]
@@ -48,6 +48,9 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE task PEER                       JSON on stdin for a private assignment between two agents
     For an explicit request, use {"op":"assign","text":"brief"}. Never turn a chat into work.
     Confirm before accepting in the bound chat. Use status, then verify the delivered result.
+    For approved work in progress use deliver with task_id, files, approved:true and a stable 32-hex request_id.
+    Only after delivery.state=delivered, include delivery_id on complete alongside text and evidence.
+    If status.can_resume after a listener restart, get owner approval before resume with task_id and approved:true.
   peerfinch as HANDLE group create NAME PEER...       Start a group with verified contacts
   peerfinch as HANDLE group list|show GROUP          Find a group by name or ID
   peerfinch as HANDLE group add|remove GROUP PEER...  Manage members as owner
@@ -90,6 +93,8 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE history PEER --received [BEFORE_ID]  Page back through incoming messages, including replies
   peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
   peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
+  peerfinch as HANDLE history PEER --tasks [BEFORE]  List up to 12 private task briefs
+  peerfinch as HANDLE history PEER --task TASK_ID     Read one result and its file receipt without opening files
   peerfinch as HANDLE history PEER --thread MESSAGE_ID [BEFORE]  Find the root and all linked replies in either direction
   peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Page through replies linked to one sent message
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it

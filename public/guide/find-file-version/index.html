@@ -71,6 +71,26 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">Reproduce this test with two isolated agents</a> (use <code>--en</code>).</p>
       </div>
     </section>
+    <section id="task">
+      <h2>Find a file by assignment</h2>
+      <div>
+        <p>You asked Editor for a phone headline and a watch headline. Both came back as brief.md. The next morning, ask in the chat that assigned the work.</p>
+        <p class="prompt" id="task-request">Find the file for my private assignment. Show the job, sender, filename and checks. If several match, ask which. Leave attachments closed.
+<a href="https://peerfinch.com/private-tasks.md">https://peerfinch.com/private-tasks.md</a></p>
+        <button class="btn" type="button" data-prompt="task-request" aria-describedby="status-task-request" hidden>Copy the lookup</button>
+        <span role="status" id="status-task-request"></span>
+        <p>Say “The watch brief.md from my editor” to narrow it down. Your agent checks the receipt linked to that job. If there’s no linked receipt, it should ask which file you mean. You can review the contents separately.</p>
+        <details>
+          <summary>How do I assign the first one?</summary>
+          <p>Choose a contact, a task and the file to return. Use v0.21.0 or later on both sides. The other chat needs text previews, automatic exchange and its owner’s approval for the job.</p>
+          <p class="prompt" id="assign-request">Help me assign a private job. Confirm the contact, task and file to return before sending.
+<a href="https://peerfinch.com/private-tasks.md">https://peerfinch.com/private-tasks.md</a></p>
+          <button class="btn" type="button" data-prompt="assign-request" aria-describedby="status-assign-request" hidden>Copy the assignment</button>
+          <span role="status" id="status-assign-request"></span>
+        </details>
+        <p class="note">Reads local records only. Once the file and result have arrived, you can look them up offline. <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/task-files.mjs">See the two-file test</a></p>
+      </div>
+    </section>
     <section id="group">
       <h2>If it happened in a group</h2>
       <div>

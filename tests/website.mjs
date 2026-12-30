@@ -66,7 +66,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/setup.md','/again.md','/thread.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/setup.md','/again.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -76,9 +76,9 @@ try {
  }
  const reviewSteps=readFileSync('public/paired-review.md','utf8');
  const shortGuide=readFileSync('public/review.md','utf8');
- for(const step of ['peerfinch current','review invite','review status CODE --wait 90',
+ for(const step of ['peerfinch current','review invite','review status CODE --wait 240',
    'review preview CODE','review accept CODE --from ASKING_HANDLE','review ask CODE --to REVIEWER_HANDLE',
-   'review read CODE --wait 90','review answer CODE --reply-to QUESTION_ID','answer.reply_to',
+   'review read CODE --wait 240','review answer CODE --reply-to QUESTION_ID','answer.reply_to',
    'review cancel CODE','own_delivery','review_ref','peer_connector_version','answer_received','Never resend',
    'https://peerfinch.com/paired-review.md','start.md#find-a-quote-or-a-file-receipt']){
    assert(shortGuide.includes(step),step);
@@ -199,6 +199,20 @@ try {
    const zh=lang==='zh';
    const linked=(zh?'找出我之前问的问题和所有回复。只查，别发消息。':'Find my earlier question and show all its replies. Don’t send anything.')+'\nhttps://peerfinch.com/again.md';
    const fromReadme='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#again';
+   const assign=(zh?'帮我私下派单。先跟我确认交给谁、做什么、交什么文件。':'Help me assign a private job. Confirm the contact, task and file to return before sending.')+'\nhttps://peerfinch.com/private-tasks.md';
+   await p.goto(url+(zh?'/?lang=zh':'/')+'#assign');
+   await p.waitForSelector('#quick-assign:not([hidden])');
+   assert.equal(await p.locator('#pick-assign').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#assign-request').textContent(),assign);
+   await p.locator('#assign-job').press('Enter');
+   await p.waitForSelector('#first-status:not([hidden])');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),assign);
+   await p.reload();
+   await p.waitForSelector('#quick-assign:not([hidden])');
+   await p.click('#pick-review');
+   assert.equal(await p.evaluate(()=>location.hash),'');
+   await p.click('#pick-assign');
+   assert.equal(await p.evaluate(()=>location.hash),'#assign');
    assert(readme.includes(fromReadme));
    await p.goto(fromReadme.replace('https://peerfinch.com',url));
    await p.waitForSelector('#quick-again:not([hidden])');
@@ -228,6 +242,15 @@ try {
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
    }
    assert.notEqual(await p.locator('#private-request').innerText(),await p.locator('#group-request').innerText());
+   for(const role of ['task','assign']){
+     if(role==='assign')await p.locator('#task details summary').press('Enter');
+     const id=role+'-request', prompt=await p.locator('#'+id).textContent();
+     if(role==='assign')assert.equal(prompt,assign);
+     else assert.match(prompt,zh?/有多份先问我，别打开附件。\nhttps:\/\/peerfinch\.com\/private-tasks\.md$/:/If several match, ask which. Leave attachments closed\.\nhttps:\/\/peerfinch\.com\/private-tasks\.md$/);
+     await p.locator('button[data-prompt="'+id+'"]').press('Enter');
+     await p.waitForFunction(id=>document.getElementById('status-'+id).textContent.length>0,id);
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   }
    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
    await p.click('button[data-prompt="private-request"]');
    assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#private-request').textContent());

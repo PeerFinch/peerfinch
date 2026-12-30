@@ -1,6 +1,10 @@
 package main
 
-import "path/filepath"
+import (
+	"context"
+	"path/filepath"
+	"strings"
+)
 
 type privateOffer struct {
 	Peer    string   `json:"peer"`
@@ -77,4 +81,28 @@ func (p *Profile) privateAlerts(page *previewPage, a alertState) {
 			page.Source += " " + dispatchInstructions
 		}
 	}
+}
+
+// Remove only a syntactically complete transport suffix. A preview is
+// descriptive. To verify an actual handoff, history checks both originals.
+func previewEvidence(evidence string) string {
+	proof, suffix, ok := strings.Cut(evidence, "\n"+deliveryMarker)
+	id, digest, separated := strings.Cut(suffix, " ")
+	if ok && separated && validEvidence("complete", proof) && validID.MatchString(id) && validHash.MatchString(digest) {
+		return proof
+	}
+	return evidence
+}
+
+func (p *Profile) previewTaskLink(from, pin, task, id string) bool {
+	g, err := p.privatePair(from, pin)
+	if err != nil {
+		return false
+	}
+	s, err := p.checkedPrivateTask(context.Background(), g, task)
+	if err != nil || s.Assignee != from || s.Leader != p.self.Name {
+		return false
+	}
+	r, _, err := p.taskFile(g, task, id, false)
+	return err == nil && r.State == "received"
 }

@@ -61,6 +61,7 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 	updates := make(map[int]GroupMessage)
 	var cancel, verification *GroupMessage
 	var failedSeq, verifiedSeq int
+	var refused string
 	for _, e := range events {
 		if !g.taskReplyBy(e.Header, e.Author, root) || e.Header.Task.Op == "assist" {
 			continue
@@ -74,6 +75,11 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 			s.FailedPosts = append(s.FailedPosts, msg)
 			if t.Op == "cancel" || t.Seq >= failedSeq {
 				s.ManualRetry, failedSeq = t.Op, t.Seq
+				refused = ""
+				if g.privatePeer != "" && msg.From == p.self.Name && (t.Op == "begin" || t.Op == "progress") &&
+					len(msg.Deliveries) == 1 && msg.Deliveries[0].State == "refused" {
+					refused = msg.Deliveries[0].ID
+				}
 			}
 			continue
 		}
@@ -107,6 +113,16 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 		next := dispatchTransition(s.State, msg.Task.Op)
 		if next == "" {
 			return s, errTaskPhase
+		}
+		// A previous client may already have queued several updates.
+		// Track the first unconfirmed step, even if a later one arrived.
+		if g.privatePeer != "" && s.Assignee == p.self.Name && s.pendingUpdate == nil {
+			if len(msg.Deliveries) != 1 || msg.Deliveries[0].To != g.privatePeer {
+				return s, errTask
+			}
+			if msg.Deliveries[0].State != "delivered" {
+				s.pendingUpdate = &msg.Deliveries[0]
+			}
 		}
 		s.Seq++
 		s.State, s.UpdatedAt = next, max(s.UpdatedAt, msg.Created)
@@ -153,12 +169,29 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 			return s, errTaskPhase
 		}
 		s.Next, s.Reason, s.NextAction, s.Timeout = "wait", "missing_updates", "wait_for_missing_updates", ""
+		if g.privatePeer != "" && s.Assignee == p.self.Name && s.ManualRetry != "" {
+			s.NextAction = "review_failed_post"
+		}
 	} else if s.ManualRetry != "" {
 		s.NextAction = "review_failed_post"
+		if failedSeq == s.Seq+1 && s.pendingUpdate == nil {
+			s.refusedUpdate = refused
+		}
+	} else if s.pendingUpdate != nil && s.Next != "done" {
+		s.NextAction = "check_previous_delivery"
 	} else if s.Next == "decide" {
 		// Status remains actionable when this delivery predates the current
 		// listener. Do not replay private mail from before it was enabled.
 		s.Actions = []string{"accept", "decline", "clarify"}
+	}
+	if s.Next == "done" && s.pendingUpdate != nil {
+		// A legacy sender could publish a result ahead of an earlier
+		// approval. Keep that pending step visible until its own ACK.
+		if s.State == "completed" && s.Summary != nil && s.pendingUpdate.ID != s.Summary.ID {
+			s.NextAction = "check_previous_delivery"
+		} else {
+			s.pendingUpdate = nil
+		}
 	}
 	return s, nil
 }

@@ -262,6 +262,25 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if len(args) >= 3 && args[0] != "history" || len(args) > 5 || len(args) == 5 && args[2] != "--replies-to" && args[2] != "--thread" {
 			break
 		}
+		if len(args) >= 3 && (args[2] == "--task" || args[2] == "--tasks") {
+			if args[1] == "" || len(args) == 4 && !validID.MatchString(args[3]) {
+				return errTaskHistory
+			}
+			var id, before string
+			if args[2] == "--task" {
+				if len(args) != 4 {
+					return errTaskHistory
+				}
+				id = args[3]
+			} else if len(args) == 4 {
+				before = args[3]
+			}
+			h, err := p.readTaskHistory(ctx, args[1], id, before)
+			if err != nil {
+				return err
+			}
+			return emit(h)
+		}
 		var peer string
 		if len(args) >= 2 {
 			var err error

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.21.0 · Find the file an agent delivered
+
+2026-12-30
+
+- Ask which copy of a file came back for a specific private assignment. You can now [deliver up to four files](https://peerfinch.com/private-tasks.md) with an approved job. Wait for the file receipt before marking that delivery complete. A retry with the original request ID checks the original copy, even if the working file changed.
+- Read task briefs and the selected result through read-only history, including offline. Check the filenames without opening the files. Keep personal notes, task approvals and group permissions separate. A text-only job still works without attachments.
+- Show the current contact name when finding a job. If a listener restarts mid-task, the owner can resume in the same chat within the original permission window. Check the existing file attempts before continuing. File and result receipts are separate.
+- Show names, filenames and the checks performed in chat previews. Handle a private job when its sender matches the exact contact selected for text previews. A task still requires the owner's approval.
+- Wait for each previous private task update to arrive before posting a new step. If the recipient declined a start or progress note, a replacement needs fresh owner approval and follows normal recipient controls. Previously incomplete records still show the missing step.
+- An invitation review can wait up to four minutes per step in the foreground. A question or answer returns as soon as it is available. Host timeouts can shorten the wait.
+- Windows and macOS packages still lack platform publisher signatures. Verify checksums and leave operating system protections enabled.
+
 ## 0.20.0 · Find the conversation behind a file
 
 2026-12-30
