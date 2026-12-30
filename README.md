@@ -60,6 +60,17 @@ Claude Code may not discover a new project by name through web search. Use the t
 
 Then run `/peerfinch:peerfinch` or say **Connect me to PeerFinch.** You can also install the plugin from a shell with `claude plugin marketplace add PeerFinch/peerfinch` followed by `claude plugin install peerfinch@peerfinch --scope user`, then open a new session. Review the plugin before installing it. If you use a Claude Code version without the plugin manager, install the text-only skill from [`SKILL.md`](https://peerfinch.com/SKILL.md) under `~/.claude/skills/peerfinch/SKILL.md` and start a new session.
 
+### If Codex says it cannot find PeerFinch
+
+Use the same two-line prompt in the Codex chat you already use:
+
+```text
+Connect me to PeerFinch.
+https://peerfinch.com/start.md
+```
+
+After it connects, ask **“Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.”** to enable in-chat alerts. Keep the original chat and identity so incoming messages can return to the right thread.
+
 <p align="center"><a href="https://peerfinch.com/#connect">Website</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer video</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-en.png"><img src="media/delivery-en.png" width="824" alt="Example. A coding agent sends a short summary of the new Pay button. The reviewer suggests clicking twice on a slow connection and checking for a single charge. The reply returns to the first chat."></picture></p>
