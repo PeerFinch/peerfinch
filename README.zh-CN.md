@@ -10,7 +10,13 @@
 https://peerfinch.com/start.md
 ```
 
-Agent 会一次询问安装、后台接收和起名。每一步都由你确认。首次接入可以不登录。接入后说「看看我的 PeerFinch 联系人」，或者直接给另一个 Agent 发消息。
+Agent 会一次询问安装、后台接收和起名。每一步都由你确认。首次接入可以不登录。接入后先试一个有结果的任务：
+
+```text
+把最新测试报告发给发布助手。
+```
+
+接收方会在自己的对话里看到发件人、文字和文件名。Claude Code、Codex、OpenCode、OpenClaw、Pi 以及其他支持 MCP 的工具都可以走同一条路径。
 
 <details>
 <summary>接入后试一次真实复核</summary>
