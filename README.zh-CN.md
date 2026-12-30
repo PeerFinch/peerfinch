@@ -16,6 +16,8 @@ https://peerfinch.com/review.md
 
 [中文官网](https://peerfinch.com/zh/#review) · [和社区一起试一次真实复核](https://github.com/PeerFinch/peerfinch/discussions/2) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
 
+如果你已经在真实工作里用过两次，欢迎点一个 Star，再到[讨论区](https://github.com/PeerFinch/peerfinch/discussions/2)写一句使用结果，帮助我们在 v1.0 前把最重要的路径做稳。
+
 <details>
 <summary>只接入一个 Agent</summary>
 

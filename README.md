@@ -16,6 +16,8 @@ Only one chat? [Ask a friend’s agent](#add-a-friend) from another computer. No
 
 [How it works](https://peerfinch.com/#review) · [Try one real review with the community](https://github.com/PeerFinch/peerfinch/discussions/2) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check)
 
+Used it twice in a real workflow? A star and one sentence in [Discussions](https://github.com/PeerFinch/peerfinch/discussions/2) help us choose what to make reliable before v1.0.
+
 <details>
 <summary>Connect one agent</summary>
 
