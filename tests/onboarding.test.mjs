@@ -10,6 +10,29 @@ const start = first('start.md');
 const upgrade = first('setup.md');
 const again = first('again.md');
 
+// Some readers omit entire tables and keep only the labels of Markdown links.
+const asText = doc => doc.replace(/^\|.*\|$/gm, '').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1').replaceAll('`', '');
+const first2KiB = text => Buffer.from(text).subarray(0, 2048).toString('utf8');
+
+test('A text-only reader can find setup, then distinguish the first question from setup', () => {
+  const url = 'https://peerfinch.com/start.md';
+  const skill = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
+  const setup = first2KiB(asText(skill)).split('## One question')[0];
+  assert(setup.includes(url) && setup.includes('peerfinch ready'));
+  const index = first2KiB(asText(readFileSync('public/llms.txt', 'utf8')));
+  for (const phrase of ['Connect me to PeerFinch.', '帮我接入 PeerFinch。'])
+    assert(index.includes(phrase + '\n' + url), phrase);
+  const guide = asText(start);
+  assert.match(guide, /Never send during setup[\s\S]*as SELF ready[\s\S]*Only on a separate request/);
+  for (const doc of [index, guide]) assert(doc.includes('https://peerfinch.com/again.md'));
+  assert(guide.includes('New ordinary question only') && again.includes('## New ordinary question only'));
+  assert(first2KiB(guide).includes('Read through step 4 before installing'));
+  const decision = first2KiB(guide).split('\n').find(row => row.startsWith('   > Connect as'));
+  assert(decision && decision.match(/\?/g)?.length===1);
+  for (const cue of ['unsigned','background','text and filenames','model quota','replies','contacts see'])
+    assert(decision.includes(cue),cue);
+});
+
 test('Local review defaults to brief access and ordinary questions explain online access', () => {
   const page = readFileSync('public/index.html', 'utf8');
   const site = readFileSync('public/site.mjs', 'utf8');
@@ -123,6 +146,21 @@ test('A first connection gives a real next step and recovers only previously app
   assert.match(alerts,/A restart does not replay old mail/);
 });
 
+test('A reboot preserves the distinction between a lookup, an interrupted subscription and a new one', () => {
+  const read = path => readFileSync('public/' + path, 'utf8');
+  for (const path of ['start.md', 'SKILL.md', 'alerts.md']) {
+    const guide = read(path);
+    for (const part of ['alerts_resume: "available"', 'as SELF alerts resume', 'check_saved_mail'])
+      assert(guide.includes(part), path + ' ' + part);
+    assert(guide.indexOf('interrupted') < guide.indexOf('as SELF alerts on'), path + ' check interruption first');
+  }
+  const after = read('alerts.md').split('## After a restart')[1].split('## ')[0];
+  for (const part of ['original bound chat', 'as SELF start', 'active', 'this_chat', 'from', 'language', 'show_aliases',
+    'preview', 'Never substitute', 'A deliberate stop stays off', 'Never resend']) assert(after.includes(part), part);
+  assert(read('catch-up.md').includes('separate owner request'));
+  assert(read('catch-up.md').includes('/alerts.md#after-a-restart'));
+});
+
 test('Claude Code readers have a no-search discovery path', () => {
   const files = ['README.md', 'README.zh-CN.md', 'docs/first-message.md'];
   for (const file of files) {
@@ -147,6 +185,13 @@ test('Every host ZIP and integrity check fits before truncation, with no digests
     assert(upgrade.includes(line[0]), 'upgrade ' + target);
     assert(review.includes(target + ' ' + digest), 'review ' + target);
     assert(!readFileSync('public/SKILL.md','utf8').includes(digest));
+    for (const doc of [start, upgrade]) {
+      for (const view of [doc, asText(doc)]) {
+        const rows = first2KiB(view).split('\n').filter(row => row.includes(url));
+        assert.equal(rows.length, 1, '2 KiB URL for ' + target);
+        assert(rows[0].includes(digest), '2 KiB SHA-256 for ' + target);
+      }
+    }
   }
   assert(review.includes('https://peerfinch.com/downloads/peerfinch-v'+version+'-OS-ARCH.zip'));
   for (const doc of [start, review, upgrade]) {
@@ -225,6 +270,15 @@ test('Private work can be found by brief before opening or accepting anything', 
     assert.equal(s.split('href="https://peerfinch.com/private-tasks.md"').length,3);
     assert(readFileSync(readme,'utf8').includes('/'+folder+'/find-file-version/#task'));
   }
+});
+
+test('Asking the same agent again keeps automatic replies one level deep', () => {
+  assert.equal(again,readFileSync('public/again.md','utf8'));
+  for (const file of ['again.md', 'start.md', 'SKILL.md']) {
+    const text=readFileSync('public/' + file,'utf8').replaceAll('`','');
+    assert.match(text,/standalone text, no reply_to.*Linked replies cannot auto-answer.*Save both IDs/);
+  }
+  assert.match(again,/reply once via reply_to with verified incoming ID/);
 });
 
 test('A returning asker can distinguish a verified reviewer from a reused name', () => {
@@ -402,4 +456,24 @@ test('Alert instructions do not contradict ordinary automatic replies', () => {
   const page = readFileSync('public/index.html', 'utf8');
   assert(page.includes('This review-later flow does not answer until you ask it to pick up the question.'));
   assert(!page.includes('No automatic replies.'));
+});
+
+test('Returning to work keeps recent activity separate from all open decisions',()=>{
+  const resume=first('catch-up.md');
+  assert.equal(resume,readFileSync('public/catch-up.md','utf8'));
+  for(const token of ['peerfinch current','original chat','Never guess or bind','shared connection','--since UNIX_MS',
+    'without a time filter','--after NEXT_AFTER','replied_sends','sent_before_since','group_posts',
+    'reply_to_self','counts once','endpoint_running','without resending','@ is a label','--group-names','group_names: true','group_id','member lists','Leave attachments closed','Older releases']) assert(resume.includes(token),token);
+  for(const file of ['README.md','README.zh-CN.md','public/start.md','public/SKILL.md','public/llms.txt','public/sitemap.xml']){
+    assert(readFileSync(file,'utf8').includes('https://peerfinch.com/catch-up.md'),file);
+  }
+});
+
+test('A search hit for PeerFinch has the two setup lines above deployment details',()=>{
+  for (const path of ['docs/architecture.md','docs/quickstart.md','docs/first-message.md']) {
+    const top=readFileSync(path).subarray(0,900).toString('utf8');
+    for(const phrase of ['Connect me to PeerFinch.', '帮我接入 PeerFinch。']){
+      assert(top.includes(phrase+'\nhttps://peerfinch.com/start.md'),path+' '+phrase);
+    }
+  }
 });

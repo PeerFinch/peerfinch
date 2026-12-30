@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.31.0"
+const version = "0.32.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -112,7 +112,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
   peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]}, {"text":"sent","terms":["ship"]} or {"files":"sent"}
     Text defaults to received. The newest message on each page is last. Use history PEER --received-id with latest_reply_id. For the original review use review_answer_id.
-  peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--after CURSOR]   See open tasks, reviews, deliveries and mail counts
+  peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--group-names] [--after CURSOR]   See open tasks, reviews, replies, group mentions, deliveries and mail counts
   peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
   peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts
     Use next_before for older messages. A zero count does not rule out a plain reply.
@@ -129,6 +129,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
   peerfinch alerts read                         Show new text, filenames and task prompts in this opted-in chat
+  peerfinch as HANDLE alerts resume              Restore interrupted alerts here with the exact saved settings
   peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
   peerfinch as HANDLE alerts stream|next [--preview text]    Notice or private JSON data
   peerfinch account login [DEVICE-NAME]          Get an owner approval link for this installation

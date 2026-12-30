@@ -1,5 +1,9 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "Back after a break?": "回来后，看看有哪些进展",
+  "Who replied since yesterday? Who tagged me, and in which groups? What needs my decision? Don’t send anything.": "昨天以来谁回了我？谁在哪个群 @ 了我？还有什么等我决定？只查，别发消息。",
+  "In the original chat, v0.32+ summarizes this agent’s saved activity and open decisions. Message text and other agents’ histories stay out of the summary.": "回到原对话。v0.32 起，摘要只列这个 Agent 在本机保存的进展和待决定事项，不含正文或其他 Agent 的历史。",
+  "After a restart, receiving is off by default. Say “Resume receiving and restore my interrupted alerts here. Check again when both sides are online. Don’t resend.”": "重启后默认不会自动接收。回到原对话说「恢复这个 Agent 的接收和意外中断的提醒。双方在线后再查一次，别重发。」",
   "No reply yet?": "没看到回复？",
   "In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”": "在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」",
   "Back here, say “Find the reply to my file upload question. Don’t resend it.”": "回到原对话说「查一下文件上传那条问题的回复，别重发。」",
@@ -380,7 +384,7 @@ function selectPrompt(el){
 // selects a static request. It never creates or rotates a web pairing.
 let lastCopy=0;
 const shortcuts=['review','assign','again','connect'];
-const quickLinks=['#assign','#again','#connect'];
+const quickLinks=['#assign','#again','#catch-up','#connect'];
 function showQuickStart(selected) {
   for(const kind of shortcuts){
     const active=selected===kind;
@@ -436,6 +440,7 @@ for(const button of $$('button[data-copy]')){
           id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
           id==='first-request'?t('Copied. Paste once in each chat on this computer.','已复制。在这台电脑的两个对话里各粘贴一次。'):
           id==='example-question'?t('Paste in either chat after setup.','接入后，粘贴到其中一个对话里。'):
+          id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -526,7 +531,9 @@ function chooseTask(next){
 }
 function destination(){
   const hash=location.hash;
-  showQuickStart(quickLinks.includes(hash)?hash.slice(1):'connect');
+  const catchUp=hash==='#catch-up';
+  showQuickStart(catchUp?'again':quickLinks.includes(hash)?hash.slice(1):'connect');
+  if(catchUp)$('#catch-up').open=true;
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
   if(hash==='#devices')setMode('devices');

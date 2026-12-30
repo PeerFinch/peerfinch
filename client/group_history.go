@@ -106,6 +106,10 @@ func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
 	if err != nil {
 		return nil, err
 	}
+	return uniqueGroupPosts(events), nil
+}
+
+func uniqueGroupPosts(events []groupEvent) []groupEvent {
 	seen := map[string]bool{}
 	posts := events[:0]
 	for _, e := range events {
@@ -115,7 +119,7 @@ func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
 			posts = append(posts, e)
 		}
 	}
-	return posts, nil
+	return posts
 }
 
 // Validate the author and viewer even if the post arrived before the roster.

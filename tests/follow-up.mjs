@@ -82,21 +82,53 @@ try{
   const original='Keep the identifier?';
   const same=cli(as(a,'send',b),{text:original});
   assert.equal(same.state,'delivered');
+  const again=cli(as(a,'send',b),{text:original});
+  assert.equal(again.state,'delivered');
   const sha256=createHash('sha256').update('private revision').digest('hex');
   const q=cli(as(a,'check',b,'ask'),{text:original,sha256});
   assert.equal(cli(as(b,'check',a,'status','--wait','10')).checks[0]?.id,q.id);
   assert.equal(cli(as(b,'check',a,'match',q.id),{sha256}).state,'match');
   const reply=cli(as(b,'check',a,'reply',q.id),{text:'Line 2 changes it.',verdict:'block',sha256});
   assert.equal(cli(as(a,'wait',b,'10','--reply-to',q.id)).messages[0]?.id,reply.id);
-  // Newer incoming text mentions both questions but carries no reply link.
-  const noise=cli(as(b,'send',a),{text:original+' '+same.id+' '+q.id});
+  // Both direct questions and the group topic predate the reply window.
+  const room=cli(as(a,'group','create','PRIVATE_ROOM',b));
+  const topic=cli(as(a,'group','send',room.id),{text:'PRIVATE_TOPIC'});
+  const answer=cli(as(b,'send',a),{text:'PRIVATE_ANSWER',reply_to:again.id});
+  assert.equal(answer.state,'delivered');
+  // A newer progress note quotes the text and IDs but carries no reply link.
+  const noise=cli(as(b,'send',a),{text:['PRIVATE_PROGRESS',original,same.id,again.id,q.id].join(' ')});
   assert.equal(noise.state,'delivered');
+  const tagged=cli(as(b,'group','send',room.id),{text:'PRIVATE_POST',mentions:[a],reply_to:topic.post_id});
+  assert.equal(tagged.deliveries[0].state,'delivered');
+
+  // Use the saved arrival time to test the inclusive cutoff without sleeps.
+  const follow=(...args)=>cli(as(a,'follow-up',...args));
+  const saved=follow(),peer='@'+b;
+  assert.deepEqual(saved.replied_sends.map(x=>[x.sent_id,x.latest_reply_id]),[[again.id,answer.id]]);
+  const since=saved.replied_sends[0].updated;
+  const recent=follow(peer,'--since',String(since));
+  assert.equal(recent.since,since);
+  const t=recent.totals;
+  assert.deepEqual([t.sent,t.received,t.replied_sends,t.linked_replies,t.group_posts,t.tasks],[0,2,1,1,1,0]);
+  assert.equal(recent.contacts[0].last_received_id,noise.id);
+  assert.deepEqual(recent.replied_sends.map(x=>[x.peer,x.sent_id,x.sent_before_since,x.linked_reply_count,x.latest_reply_id]),
+    [[b,again.id,true,1,answer.id]]);
+  assert.deepEqual(recent.group_posts.map(x=>[x.peer,x.group_id,x.post_id,x.mentioned,x.reply_to_self]),
+    [[b,room.id,tagged.post_id,true,topic.post_id]]);
+  assert.doesNotMatch(JSON.stringify(recent),/PRIVATE_|Keep the identifier/);
+  const labeled=follow(peer,'--group-names','--since',String(since));
+  assert.equal(labeled.group_posts[0].group_name,'PRIVATE_ROOM');
+  assert.doesNotMatch(JSON.stringify(labeled),/PRIVATE_POST|PRIVATE_TOPIC|PRIVATE_ANSWER|PRIVATE_PROGRESS|fingerprint/);
+  assert.equal(recent.group_posts[0].group_name,undefined);
+  cli(as(a,'follow-up','--group-names','--group-names'),undefined,true);
+
   const find=input=>cli(as(a,'find'),input);
   const terms=[original],lookup={text:'sent',terms};
   const asked=find(lookup),incoming=find({terms});
   assert.deepEqual(ids(incoming.messages),[noise.id]);
   assert.deepEqual(asked.messages.map(m=>[m.id,m.text,m.direction,m.state,m.linked_reply_count,m.latest_reply_id]),[
     [same.id,original,'outgoing','delivered',0,undefined],
+    [again.id,original,'outgoing','delivered',1,answer.id],
     [q.id,original,'outgoing','delivered',1,reply.id]
   ]);
   const check=asked.messages.at(-1);
@@ -104,7 +136,7 @@ try{
   const exact=cli(as(a,'history',check.to,'--received-id',check.latest_reply_id));
   assert.deepEqual(exact.messages.map(m=>[m.id,m.reply_to,m.text]),[[reply.id,check.id,'Line 2 changes it.']]);
   // The file reply and later comment belong to B's question. The newer
-  // direct question and file check share a contact but have different IDs.
+  // direct questions and file check share a contact but have different IDs.
   const linked=()=>cli(as(b,'history',a,'--replies-to',question.id));
   const replies=linked();
   // The saved result must be byte-for-byte identical across a restart.
@@ -123,6 +155,9 @@ try{
   assert.doesNotMatch(JSON.stringify(replies),/PRIVATE_BYTES|Keep the identifier/);
   assert(!replies.next_before);
   await withMcp(a,async call=>{
+    assert.deepEqual(await call('follow_up',{}),saved);
+    assert.deepEqual(await call('follow_up',{peer,since}),recent);
+    assert.deepEqual(await call('follow_up',{peer,since,group_names:true}),labeled);
     assert.deepEqual(await call('find',{terms}),incoming);
     assert.deepEqual(await call('find',lookup),asked);
     assert.deepEqual(await call('history',{peer:check.to,received_id:check.latest_reply_id}),exact);
@@ -159,11 +194,12 @@ try{
   checkStopped(find({text:'received',terms}),incoming);
   const result=cli(as(a,'check',check.to,'result',check.id),{sha256});
   assert.deepEqual([result.state,result.id,result.reply_to],['block',check.latest_reply_id,check.id]);
-  const follow=(...args)=>cli(as(a,'follow-up',...args));
   const page=follow();
   assert.equal(page.self,a);
-  assert.equal(page.totals.received,2);
-  assert.equal(page.totals.sent,3);
+  assert.equal(page.totals.received,3);
+  assert.equal(page.totals.sent,4);
+  assert.deepEqual(page.group_posts,recent.group_posts);
+  assert.deepEqual(page.replied_sends,saved.replied_sends);
   assert.equal(page.totals.unconfirmed,20);
   assert.equal(page.totals.deliveries,21);
   assert.deepEqual(page.checks.map(x=>[x.id,x.reply_id,x.next]),[[q.id,reply.id,'check_result']]);

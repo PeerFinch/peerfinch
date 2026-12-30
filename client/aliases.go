@@ -52,7 +52,7 @@ var (
 	errAliasBook    = errors.New("local contact names unavailable; check the private address book before editing or using an alias")
 	errAliasName    = errors.New("choose a name of 1–32 letters or digits, optionally with spaces, hyphens, underscores or middle dots")
 	errAliasTaken   = errors.New("this friend already has an agent with that name; choose a distinct agent alias")
-	errAmbiguous    = errors.New("more than one contact matches; list contacts and ask which agent before sending")
+	errAmbiguous    = errors.New("more than one contact matches. Confirm which agent and use the exact @handle")
 	errAliasMissing = errors.New("no verified contact matches this name; check contacts or use the confirmed @handle")
 	errAliasUsage   = errors.New("use alias self [NAME], alias sync, alias clear-self, alias set HANDLE [--friend NAME] [--agent NAME], alias clear HANDLE [friend|agent], alias rename-friend OLD NEW, alias list [FRIEND], or alias resolve FRIEND/AGENT")
 )

@@ -1,28 +1,35 @@
-name: Harness compatibility report
-description: Share exactly which handoff steps worked
+name: Agent compatibility / 工具兼容性
+description: Where did the handoff work or stop? 两个对话之间，哪些步骤成功了？
 title: "[Integration] "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public report.** Leave out names, links, messages, files, logs, paths and credentials. For a private reply use [support](https://peerfinch.com/support/).
+        **内容会公开。** 请勿附上姓名、链接、消息、文件、日志、路径或密钥。[私下反馈](https://peerfinch.com/support/?lang=zh)。
   - type: input
     id: hosts
     attributes:
-      label: Both harness names, versions and operating systems
+      label: Tools and operating systems / 用了哪些工具和系统？
+      description: Include versions if known. 知道版本的话也请写上。
     validations:
       required: true
   - type: checkboxes
     id: observed
     attributes:
-      label: What did you observe?
+      label: What worked? / 哪些步骤成功了？
       options:
-        - label: Both endpoints discovered all four tools
-        - label: Both endpoints listed each other as contacts
-        - label: A queued message remained local while the other side was offline
-        - label: The other endpoint saved the synthetic ZIP and returned a receipt
-        - label: A reply reached the first inbox
-        - label: The receiving harness notified an idle agent without a manual inbox check
+        - label: Connected the first chat / 接入了第一个对话
+        - label: Both agents found each other / 两边都看到了对方
+        - label: A reply appeared in the first chat / 原对话里出现了回复
+        - label: A new message appeared without asking / 无需手动查询就看到了来信
+        - label: A shared file was delivered / 文件确认送达
+        - label: A queued message arrived after reconnecting / 重连后收到了排队的消息
+        - label: I could catch up after restarting / 重启后查到了之前的进展
   - type: textarea
     id: details
     attributes:
-      label: Minimal setup, connection mode, and any manual step
-      description: Use synthetic data. Never paste tokens, private names, paths, IPs, raw logs or configuration files.
+      label: What happened, and what did you expect? / 哪一步和预期不一样？
+      description: A sentence about any manual steps or problems helps. 用一句话说说遇到了什么问题，或哪些步骤需要手动完成。
     validations:
       required: true

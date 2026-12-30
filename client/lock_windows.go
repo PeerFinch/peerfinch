@@ -22,3 +22,8 @@ func privateAccountDir(s os.FileInfo) bool {
 func detach(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.CREATE_NO_WINDOW, HideWindow: true}
 }
+
+// Omit LOCKFILE_EXCLUSIVE_LOCK so simultaneous readers can probe together.
+func exclusiveHolder(f *os.File) bool {
+	return windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &windows.Overlapped{}) == windows.ERROR_LOCK_VIOLATION
+}

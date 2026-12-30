@@ -237,7 +237,7 @@ func TestFollowUpScopeAndOptions(t *testing.T) {
 	session, err := probeClient(ctx, a)
 	must(t, err)
 	defer session.Close()
-	for _, args := range []map[string]any{{"peer": ""}, {"peer": nil}, {"since": 0}, {"since": -1}, {"since": nil}, {"since": true}, {"since": time.Now().Add(time.Hour).UnixMilli()}, {"after": ""}, {"after": nil}, {"after": "no"}, {"limit": 1}, {"wake": true}, {"received": true}} {
+	for _, args := range []map[string]any{{"peer": ""}, {"peer": nil}, {"since": 0}, {"since": -1}, {"since": nil}, {"since": true}, {"since": time.Now().Add(time.Hour).UnixMilli()}, {"after": ""}, {"after": nil}, {"after": "no"}, {"limit": 1}, {"wake": true}, {"received": true}, {"group_names": nil}, {"group_names": "true"}, {"Group_Names": true}} {
 		if invoke(ctx, session, "follow_up", args, new(followResult)) == nil {
 			t.Fatal("accepted", args)
 		}

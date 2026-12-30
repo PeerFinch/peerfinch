@@ -87,6 +87,9 @@ try {
  await p.locator('button[data-prompt="ask-review"]').click();
  await p.locator('#review-copied:not(:empty)').waitFor();
  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),zhAsk);
+ await p.click('button[data-prompt="ask-catch-up"]');
+ await p.locator('#catch-up-copied:not(:empty)').waitFor();
+ assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'昨天以来谁回了我？谁在哪个群 @ 了我？还有什么等我决定？只查，别发消息。\nhttps://peerfinch.com/catch-up.md');
  await manual.close();
  const guide=await p.request.get(url+'/start.md');
  assert.equal(guide.status(),200);
@@ -112,7 +115,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/review.md','/setup.md','/again.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/review.md','/setup.md','/again.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -177,7 +180,7 @@ try {
  }
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['later.md','thread.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['later.md','catch-up.md','thread.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  const skill=readFileSync('public/SKILL.md');
@@ -238,12 +241,18 @@ try {
  assert.doesNotMatch(friendsGuide,/unreleased|尚未发布/i);
  for(const os of ['darwin','linux','windows'])for(const arch of ['amd64','arm64']){
    const name='peerfinch-v'+version+'-'+os+'-'+arch+'.zip';
-   assert(instructions.includes('https://peerfinch.com/downloads/'+name+')'));
+   const link='https://peerfinch.com/downloads/'+name;
+   const urls=instructions.split('\n').filter(row=>row.includes(link));
+   assert.equal(urls.length,1,name);
+   assert(urls[0].startsWith('- '+link+' '),name);
+   assert.match(urls[0],/ `[a-f0-9]{64}`$/);
  }
  for(const lang of ['en','zh']){
    const readme=readFileSync(lang==='en'?'README.md':'README.zh-CN.md','utf8');
    const zh=lang==='zh';
    const linked=(zh?'找出我问过的「文件上传」问题和所有关联回复。只查，别发消息。':'Find my “file upload” question and all its replies. Don’t send anything.')+'\nhttps://peerfinch.com/again.md';
+   const catchUp=(zh?'昨天以来谁回了我？谁在哪个群 @ 了我？还有什么等我决定？只查，别发消息。':'Who replied since yesterday? Who tagged me, and in which groups? What needs my decision? Don’t send anything.')+'\nhttps://peerfinch.com/catch-up.md';
+   assert(readme.includes(catchUp));
    const fromReadme='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#again';
    const connectLink=fromReadme.replace('#again','#connect');
    const home=url+(zh?'/?lang=zh':'/');
@@ -274,6 +283,13 @@ try {
    await p.locator('#quick-review:not([hidden])').waitFor();
    await p.click('#pick-connect');
    assert.equal(p.url(),home);
+   await p.goto(home+'#catch-up');
+   await p.locator('#quick-again:not([hidden]) #catch-up[open]').waitFor();
+   assert.equal(await p.locator('#catch-request').textContent(),catchUp);
+   assert((await p.locator('#catch-up').innerText()).includes(zh?'默认不会自动接收':'receiving is off by default'));
+   await p.click('#catch-up summary');
+   await p.click('#pick-connect');
+   assert.equal(new URL(p.url()).hash,'#connect');
    // In-page navigation and history must restore the selected request and language together.
    await p.goto(home+'#again');
    await p.locator('#quick-again:not([hidden])').waitFor();
@@ -515,7 +531,17 @@ try {
      const again=await p.locator('#find-replies').boundingBox();
      assert(again.y>=0 && again.y+again.height<=height && again.x+again.width<=width);
      await p.click('#find-replies');
+     await p.locator('#first-status[data-owner="again-request"]').waitFor();
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),linked);
+     await p.click('#catch-up summary');
+     assert.equal(await p.locator('#catch-request').textContent(),catchUp);
+     await p.click('#copy-catch-up');
+     await p.locator('#first-status[data-owner="catch-request"]').waitFor();
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),catchUp);
+     assert.match(await p.locator('#first-status').innerText(),zh?/原对话/:/original chat/);
+     await p.click('#catch-up summary');
+     await p.click('#find-replies');
+     await p.locator('#first-status[data-owner="again-request"]').waitFor();
      assert.match(await p.locator('#first-status').innerText(),zh?/当初提问/:/original chat/);
      assert.equal(await p.locator('#prompt-a').textContent(),oldPair);
      assert.equal(await p.evaluate(()=>location.hash),'');

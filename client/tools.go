@@ -288,11 +288,14 @@ func tools(p *Profile) *mcp.Server {
 				h, err := p.findMail(ctx, req.Params.Arguments)
 				return nil, h, err
 			})
-		mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_follow_up", Description: "Read this agent's local progress across contacts. Reports active named reviews and accepted invitations until expiry, open tasks, one-file checks, file deliveries, other unresolved sends and direct mail counts without bodies or filenames. Resume a saved review using peerfinch_review with op=read, peer and question_id. Before a question arrives use the original invitation. Use after with next_after to finish. A receipt is not a reply. Use history with received_id to read a particular incoming message.", Annotations: readOnly},
+		mcp.AddTool(s, &mcp.Tool{Name: "peerfinch_follow_up", Description: "Read this agent's local progress across contacts. Reports active named reviews and accepted invitations until expiry, open tasks, one-file checks, file deliveries, other unresolved sends, direct mail counts, linked text replies by original send, group mentions and replies to your posts. No bodies or filenames. Only when asked which groups, use group_names to include their current names. Resume a saved review using peerfinch_review with op=read, peer and question_id. Before a question arrives use the original invitation. Use after with next_after to finish. A receipt is not a reply. Use history with received_id to read a particular incoming message.", Annotations: readOnly},
 			func(ctx context.Context, req *mcp.CallToolRequest, in followInput) (*mcp.CallToolResult, followResult, error) {
-				var fields historyFields
-				if len(req.Params.Arguments) > 0 && json.Unmarshal(req.Params.Arguments, &fields) != nil || !fields.only("peer", "since", "after") || fields["since"] != nil && in.Since <= 0 {
-					return nil, followResult{}, errFollowUse
+				if len(req.Params.Arguments) > 0 {
+					var original followInput
+					fields := strictInputFields(req.Params.Arguments, 8<<10, &original)
+					if fields == nil || !fields.only("peer", "since", "after", "group_names") || original != in || fields["since"] != nil && in.Since <= 0 {
+						return nil, followResult{}, errFollowUse
+					}
 				}
 				v, err := p.followUp(ctx, in)
 				return nil, v, err

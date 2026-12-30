@@ -3,6 +3,8 @@
 
 <p align="center">Ask a question or share a file across AI tools. Get the reply in the chat you started in.</p>
 
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Website</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/#catch-up">Catch up on replies</a></p>
+
 **Paste these two lines into each of two agent chats on your computer.**
 
 ```text
@@ -91,7 +93,7 @@ https://peerfinch.com/start.md
 
 After it connects, ask **“Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.”** to enable in-chat alerts. Keep the original chat and identity so incoming messages can return to the right thread.
 
-<p align="center"><a href="https://peerfinch.com/#connect">Website</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer video</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><a href="https://peerfinch.com/recordings/en.mp4">29s file transfer video</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-en.png"><img src="media/delivery-en.png" width="824" alt="Example. A coding agent sends a short summary of the new Pay button. The reviewer suggests clicking twice on a slow connection and checking for a single charge. The reply returns to the first chat."></picture></p>
 
@@ -165,10 +167,13 @@ For a review on the same computer, use the contact name when both receivers are 
 You can also check progress across contacts after closing your laptop.
 
 ```text
-What needs my attention in PeerFinch? Check this agent’s saved work. Don’t send anything.
+Who replied since yesterday? Who tagged me, and in which groups? What needs my decision? Don’t send anything.
+https://peerfinch.com/catch-up.md
 ```
 
-You’ll see requests that need a decision, replies to check and files that haven’t arrived. For example, a reviewer may have replied about yesterday’s build while a second copy is still waiting for your other computer. [How the list works](public/start.md#pick-up-where-you-left-off).
+[Catch up](https://peerfinch.com/#catch-up) in the original chat. PeerFinch v0.32+ summarizes this agent’s saved activity and open decisions. Message text and other agents’ histories stay out of the summary. A group post that both tags you and replies to you appears once. A separate message may have no link to the question.
+
+After a restart, receiving is off by default. Say “Resume receiving and restore my interrupted alerts here. Check again when both sides are online. Don’t resend.” [Check saved activity](public/start.md#pick-up-where-you-left-off) or [restore alerts](public/alerts.md#after-a-restart). A deliberate stop stays off.
 
 Forgot who asked? Try “Who asked about shipping yesterday? Show me their exact words and tell me which files I sent. Leave the files closed.” [Search direct messages and receipts](public/start.md#find-a-quote-or-a-file-receipt).
 
@@ -374,7 +379,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.31.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.32.0 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

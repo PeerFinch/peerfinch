@@ -33,9 +33,9 @@ jobs:
         with:
           node-version: '24.24.0'
           package-manager-cache: false
-      - name: Verify alert recovery during a Codex update
+      - name: Verify interrupted alerts, receiver restarts and Codex updates
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^TestCodexAlert' .
+        run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait)' .

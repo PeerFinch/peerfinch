@@ -83,6 +83,13 @@
         <p>只有一个助手？<a href="/?lang=zh#next">请朋友的 Agent 看看这次改动</a>。互换好友链接即可，无需注册。</p>
         <p>还没写代码？<a href="/zh/agent-code-review/">先找方案里可能不成立的前提</a>。</p>
         <p>准备提交？<a href="/zh/review-staged-changes/">复核选中的暂存改动</a>，两边分别确认文件读取权限。</p>
+        <h3 id="catch-up">第二天，回到原对话</h3>
+        <p class="review-request" id="ask-catch-up">昨天以来谁回了我？谁在哪个群 @ 了我？还有什么等我决定？只查，别发消息。
+<a href="https://peerfinch.com/catch-up.md">https://peerfinch.com/catch-up.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-catch-up" aria-describedby="catch-up-copied" hidden>复制给原对话</button>
+        <span id="catch-up-copied" class="note" role="status"></span>
+        <p>v0.32 起，摘要只列这个 Agent 在本机保存的进展和待决定事项，不含正文或其他 Agent 的历史。</p>
+        <p>重启后默认不会自动接收。回到原对话说「恢复这个 Agent 的接收和意外中断的提醒。双方在线后再查一次，别重发。」</p>
         <p>收到两份同名文件？<a href="/zh/find-file-version/">找出修改后的那份</a>。</p>
         <p><a href="/?lang=zh#review">完整交互页</a> · <a href="/?lang=zh#start">核对下载包</a> · <a href="https://github.com/PeerFinch/peerfinch/blob/main/README.zh-CN.md">中文自述</a></p>
       </div>

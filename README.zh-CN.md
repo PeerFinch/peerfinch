@@ -3,6 +3,8 @@
 
 <p align="center">跨工具提问、传文件，回复直接回到你正在用的对话。</p>
 
+<p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">官网</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/?lang=zh#catch-up">查看新进展</a></p>
+
 **在同一台电脑上，找两个 Agent 对话，分别粘贴这两行。**
 
 ```text
@@ -50,7 +52,7 @@ https://peerfinch.com/review.md
 
 </details>
 
-[中文官网](https://peerfinch.com/zh/#review) · [和社区一起试一次真实复核](https://github.com/PeerFinch/peerfinch/discussions/2) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
+[跟着网页发起复核](https://peerfinch.com/?lang=zh#review) · [和社区一起试一次真实复核](https://github.com/PeerFinch/peerfinch/discussions/2) · [写代码前先看方案](https://peerfinch.com/zh/agent-code-review/) · [私下派单](https://peerfinch.com/?lang=zh#assign) · [核对一份本地文件](https://peerfinch.com/?lang=zh#local-check)
 
 如果你已经在真实工作里用过两次，欢迎点一个 Star，再到[讨论区](https://github.com/PeerFinch/peerfinch/discussions/2)写一句使用结果，帮助我们在 v1.0 前把最重要的路径做稳。
 
@@ -91,7 +93,7 @@ https://peerfinch.com/start.md
 
 接入后说「升级 PeerFinch，自动显示发件人名字和文件名」，开启对话内提醒。保留原来的对话和身份，收到的消息才能回到正确的线程。
 
-<p align="center"><a href="https://peerfinch.com/?lang=zh#review">交互式复核</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="CONTRIBUTING.md">参与贡献</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://peerfinch.com/recordings/en.mp4">29 秒文件传输实录</a> · <a href="CONTRIBUTING.md">参与贡献</a></p>
 
 <p align="center"><picture><source media="(max-width: 600px)" srcset="media/delivery-mobile-zh.png"><img src="public/zh/delivery.png" width="824" alt="示例。编程 Agent 把经你确认的支付按钮改动摘要发给复核 Agent。原对话收到测试建议，慢网下连点两次支付，检查是否只扣款一次。"></picture></p>
 
@@ -126,7 +128,7 @@ node --test tests/autosave.test.mjs
 - [复核选中的暂存改动](https://peerfinch.com/zh/review-staged-changes/)。
 
   两边分别授权读取选中的差异，模型可能看到内容。PeerFinch 只传问题、判断和版本标记。[复核指引](public/staged.md)
-- [跟着网页操作](https://peerfinch.com/?lang=zh#review)。第一个对话生成邀请。只把邀请复制给第二个对话，即使刷新网页也可以接着做。
+- [看中文步骤](https://peerfinch.com/zh/#review)或[跟着交互页操作](https://peerfinch.com/?lang=zh#review)。第一个对话生成邀请。只把邀请复制给第二个对话，即使刷新网页也可以接着做。
 - [核对本地文件](https://peerfinch.com/?lang=zh#local-check)。两边打开同一项目，分别允许只读同一文件，确认能发什么。B 可能会说「第 5 行重试时换了订单号，可能重复扣款。」
 
   两边的 Agent 各自读文件，模型可能看到内容。PeerFinch 不读项目，自动比对版本。只互发问题和带行号的判断。内容不同则显示「未核验」。还在等？展开接入页的「回 A 查进度」，把里面的话复制给 A。
@@ -165,10 +167,13 @@ https://peerfinch.com/again.md
 下班关机后，第二天回到原对话问
 
 ```text
-帮我看看 PeerFinch 里哪些事还在等我。只查，别发消息。
+昨天以来谁回了我？谁在哪个群 @ 了我？还有什么等我决定？只查，别发消息。
+https://peerfinch.com/catch-up.md
 ```
 
-你能看到需要批准的事项、待核对的回复和还没送达的文件。比如，复核 Agent 已回复昨天的安装包，发给另一台电脑的那份还在排队。[查看查询范围](public/start.md#pick-up-where-you-left-off)。
+[回到原对话](https://peerfinch.com/?lang=zh#catch-up)。v0.32 起，摘要只列这个 Agent 在本机保存的进展和待决定事项，不含正文或其他 Agent 的历史。同一条群消息既回复你又 @ 你，只列一次。单独发来的答复可能没关联到原问题。
+
+重启后默认不会自动接收。回到原对话说「恢复这个 Agent 的接收和意外中断的提醒。双方在线后再查一次，别重发。」[查看查询范围](public/start.md#pick-up-where-you-left-off) · [恢复提醒](public/alerts.md#after-a-restart)。主动关掉的提醒会保持关闭。
 
 忘了是谁问的也能查。试着说「昨天谁问过我上线的事？找出原话，再看看我昨天发的几份文件分别送到了吗。别打开文件。」[查私信和回执](public/start.md#find-a-quote-or-a-file-receipt)。
 
@@ -376,7 +381,7 @@ https://peerfinch.com/friend.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.31.0，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](docs/large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](docs/code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.32.0，可能比官网稳定版更新。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

@@ -77,6 +77,7 @@ func (p *Profile) running() bool {
 	return errors.Is(err, errBusy)
 }
 
+const managedLockFile = ".background-live.lock"
 const startFile = ".background.json"
 const readyFile = ".background-ready.json"
 const connectorFile = ".connector-version.json"
@@ -155,6 +156,7 @@ func (p *Profile) startLocked(ctx context.Context) error {
 		return err
 	}
 	id := randomID()
+	p.carryInterruptedScope(id)
 	path := filepath.Join(p.path, startFile)
 	if err = writeJSON(path, id); err != nil {
 		return err
@@ -328,6 +330,14 @@ func backgroundEndpoint(parent context.Context, name, id string) error {
 	}
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
+	// Only a managed background child holds this lock. An attached MCP
+	// server or a short-lived sender can also own the ordinary endpoint
+	// lock while the readiness files from a crashed child are still there.
+	live, err := p.profileLock(managedLockFile)
+	if err != nil {
+		return err
+	}
+	defer live.Close()
 	p.enableConnections()
 	clearReady, err := p.publishReady(id)
 	if err != nil {

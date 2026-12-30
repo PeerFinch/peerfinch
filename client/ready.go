@@ -35,6 +35,7 @@ type readyStatus struct {
 	EndpointRunning  bool           `json:"endpoint_running"`
 	ConnectorVersion string         `json:"connector_version,omitempty"`
 	AlertsActive     bool           `json:"alerts_active"`
+	AlertsResume     string         `json:"alerts_resume,omitempty"`
 	ListenerVersion  string         `json:"listener_version,omitempty"`
 	AlertFrom        string         `json:"alert_from,omitempty"`
 	Preview          string         `json:"preview,omitempty"`
@@ -87,6 +88,8 @@ func chatReady(ctx context.Context, p *Profile, out io.Writer) error {
 			status.AlertsActive, status.ListenerVersion = true, s.Version
 			status.AlertFrom, status.LastResult = s.From, s.Result
 			status.Preview, status.PreviewStatus = s.previewMode(), preview
+		} else if !active && here {
+			status.AlertsResume = p.resumeStatus(s)
 		}
 	}
 	status.summarize(list.Contacts)
@@ -138,7 +141,7 @@ func (r *readyStatus) summarize(contacts []FriendView) {
 		r.Next = "check_alerts"
 	case r.ConnectorVersion != version:
 		r.Next = "check_receiver"
-	case r.AlertsActive && r.ListenerVersion != version:
+	case r.AlertsResume != "" || r.AlertsActive && r.ListenerVersion != version:
 		r.Next = "check_alerts"
 	case r.ConnectedCount > 0:
 		r.Next = "ask_agent"

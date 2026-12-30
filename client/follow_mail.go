@@ -150,7 +150,7 @@ func (r *followContact) record(e Entry, folder, state string) {
 	r.Updated = max(r.Updated, row.when)
 }
 
-func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, v *followResult) (map[string]Contact, error) {
+func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, v *followResult, changes *followMemberships) (map[string]Contact, error) {
 	active := map[string]Contact{}
 	pairs := map[string]*followPair{}
 	checks := followExchanges{}
@@ -158,13 +158,17 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 	var buf mailBuffer
 	var reader verifiedMailReader
 	var endpointHint string
-	// Sent records are verified first. Match replies only within this
-	// agent's current conversation and the requested time window.
-	outgoing := map[string]int{}
-	for _, folder := range []string{"sent", "inbox"} {
+	// Collect only the verified, in-window replies. A single pass over sent
+	// then verifies each referenced parent once, even for many replies.
+	replies := map[followLinkKey]*followLinks{}
+	for _, folder := range []string{"inbox", "sent"} {
 		ids, err := p.sentMailIDs(folder)
 		if err != nil {
 			return nil, err
+		}
+		if folder == "inbox" {
+			// Keep only the IDs actually scanned, reusing the listing.
+			changes.inbox = ids[:0]
 		}
 		for _, id := range ids {
 			if err := ctx.Err(); err != nil {
@@ -173,13 +177,15 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 			if !p.regularMessage(folder, id) {
 				continue
 			}
-			header, _, ok := buf.summary(p, folder, id)
+			header, files, ok := buf.summary(p, folder, id)
 			if !ok {
 				return nil, errFollowData
 			}
 			name := header.Message.To
 			if folder == "inbox" {
 				name = header.Message.From
+				changes.inbox = append(changes.inbox, id)
+				changes.observe(header, p.self.Name, files)
 			}
 			if scope != "" && name != scope || header.Historical || strings.HasPrefix(header.Message.Text, groupPrefix) {
 				continue
@@ -196,16 +202,24 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 			if pair == nil || !p.directPair(header, folder, id, name, pair.pin) {
 				continue
 			}
-			if header.Message.Check == nil && header.mailRow(folder).when < v.Since {
+			var linked *followLinks
+			if folder == "sent" {
+				linked = replies[followLinkKey{name, id}]
+			}
+			earlier := header.Message.Check == nil && header.mailRow(folder).when < v.Since
+			if earlier && (linked == nil || !files && linked.text.count == 0 || header.State != "delivered" && header.State != "awaiting_receipt") {
 				continue
 			}
 			e, ok := reader.read(p, folder, id)
 			if !ok || !p.directPair(e, folder, id, name, pair.pin) || e.Digest != header.Digest || e.mailRow(folder) != header.mailRow(folder) {
 				return nil, errFollowData
 			}
-			state, err := p.followState(e)
-			if err != nil {
-				return nil, err
+			state := e.State
+			if !earlier {
+				state, err = p.followState(e)
+				if err != nil {
+					return nil, err
+				}
 			}
 			if e.Message.Check != nil {
 				if pair.local.peer == "" {
@@ -221,11 +235,10 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 				continue
 			}
 			when := e.mailRow(folder).when
-			if when < v.Since {
-				continue
+			if !earlier {
+				pair.activity.record(e, folder, state)
 			}
-			pair.activity.record(e, folder, state)
-			if e.Handoff != nil {
+			if !earlier && e.Handoff != nil {
 				if err := p.addLaterRow(later, e, folder, name, state, a); err != nil {
 					return nil, err
 				}
@@ -234,13 +247,46 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 					continue
 				}
 			}
-			if folder == "inbox" && e.Message.ReplyTo != "" && e.Message.ReplyTo != id {
-				p.linkFileReply(v, e, outgoing)
+			if folder == "inbox" && e.Message.ReplyTo != "" {
+				key := followLinkKey{name, e.Message.ReplyTo}
+				group := replies[key]
+				if group == nil {
+					group = &followLinks{}
+					replies[key] = group
+				}
+				group.all.add(e.mailRow(folder))
+				if p.ordinaryFollowText(e) {
+					group.text.add(e.mailRow(folder))
+				}
 			}
-			if len(e.Message.Files) == 0 && (state == "received" || state == "delivered") {
+			if state != "delivered" && state != "awaiting_receipt" {
+				// A prior parent can change state between the header and
+				// the verified read. Never return it as a current delivery.
+				if earlier {
+					continue
+				}
+				linked = nil
+			}
+			if linked != nil && linked.text.count > 0 && p.ordinaryFollowText(e) {
+				v.RepliedSends = append(v.RepliedSends, followRepliedSend{
+					Peer: name, SentID: id, SentAt: when, Earlier: earlier,
+					LinkedReplies: linked.text.count, LastReply: linked.text.last.id, Updated: linked.text.last.when,
+				})
+			}
+			if len(e.Message.Files) == 0 && (earlier || state == "received" || state == "delivered") {
 				continue
 			}
 			r := followDelivery{ID: id, Peer: name, Direction: "outgoing", State: state, Files: len(e.Message.Files), ReplyTo: p.directReference(e), Updated: when}
+			if linked != nil {
+				r.LinkedReplies = linked.all.count
+				r.LastReply = linked.all.last.id
+				r.Updated = max(r.Updated, linked.all.last.when)
+			}
+			if earlier {
+				r.Earlier = true
+				v.Deliveries = append(v.Deliveries, r)
+				continue
+			}
 			switch state {
 			case "received":
 				r.Direction = "incoming"
@@ -263,9 +309,6 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 				}
 			default:
 				r.Next = "check_delivery"
-			}
-			if folder == "sent" && (state == "delivered" || state == "awaiting_receipt") {
-				outgoing[id] = len(v.Deliveries)
 			}
 			v.Deliveries = append(v.Deliveries, r)
 		}
@@ -326,39 +369,4 @@ func (p *Profile) followOffers(ctx context.Context, a ownerAccount, scope string
 		v.Totals.IncomingApprovals++
 	}
 	return nil
-}
-
-// An explicit reply this morning can be about an older file. Include
-// that verified delivery as context without counting it as a new send.
-// The timestamp of the reply is the local receipt time, not sender time.
-func (p *Profile) linkFileReply(v *followResult, e Entry, outgoing map[string]int) {
-	parent := e.Message.ReplyTo
-	name := e.Message.From
-	index, ok := outgoing[parent]
-	if !ok {
-		if v.Since == 0 || !p.regularMessage("sent", parent) {
-			return
-		}
-		header, files, found := p.mailSummary("sent", parent)
-		if !found || !files || header.Message.Created >= v.Since || !p.directPair(header, "sent", parent, name, e.PeerFingerprint) {
-			return
-		}
-		q, verified := p.directRecord("sent", parent, name, e.PeerFingerprint)
-		if !verified || q.Digest != header.Digest || len(q.Message.Files) == 0 || q.State != "delivered" && q.State != "awaiting_receipt" {
-			return
-		}
-		index = len(v.Deliveries)
-		outgoing[parent] = index
-		v.Deliveries = append(v.Deliveries, followDelivery{ID: parent, Peer: name, Direction: "outgoing", State: q.State, Files: len(q.Message.Files), ReplyTo: p.directReference(q), Earlier: true})
-	}
-	target := &v.Deliveries[index]
-	if target.Peer != name {
-		return
-	}
-	target.LinkedReplies++
-	if row := e.mailRow("inbox"); row.compare(target.lastReply) > 0 {
-		target.lastReply = row
-		target.LastReply = row.id
-		target.Updated = max(target.Updated, row.when)
-	}
 }

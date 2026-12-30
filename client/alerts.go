@@ -24,7 +24,7 @@ const (
 	alertBacklog     = 100
 )
 
-var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read, alerts status or alerts off")
+var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read, alerts status, alerts resume or alerts off")
 var errAlreadyAlerting = errors.New("another alert binding is already active. Check alerts status and ask the owner before changing it")
 var errNoReceiver = errors.New("this agent is offline. Start its connector before enabling alerts")
 var errAlertsStopped = errors.New("alert listener unavailable. Check alerts status and use the normal inbox")
@@ -33,17 +33,19 @@ var errAlertsStopped = errors.New("alert listener unavailable. Check alerts stat
 // observe an existing v0.3.0 receiver without restarting, replacing or
 // disclosing any of its identity material to the host.
 type alertOptions struct {
-	Handoff *alertHandoff `json:",omitempty"`
-	Mode    string
-	From    string
-	Pin     string
-	Lang    string
-	Host    string
-	Event   bool
-	Notice  bool
-	Names   string
-	Preview string
-	Parent  bool
+	ExpectedRun string        `json:",omitempty"`
+	Resume      string        `json:",omitempty"`
+	Handoff     *alertHandoff `json:",omitempty"`
+	Mode        string
+	From        string
+	Pin         string
+	Lang        string
+	Host        string
+	Event       bool
+	Notice      bool
+	Names       string
+	Preview     string
+	Parent      bool
 }
 
 func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
@@ -105,6 +107,7 @@ func (p *Profile) parseAlerts(a []string) (alertOptions, error) {
 }
 
 type alertState struct {
+	ManagedRun       string        `json:"managed_run,omitempty"`
 	Scanned          string        `json:"scanned,omitempty"`
 	Deferred         []string      `json:"deferred,omitempty"`
 	GroupTasks       bool          `json:"group_tasks,omitempty"`
@@ -145,7 +148,8 @@ func (p *Profile) alertState() (alertState, bool) {
 	if readJSON(filepath.Join(p.path, alertStateFile), &s) != nil || !validID.MatchString(s.ID) {
 		return alertState{}, false
 	}
-	return s, p.hasRunID(alertRequestFile, s.ID) && p.alertRunning() && p.running()
+	return s, p.hasRunID(alertRequestFile, s.ID) && p.alertRunning() && p.running() &&
+		(s.ManagedRun == "" || p.liveManagedRun(s.ManagedRun))
 }
 
 func (p *Profile) printAlerts(out io.Writer) error {
@@ -167,6 +171,11 @@ func (p *Profile) printAlerts(out io.Writer) error {
 				// A profile name alone cannot authorize access to another
 				// conversation's sender filter, queue failures or activity.
 				return json.NewEncoder(out).Encode(data)
+			}
+			if !active {
+				if state := p.resumeStatus(s); state != "" {
+					data["alerts_resume"] = state
+				}
 			}
 			if status != "" {
 				data["preview_status"] = status
@@ -247,6 +256,9 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	}
 	release := sync.OnceFunc(func() { _ = control.Close() })
 	defer release()
+	if len(args) == 1 && args[0] == "resume" {
+		return p.resumeAlerts(ctx, out)
+	}
 	if len(args) == 1 && args[0] == "read" {
 		return p.readAlerts(out)
 	}
@@ -288,6 +300,11 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	}
 	if !p.running() {
 		return errNoReceiver
+	}
+	// A host probe can take seconds. A successful stop during that time
+	// must cancel this request even if another receiver is already online.
+	if run := p.resumeReceiver(); p.liveManagedRun(run) {
+		opt.ExpectedRun = run
 	}
 	if _, err := p.wakeBinding(); !os.IsNotExist(err) {
 		return errors.New("check this agent's existing wake setting first. Do not run two notification methods")
@@ -401,6 +418,12 @@ func (p *Profile) spawnAlerts(ctx context.Context, id string, opt alertOptions, 
 	for {
 		select {
 		case <-done:
+			if opt.ExpectedRun != "" && !p.liveManagedRun(opt.ExpectedRun) {
+				return errAlertsStopped
+			}
+			if opt.Resume != "" {
+				return errors.New("could not restore the interrupted listener. Check the original chat, contact permissions, receiver and host availability. Do not broaden the saved settings")
+			}
 			if t.Host == "codex" {
 				return errQueue
 			}
@@ -617,13 +640,26 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 		return errNoReceiver
 	}
 	s := alertState{GroupTasks: true, Dispatch: true, ID: id, Host: o.Mode, Version: version, Names: o.Names, Preview: o.Preview, From: o.From, Pin: o.Pin, Lang: o.Lang, Started: time.Now().UnixMilli(), Result: "ready"}
+	var receiver string
+	// Foreground stream/next observers must also stop at a managed
+	// receiver boundary. Only an in-chat binding can be resumed.
+	if run := p.resumeReceiver(); p.liveManagedRun(run) {
+		receiver, s.ManagedRun = run, run
+	}
+	if o.ExpectedRun != "" && o.ExpectedRun != receiver {
+		return errAlertsStopped
+	}
 	if o.Mode == "on" {
 		s.Host, s.Session = target.Host, target.digest()
 		lock, e := ownerLock(ctx, p.owner)
 		if e != nil {
 			return e
 		}
-		e = target.remember(p)
+		if o.Resume != "" {
+			e = p.verifyResume(id, o, target)
+		} else {
+			e = target.remember(p)
+		}
 		lock.Close()
 		if e != nil {
 			return e
@@ -644,6 +680,15 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 	}
 	if e = save(); e != nil {
 		return e
+	}
+	if receiver != "" {
+		if o.Mode == "on" {
+			p.saveResumeScope(s, receiver)
+		}
+		// An explicit stop followed by a fast restart can fit between polls.
+		// The previous observer must never attach itself to the new receiver.
+		alive := adapter.alive
+		adapter.alive = func() bool { return p.liveManagedRun(receiver) && (alive == nil || alive()) }
 	}
 	// Serialize startup until the baseline and run ID are both committed.
 	if release != nil {
@@ -808,13 +853,16 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				}
 				continue
 			}
-			if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() {
+			if ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) || !p.running() || adapter.alive != nil && !adapter.alive() {
 				return nil
 			}
 			if o.Preview == "text" {
 				text, e = p.preparePreview(o, pending, text)
 				if e != nil {
 					return e
+				}
+				if adapter.alive != nil && !adapter.alive() {
+					return errAlertsStopped
 				}
 				if text == "" || ctx.Err() != nil || !p.hasRunID(alertRequestFile, id) {
 					pending = nil

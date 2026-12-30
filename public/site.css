@@ -207,8 +207,8 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .start-picker button:hover{color:var(--green)}
 .start-picker [aria-pressed=true]{background:#fff;color:#06604e;border-color:#d5e6dc;box-shadow:0 2px 5px #113e3614}
 #pick-again:lang(en){text-wrap:balance}
-#review-later{margin:0}
-#review-later summary{padding:11px 0;min-height:44px}
+#review-later,#catch-up{margin:0}
+#review-later summary,#catch-up summary{padding:11px 0;min-height:44px}
 #review-later ol{margin:10px 0;padding-inline-start:1.6em}
 #review-later li+li{margin-top:6px}
 .quick-label{font-size:15px;font-weight:600;margin-bottom:9px}
@@ -223,7 +223,8 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 #connect .say a:hover,#alert-request a:hover{color:var(--green);text-decoration:underline}
 .say p{text-wrap:balance}
 .prompt-line{font-size:clamp(18px,1.5vw,21px);font-weight:550;letter-spacing:-.02em;line-height:1.4}
-.say .btn{flex:none;min-width:108px;gap:8px;padding:10px 14px;box-shadow:0 4px 12px -6px #034e43a1}
+.say .btn{transition:none;flex:none;min-width:108px;gap:8px;padding:10px 14px;box-shadow:0 4px 12px -6px #034e43a1}
+#catch-up .say{margin-block:10px;color:var(--ink)}
 .say .btn:hover{background:#075b49}
 .say .btn.done{background:#e0f6ea;color:#075b49}
 .find-guide,#first-status{font-size:14px;color:var(--soft);line-height:1.5}

@@ -13,14 +13,15 @@ import (
 // A role and a possible next step are not a grant to act. Never embed a
 // task listing: even its reason or the participant's role can be free text.
 type followTask struct {
-	Kind    string `json:"kind"`
-	Role    string `json:"role"`
-	ID      string `json:"id"`
-	Peer    string `json:"peer,omitempty"`
-	GroupID string `json:"group_id,omitempty"`
-	State   string `json:"state"`
-	Next    string `json:"next"`
-	Updated int64  `json:"updated"`
+	Kind      string `json:"kind"`
+	Role      string `json:"role"`
+	ID        string `json:"id"`
+	Peer      string `json:"peer,omitempty"`
+	GroupID   string `json:"group_id,omitempty"`
+	GroupName string `json:"group_name,omitempty"`
+	State     string `json:"state"`
+	Next      string `json:"next"`
+	Updated   int64  `json:"updated"`
 }
 
 var errFollowTask = errors.New("could not verify this agent's local task records")
@@ -73,6 +74,10 @@ func (p *Profile) checkFollowFolders() error {
 // Enumerate only this profile's local indexes. Reconstruct private channel
 // IDs from current verified contacts, never by guessing a peer from a post.
 func (p *Profile) followTasks(ctx context.Context, peer string) ([]followTask, error) {
+	return p.followWork(ctx, peer, nil, nil)
+}
+
+func (p *Profile) followWork(ctx context.Context, peer string, v *followResult, changes *followMemberships) ([]followTask, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -131,32 +136,44 @@ func (p *Profile) followTasks(ctx context.Context, peer string) ([]followTask, e
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if !p.followTaskAccess(a, g, peer) {
+		if !p.followTaskAccess(a, g, peer) || changes.pending(p, g) {
 			continue
 		}
-		items, err := p.followTaskChannel(ctx, *g, peer)
+		before := 0
+		if v != nil {
+			before = len(v.GroupPosts)
+		}
+		items, err := p.followTaskChannel(ctx, *g, peer, v)
 		if err != nil {
 			return nil, err
 		}
-		if len(items) > 0 {
+		if len(items) > 0 || v != nil && len(v.GroupPosts) > before {
 			used = append(used, g)
 			rows = append(rows, items...)
 		}
 	}
 	// The contact may have been removed, re-keyed or blocked during replay.
 	if len(used) > 0 {
+		if changes != nil && slices.ContainsFunc(used, func(g *groupState) bool { return g.privatePeer == "" }) {
+			if err := changes.refresh(ctx, p); err != nil {
+				return nil, err
+			}
+		}
 		a, err = p.members()
 		if err != nil {
 			return nil, errMembership
 		}
 		for _, g := range used {
-			if !p.followTaskAccess(a, g, peer) {
+			if !p.followTaskAccess(a, g, peer) || changes.pending(p, g) {
 				return nil, errFollowTask
 			}
 			if g.privatePeer == "" {
 				fresh, err := p.loadGroup(g.latest.Header.ID)
-				if err != nil || fresh == nil || fresh.status != "active" || fresh.latest.Header.Revision != g.latest.Header.Revision || !slices.Equal(fresh.active, g.active) {
+				if err != nil || fresh == nil || fresh.status != "active" || fresh.latest.Header.Revision != g.latest.Header.Revision || fresh.latest.Header.Name != g.latest.Header.Name || !slices.Equal(fresh.active, g.active) {
 					return nil, errFollowTask
+				}
+				if changes != nil && changes.names != nil {
+					changes.names[g.latest.Header.ID] = g.latest.Header.Name
 				}
 			}
 		}
@@ -187,7 +204,7 @@ func (p *Profile) followTaskAccess(a ownerAccount, g *groupState, peer string) b
 	return match
 }
 
-func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer string) ([]followTask, error) {
+func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer string, v *followResult) ([]followTask, error) {
 	id := g.latest.Header.ID
 	dir := p.groupDir(id)
 	if g.privatePeer != "" {
@@ -196,10 +213,26 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 	if ok, err := followDirExists(filepath.Join(dir, "posts")); !ok {
 		return nil, err
 	}
-	posts, err := p.groupPosts(&g)
+	events, err := p.visibleGroupEvents(&g)
 	if err != nil {
 		return nil, errFollowTask
 	}
+	checkedRoster := g.privatePeer != ""
+	if v != nil && !checkedRoster {
+		before := len(v.GroupPosts)
+		if err := p.followGroupActivity(ctx, &g, peer, events, v); err != nil {
+			return nil, err
+		}
+		// The index is only a pointer. Validate the current roster against
+		// its original receipt before returning any group activity.
+		if len(v.GroupPosts) > before {
+			if _, err := p.followTaskMessage(&g, g.latest); err != nil {
+				return nil, err
+			}
+			checkedRoster = true
+		}
+	}
+	posts := uniqueGroupPosts(events)
 	// Partition before reducing. A busy channel should not cost one complete
 	// replay of all unrelated posts for every assignment.
 	threads := make(map[string][]groupEvent)
@@ -214,7 +247,6 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 		threads[key] = append(threads[key], e)
 	}
 	var rows []followTask
-	checkedRoster := g.privatePeer != ""
 	for _, root := range posts {
 		if err := ctx.Err(); err != nil {
 			return nil, err

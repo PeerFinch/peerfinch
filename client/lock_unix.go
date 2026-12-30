@@ -22,3 +22,8 @@ func privateAccountDir(s os.FileInfo) bool {
 	return ok && int(stat.Uid) == os.Geteuid() && s.Mode().Perm()&0077 == 0
 }
 func detach(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
+
+// Shared probes must not mistake each other for the exclusive receiver.
+func exclusiveHolder(f *os.File) bool {
+	return unix.Flock(int(f.Fd()), unix.LOCK_SH|unix.LOCK_NB) == unix.EWOULDBLOCK
+}

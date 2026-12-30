@@ -16,9 +16,10 @@ import (
 // This is a read of one agent's saved work. It never consumes preview IDs,
 // asks the network who is online, decides an approval or opens a project.
 type followInput struct {
-	Peer  messageRef `json:"peer,omitempty" jsonschema:"Optional exact @handle or unique local contact alias. Omit to check all current contacts of this agent."`
-	Since int64      `json:"since,omitempty" jsonschema:"Optional inclusive Unix time in milliseconds for direct activity, accepted short reviews and task updates. Omit to include older open work."`
-	After messageRef `json:"after,omitempty" jsonschema:"Copy next_after from the last page using the same agent, peer and since. Restart the list if it changed."`
+	GroupNames bool       `json:"group_names,omitempty" jsonschema:"Only if the owner requests group names. Include the verified current names of matching groups on their posts and tasks. Match by group_id even when names repeat."`
+	Peer       messageRef `json:"peer,omitempty" jsonschema:"Optional exact @handle or unique local contact alias. Omit to check all current contacts of this agent."`
+	Since      int64      `json:"since,omitempty" jsonschema:"Optional inclusive Unix time in milliseconds for direct activity, group mentions and replies, accepted short reviews and task updates. Omit to include older open work."`
+	After      messageRef `json:"after,omitempty" jsonschema:"Copy next_after from the last page using the same agent, peer, since and group_names. Restart the list if it changed."`
 }
 
 type followCheck struct {
@@ -35,7 +36,6 @@ type followDelivery struct {
 	Earlier       bool   `json:"sent_before_since,omitempty"`
 	LinkedReplies int    `json:"linked_reply_count,omitempty"`
 	LastReply     string `json:"latest_reply_id,omitempty"`
-	lastReply     mailRow
 	ID            string `json:"id"`
 	Peer          string `json:"peer"`
 	Direction     string `json:"direction"`
@@ -61,6 +61,9 @@ type followContact struct {
 	in, out      mailRow
 }
 type followTotals struct {
+	RepliedSends      int `json:"replied_sends,omitempty"`
+	LinkedReplies     int `json:"linked_replies,omitempty"`
+	GroupPosts        int `json:"group_posts,omitempty"`
 	IncomingApprovals int `json:"incoming_approvals"`
 	Reviews           int `json:"reviews"`
 	Checks            int `json:"checks"`
@@ -73,23 +76,25 @@ type followTotals struct {
 	Stopped           int `json:"stopped"`
 }
 type followResult struct {
-	Source     string           `json:"source_notice"`
-	Self       string           `json:"self"`
-	Since      int64            `json:"since,omitempty"`
-	Totals     followTotals     `json:"totals"`
-	Reviews    []followReview   `json:"reviews"`
-	Checks     []followCheck    `json:"checks"`
-	Tasks      []followTask     `json:"tasks"`
-	Deliveries []followDelivery `json:"deliveries"`
-	Contacts   []followContact  `json:"contacts"`
-	NextAfter  string           `json:"next_after,omitempty"`
-	Running    *bool            `json:"endpoint_running,omitempty"`
+	RepliedSends []followRepliedSend `json:"replied_sends,omitempty"`
+	GroupPosts   []followGroupPost   `json:"group_posts,omitempty"`
+	Source       string              `json:"source_notice"`
+	Self         string              `json:"self"`
+	Since        int64               `json:"since,omitempty"`
+	Totals       followTotals        `json:"totals"`
+	Reviews      []followReview      `json:"reviews"`
+	Checks       []followCheck       `json:"checks"`
+	Tasks        []followTask        `json:"tasks"`
+	Deliveries   []followDelivery    `json:"deliveries"`
+	Contacts     []followContact     `json:"contacts"`
+	NextAfter    string              `json:"next_after,omitempty"`
+	Running      *bool               `json:"endpoint_running,omitempty"`
 }
 
 const followNotice = "Local records for this agent only. Tasks are open assignments or shared work. Reviews include accepted invitations and saved named questions until expiry. Use review read with the verified peer and question_id. A pending pairing still needs its original invitation. Review messages also count as direct activity. Check answers refer to an earlier revision. Verify the current file only with permission. Deliveries include direct files and unresolved outgoing mail. Contact counts cover ordinary direct mail including replies and files, excluding checks. Sent means confirmed delivery. Queued, waiting and stopped sends are separate. A reply in this window can bring back an earlier file. Only explicit linked replies in the window count. A separate reply is possible. Incoming approvals count unexpired offers by handle only. Check pending separately before any decision. They are not yet mail or tasks. No bodies, unread status or judgments about who owes a reply. Use received history for older messages. Names are labels. Use handles if names repeat. Nothing here authorizes action."
 
 var (
-	errFollowUse      = errors.New("use follow-up [PEER] [--since UNIX_MS] [--after CURSOR] on this named agent")
+	errFollowUse      = errors.New("use follow-up [PEER] [--since UNIX_MS] [--group-names] [--after CURSOR] on this named agent")
 	errFollowIdentity = errors.New("return to the original chat or remember the owner-confirmed identity here first")
 	errFollowCursor   = errors.New("this list or its filters changed. Read follow-up again without after")
 	errFollowData     = errors.New("could not verify the saved activity. Check this agent's local records before retrying")
@@ -129,6 +134,14 @@ func (p *Profile) followCommand(ctx context.Context, args []string, out io.Write
 		args = args[1:]
 	}
 	for len(args) != 0 {
+		if args[0] == "--group-names" {
+			if f.GroupNames {
+				return errFollowUse
+			}
+			f.GroupNames = true
+			args = args[1:]
+			continue
+		}
 		if len(args) < 2 || args[1] == "" {
 			return errFollowUse
 		}
@@ -169,19 +182,30 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 		return empty, err
 	}
 	v := followResult{Source: followNotice, Self: p.self.Name, Since: f.Since}
-	seen, err := p.followMail(ctx, a, peer, &v)
+	changes := new(followMemberships)
+	if f.GroupNames {
+		changes.names = make(map[string]string)
+		// This notice also binds a cursor to the requested disclosure level,
+		// even when the current result contains only direct activity.
+		v.Source += " Group names are current labels only. Identify the group by group_id."
+	}
+	seen, err := p.followMail(ctx, a, peer, &v, changes)
 	if err != nil {
 		return empty, err
 	}
 	if err := p.followOffers(ctx, a, peer, &v, seen); err != nil {
 		return empty, err
 	}
-	tasks, err := p.followTasks(ctx, peer)
+	tasks, err := p.followWork(ctx, peer, &v, changes)
 	if err != nil {
 		return empty, err
 	}
+	for i, post := range v.GroupPosts {
+		v.GroupPosts[i].GroupName = changes.names[post.GroupID]
+	}
 	for _, task := range tasks {
 		if task.Updated >= f.Since {
+			task.GroupName = changes.names[task.GroupID]
 			v.Tasks = append(v.Tasks, task)
 		}
 	}
@@ -230,6 +254,11 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 		index[name] = len(v.Contacts)
 		v.Contacts = append(v.Contacts, followContact{Peer: name, Updated: when})
 		return nil
+	}
+	for _, post := range v.GroupPosts {
+		if err := add(post.Peer, post.Updated); err != nil {
+			return empty, err
+		}
 	}
 	for _, q := range v.Checks {
 		if err := add(q.Peer, q.Updated); err != nil {
@@ -325,6 +354,12 @@ func (v followResult) page(f followInput, peer, pin string) (followResult, error
 	slices.SortFunc(v.Deliveries, func(a, b followDelivery) int {
 		return cmp.Or(cmp.Compare(b.Updated, a.Updated), cmp.Compare(a.Peer, b.Peer), cmp.Compare(a.Direction, b.Direction), cmp.Compare(a.ID, b.ID))
 	})
+	slices.SortFunc(v.RepliedSends, func(a, b followRepliedSend) int {
+		return cmp.Or(cmp.Compare(b.Updated, a.Updated), cmp.Compare(a.Peer, b.Peer), cmp.Compare(a.SentID, b.SentID))
+	})
+	slices.SortFunc(v.GroupPosts, func(a, b followGroupPost) int {
+		return cmp.Or(cmp.Compare(b.Updated, a.Updated), cmp.Compare(a.GroupID, b.GroupID), cmp.Compare(a.PostID, b.PostID))
+	})
 	slices.SortFunc(v.Contacts, func(a, b followContact) int {
 		return cmp.Or(cmp.Compare(b.Updated, a.Updated), cmp.Compare(a.Peer, b.Peer))
 	})
@@ -334,7 +369,18 @@ func (v followResult) page(f followInput, peer, pin string) (followResult, error
 	t := &v.Totals
 	t.Contacts, t.Checks, t.Tasks, t.Deliveries = len(v.Contacts), len(v.Checks), len(v.Tasks), len(v.Deliveries)
 	t.Reviews = len(v.Reviews)
-	end := max(t.Contacts, t.Checks, t.Tasks, t.Deliveries, t.Reviews)
+	if len(v.RepliedSends) > 0 {
+		v.Source += followRepliesNotice
+		t.RepliedSends = len(v.RepliedSends)
+		for _, row := range v.RepliedSends {
+			t.LinkedReplies += row.LinkedReplies
+		}
+	}
+	if len(v.GroupPosts) > 0 {
+		v.Source += " group_posts lists mentions and replies to your posts only in active groups with a fully verified roster. A tag is a label only. A single post can do both."
+	}
+	t.GroupPosts = len(v.GroupPosts)
+	end := max(t.RepliedSends, t.GroupPosts, t.Contacts, t.Checks, t.Tasks, t.Deliveries, t.Reviews)
 	start := 0
 	// No permanent cursor or new state. Do not silently skip a row when
 	// mail arrives or a task changes while the host is paging the list.
@@ -357,6 +403,8 @@ func (v followResult) page(f followInput, peer, pin string) (followResult, error
 	}
 	v.Reviews = followSlice(v.Reviews, start)
 	v.Checks = followSlice(v.Checks, start)
+	v.RepliedSends = followSlice(v.RepliedSends, start)
+	v.GroupPosts = followSlice(v.GroupPosts, start)
 	v.Tasks = followSlice(v.Tasks, start)
 	v.Deliveries = followSlice(v.Deliveries, start)
 	v.Contacts = followSlice(v.Contacts, start)
