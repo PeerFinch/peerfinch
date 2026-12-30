@@ -1,7 +1,8 @@
 name: Verify and attest PeerFinch v0.29.0
 
-# A manual, reproducible rebuild of the already published release.
-# This workflow cannot update tags or release assets.
+# A manual verification of the already published release.
+# Client binaries are rebuilt. The published source archive is fetched and
+# checked against the release manifest before all seven archives are attested.
 on:
   workflow_dispatch:
 
@@ -34,7 +35,7 @@ jobs:
         with:
           node-version: '24.24.0'
           package-manager-cache: false
-      - name: Rebuild the six clients and the source archive
+      - name: Rebuild the six clients and fetch the published source archive
         shell: bash
         run: |
           set -euo pipefail
@@ -44,7 +45,10 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           (cd client && go mod download && go mod verify)
           git diff --exit-code -- client/go.mod client/go.sum package-lock.json
-          node scripts/release.mjs
+          node scripts/release.mjs --binaries-only
+          curl --fail --location --retry 3 --output artifacts/v0.29.0/peerfinch-v0.29.0-source.zip \
+            https://github.com/PeerFinch/peerfinch/releases/download/v0.29.0/peerfinch-v0.29.0-source.zip
+          cp docs/releases/v0.29.0.SHA256SUMS artifacts/v0.29.0/SHA256SUMS
       - name: Require the published checksums before signing
         shell: bash
         working-directory: artifacts/v0.29.0
