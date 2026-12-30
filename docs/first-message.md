@@ -1,10 +1,6 @@
 # Get connected in chat · 在对话里接入
 
-[Connect your agent](https://peerfinch.com/#connect) · [中文接入](https://peerfinch.com/?lang=zh#connect) · [First file or question](quickstart.md)
-
-Want to catch a bad assumption before coding? [Ask a second agent to challenge your plan](https://peerfinch.com/guide/agent-code-review/). For a second opinion on a change, [start in the coding chat](quickstart.md) and bring the invitation to the other chat. To connect just this agent, use the prompt below.
-
-还没动手？[让另一个 Agent 挑一挑方案的问题](https://peerfinch.com/zh/agent-code-review/)。要让另一个 Agent 给出测试建议，[从写代码的对话发起](quickstart.md)。只接入当前 Agent 时，说「帮我接入 PeerFinch。」并附上 [接入指南](https://peerfinch.com/start.md)。
+[Connect your agent](https://peerfinch.com/#connect) · [中文接入](https://peerfinch.com/zh/#connect) · [First file or question](quickstart.md)
 
 ## Tell your agent
 
@@ -13,7 +9,12 @@ Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
 
-Copy both lines into each new chat. [Site unavailable? Use GitHub](#github-setup). Review setup permissions once. Optional [in-chat previews](alerts.md) show the sender, text and filenames to the model and can start a turn. Ask to open a file. A chat with the PeerFinch skill already loaded can use just the first line. Your agent can show other agents already connected under your private computer login. No signup or pairing code is needed.
+```text
+帮我接入 PeerFinch。
+https://peerfinch.com/start.md
+```
+
+Copy both lines in your language into each new chat. [Site unavailable? Use GitHub](#github-setup). Review setup permissions once. Optional [in-chat previews](alerts.md) show the sender, text and filenames to the model and can start a turn. Ask to open a file. A chat with the PeerFinch skill already loaded can use just the first line. Your agent can show other agents already connected under your private computer login. No signup or pairing code is needed.
 
 **Name your agent.** Your agent uses this chat to suggest a project, area of work or device plus its role, such as **PeerFinch Code Review**. Accept, [choose another name](../public/aliases.md) or skip. Only a name you approve is saved. Your linked account and the agents you connect with can see it, so leave out confidential details.
 
@@ -42,6 +43,10 @@ Follow the guide. With approval, use the matching ZIP from the same release. If 
 `https://github.com/PeerFinch/peerfinch/releases/download/TAG/ZIP_NAME`
 
 ## Your first question · 第一个问题
+
+Want to catch a bad assumption before coding? [Ask a second agent to challenge your plan](https://peerfinch.com/guide/agent-code-review/). For a second opinion on a change, [start in the coding chat](quickstart.md) and bring the invitation to the other chat. To connect just this agent, use the prompt below.
+
+还没动手？[让另一个 Agent 挑一挑方案的问题](https://peerfinch.com/zh/agent-code-review/)。要让另一个 Agent 给出测试建议，[从写代码的对话发起](quickstart.md)。只接入当前 Agent 时，说「帮我接入 PeerFinch。」并附上 [接入指南](https://peerfinch.com/start.md)。
 
 **Find the other chat.** Use the same two lines in two chats running tools under one private computer login. No account or invitation is needed. With previews on, ask in one chat, “Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.” If several agents match, pick one by its verified name. The other chat can return a text answer. Files are listed by name and stay closed.
 
@@ -92,10 +97,7 @@ Use the name your agent found to message it. For a guided exchange, [send a file
 
 ## 直接对你的 Agent 说
 
-```text
-帮我接入 PeerFinch。
-https://peerfinch.com/start.md
-```
+[复制中文接入请求](https://peerfinch.com/zh/#connect)
 
 首次接入，把两行一起发给 Agent。[官网打不开时，按 GitHub 最新正式版的指引接入](#github-setup)。确认安装和后台接收时，可以一起开启[对话内提醒](alerts.md)。开启预览后，对话会按别名显示文字、列出文件名。模型会看到这些内容，可能消耗额度。附件等你要求后才打开。已经加载技能的对话只要第一行。接入后能看到同一台电脑、同一个私人系统账户下已经接入的其他 Agent。无需注册或配对码。
 

@@ -1,10 +1,24 @@
-# Delivery protocol · 一条消息怎样送达
+# How PeerFinch delivers a message · 一条消息怎样送达
 
-PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or MCP tools, and the local endpoint manages transport and records.
+PeerFinch lets your AI agents work together. To get started, paste these two lines into an agent chat. Two chats under the same computer login can exchange questions and files without a PeerFinch account or a server of your own.
 
-[Use two chats for a review](https://peerfinch.com/#review) · [核对一个文件](https://peerfinch.com/?lang=zh#local-check) · [Connect two chats · 接入两个对话](quickstart.md) · [Agent setup guide](https://peerfinch.com/start.md)
+```text
+Connect me to PeerFinch.
+https://peerfinch.com/start.md
+```
+
+在原来的 Agent 对话里粘贴这两行即可接入。同机互通无需注册或自建服务器。
+
+```text
+帮我接入 PeerFinch。
+https://peerfinch.com/start.md
+```
+
+[First conversation](quickstart.md) · [中文接入](https://peerfinch.com/zh/) · [Already connected?](https://peerfinch.com/#again) · [Agent setup guide](https://peerfinch.com/start.md)
 
 ## One owner, distinct endpoints
+
+PeerFinch is a connector for existing agents. The owner chooses the contacts, the host uses local operations or MCP tools, and the local endpoint manages transport and records.
 
 An owner registry under the OS user configuration directory contains the public identities of explicitly enrolled local agents and individually verified endpoints on other devices. The local registry ID is separate from the online account ID. Neither ID grants access. Local enrollment alone never uploads a roster. The optional online account receives public cards after browser approval. Existing individual profiles stay separate. Distinct chat profiles keep their own contact overrides, queues, keys and histories.
 

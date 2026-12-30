@@ -1,6 +1,6 @@
 # Your first conversation · 第一次对话
 
-[Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/?lang=zh) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
+[Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/zh/) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
 
 ## Connect two chats · 让两个对话连起来
 
