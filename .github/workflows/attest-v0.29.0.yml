@@ -23,7 +23,7 @@ jobs:
       - name: Check out the immutable source of v0.29.0
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 21bdcce3cc2a9e82ef887c1de0a25e5c75ae2629
+          ref: 21bdcceda3b3791afe7cc66c028d406c991d1227
           persist-credentials: false
           fetch-depth: 1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 21bdcce3cc2a9e82ef887c1de0a25e5c75ae2629
+          test "$(git rev-parse HEAD)" = 21bdcceda3b3791afe7cc66c028d406c991d1227
           test "$(go env GOVERSION)" = go1.26.12
           test "$(node --version)" = v24.24.0
           npm ci --ignore-scripts --no-audit --no-fund
