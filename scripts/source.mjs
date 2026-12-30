@@ -93,6 +93,7 @@ const items=[
  'scripts/store/Assets/StoreLogo.png','scripts/store/Assets/Square44x44Logo.png','scripts/store/Assets/Square150x150Logo.png',
  '.github/workflows/attest-v0.8.0.yml','docs/releases/v0.8.0.SHA256SUMS',
  '.github/workflows/attest-v0.9.0.yml','docs/releases/v0.9.0.SHA256SUMS',
+ '.github/workflows/attest-v0.19.0.yml','docs/releases/v0.19.0.SHA256SUMS',
  '.github/workflows/attest-v0.18.0.yml','docs/releases/v0.18.0.SHA256SUMS',
  '.github/workflows/attest-v0.17.0.yml','docs/releases/v0.17.0.SHA256SUMS',
  '.github/workflows/attest-v0.16.0.yml','docs/releases/v0.16.0.SHA256SUMS',
