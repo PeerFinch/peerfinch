@@ -366,4 +366,19 @@ test('Private automatic answers keep the same contact, reject repeats, and stay 
   assert.match(guide,/Never infer a match from text alone/);
   assert.match(guide,/Never retry via ordinary send/);
   assert.match(guide,/attachments, linked replies, checks, reviews or tasks/);
+  assert.match(guide,/new ordinary question with `reply_policy: "free"` and `can_reply_once: true/);
+  assert.match(guide,/answer it once in this same chat/);
+  assert.doesNotMatch(guide,/For plain message and file notices, wait for the owner’s request/);
+});
+
+test('Alert instructions do not contradict ordinary automatic replies', () => {
+  const source = readFileSync('client/alert_preview.go', 'utf8');
+  const tools = readFileSync('client/tools.go', 'utf8');
+  assert.match(source, /reply_policy=free, answer automatically once/);
+  assert.doesNotMatch(source, /Skip acknowledgments, automated responses and duplicates/);
+  assert.match(tools, /automatically answer once in the same conversation/);
+  assert.doesNotMatch(tools, /Skip acknowledgments and automatic replies/);
+  const page = readFileSync('public/index.html', 'utf8');
+  assert(page.includes('This review-later flow does not answer until you ask it to pick up the question.'));
+  assert(!page.includes('No automatic replies.'));
 });

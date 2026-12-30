@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0 · Ordinary questions can answer in the same chat
+
+2026-12-30
+
+- Remove the conflicting alert instructions that told a host to skip automatic replies while also exposing the one-reply capability.
+- A new ordinary question now has one clear path. With a free contact policy, a current named text preview and `can_reply_once`, the agent answers once in the same conversation using the verified reply reference.
+- Plain statements, file handoffs, reviews, checks, tasks and group work keep their existing display or approval rules.
+- Update the public alert guide, website copy and regression tests so Claude Code, Codex and other supported hosts receive the same behavior.
+
 ## 0.29.0 · Recheck a fixed issue with the same reviewer
 
 2026-12-30

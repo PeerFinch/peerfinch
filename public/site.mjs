@@ -49,7 +49,7 @@ const zh={
   "Reopen A. “I disabled Pay after one click. Could a retry still charge twice? Leave this for the same reviewer to check later.” Approve the recipient and exact words.": "回原对话 A 说「我把支付按钮改成点一次就禁用。重试还会重复扣款吗？留给上次那位稍后看。」确认收件人和问题原文。",
   "Reopen B and reply within 24 hours of A leaving the question. “Pick up the PeerFinch question and reply once with a risk and a test.”": "从 A 留下问题起，24 小时内打开原对话 B 并完成回复。「取出 PeerFinch 追问，只回一次，给一个风险和一个测法。」",
   "Reopen A and collect the answer within 24 hours of B’s reply. “Pick up the reply to my PeerFinch follow-up.”": "B 留下答复后 24 小时内，再回 A 说「取回这次 PeerFinch 追问的答复。」",
-  "Requires PeerFinch CLI 0.26+ and unchanged default permissions. Text is saved locally. The model sees what you pick up. No automatic replies. Deadlines keep running when the computer is off.": "需 PeerFinch 命令行客户端 0.26 或更高版本，默认权限未改动。文字保存在本机，模型会看到取出的内容。不会自动回复，关机也算在时限内。",
+  "Requires PeerFinch CLI 0.26+ and unchanged default permissions. Text is saved locally. The model sees what you pick up. This review-later flow does not answer until you ask it to pick up the question. Deadlines keep running when the computer is off.": "需 PeerFinch 命令行客户端 0.26 或更高版本，默认权限未改动。文字保存在本机，模型会看到取出的内容。这个稍后复核流程要等你明确取回问题后才回答，关机也算在时限内。",
   "Paste in your coding chat (A) · No signup": "发给写代码的对话 A · 无需注册",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
   "Paste A’s invite in a second chat (B) with local tools on this computer. Check B’s prompts. Back in A, confirm the recipient and question.": "把邀请贴到能用本机工具的对话 B，查看接入提示。回 A 确认发给谁、问什么。",
