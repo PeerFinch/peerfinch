@@ -86,19 +86,20 @@ type cloudDirectory struct {
 	NameToken string           `json:"name_token,omitempty"`
 	// NamePins contains display-only overlaps with a private contact.
 	// Never add these as grants, even on a previous client.
-	NamePins    map[string][]Card    `json:"name_pins,omitempty"`
-	Scoped      []Card               `json:"scoped,omitempty"`
-	Permits     []packPermit         `json:"permits,omitempty"`
-	Local       string               `json:"local"`
-	UID         string               `json:"uid"`
-	Device      string               `json:"device"`
-	Synced      int64                `json:"synced"`
-	LocalDigest string               `json:"local_digest"`
-	Enrolled    []Card               `json:"enrolled"`
-	Remote      []Card               `json:"remote"`
-	Friends     []Card               `json:"friends"`
-	Grants      map[string][]Contact `json:"grants"`
-	Conflicts   []string             `json:"conflicts,omitempty"`
+	NamePins       map[string][]Card    `json:"name_pins,omitempty"`
+	Scoped         []Card               `json:"scoped,omitempty"`
+	Permits        []packPermit         `json:"permits,omitempty"`
+	Local          string               `json:"local"`
+	UID            string               `json:"uid"`
+	Device         string               `json:"device"`
+	Synced         int64                `json:"synced"`
+	LocalDigest    string               `json:"local_digest"`
+	EnrolledPrefix string               `json:"enrolled_prefix,omitempty"`
+	Enrolled       []Card               `json:"enrolled"`
+	Remote         []Card               `json:"remote"`
+	Friends        []Card               `json:"friends"`
+	Grants         map[string][]Contact `json:"grants"`
+	Conflicts      []string             `json:"conflicts,omitempty"`
 }
 
 func cloudOrigin() (string, error) {
@@ -224,8 +225,16 @@ func localDigest(a ownerAccount) string {
 
 func (s deviceSession) enroll(ctx context.Context, dir string, a ownerAccount) (serverDirectory, error) {
 	var server serverDirectory
-	if a.ID != s.Local || len(a.Local) > 64 {
+	if a.ID != s.Local {
 		return server, errCloudData
+	}
+	if len(a.Local) > deviceEnrollmentLimit {
+		if !s.retainEnrollment(dir, a) {
+			return server, fmt.Errorf("%w. %s", errCloudData, enrollmentUnverified)
+		}
+		// Limit only this request copy, including its signed name updates.
+		// The snapshot and concurrent-edit check use the full registry.
+		a.Local = a.Local[:deviceEnrollmentLimit]
 	}
 	agents := make([]enrollment, 0, len(a.Local))
 	for _, card := range a.Local {
@@ -311,6 +320,18 @@ func (a *ownerAccount) includeDirectory(dir, agent string) {
 	}
 }
 
+func directoryCardCheck() func(Card) bool {
+	seen, keys := map[string]bool{}, map[string]bool{}
+	return func(c Card) bool {
+		_, err := decodeCard(c.encode())
+		if err != nil || c.Name == "me" || seen[c.Name] || keys[string(c.Key)] {
+			return false
+		}
+		seen[c.Name], keys[string(c.Key)] = true, true
+		return true
+	}
+}
+
 // Never silently reassign a conversation to another key, even if a device
 // was removed and a new one picked the same display name. Only hashes remain
 // in the local continuity file after the online directory has been cleared.
@@ -322,21 +343,13 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 	}
 	d := cloudDirectory{Mailbox: remote.Mailbox, Local: a.ID, UID: s.UID, Device: s.Device, Synced: at.UnixMilli(), LocalDigest: localDigest(a),
 		Conflicts: remote.Conflicts, Grants: map[string][]Contact{}, Friends: []Card{}}
-	seen, keys := map[string]bool{}, map[string]bool{}
 	pins := map[string]string{}
 	pinfile := filepath.Join(dir, "directory-pins.json")
 	if err := readJSON(pinfile, &pins); err != nil && !os.IsNotExist(err) || pins == nil {
 		return empty, errCloudData
 	}
 	before := len(pins)
-	check := func(c Card) bool {
-		_, err := decodeCard(c.encode())
-		if err != nil || c.Name == "me" || seen[c.Name] || keys[string(c.Key)] {
-			return false
-		}
-		seen[c.Name], keys[string(c.Key)] = true, true
-		return true
-	}
+	check := directoryCardCheck()
 	continuity := func(c Card, role string) bool {
 		id := hash([]byte(c.Name))
 		value := role + ":" + hash(c.Key)
@@ -423,6 +436,12 @@ func (s deviceSession) snapshot(dir string, a ownerAccount, remote serverDirecto
 		roster.Active = remote.Agents
 		d.Roster = &roster
 	}
+	if len(a.Local) >= deviceEnrollmentLimit && d.Roster != nil {
+		d.EnrolledPrefix = localDigest(ownerAccount{Local: a.Local[:deviceEnrollmentLimit]})
+	}
+	if len(a.Local) > deviceEnrollmentLimit && !d.retainedEnrollment(s, a) {
+		return empty, errCloudData
+	}
 	if len(pins) != before {
 		if err := writeJSON(pinfile, pins); err != nil {
 			return empty, err
@@ -508,6 +527,9 @@ func beginLogin(ctx context.Context, dir, label string) (deviceSession, error) {
 	if err != nil {
 		return s, err
 	}
+	if len(a.Local) > deviceEnrollmentLimit {
+		return s, errEnrollmentCapacity
+	}
 	if label == "" {
 		label = map[string]string{"darwin": "Mac", "windows": "Windows", "linux": "Linux"}[runtime.GOOS]
 		if label == "" {
@@ -524,6 +546,20 @@ func beginLogin(ctx context.Context, dir, label string) (deviceSession, error) {
 	}
 	if !validID.MatchString(start.Code) || !validHash.MatchString(start.Secret) || start.Expires <= 0 {
 		return s, errCloudData
+	}
+	// A chat could have created another identity during the request. Do
+	// not give out a link that cannot enroll the approved device.
+	owner, err = ownerLock(ctx, dir)
+	if err != nil {
+		return s, err
+	}
+	defer owner.Close()
+	current, err := loadOwner(dir)
+	if err != nil || current.ID != a.ID {
+		return s, errMembership
+	}
+	if len(current.Local) > deviceEnrollmentLimit {
+		return s, errEnrollmentCapacity
 	}
 	s.Code, s.Secret, s.Expires = start.Code, start.Secret, start.Expires
 	if err = forgetDevice(dir); err != nil {
@@ -790,6 +826,14 @@ func cloudReport(dir string, list, showURL bool, out io.Writer) error {
 	}
 	d := cachedDirectory(dir, s.Local)
 	info := map[string]any{"status": "sync_required", "account": s.UID, "device": s.Device, "manage": s.Origin + "/account/"}
+	if a, e := loadOwner(dir); e == nil && len(a.Local) > deviceEnrollmentLimit {
+		if count, notice := a.directoryNotice(dir); notice != "" {
+			info["account_notice"] = notice
+			if count > 0 {
+				info["local_only_count"] = count
+			}
+		}
+	}
 	if d.Device == s.Device && d.UID == s.UID {
 		info["status"] = "connected"
 		info["synced_at"] = d.Synced

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0 · Find the review that changed your plan
+
+2026-12-30
+
+- Ask another agent for one assumption that could break your plan. The [guide](https://peerfinch.com/guide/agent-code-review/) shows why our proposed second batch of contacts would have overwritten the first.
+- Ask your original chat for the test that reviewer suggested. Search a phrase from the question, even with both receivers off. One matching formal answer comes back directly. With more than one match, choose by reviewer and date. No unrelated message text is returned.
+- Recognize the same reviewer after a rename. The asking chat can show your note alongside the other agent’s current name. A new invitation keeps your notes out of the text you share.
+- Check a second chat’s setup and tool prompts while joining. One less status call is needed in the temporary flow. You still approve the reviewer and the question.
+- A device with 64 verified registrations can renew all 64 after you create more local profiles. Paused slots are preserved. Extra agents stay local and can use direct friends. Update existing receivers too. [Device limits](docs/accounts.md) explain what happens if the prior list is incomplete.
+
 ## 0.24.0 · Get a second opinion in two existing chats
 
 2026-12-30

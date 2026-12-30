@@ -78,14 +78,31 @@ func TestRecentReviewsAfterExpiryAndRename(t *testing.T) {
 		}
 		for i, got := range page.Reviews {
 			if got.QuestionID != []string{q, old}[i] || got.ReviewAnswerID != []string{"", answer}[i] ||
-				got.Created <= 0 || got.Peer != b.self.Name || !got.OnDevice || got.State != "delivered" || got.DisplayName != "终审" {
+				got.Created <= 0 || got.Peer != b.self.Name || !got.OnDevice || got.State != "delivered" || got.DisplayName != "终审" || got.SharedAlias != "" {
 				t.Fatal("selected by alias, wrong direction or latest comment", got)
 			}
 		}
 		_, err = a.editAlias(t.Context(), AliasEdit{Action: "set", Handle: b.self.Name, Agent: "我的备注"})
 		must(t, err)
-		if got := readRecentReviews(t, a, "").Reviews[0]; got.DisplayName != "我的备注" || got.Peer != b.self.Name {
-			t.Fatal("private name did not follow original key")
+		for _, name := range []string{"终审", "结算复核", ""} {
+			if name != "终审" {
+				ownName(t, b, name)
+			}
+			before := taskHistoryDisk(t, root)
+			page := readRecentReviews(t, a, "")
+			if len(page.Reviews) != 2 || !maps.Equal(before, taskHistoryDisk(t, root)) {
+				t.Fatal("reading current labels changed review state")
+			}
+			for _, got := range page.Reviews {
+				if got.DisplayName != "我的备注" || got.SharedAlias != name || got.Peer != b.self.Name {
+					t.Fatal("private note or current self alias did not follow original key", got)
+				}
+			}
+			var local bytes.Buffer
+			must(t, localAgentList(&local))
+			if bytes.Contains(local.Bytes(), []byte("我的备注")) || name != "" && !bytes.Contains(local.Bytes(), []byte(name)) {
+				t.Fatal("local picker showed private note or lost reviewer name")
+			}
 		}
 	})
 }
@@ -154,7 +171,7 @@ func TestRecentReviewsContacts(t *testing.T) {
 	other.Remote = []Card{b.card()}
 	must(t, other.save(a.owner))
 	got := readRecentReviews(t, a, "").Reviews
-	if len(got) != 1 || got[0].OnDevice || got[0].PeerRunning != nil || got[0].Peer != b.self.Name {
+	if len(got) != 1 || got[0].OnDevice || got[0].PeerRunning != nil || got[0].SharedAlias != "" || got[0].Peer != b.self.Name {
 		t.Fatal("treated a linked device as a local reviewer", got)
 	}
 	// The verified roster can pause a formerly linked peer before the
@@ -309,7 +326,7 @@ func TestRecentReviewsChangedDuringLookup(t *testing.T) {
 	owner, err := a.members()
 	must(t, err)
 	peers := map[string]recentReviewPeer{}
-	rows, err := a.recentReviewQuestions(t.Context(), owner, "", peers)
+	rows, err := a.recentReviewQuestions(t.Context(), owner, reviewReadInput{}, peers)
 	must(t, err)
 	must(t, a.recentReviewAnswers(t.Context(), rows, peers))
 	if len(rows) != 1 || rows[0].ReviewAnswerID != answer {
@@ -317,7 +334,7 @@ func TestRecentReviewsChangedDuringLookup(t *testing.T) {
 	}
 	reject := func(want error) {
 		t.Helper()
-		page, err := a.verifiedRecentReviews(t.Context(), owner.ID, peers, rows)
+		page, err := a.verifiedRecentReviews(t.Context(), owner.ID, peers, rows, reviewReadInput{})
 		if !errors.Is(err, want) || page.Reviews != nil || page.NextBefore != "" {
 			t.Fatal("a stale page disclosed results", err)
 		}

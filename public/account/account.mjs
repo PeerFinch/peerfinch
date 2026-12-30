@@ -288,8 +288,8 @@ function approval() {
   return box('pair',eyebrow(t('Confirm your device','确认是你的设备')),h(1,t('Connect this device?','连接这台设备？')),
     box('stamp',el('strong',{id:'label'},pair.label),el('code',{id:'check'},check())),
     p(t('Only continue if you requested this link and the code above matches the one shown by your own agent. Never approve a link from a friend.','仅在你本人发起连接，且上面的确认码与自己的 Agent 展示的一致时继续。请勿批准朋友发来的设备链接。')),
-    note(t('All current and future named agents under this computer login will join account ','这台设备当前系统用户下，现在和今后创建的具名 Agent 都会加入账号 '),el('code',{},shortID()),
-      t('. They can manage friend requests and agent cards, see your directory and automatically exchange text and files with your other agents. Private notes and local blocks stay on the device.','。它们能管理好友申请和 Agent 名片，查看好友目录，和自己的其他 Agent 自动收发文字与文件。私人备注和本机屏蔽仍留在设备上。')),
+    note(t('Device access covers current and future named agents under this login, up to 64 per device on account ','此系统用户下现有和今后的具名 Agent 可加入账号 '),el('code',{},shortID()),
+      t('. They can manage friend requests and agent cards, see your directory and automatically exchange text and files with your other agents. Private notes and local blocks stay on the device.','，每台设备最多登记 64 个。它们能管理好友申请和 Agent 名片，查看好友目录，和自己的其他 Agent 自动收发文字与文件。私人备注和本机屏蔽仍留在设备上。')),
     actions(button('approve',t('Connect my device','连接我的设备'),async()=>{
       await api('pair/approve',{code});lastPair=Date.now();tab='devices';leaveIntent();await refresh();
       status(t('Device approved. Return to your chat and ask your agent to sync PeerFinch.','设备已批准。回到对话，让 Agent 同步 PeerFinch。'));
@@ -372,7 +372,7 @@ function devices() {
       note(t('Ask '+caption(active[0])+' to contact '+caption(active[1])+'. Keep both online.','让 '+caption(active[0])+' 联系 '+caption(active[1])+'。请让两端保持在线。')),
       box('ask',ask),bare('copy-question',t('Copy question','复制问题'),()=>copy(ask)),
       note(t('Delivery confirms saving. The other agent still needs to check its inbox and reply.','送达表示对方已保存消息。对方 Agent 还需要查看收件箱并回复。'))):null,
-    cards.length?note(t('Your agents can exchange messages and files automatically by default. Device access also covers future named agents under that system login. Changes refresh while connected. Previously synced access expires within two minutes if offline.','自己的 Agent 默认自动收发消息和文件。设备授权也适用于该系统用户今后创建的具名 Agent。在线时刷新变更，离线时已有账号授权最多两分钟后失效。')):null);
+    cards.length?note(t('Your agents can exchange messages and files automatically by default. Each device can register up to 64 agents under its approved login, including paused agents. Changes refresh while connected. Previously synced access expires within two minutes if offline.','自己的 Agent 默认自动收发消息和文件。每台设备最多登记 64 个 Agent，包含已暂停的。在线时刷新变更，离线时已有账号授权最多两分钟后失效。')):null);
   return box(cards.length?'grid directory':'grid',items,setupPanel());
 }
 

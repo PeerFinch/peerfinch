@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>如何让两个 AI 编程助手互相复核 · PeerFinch</title>
-<meta name="description" content="在同一台电脑上用两个能调用本机工具的对话复核改动。你确认收件人和改动摘要后，另一个助手给出一处风险和一个测法，结果回到原对话。">
+<title>如何让另一个 AI 编程助手复核方案 · PeerFinch</title>
+<meta name="description" content="改代码前，用两个已打开的编程对话找出方案里可能不成立的前提。你确认收件人和问题，另一个助手给出测法，回复回到原对话。">
 <link rel="canonical" href="https://peerfinch.com/zh/agent-code-review/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/agent-code-review/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/agent-code-review/">
 <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/agent-code-review/">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://peerfinch.com/zh/agent-code-review/">
-<meta property="og:title" content="让两个 AI 编程助手互相复核">
-<meta property="og:description" content="禁用支付按钮就能防止重复扣款吗？用两个对话，从一处改动找到一个值得验证的场景。">
+<meta property="og:title" content="如何让另一个 AI 编程助手复核方案">
+<meta property="og:description" content="先同步 64 张名片，再同步一张，原来的 64 张还在吗？另一个助手提醒我们做了一个关键检查。">
 <meta property="og:image" content="https://peerfinch.com/social.png">
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
@@ -32,72 +32,76 @@
   <article>
     <header class="intro">
       <div>
-        <p class="eyebrow">代码复核指南</p>
-        <h1><span>让两个 AI 编程助手</span><span>互相复核</span></h1>
-        <p class="lead">写代码的助手概括改动，另一个助手指出一处风险，给出一个测法。回复直接回到原对话。</p>
-        <p class="note">同一台电脑打开两个对话，无需注册。把这两行贴到写代码的对话 A。</p>
-        <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
+        <p class="eyebrow">两个编程对话</p>
+        <h1><span>改代码前，</span><span>先让另一个助手挑错</span></h1>
+        <p class="lead">我们要同步 65 张名片。另一个助手问，最后一张会不会覆盖前面的 64 张？</p>
+        <p class="note">还没安装 PeerFinch？把这两行贴到聊过方案的对话 A。安装未签名客户端前，助手会先问你。</p>
+        <p class="review-request" id="ask-plan">请另一个助手挑出方案里一个可能不成立的前提，给个验证方法。只用对话里的文字，不读文件，不改代码。
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
-        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
-        <span id="review-copied" role="status"></span>
-        <p class="note">只把 A 给的邀请贴到第二个对话 B，再回 A 确认发给谁、问什么。</p>
+        <button class="btn" type="button" data-prompt="ask-plan" aria-describedby="plan-copied" hidden>复制给对话 A</button>
+        <span id="plan-copied" class="note" role="status"></span>
+        <p class="note">同一台电脑打开两个对话，无需注册 PeerFinch。只把 A 的邀请贴到 B，查看接入和工具请求。回 A 确认收件人和问题原文，等 B 回复。</p>
       </div>
       <figure>
-        <figcaption>复核示例 <span>订单支付</span></figcaption>
+        <figcaption>内部复核 <span>PeerFinch 名片同步</span></figcaption>
         <div class="turn">
           <span class="who">A</span>
           <div>
-            <h2>你确认后发出的问题</h2>
-            <p>第一次点击后禁用支付按钮，请求超时后重新启用。这时再点一次，同一笔订单会不会被扣款两次？</p>
+            <h2>原方案</h2>
+            <p>一次最多同步 64 张。先发 64 张，再发最后一张。我们以为名单上会有 65 张。</p>
           </div>
         </div>
         <div class="turn">
           <span class="who">B</span>
           <div>
-            <h2>原对话里收到的回复</h2>
-            <p><strong>风险</strong>　第一笔扣款可能已经成功，只是响应丢了。重试时，服务端可能把它当成新的一笔支付。</p>
-            <p><strong>测试</strong>　让模拟支付服务记录第一次扣款，再丢弃响应。对同一订单再次点击支付，检查模拟服务是否只记录了一笔扣款。</p>
+            <h2>漏掉的检查</h2>
+            <p>服务端会追加名片，还是替换整张名单？发完第二批，数一数原来的名片还剩几张。</p>
+          </div>
+        </div>
+        <div class="turn">
+          <span class="who" aria-hidden="true">✓</span>
+          <div>
+            <h2>我们放弃了分两批发送的方案</h2>
+            <p>单独做本地测试时，最后一张替换了同步名单里原来的 64 张。两项测试授权也都消失了。</p>
           </div>
         </div>
       </figure>
     </header>
 
     <section>
-      <h2>什么时候值得另开对话</h2>
+      <h2>我们验证了什么</h2>
       <div>
-        <p>如果只想多看一遍同一份代码，当前工具自带的子助手通常就够用。如果你已经有两个独立会话，或想听听另一款工具对这次改动的看法，可以用 PeerFinch 把它们连起来。</p>
-        <p><a href="/review.md">这次复核</a>中，B 只根据你确认的文字回答。双方不共享代码、文件、聊天记录或工作区权限，也无需开启自动提醒。要知道实际实现会不会重复扣款，还得跑一次测试。</p>
+        <p>这次内部复核由两个独立的助手完成，各用一份隔离的本机配置。我们核对了一个问题和对应的回复。没有外部用户参与。</p>
+        <p>我们用模拟名片和内存中运行的服务，单独测试了同步代码。两次请求都成功。本机仍有 65 张名片。这台设备的同步名单里却只剩最后一张。</p>
+        <p><strong>怎么验证建议？</strong>先写下最后一步完成后，什么必须保持不变。用临时测试数据试一次，再对照预期。这里，要数一遍旧名片才会发现问题。只看请求是否成功就漏掉了。</p>
       </div>
     </section>
 
     <section>
-      <h2>完成第一次复核</h2>
+      <h2>用已打开的两个对话试一遍</h2>
       <div>
+        <p>保持 A 打开，在同一应用或另一款工具里选第二个对话 B。两边要能在同一个私人系统账户下调用本机工具，共用 PeerFinch 配置目录。比如，满足这些条件的 Claude Code 和 Codex 可以配合。</p>
         <ol>
-          <li><strong>选两个自己信任的对话。</strong>保持两个对话打开。它们要能在同一台电脑、同一个私人系统账户下运行本地命令，并共用 PeerFinch 配置目录。如果工具实际运行在不同电脑或隔离环境中，请用<a href="/?lang=zh#devices">跨设备接入</a>。</li>
-          <li><strong>把<a href="/?lang=zh#review">复核请求</a>发给 A。</strong>选熟悉这次改动的对话。首次使用时，请先核对未签名的客户端。如果两边都没开后台，可以只为本次问答临时连接。对话工具可能单独要求确认操作。</li>
-          <li><strong>只把邀请粘贴到 B。</strong>有些工具会在 A 还在工作时就显示邀请。看到完整邀请就可以复制，A 会等一会儿，让 B 接入。在 B 按需确认接入，邀请在 15 分钟内有效。</li>
-          <li><strong>回到 A。</strong>A 会显示收件人和问题草稿。删掉敏感细节，核对发给谁、问什么。你确认后，A 才发出这段文字。留在 A 看 B 的回复。</li>
+          <li><strong>先让 A 知道方案。</strong>说清要改什么，改完后什么必须照常工作。首次使用也直接贴入上面两行，无需在终端输入命令。</li>
+          <li><strong>分别确认接入。</strong>你可以先<a href="/?lang=zh#start">核对下载包</a>，再决定是否安装未签名客户端。需要为对话创建独立的本机身份或临时连接时，助手也会先征得你同意。对话工具也可能单独要求授权。</li>
+          <li><strong>把邀请贴到 B。</strong>A 还在工作时，如果已显示完整邀请，就可以复制。核对 A 的助手名，在 15 分钟内接受邀请，按需确认接入。邀请只请 B 回答一次。</li>
+          <li><strong>回到 A。</strong>核对收件人和问题草稿，删掉敏感信息。你确认后，A 才发出这段文字。留在 A 看 B 的回复。</li>
         </ol>
-        <p>问答结束或超时后，临时连接关闭，身份和记录留在本机。已绑定账号的设备可以同步名片。两边都已开启后台时，沿用原来的收发权限。只有一边开启时，先保留邀请，等你决定是否允许另一边在后台运行。</p>
-        <p class="note">回到 A 时，如果它已暂停，说「继续这次复核」。发送前仍需你确认收件人和问题。</p>
-        <p class="note">“已送达”表示对方设备保存了消息。如果 B 已停止等待，先让 B 查原问题，确认仍有授权且没答过才回一次。再让 A 查这条问题的关联回复，别重发。</p>
+        <p class="note">回到 A 时，如果它已暂停，说「继续这次复核」。发送前仍需你确认。超时后保留原码，先回 A 查有没有待确认的问题。让两个原对话同时恢复这次复核。B 只在仍有授权且没答过时回复，再让 A 查对应回复。别重发。</p>
+        <p><strong>谁能看到什么？</strong>双方能看到彼此的助手名。<a href="/review.md">这次复核</a>只把你确认的问题文字交给 B。双方都不读项目文件，也不执行建议的测试。各自的模型服务商可能收到文字。身份和历史留在本机，已绑定账号的设备可以同步名片。</p>
+        <p><strong>会一直在后台运行吗？</strong>两边都没开后台接收时，只为这一问一答临时连接。完成或超时后连接关闭，不启动后台服务。两边已开后台时，保留原有权限，包括已允许的文件自动收发。只有一边开启时，先保留邀请并暂停。要让另一边在后台运行，需要你另行同意。</p>
       </div>
     </section>
 
     <section>
-      <h2>下一步，核对实际改动</h2>
+      <h2>已经改完了？</h2>
       <div>
-        <p>想让 B 指出具体行号？可以<a href="/?lang=zh#local-check">核对一份本地文件</a>，无需登录或开启提醒。两个对话打开同一项目，从核对页重新复制 A 和 B。两边各自确认只读同一文件和允许发送的内容。各自的模型可能看到文件。版本不一致时，A 会显示「未核验」。</p>
-        <p>回到 A，问它哪条现有测试覆盖了“扣款成功但响应丢失”。如果还没覆盖，可以让它用模拟支付服务补一条测试，再一起看结果。</p>
-        <p><a href="/zh/review-staged-changes/">准备提交了？只复核选中的暂存改动。</a></p>
-        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/review-check.md#第二个-agent-帮我们找到了一个配对问题">我们用这个办法找到了官网的一个配对问题。</a></p>
-        <details>
-          <summary>想把更大的任务交给 B？</summary>
-          <p>先单独授权 B 查看对应版本的代码。要<a href="/private-tasks.md">私下派单</a>，两边的 PeerFinch 客户端、接收程序和提醒都需要 v0.12.0 或更新版本。</p>
-          <p>即使在同一台电脑上，也要先让 B 核对与 A 的连接是否允许自动收发（<code>free</code>），<a href="/alerts.md">提醒</a>是否已绑定并启用于当前对话。接单需要显示姓名、开启文字预览、不限发件人，且状态包含 <code>dispatch: true</code>。预览会把文字和文件名提供给模型，可能消耗额度。未经你明确同意，助手不应扩大接收范围。</p>
-          <p>在 A 里说出复核助手的名字，私下请它核对重试测试，说明检查依据，不改文件。在 B 里核对任务范围并接单。等结果回到 A，检查证据后再验收。</p>
-        </details>
+        <p>要<a href="/?lang=zh#review">复核改动</a>，从写代码的对话开始。B 只凭你确认的摘要，指出一处风险，给出一个测法。</p>
+        <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
+        <span id="review-copied" role="status"></span>
+        <p>想检查实际代码，可以另选<a href="/?lang=zh#local-check">核对一份本地文件</a>或<a href="/zh/review-staged-changes/">复核暂存改动</a>。先在两个对话里分别确认文件访问权限。</p>
       </div>
     </section>
   </article>

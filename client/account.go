@@ -305,6 +305,9 @@ func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
 	if !handle.MatchString(name) || name == "me" {
 		return nil, errNoAgent
 	}
+	if err := a.beforeLocalJoin(dir); err != nil {
+		return nil, err
+	}
 	if err := a.available(dir, Card{Name: name}); err != nil {
 		return nil, err
 	}
@@ -322,6 +325,7 @@ func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
 }
 
 type memberInfo struct {
+	LocalOnlyReason  string `json:"local_only_reason,omitempty"`
 	InAccount        bool   `json:"in_account,omitempty"`
 	IdentityConflict bool   `json:"identity_conflict,omitempty"`
 	DisplayName      string `json:"display_name,omitempty"`
@@ -391,11 +395,18 @@ func accountList(ctx context.Context, refresh bool, out io.Writer) error {
 		return err
 	}
 	result.ID = a.ID
+	localOnly, notice := a.directoryNotice(dir)
+	if notice != "" {
+		result.AccountNotice = strings.TrimSpace(result.AccountNotice + " " + notice)
+	}
 	a.includeDirectory(dir, "")
 	for _, group := range [][]Card{a.Local, a.Remote} {
-		for _, c := range group {
+		for i, c := range group {
 			_, local := a.find(c.Name)
 			m := a.directory.agentInfo(dir, c, local)
+			if local && localOnly > 0 && i >= deviceEnrollmentLimit {
+				m.LocalOnlyReason = localOnlyLimit
+			}
 			result.Agents = append(result.Agents, m)
 		}
 	}
@@ -603,6 +614,9 @@ func (p *Profile) describe(out io.Writer) error {
 		"connector_version": p.connectorVersion(),
 		"contacts":          contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
 		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
+	}
+	if notice := p.enrollmentNotice(a); notice != "" {
+		result["account_notice"] = notice
 	}
 	if contacts.SelfDevice != "" {
 		result["self_device"] = contacts.SelfDevice

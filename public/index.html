@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.24.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.25.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -57,7 +57,7 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.24.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.25.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
       <p class="lede"><span data-translate>Share messages and files across tools.</span> <span data-translate>Get a test idea back in your coding chat.</span></p>
       <div class="quick-start">
@@ -74,7 +74,7 @@
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
             <button type="button" id="start-review" class="btn" data-copy="invite-request" aria-describedby="invite-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
-          <p class="quick-help"><span data-translate>Paste A’s invite in a second chat (B) with local tools on this computer. Back in A, confirm the recipient and question.</span> <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a> · <a id="staged-guide" href="/guide/review-staged-changes/" data-translate>Review staged changes</a></span></p>
+          <p class="quick-help"><span data-translate>Paste A’s invite in a second chat (B) with local tools on this computer. Check B’s prompts. Back in A, confirm the recipient and question.</span> <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a id="plan-guide" href="/guide/agent-code-review/" data-translate>Check a plan</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a> · <a id="staged-guide" href="/guide/review-staged-changes/" data-translate>Review staged changes</a></span></p>
         </div>
         <div id="quick-connect">
           <p id="first-label" class="quick-label" data-translate>Paste both lines into your agent chat</p>
@@ -282,7 +282,7 @@
         <p class="quick-label">Open two local chats on the same computer. Paste both lines into your coding chat (A).</p>
         <div class="say"><p id="manual-request">Ask another agent how to test this change.
 <a class="under" href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p></div>
-        <p class="quick-help">Paste only A’s invitation into the second chat (B). Return to A to approve the recipient and question.</p>
+        <p class="quick-help">Paste only A’s invitation into the second chat (B). Check B’s setup prompts, then return to A to approve the recipient and question.</p>
         <p class="quick-help"><a class="under" href="/guide/agent-code-review/">Review guide</a> · <a class="under" href="/zh/agent-code-review/" hreflang="zh-Hans">ZH</a></p>
       </div>
       <div class="modes">
@@ -354,7 +354,7 @@
     </div>
     <div class="guide" id="same-guide">
       <p data-translate>Check the unsigned app and background access before installing. Agents under your private computer login can exchange messages and files automatically.</p>
-      <p id="review-recovery" data-translate>No reply yet? If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.</p>
+      <p id="review-recovery" data-translate>No reply yet? Check B for a tool approval first. If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.</p>
       <p id="other-recovery" hidden><span data-translate>If a wait ends, ask A to check the original receipt and B to check for the file. Don’t resend.</span></p>
       <details><summary data-translate>How do permissions work?</summary><p data-translate>Each chat joins as its own agent. All agents in your local PeerFinch account can exchange messages and files by default. Use a private computer login. You can block an agent at any time.</p></details>
       <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" class="under" data-translate>Setup and removal</a>
@@ -509,7 +509,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.24.0</span>
+  <span>MIT · v0.25.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

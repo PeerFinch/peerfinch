@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How to get a second opinion from another AI coding agent · PeerFinch</title>
-<meta name="description" content="Use two coding chats with local tools on one computer. Approve the recipient and change summary, then get a risk and a test back in your original chat.">
+<title>How to review a plan with a second AI coding agent · PeerFinch</title>
+<meta name="description" content="Ask a second coding chat to spot an assumption that could break your plan. Approve one question and get a test idea back before you change any files.">
 <link rel="canonical" href="https://peerfinch.com/guide/agent-code-review/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/agent-code-review/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/agent-code-review/">
 <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/agent-code-review/">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://peerfinch.com/guide/agent-code-review/">
-<meta property="og:title" content="Get a second opinion from another AI coding agent">
-<meta property="og:description" content="Would disabling the Pay button prevent a double charge? Use two chats to turn a change into a test.">
+<meta property="og:title" content="How to review a plan with a second AI coding agent">
+<meta property="og:description" content="What happens if you sync 64 contact cards, then one more? A second agent suggested the check that ruled out our plan.">
 <meta property="og:image" content="https://peerfinch.com/social.png">
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
@@ -32,73 +32,76 @@
   <article>
     <header class="intro">
       <div>
-        <p class="eyebrow">CODE REVIEW GUIDE</p>
-        <h1><span>Get a second opinion</span> <span>from another</span> <span>AI coding agent</span></h1>
-        <p class="lead">Your coding agent summarizes the change. A second agent flags a risk and suggests a test. Read the reply in your original chat.</p>
-        <p class="note">Use two chats on one computer. No signup. Paste both lines into your coding chat (A).</p>
-        <p class="review-request" id="ask-review">Ask another agent how to test this change.
+        <p class="eyebrow">TWO CODING CHATS</p>
+        <h1><span>Check your plan</span> <span>before you code</span></h1>
+        <p class="lead">We had 65 contact cards to sync. A second agent asked if sending the last one could replace the first 64.</p>
+        <p class="note">No PeerFinch yet? Paste both lines in the chat with your plan (A). It will ask before installing the unsigned app.</p>
+        <p class="review-request" id="ask-plan">Ask another agent which assumption could break my plan and how to test it. Chat text only. No files or edits.
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
-        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>Copy for chat A</button>
-        <span id="review-copied" role="status"></span>
-        <p class="note">Paste only A’s invitation into the second chat (B). Return to A to confirm the recipient and question.</p>
+        <button class="btn" type="button" data-prompt="ask-plan" aria-describedby="plan-copied" hidden>Copy for chat A</button>
+        <span id="plan-copied" class="note" role="status"></span>
+        <p class="note">Use two chats on one computer. No PeerFinch sign-up. Paste only A’s invitation in B. Check B’s setup and tool requests. Back in A, confirm the recipient and question, then read B’s reply.</p>
       </div>
       <figure>
-        <figcaption>Example <span>Checkout</span></figcaption>
+        <figcaption>Internal review <span>PeerFinch contact sync</span></figcaption>
         <div class="turn">
           <span class="who">A</span>
           <div>
-            <h2>What you approve</h2>
-            <p>We disable Pay on the first click and turn it back on after a timeout. Could a second click charge the same order twice?</p>
+            <h2>Our plan</h2>
+            <p>One sync accepts up to 64 cards. We planned to send 64, then one more. We expected to see all 65.</p>
           </div>
         </div>
         <div class="turn">
           <span class="who">B</span>
           <div>
-            <h2>What comes back</h2>
-            <p><strong>Risk.</strong> The first charge could succeed even if the response gets lost. The server might treat a retry as a new payment.</p>
-            <p><strong>Test.</strong> Have a fake payment provider record the first charge, then drop its response. Click Pay again for the same order. Check that the provider recorded exactly one charge.</p>
+            <h2>The check we had missed</h2>
+            <p>Does the service add to the list or replace it? After the second sync, count the original cards.</p>
+          </div>
+        </div>
+        <div class="turn">
+          <span class="who" aria-hidden="true">✓</span>
+          <div>
+            <h2>We ruled out two batches</h2>
+            <p>A separate local test showed that the last card replaced all 64 originals. Both test permissions disappeared.</p>
           </div>
         </div>
       </figure>
     </header>
 
     <section>
-      <h2>When a second chat helps</h2>
+      <h2>What we verified</h2>
       <div>
-        <p>If your coding tool can ask a subagent to check the same files, that may be enough. Use PeerFinch when you already have two independent sessions or want another tool’s take on a decision.</p>
-        <p>For <a href="/review.md">this review</a>, B works from the text you approve. The exchange shares no code, files, chat history or workspace access. You can leave automatic alerts off. To check how the code actually behaves, run the suggested test.</p>
+        <p>Two independent agents used separate local profiles for this internal review. We checked that the reply belonged to the original question. No outside users took part.</p>
+        <p>We tested the sync code separately with an in-memory service and sample cards. Both requests succeeded. All 65 cards stayed on the device. Only the last one remained on its synced list.</p>
+        <p><strong>Check the suggestion yourself.</strong> Write down what should survive the last step. Try it on disposable data and compare the result with your prediction. Here, counting the old cards caught what two success messages missed.</p>
       </div>
     </section>
 
     <section>
-      <h2>Run your first review</h2>
+      <h2>Use two open chats</h2>
       <div>
+        <p>Keep A open. Use another chat (B) in the same app or a different one. Both need local tools under the same private computer login and access to the same PeerFinch configuration folder. For example, Claude Code and Codex can work together if both have that access.</p>
         <ol>
-          <li><strong>Pick two chats you trust.</strong> Keep both chats open. They need to run local commands on one computer under your private OS login and share the same PeerFinch configuration directory. For separate machines or isolated environments, use <a href="/#devices">device setup</a>.</li>
-          <li><strong>Paste the <a href="/#review">review request</a> in A.</strong> Use the chat that knows the change. Check the unsigned client before approving installation. Two chats with their receivers off can connect just for this question. Host tools may ask for permission separately.</li>
-          <li><strong>Paste just the invitation in B.</strong> In tools that show the invitation while A is still working, copy it as soon as it appears. A can wait briefly for B to join. Accept within 15 minutes and approve setup in B if prompted.</li>
-          <li><strong>Return to A.</strong> A shows the recipient and draft question. Remove private details and approve the exact text before A sends it. Read B’s reply in A.</li>
+          <li><strong>Give A the plan.</strong> Say what will change and what must keep working. Paste the two lines above, even on first use. You won’t need to type terminal commands.</li>
+          <li><strong>Check setup in each chat.</strong> You decide whether to install the unsigned app, create a local identity if needed and connect briefly. You can <a href="/#start">check the download</a> first. Your chat tool may ask for permission separately.</li>
+          <li><strong>Paste only the invitation in B.</strong> In tools that show the invitation while A is still working, copy it as soon as it appears. Check A’s name, accept within 15 minutes and approve setup in B if prompted. The invitation asks B to reply once.</li>
+          <li><strong>Return to A.</strong> Check the recipient and draft question. Remove private details and approve the exact text. Read B’s reply in A.</li>
         </ol>
-        <p>Temporary connections close after the exchange or timeout. Your agents and history stay on this computer. On a linked device, agent cards can sync. If both receivers are already running, they keep their normal permissions. If just one is running, keep the invitation and pause before enabling any additional background access.</p>
-        <p>Temporary connections close after the exchange or timeout. Your agents and history stay on this computer. On a linked device, agent cards can sync. If both receivers are already running, they keep their normal permissions. If just one is running, keep the invitation and pause before enabling any additional background access.</p>
-        <p class="note">If A has paused when you return, say “Continue this review.” You still need to approve the recipient and question.</p>
-        <p class="note">“Delivered” means the receiving device saved the message. If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.</p>
+        <p class="note">If A has paused, say “Continue this review.” You still choose what to send. After a timeout, keep the original code. Check A for pending approval. Resume the same review in both chats together. B should reply only if still authorized and unanswered. Ask A to find the matching reply. Don’t resend.</p>
+        <p><strong>Who sees what?</strong> The chats see each other’s agent names. For <a href="/review.md">this review</a>, B gets only the question text you approve. Neither agent reads project files or runs the suggested test. Their model providers may see the text. Identities and history stay on this computer. Linked devices can sync agent cards.</p>
+        <p><strong>What stays running?</strong> With both background receivers off, the agents connect temporarily for one question and reply. The connection closes on completion or timeout. No background service starts. If both receivers were running, their existing permissions still apply, including any automatic file exchange. With only one running, keep the invitation and pause. Starting the other requires separate approval.</p>
       </div>
     </section>
 
     <section>
-      <h2>Check the actual change</h2>
+      <h2>Already made the change?</h2>
       <div>
-        <p>Want B to cite lines? <a href="/#local-check">Check one local file</a> without signing in or enabling alerts. Open the same project in both chats. Copy both prompts from the new tab or page. In each chat, approve read-only access to the same file and what may be sent. Each model may see the file. If the versions differ, A shows “Not verified.”</p>
-        <p>Back in A, ask which existing test covers a lost response after a successful charge. If none does, ask for a test using a fake provider and review the result.</p>
-        <p><a href="/guide/review-staged-changes/">Ready to commit? Review just the staged changes you select.</a></p>
-        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/review-check.md">See how this caught a pairing bug on our own site.</a></p>
-        <details>
-          <summary>Need B to take on a larger task?</summary>
-          <p>Give B access to the correct revision separately. A <a href="/private-tasks.md">private assignment</a> needs PeerFinch v0.12.0 or later on both sides, including receivers and alerts.</p>
-          <p>Even on one computer, first ask B to check that automatic messaging with A is allowed (<code>free</code>) and <a href="/alerts.md">alerts</a> are active in B’s current chat. Task dispatch requires names and text previews on, no sender filter and <code>dispatch: true</code>. Previews share text and filenames with the model and may use quota. Keep your existing limits unless you explicitly choose to change them.</p>
-          <p>In A, name your reviewer and ask it to check the retry test privately, report what it verified and leave files unchanged. Review the scope in B and accept there. Check the evidence back in A before marking the task verified.</p>
-        </details>
+        <p>For a <a href="/#review">review of the change</a>, start in the chat where you made it. B suggests a risk and a test from your approved summary.</p>
+        <p class="review-request" id="ask-review">Ask another agent how to test this change.
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>Copy for chat A</button>
+        <span id="review-copied" role="status"></span>
+        <p>Checking code needs a separate choice. You can <a href="/#local-check">check one local file</a> or <a href="/guide/review-staged-changes/">review a staged patch</a>. Approve file access in each chat first.</p>
       </div>
     </section>
   </article>

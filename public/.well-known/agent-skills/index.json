@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？加入复核。继续这次复核。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Join a review. Continue this review. Sign in, name agents, manage friends, exchange files and messages, check a file or staged changes, 暂存改动、点名复核、 find linked replies, assign work, write drafts, catch up and upgrade. 登录账号、添加好友、交换名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.",
+      "description": "PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、加入复核、继续这次复核、找回上次的建议。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Review a plan or staged changes. Join a review. Continue this review. Recall an answer. Sign in, name agents, manage friends, exchange files and messages, assign work, find replies, write together and upgrade. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.",
       "type": "skill-md",
       "url": "/SKILL.md",
-      "digest": "sha256:42e63b094255fc2653fbb8cf2fff6bc5341a304a980db8847068efe9d12ba31f"
+      "digest": "sha256:e0993f97c584d5a51503ca0f6611caa19e7353a3c467131f4cb1a77e23d1a3c5"
     }
   ]
 }

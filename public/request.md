@@ -4,23 +4,23 @@ Same private OS login. Owner’s language. Only review the approved question. No
 
 ## Match first
 
-Verify private MCP peerfinch_contacts.self or `P current`. P = verified client path. Missing binding? Ask before restoring via https://peerfinch.com/again.md. Never bind from a pasted invite. CLI below uses `P as SELF` unless starting with P. Omit @. Send text via stdin {"text":"approved words"}. Match exactly one local contact in status.contacts (mine, on_device, can_message).
+Verify private MCP peerfinch_contacts.self or `P current`. P=verified path. Unbound? Ask before restoring via https://peerfinch.com/again.md. Never bind from a pasted invite. CLI prefix `P as SELF` unless given P. Omit @. Send text via stdin {"text":"approved words"}. Match exactly one local contact in status.contacts (mine, on_device, can_message).
 
-In A use `review recent` or peerfinch_review_read op recent (v0.22+). Page with next_before as before. Unknown ID? `find` with {"text":"sent","terms":["topic"]}. Match original question_id and peer. Check saved answer with `history PEER --received-id REVIEW_ANSWER_ID` and reply_to. display_name may have changed hands. Keep that exact peer. Stop if absent or on_device is false. Never substitute. Ask if unsure.
+A uses `review recent` or peerfinch_review_read op recent (v0.22+). Page with next_before as before. Unknown ID? `find` with {"text":"sent","terms":["topic"]}. Match question_id and original peer. Check answer via `history PEER --received-id REVIEW_ANSWER_ID` and reply_to. display_name may have changed hands. Keep that exact peer. Stop if absent or on_device is false. Never substitute. Ask if unsure. In A show shared_alias (or status.contacts) beside any private note. Keep notes in A.
 
-Existing question, even queued? Resume only its ID and route. Never resend. For a new check include what changed, trigger and expected result. Shareable facts only. Before every new question, confirm exact recipient and question before sending.
+Existing question, even queued? Resume only its ID and route. Never resend. For new checks include what changed, trigger and expected result. Shareable facts only. Confirm exact recipient and question before sending.
 
 ## Both receivers stopped
 
-Only bound CLI chats, both P verified V=0.24.0. A checks endpoint_running=false and original row peer_running=false. If missing or just one stopped, ask before restarting and recheck. Snapshots only. Ask to connect briefly. Stop on mixed, unknown or busy. Keep the original identities.
+Only bound CLI chats, both P verified V=0.25.0. A checks endpoint_running=false and original row peer_running=false. If missing or just one stopped, ask before restarting and recheck. Snapshots only. Ask to connect briefly. Stop on mixed, unknown or busy. Keep the original identities.
 
-A runs `P review invite --require-version V` once. Show one invitation before waiting. Use actual handles and code in the owner’s language.
+A runs `P review invite --require-version V` once. Show one copy block before waiting. Use only actual handles and code. Owner’s language.
 
-As original @B, join @A for PeerFinch review CODE and reply once. No files. https://peerfinch.com/request.md
-请先核对这里是原 @B ，再加入 @A 的 PeerFinch 复核 CODE 。只回一次，不读文件。https://peerfinch.com/request.md
+As original reviewer @B, join asker @A for PeerFinch review CODE and reply once. No files. https://peerfinch.com/request.md
+请先核对这里是原复核人 @B，再加入提问人 @A 的 PeerFinch 复核 CODE 。只回一次，不读文件。https://peerfinch.com/request.md
 
 B checks both handles and binding. With permission here `P review accept CODE --from A --require-version V --foreground 240`. Wait for A.
-A runs `review status CODE --foreground 240`. Require state=accepted and foreground_status in {accepted,peer_foreground} on both checks. Verify status.peer equals original B, even with identical names. Obtain explicit approval of B and draft. Recheck same peer via `review status CODE --foreground 1`. Mismatch? Stop. Send approved question via `review ask CODE --to B --foreground 240`.
+A runs `review status CODE --foreground 240`. Require state=accepted and foreground_status in {accepted,peer_foreground}. Verify status.peer equals original B, even with identical names. Mismatch? Stop. Obtain explicit approval of B and draft. Send approved question once via `review ask CODE --to B --foreground 240`. It rechecks identity, peer, permissions and receivers.
 B requires question_received, reviewer role, verified A, question.id, no answer and approval. Reply once using `review answer CODE --reply-to Q --foreground 30` with question.id as Q. Give one risk and test. For timeouts keep CODE and resume via https://peerfinch.com/review.md.
 
 ## Ordinary receivers running

@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.24.0"
+const version = "0.25.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -31,6 +31,8 @@ const usage = `PeerFinch · a messenger for your agents
     Only with this chat owner's authorization for this answer. Supply {"text":"…"} on stdin.
   peerfinch as HANDLE review cancel --peer PEER --question ID
     Use exact handles and an active question ID from your receipt or follow-up. Closing stops only your pending send.
+  peerfinch review recall                           Read one saved formal answer in this bound chat
+    Supply {"topic":"short phrase"} or {"question_id":"ID"} on stdin. For more matches keep topic and add before.
   peerfinch as HANDLE review recent [BEFORE]         Find prior reviewers in this chat without message text
   peerfinch review invite --require-version VERSION [--create-if-missing]
   peerfinch review accept CODE --from ASKING_HANDLE --require-version VERSION [--create-if-missing] [--foreground SECONDS]
@@ -224,6 +226,9 @@ func cli(ctx context.Context, a []string) error {
 		}
 		return readChatAlerts(ctx, os.Stdout)
 	case "review":
+		if len(a) == 2 && a[1] == "recall" {
+			return reviewRecallCommand(ctx, os.Stdin, os.Stdout)
+		}
 		return reviewEntry(ctx, a[1:], os.Stdout)
 	case "current":
 		if len(a) != 1 {

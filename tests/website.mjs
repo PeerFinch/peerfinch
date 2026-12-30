@@ -352,6 +352,9 @@ try {
    assert.equal(await p.locator('#feedback-invite .policy-link').getAttribute('href'),'/support/'+(zh?'?lang=zh':''));
    assert(await p.locator('#share-feedback').isVisible()&&await p.locator('#feedback-invite .policy-link').isVisible());
    assert.equal(await p.locator('#review-guide').getAttribute('href'),guidePath);
+   const planLink=p.locator('#quick-review #plan-guide');
+   assert.equal(await planLink.getAttribute('href'),guidePath);
+   assert(await planLink.isVisible());
    assert((await p.locator('.version').innerText()).includes('v'+version));
    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent()).softwareVersion,version);
    assert(readme.includes('v'+version));
@@ -372,6 +375,7 @@ try {
    assert.equal(await p.locator('#invite-request').textContent(),quickRequest);
    assert.equal(await p.locator('.start-picker button').count(),4);
    const handoff=await p.locator('#quick-review').innerText();
+   assert.match(handoff,zh?/对话 B.*接入提示.*回 A/s:/second chat \(B\).*Check B’s prompts.*Back in A/s);
    assert.match(handoff,zh?/对话 A.*无需注册.*邀请.*本机工具.*对话 B.*回 A 确认发给谁、问什么/s:/coding chat \(A\).*No signup.*invite.*second chat \(B\).*local tools.*Back in A.*confirm the recipient and question/s);
    assert(!handoff.includes(resume));
    assert.equal(await p.locator('#pick-review').getAttribute('aria-pressed'),'true');
@@ -651,24 +655,50 @@ try {
    assert.match(exampleGuide,zh?/完整邀请.*按需确认接入.*收件人和问题草稿.*确认后.*B 的回复.*如果它已暂停.*继续这次复核/s:/In tools that show the invitation.*approve setup in B if prompted.*recipient and draft question.*approve the exact text.*B’s reply.*If A has paused.*Continue this review/s);
    assert(!(await reader.locator('.intro').innerText()).includes(resume));
    assert.doesNotMatch(exampleGuide,/原标签页复制 B|Copy B on the original tab/);
-   // The search landing page must offer the same request as the README without another page load.
-   assert.equal(await reader.locator('#ask-review').textContent(),quickRequest);
-   const copyGuide=reader.locator('button[data-prompt="ask-review"]');
-   await reader.bringToFront();
-   await copyGuide.press('Enter');
-   await reader.locator('#review-copied:not(:empty)').waitFor();
-   assert.equal(await reader.evaluate(()=>navigator.clipboard.readText()),quickRequest);
-   assert.equal(reader.url(),url+guidePath);
-   await reader.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
-   await copyGuide.click();
-   assert.equal(await reader.evaluate(()=>String(getSelection())),quickRequest);
-   const plainGuide=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
-   await plainGuide.goto(url+guidePath);
-   assert.equal(await plainGuide.locator('#ask-review').textContent(),quickRequest);
-   assert(await plainGuide.locator('#ask-review').isVisible());
-   assert(await plainGuide.locator('button[data-prompt="ask-review"]').isHidden());
-   assert(await plainGuide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await plainGuide.close();
+   // Both two-line requests are part of the HTML. Copying must never visit the remote URL.
+   const planRequest=(zh?'请另一个助手挑出方案里一个可能不成立的前提，给个验证方法。只用对话里的文字，不读文件，不改代码。':
+     'Ask another agent which assumption could break my plan and how to test it. Chat text only. No files or edits.')+'\nhttps://peerfinch.com/review.md';
+   const requests=[['plan',planRequest],['review',quickRequest]];
+   assert.match(await reader.locator('.intro .note').first().innerText(),zh?/还没安装.*未签名/:/No PeerFinch yet.*unsigned/);
+   assert.match(exampleGuide,zh?/65.*64.*测试授权.*没有外部用户.*内存/s:/65.*64.*test permissions.*No outside users.*in-memory/s);
+   assert.match(exampleGuide,zh?/只把你确认的问题文字.*不读项目文件.*临时连接.*超时.*不启动后台服务/s:/only the question text you approve.*Neither agent reads project files.*temporarily.*timeout.*No background service starts/s);
+   assert.equal(await reader.locator('a[href$="#start"]').getAttribute('href'),zh?'/?lang=zh#start':'/#start');
+   assert.equal(await reader.locator('nav a[hreflang]').getAttribute('href'),zh?'/guide/agent-code-review/':'/zh/agent-code-review/');
+   const viewport={width:320,height:568};
+   const mobileGuide=await browser.newPage({viewport,hasTouch:true,permissions:['clipboard-read','clipboard-write']});
+   const plainGuide=await browser.newPage({viewport,javaScriptEnabled:false});
+   for(const guide of [reader,mobileGuide,plainGuide]){
+     if(guide!==reader)await guide.goto(url+guidePath);
+     await guide.bringToFront();
+     assert(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     if(guide!==reader){
+       const first=guide===plainGuide?'#ask-plan':'button[data-prompt="ask-plan"]';
+       const box=await guide.locator(first).boundingBox();
+       assert(box&&box.y>=0&&box.y+box.height<=viewport.height,'First action fits the phone screen');
+     }
+     for(const [mode,expected] of requests){
+       const prompt=guide.locator('#ask-'+mode);
+       const button=guide.locator('button[data-prompt="ask-'+mode+'"]');
+       assert.equal(await prompt.textContent(),expected);
+       assert(await prompt.isVisible());
+       assert.equal(await prompt.locator('a').getAttribute('href'),'https://peerfinch.com/review.md');
+       if(guide===plainGuide){assert(await button.isHidden());continue;}
+       if(guide===mobileGuide)await button.tap();else await button.press('Enter');
+       await guide.locator('#'+mode+'-copied:not(:empty)').waitFor();
+       assert.equal(await guide.evaluate(()=>navigator.clipboard.readText()),expected);
+       assert.equal(guide.url(),url+guidePath);
+     }
+     if(guide!==plainGuide){
+       await guide.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+       for(const [mode,expected] of requests){
+         await guide.click('button[data-prompt="ask-'+mode+'"]');
+         assert.equal(await guide.evaluate(()=>String(getSelection())),expected);
+         assert.equal(guide.url(),url+guidePath);
+       }
+     }
+     if(guide!==reader)await guide.close();
+   }
+   console.log('✓ '+lang+' · plan and change review, keyboard and touch, clipboard fallback and no JavaScript');
    const destination=await reader.locator('a[href$="#review"]').first().getAttribute('href');
    const fileLink=reader.locator('a[href$="#local-check"]');
    assert.equal('https://peerfinch.com'+await fileLink.getAttribute('href'),checkLink);
@@ -733,6 +763,7 @@ try {
    const questionRecovery=await p.locator('#review-recovery').innerText();
    const recoveryOrder=zh?/先让 B.*原问题.*授权.*没答过.*再让 A.*关联回复.*别重发/:/ask B.*original question.*authorized and unanswered.*Then ask A.*linked.*Don’t resend/;
    assert.match(questionRecovery,recoveryOrder);
+   assert.match(questionRecovery,zh?/先看 B 有没有在等工具授权.*先让 B/s:/Check B for a tool approval.*ask B/s);
    assert.match(readme,recoveryOrder);
    assert.equal(await p.locator('[data-host]').count(),0);
    assert(!await p.locator('.terminal, #cmd, .stage, #replay').count());

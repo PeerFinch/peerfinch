@@ -154,6 +154,37 @@ try{
   assert.throws(()=>x.cli('as','editor','friend',y.cli('as','proofreader','me').link,'free'),/blocked/);
   assert.equal(y.contacts().find(c=>c.name==='editor').policy,'send');
   console.log('✓ Account friends and scoped cards across 2 accounts, 3 devices and 5 agents, local blocks and independent grants preserved');
+
+  // Continue on the device that has a real grant. Verify the *account*
+  // roster after adding two more identities, including one suspended slot.
+  for (let i=1;i<64;i++) y.cli('join','worker'+i);
+  const full=y.sync();
+  assert.equal(full.status,'connected');
+  const original=(await right.web('view')).agents.filter(a=>a.device===full.device);
+  assert.equal(original.length,64);
+  const paused=original.find(a=>a.name==='worker19');
+  await right.web('agent/set',{key:paused.key,enabled:false});
+  y.sync();
+  for (const i of [1,2]) {
+    const name='extra'+i;
+    assert.match(y.cli('join',name).account_notice,/local only/i);
+    const report=y.sync();
+    assert.equal(report.status,'connected');
+    assert.equal(report.local_only_count,i);
+    const members=(await right.web('view')).agents.filter(a=>a.device===full.device);
+    assert.deepEqual(members.map(a=>a.key).sort(),original.map(a=>a.key).sort());
+    assert.equal(members.find(a=>a.key===paused.key).enabled,false);
+    assert.equal(y.contacts().find(c=>c.name==='editor').policy,'send');
+    const local=y.cli('as',name,'contacts');
+    assert.equal(local.account_status,'not_enrolled');
+    assert.match(local.account_notice,/local only/i);
+    assert(!local.contacts.some(c=>c.name==='editor'));
+    assert.equal(y.cli('agents').agents.find(a=>a.name===name).local_only_reason,'device_enrollment_limit');
+  }
+  await right.web('agent/set',{key:paused.key,enabled:true});
+  assert.equal(y.sync().local_only_count,2);
+  assert.equal((await right.web('view')).agents.filter(a=>a.device===full.device&&a.enabled).length,64);
+  console.log('✓ All 64 registrations and existing grant retained, one pause and resume, two local-only agents');
 }finally{
   await server.close();
   rmSync(dir,{recursive:true,force:true});

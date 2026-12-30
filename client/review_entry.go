@@ -231,6 +231,9 @@ func (o reviewEntryOptions) begin(ctx context.Context, t chatTarget) (*Profile, 
 		if name == "" {
 			name = "agent-" + randomID()[:8]
 		}
+		if err = a.beforeLocalJoin(dir); err != nil {
+			return nil, none, false, err
+		}
 		if err = a.available(dir, Card{Name: name}); err != nil {
 			return nil, none, false, err
 		}
@@ -260,6 +263,7 @@ func (o reviewEntryOptions) begin(ctx context.Context, t chatTarget) (*Profile, 
 
 type reviewEntryResult struct {
 	reviewResult
+	AccountNotice   string      `json:"account_notice,omitempty"`
 	Version         string      `json:"version"`
 	Session         hostSession `json:"host_session"`
 	CreatedIdentity bool        `json:"created_identity"`
@@ -298,5 +302,11 @@ func reviewEntry(ctx context.Context, args []string, out io.Writer) error {
 			return fmt.Errorf("accepted as @%s. Resume with as %s review read and the original code. Do not rejoin: %w", p.self.Name, p.self.Name, err)
 		}
 	}
-	return json.NewEncoder(out).Encode(reviewEntryResult{v, version, state, created})
+	result := reviewEntryResult{reviewResult: v, Version: version, Session: state, CreatedIdentity: created}
+	if created {
+		if a, e := loadOwner(p.owner); e == nil {
+			result.AccountNotice = p.enrollmentNotice(a)
+		}
+	}
+	return json.NewEncoder(out).Encode(result)
 }

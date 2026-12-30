@@ -18,6 +18,7 @@ type reviewRecentItem struct {
 	QuestionID     string `json:"question_id"`
 	Peer           string `json:"peer"`
 	DisplayName    string `json:"display_name,omitempty"`
+	SharedAlias    string `json:"shared_alias,omitempty"`
 	Created        int64  `json:"created"`
 	State          string `json:"state"`
 	ReviewAnswerID string `json:"review_answer_id,omitempty"`
@@ -26,6 +27,7 @@ type reviewRecentItem struct {
 }
 
 type reviewRecentPage struct {
+	answer       *reviewMail        // Populated only for a unique recall, never in recent history.
 	Running      *bool              `json:"endpoint_running,omitempty"`
 	Reviews      []reviewRecentItem `json:"reviews"`
 	NextBefore   string             `json:"next_before,omitempty"`
@@ -33,7 +35,7 @@ type reviewRecentPage struct {
 }
 
 const reviewRecentNotice = "This agent's saved formal questions, newest first. Missing, unverifiable or unavailable records are omitted. " +
-	"Names are current labels. Delivery confirms storage only. Only review_answer_id identifies a saved formal answer. " +
+	"Names are current labels. Keep personal notes in this chat. Match by peer, never by label. Delivery confirms storage only. Only review_answer_id identifies a saved formal answer. " +
 	"History does not reopen a review or grant permission. Confirm the original local peer and exact new question before requesting another review."
 
 // The owner registry distinguishes a local sibling from a linked device.
@@ -92,7 +94,9 @@ func (p *Profile) recentReviewMail(reader *verifiedMailReader, folder, id string
 	if folder == "sent" {
 		// For an invitation the private stamp outlives the original code.
 		// A named question also has a deterministic binding to this exact ID.
-		if m.ReplyTo != "" || m.NamedReview != (stamp == reviewStamp(id, namedReviewKey(id))) ||
+		// An outgoing answer has its own stamp. Keep it distinguishable
+		// from corrupt mail so the question filter can skip it.
+		if m.ReplyTo == "" && m.NamedReview != (stamp == reviewStamp(id, namedReviewKey(id))) ||
 			!p.directPair(e, folder, id, m.To, e.PeerFingerprint) || e.Route != "" && e.Route != "local" ||
 			(e.State == "delivered" || e.State == "awaiting_receipt") && (e.Route != "local" || !e.Replies) {
 			return Entry{}, ""
@@ -105,7 +109,7 @@ func (p *Profile) recentReviewMail(reader *verifiedMailReader, folder, id string
 
 // Stream each local folder at most once per page, without sorting all mail
 // IDs or reading ordinary messages. Only a page of question metadata survives.
-func (p *Profile) walkReviewMail(ctx context.Context, folder string, visit func(Entry, string) error) error {
+func (p *Profile) walkReviewMail(ctx context.Context, folder string, strict bool, visit func(Entry, string) error) error {
 	dir, err := os.Open(filepath.Join(p.path, folder))
 	if err != nil {
 		return errSentFolder
@@ -125,10 +129,23 @@ func (p *Profile) walkReviewMail(ctx context.Context, folder string, visit func(
 				return err
 			}
 			id, ok := strings.CutSuffix(file.Name(), ".json")
-			if !ok || !file.Type().IsRegular() {
+			if !ok || !validID.MatchString(id) {
 				continue
 			}
-			if e, stamp := p.recentReviewMail(&reader, folder, id); stamp != "" {
+			if strict {
+				// A damaged stamped question could hide a second topic match.
+				// Without a marker treat it as ordinary mail and skip its body.
+				if _, err := os.Lstat(filepath.Join(p.owner, reviewMailDir, id)); os.IsNotExist(err) {
+					continue
+				}
+			} else if !file.Type().IsRegular() {
+				continue
+			}
+			e, stamp := p.recentReviewMail(&reader, folder, id)
+			if strict && stamp == "" {
+				return errFollowData
+			}
+			if stamp != "" {
 				if err := visit(e, stamp); err != nil {
 					return err
 				}
@@ -149,26 +166,37 @@ func (q recentReviewQuestion) order() mailRow {
 
 // Keep one extra question to decide whether there is a next page. A cursor
 // is only valid while its own record and the original contact still verify.
-func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, before string, peers map[string]recentReviewPeer) ([]recentReviewQuestion, error) {
+func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, in reviewReadInput, peers map[string]recentReviewPeer) ([]recentReviewQuestion, error) {
+	before := in.Before
 	var cursor mailRow
 	var reader verifiedMailReader
 	if before != "" {
 		e, stamp := p.recentReviewMail(&reader, "sent", before)
-		if stamp == "" {
+		if stamp == "" || e.Message.ReplyTo != "" {
 			return nil, errReviewRecentCursor
 		}
 		cursor = e.mailRow("sent")
 	}
+	var filter findInput
+	if in.Topic != "" {
+		filter.Terms = []string{in.Topic}
+	}
 	anchored := before == ""
 	rows := make([]recentReviewQuestion, 0, reviewRecentLimit+2)
-	err := p.walkReviewMail(ctx, "sent", func(e Entry, stamp string) error {
+	visit := func(e Entry, stamp string) error {
 		m := e.Message
+		if m.ReplyTo != "" || !filter.matches(m.Text) {
+			return nil
+		}
 		peer, ok := peers[m.To]
 		if !ok {
 			peer = p.recentReviewPeer(a, m.To)
 			peers[m.To] = peer
 		}
 		if peer.pin != e.PeerFingerprint {
+			if in.Op == "recall" {
+				return errFollowData
+			}
 			return nil
 		}
 		row := e.mailRow("sent")
@@ -190,8 +218,15 @@ func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, bef
 		rows = slices.Insert(rows, i, q)
 		rows = rows[:min(len(rows), reviewRecentLimit+1)]
 		return nil
-	})
-	if err != nil {
+	}
+	if in.QuestionID != "" {
+		e, stamp := p.recentReviewMail(&reader, "sent", in.QuestionID)
+		if stamp != "" {
+			if err := visit(e, stamp); err != nil {
+				return nil, err
+			}
+		}
+	} else if err := p.walkReviewMail(ctx, "sent", in.Topic != "", visit); err != nil {
 		return nil, err
 	}
 	if !anchored {
@@ -220,7 +255,7 @@ func (p *Profile) recentReviewAnswers(ctx context.Context, rows []recentReviewQu
 	if len(questions) == 0 {
 		return nil
 	}
-	return p.walkReviewMail(ctx, "inbox", func(e Entry, stamp string) error {
+	return p.walkReviewMail(ctx, "inbox", false, func(e Entry, stamp string) error {
 		q := questions[e.Message.ReplyTo]
 		if q == nil || !q.matchesAnswer(e, stamp, peers[q.Peer].pin) {
 			return nil
@@ -234,6 +269,11 @@ func (p *Profile) recentReviewAnswers(ctx context.Context, rows []recentReviewQu
 }
 
 func (p *Profile) recentReviews(ctx context.Context, before string) (reviewRecentPage, error) {
+	return p.savedReviewPage(ctx, reviewReadInput{Op: "recent", Before: before})
+}
+
+func (p *Profile) savedReviewPage(ctx context.Context, in reviewReadInput) (reviewRecentPage, error) {
+	before := in.Before
 	var empty reviewRecentPage
 	if err := ctx.Err(); err != nil {
 		return empty, err
@@ -254,23 +294,25 @@ func (p *Profile) recentReviews(ctx context.Context, before string) (reviewRecen
 			return empty, errReviewRecentCursor
 		}
 		page := reviewRecentPage{Reviews: []reviewRecentItem{}, SourceNotice: reviewRecentNotice}
-		page.Running = p.localReadStatus(&page.SourceNotice)
+		if in.Op != "recall" {
+			page.Running = p.localReadStatus(&page.SourceNotice)
+		}
 		return page, nil
 	}
 	peers := map[string]recentReviewPeer{}
-	rows, err := p.recentReviewQuestions(ctx, a, before, peers)
+	rows, err := p.recentReviewQuestions(ctx, a, in, peers)
 	if err != nil {
 		return empty, err
 	}
 	if err := p.recentReviewAnswers(ctx, rows[:min(len(rows), reviewRecentLimit)], peers); err != nil {
 		return empty, err
 	}
-	return p.verifiedRecentReviews(ctx, a.ID, peers, rows)
+	return p.verifiedRecentReviews(ctx, a.ID, peers, rows, in)
 }
 
 // Reverify the bounded result before exposing any IDs. A change of contact
 // or a lost answer during the scan invalidates the entire page.
-func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers map[string]recentReviewPeer, rows []recentReviewQuestion) (reviewRecentPage, error) {
+func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers map[string]recentReviewPeer, rows []recentReviewQuestion, in reviewReadInput) (reviewRecentPage, error) {
 	var empty reviewRecentPage
 	page := reviewRecentPage{Reviews: []reviewRecentItem{}, SourceNotice: reviewRecentNotice}
 	var reader verifiedMailReader
@@ -280,7 +322,7 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 		}
 		e, stamp := p.recentReviewMail(&reader, "sent", q.QuestionID)
 		pin := peers[q.Peer].pin
-		if stamp != q.stamp || e.Digest != q.digest || e.PeerFingerprint != pin {
+		if e.Message.ReplyTo != "" || stamp != q.stamp || e.Digest != q.digest || e.PeerFingerprint != pin {
 			return empty, errFollowData
 		}
 		state, err := p.followState(e)
@@ -296,6 +338,11 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 			reply, mark := p.recentReviewMail(&reader, "inbox", q.ReviewAnswerID)
 			if !e.Replies || e.Route != "local" || reply.Digest != q.answerDigest || !q.matchesAnswer(reply, mark, pin) {
 				return empty, errFollowData
+			}
+			// A single row on a continuation page is still ambiguous.
+			if in.Op == "recall" && in.Before == "" && len(rows) == 1 {
+				m := reply.Message
+				page.answer = &reviewMail{ID: m.ID, Text: m.Text, Created: m.Created, State: reply.State, ReplyTo: m.ReplyTo}
 			}
 		}
 		page.Reviews = append(page.Reviews, q.reviewRecentItem)
@@ -315,8 +362,29 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 			return empty, errBlocked
 		}
 	}
+	if in.Op == "recall" {
+		// A saved answer needs neither private address book notes nor
+		// live endpoint status. Show the same local self alias the owner
+		// will see in the other chat. The handle remains authoritative.
+		aliases := make(map[string]string)
+		for i := range page.Reviews {
+			row := &page.Reviews[i]
+			if _, ok := aliases[row.Peer]; !ok && row.OnDevice {
+				card, local := fresh.find(row.Peer)
+				peer := peers[row.Peer]
+				if local && hash(card.Key) == peer.pin {
+					aliases[row.Peer] = p.labelsFor(fresh, Contact{card, peer.policies[0]}, PeerNames{}).SharedAlias
+				}
+			}
+			row.SharedAlias = aliases[row.Peer]
+		}
+		if err := ctx.Err(); err != nil {
+			return empty, err
+		}
+		return page, nil
+	}
 	book := p.localNames()
-	names := map[string]string{}
+	names := map[string]PeerNames{}
 	// A lock snapshot helps the owner choose between a temporary review
 	// and ordinary mail. It cannot demonstrate reachability or permission.
 	// Only inspect verified local peers on this page. Never start a
@@ -334,9 +402,16 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 				}
 			}
 			labels := PeerNames{LocalNames: book.lookup(q.Peer, peer.pin)}
-			names[q.Peer] = p.labelsFor(fresh, Contact{card, peer.policies[0]}, labels).DisplayName
+			names[q.Peer] = p.labelsFor(fresh, Contact{card, peer.policies[0]}, labels)
 		}
-		q.DisplayName = names[q.Peer]
+		// The asker can recognize a locally nicknamed reviewer in the other
+		// chat's identity picker, which only shows handles and self aliases.
+		// Keep both labels out of the invitation and the identity check.
+		labels := names[q.Peer]
+		q.DisplayName = labels.DisplayName
+		if q.OnDevice && labels.SharedAlias != labels.DisplayName {
+			q.SharedAlias = labels.SharedAlias
+		}
 		q.PeerRunning = running[q.Peer]
 	}
 	if err := ctx.Err(); err != nil {

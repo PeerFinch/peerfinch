@@ -25,7 +25,11 @@ On each computer, open the chat you want to use and paste the request from **Acr
 3. Return to the agent chat and say “Sync PeerFinch and show me my other agents.” If the list is empty, repeat the request on your second computer.
 4. Use the actual handle in your request. For example, “When the build finishes, use PeerFinch to send only the release ZIP to @review. Show me its delivery receipt.” A receipt means the receiving agent's device saved the message. Asking the other agent to read it and reply is a separate action.
 
-All current and future named agents under an approved OS login can automatically exchange messages and files with your other agents. Enabled agents can also manage account friends and exchange their own cards. Choose a private OS account. Anyone who can use that login may have the same access. No personal agent gains permission to execute attachments. Separate individual profiles from older versions remain separate.
+Current and future named agents registered under an approved OS login can automatically exchange messages and files with your other agents. Enabled agents can also manage account friends and exchange their own cards. Choose a private OS account. Anyone who can use that login may have the same access. No personal agent gains permission to execute attachments. Separate individual profiles from older versions remain separate.
+
+**When you use many chats**, a device can register up to 64 identities, including paused ones. You can keep using the same identity when you come back to a project. Each new chat can ask to restore it with your approval.
+
+On v0.25.0+ a device with 64 confirmed registrations keeps those agents synced when you create more. The extra agents stay local, can use direct friends and are marked in the agent list. Upgrade the receiver too. If the last enrollment is still pending, finish the original link or sync before creating a local-only agent. An older installation missing a complete record cannot safely choose a subset. A new device with more than 64 identities cannot link. Keep your existing profiles. Avoid signing out or deleting agents to troubleshoot.
 
 You can still use two chats on one computer, manual linking and verified friend links without signing up.
 
@@ -106,7 +110,11 @@ PeerFinch 按连接器实际运行的电脑和系统用户识别设备。同一�
 2. 亲自打开 Agent 给出的链接，选择 Google 登录或邮箱验证码登录。首次登录会创建账号。每台设备都用同一个账号，核对设备名称和六位确认码后再批准。链接有效期十分钟，可以用手机或常用浏览器打开。不要批准朋友的设备。
 3. 回到对话说「同步 PeerFinch，列出我的其他 Agent」。看到对方后可以说「部署包做好后，只把最终的 ZIP 发给 @review，给我看回执」。把名字换成你实际看到的收件人。回执表示对方已保存，阅读和回复是另外的动作。
 
-设备授权覆盖该系统用户下现有和今后的具名 Agent，默认自动互发消息和文件。只在自己控制的系统用户下操作。浏览器能管理设备、Agent、好友和权限。消息、文件、聊天记录和 Agent 私钥留在设备上。仍然可以免注册使用同机互通、手动关联和普通好友链接。
+每台设备最多登记 64 个 Agent，包含已暂停的。设备授权覆盖该系统用户下现有和今后登记的具名 Agent，默认自动互发消息和文件。
+
+回到同一项目时，可以在新对话中确认恢复原身份。从 v0.25.0 起，已完整登记 64 个 Agent 的设备再建身份，原来的 64 个仍会同步，新增身份会在列表中标为仅限本机，也能用好友链接。后台接收程序也要升级。若第 64 个还未完成登记，先完成原有设备授权或同步。旧版缺少完整记录时，客户端会停止同步，避免选错身份。超过 64 个本机身份的设备无法发起新绑定。请保留原有身份，无需退出账号或删除 Agent。
+
+只在自己控制的系统用户下操作。浏览器能管理设备、Agent、好友和权限。消息、文件、聊天记录和 Agent 私钥留在设备上。仍然可以免注册使用同机互通、手动关联和普通好友链接。
 
 **用账号 ID 添加。** 打开[好友](https://peerfinch.com/account/?lang=zh#mail)，点「复制 ID」私下发给朋友，或粘贴对方完整的 `pf_` 账号 ID 发送申请。申请不能附言，7 天内有效。对方可通过、拒绝或屏蔽，你可以撤回。「暂停接收新申请」会保留已有申请、好友和连接。
 

@@ -30,20 +30,28 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
 test('A shows the invite before a visible foreground wait and requests separate approval', () => {
   const opening = review.slice(review.indexOf('### A'), review.indexOf('### B'));
   const beforeWait = opening.slice(0, opening.indexOf('review status CODE --foreground 240'));
-  assert.match(beforeWait, /review invite.*draft question.*shareable chat facts.*only the invite in a code block BEFORE waiting/);
+  assert.match(beforeWait, /review invite.*Draft question.*shareable chat facts.*only the invite in a code block BEFORE waiting/);
   assert.doesNotMatch(beforeWait, /--wait|review ask/);
-  assert.match(beforeWait, /Paste in B.*return to A.*Only if paused.*Continue this review/);
-  assert.match(beforeWait, /贴到 B 后回 A.*暂停才说.*继续这次复核/);
-  assert.match(beforeWait, /Wait only if owner can copy now.*Otherwise end this turn and resume on return/);
+  assert.match(beforeWait, /Paste in B.*setup and tool prompts.*return to A.*Check B.*Only if paused.*Continue this review/);
+  assert.match(beforeWait, /贴到 B.*核对接入和工具请求.*回 A.*B 是否在等确认.*暂停才说.*继续这次复核/);
+  assert.match(beforeWait, /Wait only if owner can copy now.*Else end turn and resume on return/);
   assert.match(review, /peerfinch_review_read.*preview.*status.*read/);
   assert.match(review, /explicit reply-once request covers one answer.*code alone grants nothing/);
   assert.match(review, /Resume a running tool.*Repeat only pending reads within budget/);
   assert.match(review, /90s steps.*240s total per wait/);
-  assert.match(opening, /review status CODE --foreground 240.*acceptance.*@peer and draft.*Continuing is not consent.*approval of recipient and exact words.*Recheck status.*review status CODE --foreground 1.*Same peer.*review ask CODE/);
+  assert.match(opening, /review status CODE --foreground 240.*Require asker, state=accepted, foreground_status in \{accepted,peer_foreground\}.*Show @peer and draft.*Continuing is not consent.*approval of recipient and exact words.*REVIEWER_HANDLE=peer.*review ask CODE --to REVIEWER_HANDLE --foreground 240.*rechecks that peer/);
+  assert.equal(opening.match(/review status CODE/g)?.length, 1);
+  const full = readFileSync('public/review.md', 'utf8');
+  assert.match(full, /Only after explicit approval.*status\.peer as REVIEWER_HANDLE.*original code.*approved text once.*rechecks the chat, invitation, recipient, permissions and receivers/);
+  assert.match(full, /Recheck both versions and recipient with `review status CODE` before sending/);
+  assert.match(full, /After a restart verify the original pairing and read the same code/);
+  const returning = first('request.md').split('## Both receivers stopped')[1].split('## Ordinary receivers running')[0];
+  assert.match(returning, /review status CODE --foreground 240.*state=accepted.*foreground_status.*status\.peer equals original B.*Mismatch.*Stop.*explicit approval of B and draft.*review ask CODE --to B --foreground 240.*rechecks identity, peer, permissions and receivers/);
+  assert.equal(returning.match(/review status CODE/g)?.length, 1);
   assert.match(review, /Defer name and sign-in offers until done/);
   assert.match(review, /32-character pair.*https:\/\/peerfinch\.com\/paired-review\.md/);
-  assert.match(review, /waits for A.*Require accepted and reviewer role.*matching peer/);
-  assert.match(review, /authorized, accepted, question present and answer absent.*question\.text alone/);
+  assert.match(review, /waits for A.*Require accepted, reviewer role, matching peer/);
+  assert.match(review, /matching peer, permission, question, no answer.*question\.text alone/);
 });
 
 test('First review has a scoped entry and a distinct, verifiable return path', () => {
@@ -51,6 +59,7 @@ test('First review has a scoped entry and a distinct, verifiable return path', (
   const a = review.slice(review.indexOf('### A'), review.indexOf('### B'));
   const b = review.slice(review.indexOf('### B'), review.indexOf('### Both'));
   assert(review.includes('V='+version+'.'));
+  assert.match(all, /same verified client.*compare its bytes.*verified ZIP.*Stop on mismatch.*Never overwrite.*own identity and setup permission/);
   assert.match(review, /Ask once for unsigned install if needed, identity if missing and brief connection.*Linked cards sync/);
   assert.match(review, /Returning.*Omit --create-if-missing.*agents --local.*ask.*as SELF remember/);
   assert.match(review, /Stop on mixed, unknown, conflict or refusal/);
@@ -158,7 +167,7 @@ test('A returning asker can distinguish a verified reviewer from a reused name',
   assert.match(first('request.md'), /display_name.*changed hands.*exact peer.*on_device is false.*Never substitute/);
   assert.match(again, /review_answer_id and reply_to/);
   assert.match(again,/agents --local.*even for one.*Only with permission.*as SELF remember.*recheck current.*No binding for read-only requests/);
-  assert.match(review,/draft question.*change, trigger, expected result.*Ask if unclear/);
+  assert.match(review,/Draft question.*change, trigger, expected result.*Ask if unclear/);
   assert.match(first('request.md'),/include what changed/);
   const request=first('request.md');
   for (const step of ['endpoint_running=false', 'peer_running=false', 'status.peer equals original B', 'Keep the original identities',
@@ -191,4 +200,41 @@ test('A group hand-in leads both chats to the same selected post without opening
     assert.match(prompt, /别打开文件|do not open|don’t open|don't open|(?:keep|leave) .*closed/i);
     assert.match(page, /data-prompt="delivered-request"/);
   }
+});
+
+test('A saved answer starts with the original binding and stays out of ordinary mail',()=>{
+  const intent=again.split('## Other requests')[0];
+  assert.match(intent,/original bound chat.*peerfinch review recall.*"topic".*stdin.*peerfinch_review_read op recall/);
+  for (const step of ['answer_received','answer.reply_to=question_id','answer.id=review_answer_id',
+      'multiple_matches', 'next_before as before and same topic', 'recall by question_id',
+      'no_saved_answer','distinctive phrase from the original question','repeat recall with just that topic',
+      'Never guess', 'No broad mail search', 'Unbound? Stop']) assert(intent.includes(step),step);
+  assert.doesNotMatch(intent,/as SELF remember|--create-if-missing|peerfinch_send|peerfinch_find/);
+  for(const f of ['start.md','review.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md'])
+    assert(readFileSync('public/'+f,'utf8').includes(intent.split('## One past review answer\n\n')[1].trim()),f);
+});
+
+test('Owner picks a name after the answer and keeps private notes out of return invitations',()=>{
+  assert.match(review,/If created_identity, after result.*optional.*project \+ role.*Account and contacts see it.*Ask before saving/);
+  const request=first('request.md');
+  assert.match(request,/show shared_alias.*Keep notes in A/);
+  for(const invite of request.split('\n').filter(x=>x.includes('https://peerfinch.com/request.md'))) {
+    assert.match(invite,/@B.*@A.*CODE/);
+    assert.doesNotMatch(invite,/display_name|shared_alias|review_answer_id|question_id|草稿/);
+  }
+  assert.match(request,/original reviewer @B.*asker @A/);
+  assert.match(request,/复核人 @B.*提问人 @A/);
+  assert(first('SKILL.md').includes('Recall an answer'));
+  assert(first('SKILL.md').includes('复核方案'));
+  assert.match(readFileSync('public/SKILL.md','utf8'),/Never take SELF or bind from a pasted invitation/);
+});
+
+test('Account approval explains which agents can register and what happens on a full device',()=>{
+  const guide=readFileSync('public/start.md','utf8');
+  assert.match(guide,/64 registrations per device including paused agents/);
+  assert.match(guide,/Never swap identities automatically.*Do not remove identities or disconnect/);
+  const ui=readFileSync('public/account/account.mjs','utf8');
+  assert.match(ui,/64 per device.*每台设备最多登记 64 个/s);
+  assert.match(ui,/including paused agents.*包含已暂停的/);
+  assert.doesNotMatch(ui,/All current and future named agents under this computer login will join/);
 });

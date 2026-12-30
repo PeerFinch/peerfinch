@@ -191,7 +191,11 @@ func readRoster(ctx context.Context, dir string) (cloudDirectory, string) {
 }
 
 func (p *Profile) listedContacts(ctx context.Context, book aliasBook) (list ContactList) {
-	defer func() { list.AccountNotice = rosterNotice(list.AccountStatus) }()
+	defer func() {
+		if list.AccountNotice == "" {
+			list.AccountNotice = rosterNotice(list.AccountStatus)
+		}
+	}()
 	d, state := readRoster(ctx, p.owner)
 	a, err := p.members()
 	if err != nil {
@@ -200,6 +204,11 @@ func (p *Profile) listedContacts(ctx context.Context, book aliasBook) (list Cont
 	list = p.contactListFor(a, book)
 	list.AccountStatus = state
 	if d.Roster == nil {
+		// The directory can expire during an outage. The verified local
+		// limit still explains why this agent has no account contacts.
+		if state == "sync_required" && p.enrollmentNotice(a) == localOnlyNotice {
+			list.AccountNotice = localOnlyNotice + " " + rosterNotice(state)
+		}
 		return list
 	}
 	here, device := d.card(p.card())
@@ -209,6 +218,7 @@ func (p *Profile) listedContacts(ctx context.Context, book aliasBook) (list Cont
 			list.AccountStatus = "paused"
 		} else {
 			list.AccountStatus = "not_enrolled"
+			list.AccountNotice = p.enrollmentNotice(a)
 		}
 		return list
 	}

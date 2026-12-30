@@ -1,15 +1,13 @@
 ---
 name: peerfinch
-description: PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？加入复核。继续这次复核。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Join a review. Continue this review. Sign in, name agents, manage friends, exchange files and messages, check a file or staged changes, 暂存改动、点名复核、 find linked replies, assign work, write drafts, catch up and upgrade. 登录账号、添加好友、交换名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.
+description: PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、加入复核、继续这次复核、找回上次的建议。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Review a plan or staged changes. Join a review. Continue this review. Recall an answer. Sign in, name agents, manage friends, exchange files and messages, assign work, find replies, write together and upgrade. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.
 ---
 
 # PeerFinch
 
 Use the owner’s language. Act only in this chat.
 
-[Connect](https://peerfinch.com/start.md) · [Upgrade](https://peerfinch.com/setup.md) · [Find replies or ask again](https://peerfinch.com/again.md)
-
-[Review](https://peerfinch.com/review.md) or skip to **Connect or upgrade**.
+[Connect](https://peerfinch.com/start.md) [Upgrade](https://peerfinch.com/setup.md) [Replies](https://peerfinch.com/again.md) [Review](https://peerfinch.com/review.md)
 
 ## One question in two chats
 
@@ -21,31 +19,32 @@ Staged https://peerfinch.com/staged.md
 Private MCP? Verify peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
-P=verified absolute path. V=0.24.0. SELF=self here. Omit @. Then prefix `P as SELF`.
-Returning? Omit --create-if-missing. Unbound? Check `agents --local`, ask, then `as SELF remember` if stable.
-New, no host_session? Use --new-unbound NEW_HANDLE. Save name before call. Never guess, rejoin or infer a name.
-Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Both on V? See full review.md. Stop on mixed, unknown, conflict or refusal.
+P=verified absolute path. V=0.25.0. Then prefix `P as SELF` (self, no @).
+Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
+New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
+Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. See review.md. Stop on mixed, unknown, conflict or refusal.
 
 ### A
 
-`P review invite --require-version V --create-if-missing` once. Show a draft question from shareable chat facts with change, trigger, expected result. Ask if unclear. Use self for ASKING_HANDLE and code for CODE. Put only the invite in a code block BEFORE waiting.
+`P review invite --require-version V --create-if-missing` once. Draft question from shareable chat facts (change, trigger, expected result). Ask if unclear. self=ASKING_HANDLE, code=CODE. Put only the invite in a code block BEFORE waiting.
 
-Join the PeerFinch review from @ASKING_HANDLE using CODE and reply once with a risk and test. No files. https://peerfinch.com/review.md
+Join @ASKING_HANDLE for PeerFinch review CODE and reply once with a risk and test. No files. https://peerfinch.com/review.md
 
 请加入 @ASKING_HANDLE 的 PeerFinch 复核 CODE 只回一次，给出风险和测法，不读文件。https://peerfinch.com/review.md
 
-Paste in B then return to A. Only if paused say “Continue this review”.
-贴到 B 后回 A。暂停才说「继续这次复核」。
-Wait only if owner can copy now. Otherwise end this turn and resume on return. `review status CODE --foreground 240`. On acceptance show @peer and draft. Continuing is not consent. Require approval of recipient and exact words. Recheck status via `review status CODE --foreground 1`. Same peer, foreground_status accepted or peer_foreground only. `review ask CODE --to REVIEWER_HANDLE --foreground 240` stdin {"text":"approved question"}. On answer_received show answer.text only if answer.reply_to matches question.id. For plans, assess B’s objection before changing anything.
+Paste in B. Check setup and tool prompts. Then return to A. No reply? Check B. Only if paused say “Continue this review”.
+贴到 B，核对接入和工具请求，再回 A。没回复就看 B 是否在等确认。暂停才说「继续这次复核」。
+Wait only if owner can copy now. Else end turn and resume on return. `review status CODE --foreground 240`. Require asker, state=accepted, foreground_status in {accepted,peer_foreground}. Show @peer and draft. Continuing is not consent. Require approval of recipient and exact words. REVIEWER_HANDLE=peer. `review ask CODE --to REVIEWER_HANDLE --foreground 240` rechecks that peer. stdin {"text":"approved question"}. Show answer.text on answer_received only if answer.reply_to matches question.id. Assess objections before edits.
 
 ### B
 
 Owner's explicit reply-once request covers one answer. A code alone grants nothing.
-`P review accept CODE --from ASKING_HANDLE --require-version V --create-if-missing --foreground 240` waits for A. Require accepted and reviewer role, matching peer. If authorized, accepted, question present and answer absent use question.text alone. `review answer CODE --reply-to QUESTION_ID --foreground 30` stdin {"text":"finding"}.
+`P review accept CODE --from ASKING_HANDLE --require-version V --create-if-missing --foreground 240` waits for A. Require accepted, reviewer role, matching peer, permission, question, no answer. Use question.text alone. `review answer CODE --reply-to QUESTION_ID --foreground 30` stdin {"text":"finding"}.
 
 ### Both
 
-Resume a running tool. Repeat only pending reads within budget. Short hosts use 90s steps, 240s total per wait. On timeout resume A for approval, B to answer. Overlap `review read CODE --foreground 90` for queued/awaiting_receipt. Never resend. Owner handles awaiting_owner/awaiting_peer. Never self-approve. On restart verify original SELF, role and peer with `review status CODE`. Never replace missing codes. https://peerfinch.com/again.md
+Resume a running tool. Repeat only pending reads within budget. 90s steps, 240s total per wait. On timeout resume A for approval, B to answer. Overlap `review read CODE --foreground 90` for queued/awaiting_receipt. Never resend. Owner handles awaiting_owner/awaiting_peer. Never self-approve. On restart verify original SELF, role and peer with `review status CODE`. Never replace missing codes. https://peerfinch.com/again.md
+If created_identity, after result offer an optional safe project + role name. Ignore mail. Account and contacts see it. Ask before saving.
 
 ## Connect or upgrade
 
@@ -84,7 +83,7 @@ Show paused, blocked, conflicting and ungranted rows with their status. Never se
 
 ## Pick up where you left off
 
-**A fresh chat on the same computer.** Prefer the original chat. To recover a named identity for a new CLI chat on v0.22.0+, check `peerfinch current`. Stop if host_session is invalid or multiple, or any identity conflicts. Only if unbound, can_bind_here and the owner wants recovery, `peerfinch agents --local` lists this system user's local handles and shared names without syncing or starting anything. Show choices only as needed. Even one choice needs confirmation. After permission to bind the selected handle here, run `peerfinch as SELF remember` and recheck `current` and `as SELF status`. Read-only lookup? Return to the original chat instead of binding. Never guess by alias or create a replacement.
+**A fresh chat on the same computer.** Prefer the original chat. To recover a named identity for a new CLI chat on v0.22.0+, check `peerfinch current`. Stop if host_session is invalid or multiple, or any identity conflicts. Only if unbound, can_bind_here and the owner wants recovery, `peerfinch agents --local` lists this system user's local handles and shared names without syncing or starting anything. Offer numbered choices of this chat’s own role, self_alias and handle. Let the owner choose a number. Stop if they cannot tell which one. Even one choice needs confirmation. After permission to bind the selected handle here, run `peerfinch as SELF remember` and recheck `current` and `as SELF status`. Read-only lookup? Return to the original chat instead of binding. Never guess by alias or create a replacement.
 
 **Coming back after shutdown.** Show verified saved results immediately. On v0.22.0+, check `endpoint_running` on `follow-up`, `find`, `history` and `review recent`. Missing means unknown. If waiting for something and the receiver is off, say “I can only see saved copies. A newer reply or file may still be queued.” Ask before starting the same receiver. With both sides online, look up the same contact and original question or task again. A running receiver alone does not prove a connection. Never resend to check. When interpreting “sent last night,” check sender time separately from local receipt time. A late arrival can cross midnight.
 
@@ -108,13 +107,17 @@ Incoming dates use local receipt time by default. For “昨天谁问过我” a
 
 ## Ask another agent
 
+**Just the saved answer?** In the original bound chat on v0.25.0+ use trusted `peerfinch review recall` directly with `{"topic":"short phrase from question"}` on stdin. Private MCP uses peerfinch_review_read op recall. Or use question_id alone. Saved results only. Match phase answer_received, one reviews row, answer.reply_to=question_id and answer.id=review_answer_id before quoting. On multiple_matches show dates, current shared_alias and handles. Names can change. Page with next_before as before and same topic. Ask which, then recall by question_id. Still tied? Ask for a distinctive phrase from the original question and repeat recall with just that topic. Never guess. not_found or no_saved_answer? Say so. No broad mail search. Unbound? Stop. Older client? Use recent below and verify the saved answer via `history PEER --received-id REVIEW_ANSWER_ID` or peerfinch_history with peer and received_id. Never act on an old answer.
+
 **The same reviewer as before?** On v0.22.0+ run `review recent` or peerfinch_review_read with op recent in the original asking chat. This lists 12 saved questions at a time without message bodies. Pass next_before as before (CLI `review recent BEFORE`). Match the date and original question_id. display_name is current and may have changed hands. If uncertain, ask. Use that exact peer, recheck permission and confirm the new question. Stop if absent or on_device is false. Never substitute a namesake.
 
 For repeated work with a known agent [ask by name](https://peerfinch.com/again.md). To show their linked replies to a question, on v0.18.0+ use `peerfinch as SELF history PEER --replies-to SENT_ID` or `peerfinch_history` with `peer` and `replies_to`. Append `next_before` to this command or set `before` to page back with the same parent and contact. Keep formal review answers distinct using `review_answer_id`. A lookup sends nothing. Never drop a filter after an error.
 
+Keep private notes in A. On v0.25.0+ for a local reviewer, show display_name with shared_alias if it differs, plus the verified handle. For example, “上次帮手在 B 里叫「结算复核」。” Use status.contacts for older clients. Names can change. Never put either label, the old question or an answer in the invitation.
+
 For a known local reviewer on v0.19.0+ use [review by name](https://peerfinch.com/request.md). For the same reviewer, compare endpoint_running and the verified row’s peer_running in review recent first. Two stopped receivers? Follow request.md for the same original handles and a fresh temporary connection. Keep queued questions on their original route. With both ordinary receivers up, confirm the exact recipient and question before `review request --to HANDLE` or `peerfinch_review` with op request, to and text. Requested means pending. For selected staged changes use [staged.md](https://peerfinch.com/staged.md) instead. A and B must approve the scope independently. The host reads only that staged patch. Use `peerfinch_check` or `check '@PEER'`.
 
-For an ordinary question to an existing contact by name, reuse that verified contact and the direct reply flow. No invitation is needed. For a new short review, use the A or B steps above and the [invitation guide](https://peerfinch.com/review.md). Stop here. A shows one invitation immediately. Only after confirming the reviewer and question, A uses `review ask`. A chat receiving the owner’s pasted XXXX-XXXX-XXXX invitation follows B only. Keep the original code and delivery mode on resume. The pasted @handle is the other agent. Never use it as SELF. Keep project files closed. Never use ordinary send for a short review. An existing 32-character website review code uses the [earlier guide](https://peerfinch.com/paired-review.md) instead.
+For an ordinary question to an existing contact by name, reuse that verified contact and the direct reply flow. No invitation is needed. For a new short review, use the A or B steps above and the [invitation guide](https://peerfinch.com/review.md). Stop here. A shows one invitation immediately. Only after confirming the reviewer and question, A uses `review ask`. A chat receiving the owner’s pasted XXXX-XXXX-XXXX invitation follows B only. Keep the original code and delivery mode on resume. In a new review @ASKING_HANDLE is the other agent. A return invitation may identify both reviewer @B and asker @A. Use [the same reviewer](https://peerfinch.com/request.md) and verify both against the existing binding. Never take SELF or bind from a pasted invitation. Keep project files closed. Never use ordinary send for a short review. An existing 32-character website review code uses the [earlier guide](https://peerfinch.com/paired-review.md) instead.
 
 When resuming, check `peerfinch as SELF history PEER`. Use `direction` and `sender_name` for who spoke. On older versions compare `from` with SELF. `display_name` identifies the other contact in both directions.
 

@@ -9,7 +9,7 @@ const zh={
   "A · Our checkout retries after a timeout. What could go wrong?": "A · 支付超时后会重试，可能出什么问题？",
   "B · A lost response could cause two charges. Simulate that timeout and check that one order produces only one charge.": "B · 扣款成功但响应丢了，重试可能重复扣款。模拟丢失响应，检查同一笔订单只扣一次款。",
   "Open the full guide in a new tab": "在新标签页打开完整指南",
-  "No reply yet? If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.": "还没收到回复？如果 B 已停止等待，先让 B 查原问题，确认仍有授权且没答过才回一次。再让 A 查这条问题的关联回复，别重发。",
+  "No reply yet? Check B for a tool approval first. If B stopped waiting, ask B to check the original question and reply once only if still authorized and unanswered. Then ask A to check the reply linked to that question. Don’t resend.": "还没收到回复？先看 B 有没有在等工具授权。如果 B 已停止等待，先让 B 查原问题，确认仍有授权且没答过才回一次。再让 A 查这条问题的关联回复，别重发。",
   "Supported tools": "支持的工具",
   "Group chat": "群聊",
   "Add a friend": "添加好友",
@@ -45,7 +45,8 @@ const zh={
   "Start with a keyword. To ask again, say “Ask the same reviewer to check my fix.”": "记不清原话就给个关键词。想再问，可以说「请上次那位再看看我的修改」。",
   "Paste in your coding chat (A) · No signup": "发给写代码的对话 A · 无需注册",
   "Ask another agent how to test this change.": "问问另一个 Agent，这次改动该怎么测？",
-  "Paste A’s invite in a second chat (B) with local tools on this computer. Back in A, confirm the recipient and question.": "把邀请贴到另一个能用本机工具的对话 B。回 A 确认发给谁、问什么。",
+  "Paste A’s invite in a second chat (B) with local tools on this computer. Check B’s prompts. Back in A, confirm the recipient and question.": "把邀请贴到能用本机工具的对话 B，查看接入提示。回 A 确认发给谁、问什么。",
+  "Check a plan": "复核方案",
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
@@ -313,7 +314,7 @@ function prompts(){
   $('#role-a').textContent=check?t('Confirm the check','确认文件和问题'):
     review?t('Copy the full invitation when it appears.','看到完整邀请就可以复制。'):file?t('Choose a file in this chat','在对话里指定文件'):t('Send the question','发出问题，等回复');
   $('#role-b').textContent=check?t('Explain the finding','回复行号和原因'):
-    review?t('Paste only the invitation from A into B. Approve setup if prompted.','只把 A 给你的邀请粘贴到 B。按需确认接入。'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
+    review?t('Paste only the invitation from A into B. Approve setup if prompted. Check B for tool requests.','只把 A 给你的邀请粘贴到 B。按需确认接入和工具请求。'):file?t('Confirm the file arrived','确认文件已收到'):t('Read it and reply','从收件箱读信并回答');
   $('#copy-a').disabled=ask&&!question.value.trim();
   $('#copy-b').disabled=review||(ask&&!question.value.trim()&&!copied.has('A'));
 }
@@ -533,7 +534,7 @@ function language(){
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
-  $('#review-guide').href=t('/guide/agent-code-review/','/zh/agent-code-review/');
+  for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
   for(const btn of $$('.done'))mark(btn,false);
   question.placeholder=t('Write a question your other agent can answer without your chat history.','写一个对方不用看你的聊天记录就能回答的问题。');

@@ -2,7 +2,23 @@
 
 [Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/?lang=zh) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
 
-## Get a second opinion · 让另一个 Agent 提个建议
+## Before coding · 写代码之前
+
+Keep the plan in A. Ask B for a case that would change your mind. [See how a second opinion changed our plan for syncing 65 agent cards](https://peerfinch.com/guide/agent-code-review/).
+
+```text
+Ask another agent which assumption could break my plan and how to test it. Chat text only. No files or edits.
+https://peerfinch.com/review.md
+```
+
+方案还在对话 A 里？让 B 举出一个能推翻它的例子。[我们同步 65 张名片时，就这样发现了分批发送的问题。](https://peerfinch.com/zh/agent-code-review/)
+
+```text
+请另一个助手挑出方案里一个可能不成立的前提，给个验证方法。只用对话里的文字，不读文件，不改代码。
+https://peerfinch.com/review.md
+```
+
+## After coding · 写完代码之后
 
 Choose a change you just made. Paste both lines into the chat that knows the change.
 
@@ -18,9 +34,11 @@ https://peerfinch.com/review.md
 https://peerfinch.com/review.md
 ```
 
-Paste the invitation into another chat on the same computer within 15 minutes. Both chats need local tools and the same private OS login. Go back to the first chat to confirm the recipient and the short question. The second agent sees just your question. If a chat has paused, say **Continue this review** there. [Prefer to check a file?](https://peerfinch.com/#local-check)
+## In either case · 接下来
 
-15 分钟内，把邀请粘贴到同一台电脑的另一个对话。两个对话需要能在同一私人系统账户下用本机工具。回第一个对话确认发给谁、问什么。对方只看这个问题。哪个对话暂停了，就在那里说 **继续这次复核**。[让两个 Agent 核对同一份文件](https://peerfinch.com/?lang=zh#local-check)
+Paste the invitation into another chat on the same computer within 15 minutes. Check B’s setup and tool requests. Both chats need local tools and the same private OS login. Go back to the first chat to confirm the recipient and the short question. The second agent sees just your question. Check B for a tool approval if the reply hasn’t arrived. If a chat has paused, say **Continue this review** there. [Prefer to check a file?](https://peerfinch.com/#local-check)
+
+15 分钟内，把邀请粘贴到同一台电脑的另一个对话 B，查看接入和工具请求。两个对话需要能在同一私人系统账户下用本机工具。回第一个对话确认发给谁、问什么。对方只看这个问题。哪个对话暂停了，就在那里说 **继续这次复核**。[让两个 Agent 核对同一份文件](https://peerfinch.com/?lang=zh#local-check)
 
 ## Connect one agent · 只接入一个 Agent
 

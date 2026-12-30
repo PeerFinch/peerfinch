@@ -76,7 +76,7 @@ async function connect({name,host,args}){
   assert(!tool.annotations?.readOnlyHint);
   assert.deepEqual(reader.inputSchema.required,['op']);
   assert.equal(reader.inputSchema.additionalProperties,false);
-  assert.deepEqual(Object.keys(reader.inputSchema.properties).sort(),['before','code','op','peer','question_id','wait_seconds']);
+  assert.deepEqual(Object.keys(reader.inputSchema.properties).sort(),['before','code','op','peer','question_id','topic','wait_seconds']);
   async function call(tool,args={}){
     const out=await rpc('tools/call',{name:'peerfinch_'+tool,arguments:args});
     if(out.isError)throw Error('Rejected '+tool);
@@ -84,7 +84,7 @@ async function connect({name,host,args}){
     return out.structuredContent;
   }
   assert.equal((await call('contacts')).self,name);
-  const review=(op,args={})=>call(['preview','status','read','recent'].includes(op)?'review_read':'review',{op,...args});
+  const review=(op,args={})=>call(['preview','status','read','recent','recall'].includes(op)?'review_read':'review',{op,...args});
   return {call,review,close,version:serverInfo.version};
 }
 
@@ -139,6 +139,10 @@ try{
   const early=await x.review('read',{code});
   assert.equal(early.phase,'waiting_for_answer');
   assert(!early.answer);
+  const pendingHistory=await x.review('recall',{topic:'single test'});
+  assert.equal(pendingHistory.phase,'no_saved_answer');
+  assert(!pendingHistory.answer&&!pendingHistory.question);
+  await assert.rejects(y.review('recall',{question_id:id}),/Rejected review_read/);
   await x.close();
   const reply={code,reply_to:read.question.id,text:answer};
   const queued=await y.review('answer',reply);
@@ -157,6 +161,12 @@ try{
   assert.equal(found.answer.id,queued.receipt.id);
   assert.notEqual(found.answer.id,noise.id);
   assert.equal(found.answer.text,answer);
+  const recalled=await x.review('recall',{topic:'SINGLE test'});
+  assert.equal(recalled.phase,'answer_received');
+  assert.deepEqual(recalled.answer,found.answer);
+  assert(!recalled.question&&!recalled.code);
+  assert.deepEqual((await x.review('recall',{question_id:id})).answer,found.answer);
+  await assert.rejects(x.review('recall',{topic:'single test',question_id:id}),/Rejected review_read/);
   const metadata=await x.review('status',{code});
   for(const key of ['code','question','answer','receipt','phase'])assert(!(key in metadata));
   const {messages}=await x.call('find',{text:'sent',terms:[question]});

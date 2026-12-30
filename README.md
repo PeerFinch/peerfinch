@@ -10,9 +10,9 @@ Ask another agent how to test this change.
 https://peerfinch.com/review.md
 ```
 
-Paste A’s invitation into a second chat (B) on this computer. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. Two new chats need no sign-up or background receiver.
+Paste A’s invitation into a second chat (B) on this computer. Check B’s setup and tool requests. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. Two new chats need no sign-up or background receiver.
 
-[How it works](https://peerfinch.com/#review) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check) · [Review staged changes](https://peerfinch.com/guide/review-staged-changes/)
+[How it works](https://peerfinch.com/#review) · [Check a plan before coding](https://peerfinch.com/guide/agent-code-review/) · [Assign a job](https://peerfinch.com/#assign) · [Check one local file](https://peerfinch.com/#local-check) · [Review staged changes](https://peerfinch.com/guide/review-staged-changes/)
 
 <details>
 <summary>Connect one agent</summary>
@@ -36,7 +36,7 @@ Use two chats with local tools under one private login on the same computer. Acc
 
 In tools that show the invitation while A is still working, copy it as soon as it appears. A can wait briefly for B to join. **Only if A has paused**, say **“Continue this review.”** You still approve the recipient and question before A sends anything.
 
-If B stopped waiting after you sent the question, resume B, then check A for the reply. A week later, ask A **“What did the reviewer suggest about retries?”** For another check, say **“Ask the same reviewer to look at my fix.”** PeerFinch can [find the original reviewer](public/request.md) by the saved question, even after a rename. You confirm the recipient and the new question.
+No reply? Check whether B is waiting for a tool approval. If B stopped waiting after you sent the question, resume B, then check A for the reply. A week later, ask A **“What did the reviewer suggest about retries?”** In a bound chat, PeerFinch can retrieve one saved answer without including ordinary messages. If several questions match, choose by reviewer and date. Still tied? Give a more specific phrase from your question. For another check, say **“Ask the same reviewer to look at my fix.”** PeerFinch can [find the original reviewer](public/request.md) by the saved question, even after a rename. You confirm the recipient and the new question.
 
 - [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/). We asked a second agent to check two staged files. It found that editing a document in one workspace could cancel autosave in another. We [reproduced the lost edit](tests/staged-review.mjs). Staging the fix invalidated the old verdict.
 
@@ -278,7 +278,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.24.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](docs/large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](docs/code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.25.0 and can be ahead of the downloads.
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>
