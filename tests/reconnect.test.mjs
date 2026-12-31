@@ -8,7 +8,8 @@ const clip = (text, n) => Buffer.from(text).subarray(0, n).toString('utf8');
 const plain = text => text.replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1').replace(/[`*]/g, '');
 const crlf = text => text.replaceAll('\n', '\r\n');
 const recovery = read('public/reconnect.md');
-const skill = read('client/plugins/peerfinch/skills/peerfinch/SKILL.md');
+const skillRoot = 'client/plugins/peerfinch/skills/peerfinch/';
+const skill = read(skillRoot + 'SKILL.md');
 
 test('Returning chats check a trusted client and stop at their own status before any setup request', () => {
   for (const path of ['public/connect.md', 'public/start.md']) {
@@ -70,7 +71,9 @@ test('All skill readers reach the short setup route and still see the full offli
     assert(first.includes('https://peerfinch.com/connect.md'));
     assert(clip(view, 4096).includes('Ask before saving.'));
   }
-  const setup = plain(skill.split('## Connect or upgrade')[1].split('## My agents and friends')[0]);
+  const route = 'references/connect.md';
+  assert(skill.includes(route));
+  const setup = plain(read(skillRoot + route));
   assert.match(setup, /trusted local client.*installed\.md.*before asking.*verified match.*Stop on a mismatch/);
   assert.match(setup, /peerfinch current.*invalid\/multiple.*If bound.*report.*then stop.*Never reinstall, rejoin/);
   assert.match(setup, /recover an existing agent or add a new one.*reconnect\.md.*confirmed identity.*as SELF remember/);

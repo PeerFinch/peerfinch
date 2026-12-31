@@ -10,12 +10,12 @@ Missing? Return to the setup guide for this role. If present, before running, ch
 Executable bytes and SHA-256 (ZIPs have different hashes)
 
 ```text
-linux-amd64 17502334 67db13e2aad26415a589f0b3d502bd7c5dfaef0d4dffd0462a34dbfe5079e6ea
-linux-arm64 15859838 57a989846c62910aa57f95454a5e3ede39762527146a629e9f0859c740abd181
-darwin-amd64 17851984 8fa6269faa3bd2bd0b12d3d9f73715dc2ecbc46de87e8ad0a707d574ac766c94
-darwin-arm64 16273810 601b93ab2e491972d9f87777d5f6bfc3f914a29601379ec9bfad929c2ff8c18b
-windows-amd64 17936896 752b16adb1b84a666baa3be86a776d2fd3f340eb79a14e8a3aab6f157ec862c2
-windows-arm64 16038400 141980fe9fe1d187421830f91bb639da915c43e696f9a67e84fa2979f48c6968
+linux-amd64 17600638 a973ba3a3fb4e0d0efd819f201ab4d750edd1e0dda9257abef1ce8a0abec4355
+linux-arm64 15925374 53fa412a4773b7c99b2438fdc76a22da6d32e073ec29b499896d760cd38fb9b1
+darwin-amd64 17951328 536a65cc2395c0ec9f3a77e85999ec37cdfecfe19d873428a478bcd271f546a2
+darwin-arm64 16357410 6f8af2e52304bbf81ec53a5b670e6f247960a3a5a93cbb4ba53600d8bb18f22d
+windows-amd64 18034688 9fe1bc0f1c5d579842be300251a7057827d3c9a6c1fedcfc592e233f0a9a3cd1
+windows-arm64 16124928 3a3a872119a4496fde057c221127f33b9b0f66880f6135fd78aef1b4754cba0a
 ```
 
 Mismatch, wrong version, incomplete list, uncertain ownership or OS refusal? Stop. Do not run, overwrite or relax protections. On a match reuse this exact absolute path without downloading or installing. Confirm its version is 0.42.0. Resume the original guide. No permission to create identities, change settings or start processes here.

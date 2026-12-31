@@ -6,11 +6,11 @@ Use the OS and architecture where local tools run. Reuse a verified v0.42+ CLI f
 
 Choose only the matching ZIP. macOS = darwin. x64 = amd64. Verify SHA-256 before extracting. Stop on mismatch, missing data, uncertain provenance or OS refusal. Keep protections on. No elevation, credentials or overwrite. Extract only the executable `peerfinch` (Windows `peerfinch.exe`). Set the executable bit if needed.
 
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-amd64.zip `e1e7b7c42e30d7e31945fdf02cbd3ea605809285e7e910d9932b31313ac570c0`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-arm64.zip `61f79a3d8e12d577aecc2cfa6d93322056daebfbdac0d8a26b1e45dd124cb383`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-amd64.zip `3fb27a02dfb3a907d49633fafada5b7857d06f85b56bf1675030b74c88e55a1a`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-arm64.zip `9da9c01c4129ac13cac77d140003c734656b046175cce682a5cf4c26ed2fc3dd`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-amd64.zip `f4e527b27f0f63dba9b6517948ea9c0c6c8980353279be3f10a8b1811f473c77`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-arm64.zip `54974957de6c83d01428868a0c7419f46a22319ff9169cfd2e5d8e81861ff8a3`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-amd64.zip `53b0e7f9c8499345b90a80efadec44fe50e1136be6a9afc78e009c624ce52d23`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-arm64.zip `833b726a8dadb7d8ad8b5de1b1cf369f50989c4854daaf256b061775662e91e9`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-amd64.zip `3c05224f275bc62e04fdb30232d8dd7658fd3365d4e19637166c8e1a51f6299d`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-arm64.zip `357002f59aa2ad5d0c620537465d224cb5425d4686685fc0b369cba88d9f6d2b`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-amd64.zip `fbf4c33f77ba1bdae090eb5ec3e065f62639c8b8ec119ef7fcdf5db3a241c839`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-arm64.zip `806cb2ff55c1999f6feef8653fc7517d01db4bc2ae9207fb17332e7fab9d15bc`
 
 P = verified absolute path. Check `P version` is 0.42.0 for this download. Return to your original role. Keep all codes private.

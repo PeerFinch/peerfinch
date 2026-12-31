@@ -17,3 +17,5 @@ a{color:inherit;text-decoration:none}button,select,input{font:inherit;color:inhe
 #patch-guide{color:var(--green);font-weight:650;white-space:nowrap;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#80b9a9}
 #patch-guide:hover{text-decoration-color:currentColor}
 @media(max-width:420px){.patch-case{font-size:13px}}
+.setup-help{font-size:14px;padding:6px 0;display:block;color:var(--green);width:fit-content;text-decoration:underline;text-underline-offset:3px}
+#quick-connect:not(:has(#first-status:not(:empty))) .setup-help,#connect-copied:empty+.setup-help{display:none}

@@ -8,6 +8,19 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+func openSingleLink(root *os.Root, name string, _ os.FileInfo) (*os.File, error) {
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	var info windows.ByHandleFileInformation
+	if windows.GetFileInformationByHandle(windows.Handle(f.Fd()), &info) != nil || info.NumberOfLinks != 1 {
+		f.Close()
+		return nil, errHandoffFile
+	}
+	return f, nil
+}
+
 func handoffDirectory() (string, string, error) {
 	folder, err := os.Open(".")
 	if err != nil {

@@ -312,3 +312,73 @@ func TestPatchFailureOutput(t *testing.T) {
 	refusePatch(t, result, "result", errPatchGit)
 	refusePatch(t, ask, "ask", errPatchGit)
 }
+
+func TestPatchDiscardCaptureAfterContention(t *testing.T) {
+	for _, op := range []string{"result", "reply", "read", "invite", "compare"} {
+		t.Run(op, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				read, result := askPatch(t, patchFixture(t))
+				in := result
+				switch op {
+				case "read":
+					in = read
+				case "reply":
+					in = readPatch(t, read)
+				case "result", "compare":
+					expectPatch(t, readPatch(t, read), patchResult{State: "answered"}, "reply")
+				}
+				_, workspace, err := handoffFolder()
+				must(t, err)
+				dir, err := patchDir(false)
+				must(t, err)
+				s := patchScope{workspace: workspace, actor: patchActor(), dir: dir, answer: patchAnswerCode(read.ReviewCode)}
+				before, err := s.selectRecord(t.Context(), op, patchSelection(in.Files), 0)
+				must(t, err)
+
+				// After authorizing, the second store lock comes after the Git
+				// read. Let that read finish, then restage during the lock wait.
+				unlock, err := patchLock(t.Context(), dir)
+				must(t, err)
+				done := make(chan patchCall, 1)
+				go func() {
+					value, err := s.afterSelection(t.Context(), op, in, before)
+					done <- patchCall{value, err}
+				}()
+				synctest.Wait()
+				stagedWrite(t, patchDoc, "different version\n")
+				stagedGit(t, "add", "--", patchDoc)
+				unlock()
+				out := <-done
+				must(t, out.err)
+				data, err := json.Marshal(out.result)
+				must(t, err)
+				if string(data) != `{"state":"changed"}` {
+					t.Fatal("old snapshot was used after waiting for a writer")
+				}
+				stagedWrite(t, patchDoc, "NO_EXPORT staged\n")
+				stagedGit(t, "add", "--", patchDoc)
+				current, err := s.load(t.Context(), op)
+				must(t, err)
+				if current != before {
+					t.Fatal("restoring the reviewed bytes revealed a stale claim or reply")
+				}
+			})
+		})
+	}
+}
+
+func TestPatchWaitLimitIncludesBusyWriter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, result := askPatch(t, patchFixture(t))
+		dir, err := patchDir(false)
+		must(t, err)
+		unlock, err := patchLock(t.Context(), dir)
+		must(t, err)
+		defer unlock()
+		start := time.Now()
+		_, err = invokePatch(t.Context(), result, "result", "--wait", "1")
+		if !errors.Is(err, context.DeadlineExceeded) || time.Since(start) != time.Second {
+			t.Fatal("a busy review store extended the requested wait")
+		}
+	})
+}

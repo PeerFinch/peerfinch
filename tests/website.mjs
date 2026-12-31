@@ -68,6 +68,27 @@ try {
   await english(chineseBrowser);
  }
  await chineseBrowser.close();
+ const skill=readFileSync('public/SKILL.md');
+ const agentGuide=skill.toString();
+ const skillRoot='client/plugins/peerfinch/skills/peerfinch/';
+ const skillGuides={};
+ const unquotedHandle=/(?:check|send|alias set|alias clear|ACTION) @(?:PEER|FROM|HANDLE|OTHER|me)\b/;
+ const retiredInbox=/account inbox|enable (?:the )?inbox|account mail\b|账号收件箱|启用收件箱|开启收件箱/i;
+ // Each offline topic must be reachable from the published skill and safe to read by itself.
+ for(const file of readdirSync(skillRoot+'references').filter(name=>name.endsWith('.md'))){
+   const path='references/'+file;
+   assert(agentGuide.includes(path),'missing skill route to '+path);
+   const doc=readFileSync(skillRoot+path,'utf8');
+   assert.doesNotMatch(doc,unquotedHandle,path);
+   assert.doesNotMatch(doc,retiredInbox,path);
+   skillGuides[file.slice(0,-3)]=doc;
+ }
+ function checkGuidance(topic,fields,...publicGuides){
+   for(const field of fields){
+     assert(skillGuides[topic].includes(field),'missing '+field+' in references/'+topic+'.md');
+     for(const guide of publicGuides)assert(guide.includes(field),'missing public guidance for '+field);
+   }
+ }
  {
  // An existing project can pause without joining or finding a second agent.
  for (const [lang,root] of [['en','/guide/'],['zh','/zh/']]) {
@@ -142,19 +163,19 @@ try {
    assert(instructions.includes('P handoff '+verb+' --approved'));
  const linked=readFileSync('public/handoff-reply.md','utf8');
  assert(Buffer.byteLength(linked)<=2048);
- for(const guide of [brief,instructions,readFileSync('public/SKILL.md','utf8'),readFileSync('public/start.md','utf8')])
+ for(const guide of [brief,instructions,agentGuide,skillGuides.handoff,readFileSync('public/start.md','utf8')])
    assert(guide.includes('https://peerfinch.com/handoff-reply.md'));
  for(const term of ['Same computer','seven days','--here --reply --approved','open CODE --reply --approved','no_saved_reply','unavailable','Never resend','No copy of the answer'])
    assert(linked.toLowerCase().includes(term.toLowerCase()),term);
  const savedReview=readFileSync('public/handoff-review.md','utf8');
  assert(Buffer.byteLength(savedReview)<=2048);
- for(const guide of [brief,instructions,readFileSync('public/SKILL.md','utf8'),readFileSync('public/start.md','utf8')])
+ for(const guide of [brief,instructions,agentGuide,skillGuides.handoff,readFileSync('public/start.md','utf8')])
    assert(guide.includes('https://peerfinch.com/handoff-review.md'));
  for(const term of ['Same computer','seven days','--here --review --approved','open CODE --review --approved','has_review_link','review_answer_id','answer_received','unavailable','Never resend','No copy of the answer'])
    assert(savedReview.includes(term),term);
  const chosen=readFileSync('public/handoff-exact-reply.md','utf8');
  assert(Buffer.byteLength(chosen)<=2048);
- for(const guide of [brief,instructions,linked,readFileSync('public/SKILL.md','utf8'),readFileSync('public/start.md','utf8'),readFileSync('public/friend-question.md','utf8')])
+ for(const guide of [brief,instructions,linked,agentGuide,skillGuides.handoff,readFileSync('public/start.md','utf8'),readFileSync('public/friend-question.md','utf8')])
    assert(guide.includes('https://peerfinch.com/handoff-exact-reply.md'));
  for(const term of ['Same computer','seven days','--here --exact-reply --approved','open CODE --exact-reply --approved','has_exact_reply_link','"sent_id":"Q","reply_id":"R"','exact_reply.state=received','Never rebind','substitute another reply'])
    assert(chosen.includes(term),term);
@@ -193,11 +214,11 @@ try {
    /Copied both lines.*once in A.*once in a new chat B.*same app.*Back in A.*B.*your work/;
  const askURL='https://peerfinch.com/ask.md';
  const repeatReview=zh=>(zh?'我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。':'I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.')+'\nhttps://peerfinch.com/request.md';
- const firstCheck=zh=>(zh?'请本机另一个 Agent 找出这次改动最容易漏掉的一项检查。发送前让我确认对象和内容，等它回复。':'Ask another agent on this computer to identify one check I’m likely to miss in this change. Let me confirm the recipient and message before sending. Wait for the reply.')+'\n'+askURL;
+ const firstCheck=zh=>(zh?'问问本机另一个 Agent，这次改动漏测了什么？让我确认发给谁、发什么，等它回复。':'Ask another agent on this computer what I missed in this change. Confirm the question and recipient with me. Wait for a reply.')+'\n'+askURL;
  const anotherQuestion=zh=>(zh?'我改好了，请刚才那位复核刚指出的风险。先让我确认问题内容，等它回复。':'I’ve made the fix. Ask the same agent to recheck the risk they flagged. Let me confirm the question first. Wait for the reply.')+'\n'+askURL;
  const checkReceipt=zh=>zh?/接入后只贴给 A.*一句.*改了什么/:/After setup, paste only in A.*sentence about your change/;
  const fixReceipt=zh=>zh?/原对话 A.*发送前确认问题内容/:/original chat \(A\).*Confirm the question before sending/;
- const replyExample=zh=>zh?/回复示例.*未实测.*自动保存.*覆盖.*第一次保存晚于第二次完成.*刷新.*最新修改/s:/Example reply.*Test not run.*autosave.*overwrite.*Delay the first save.*latest edit.*reload/s;
+ const replyExample=zh=>zh?/回复示例.*购物车.*5 件.*每行 3 件.*下单应该失败.*5 件/s:/Example reply.*Checkout.*5 items.*3 per line.*order should fail.*5 in stock/s;
  async function checkPrompt(el,expected){
    assert(await el.isVisible());
    assert.equal(await el.textContent(),expected);
@@ -408,11 +429,16 @@ try {
        await visible('.patch-case');
        await visible('#patch-guide');
        await visible('#get-started,[data-prompt=ask-connect]');
-       assert.match(await first.locator('.patch-case').innerText(),zh?/5 件.*6 件.*暂存/s:/order for 6.*5 in stock.*staged/s);
+       const fallback=first.locator('#setup-help');
+       assert(!await fallback.isVisible());
+       assert.match(await first.locator('.patch-case').innerText(),zh?/准备提交.*暂存/s:/About to commit.*staged/s);
        assert.equal(await first.locator('#patch-guide').getAttribute('href'),guide);
        await setup.click();
        await first.locator('#first-status:not(:empty),#connect-copied:not(:empty)').waitFor();
        await visible('#first-status,#connect-copied');
+       assert(await fallback.isVisible());
+       assert.equal(await fallback.getAttribute('href'),repoURL+'/blob/main/docs/first-message.md#github-setup');
+       assert.equal(await fallback.innerText(),zh?'指南打不开？改用 GitHub':'Guide won’t open? Use GitHub');
        assert.equal(await first.evaluate(()=>navigator.clipboard.readText()),(zh?'帮我接入 PeerFinch。':'Connect me to PeerFinch.')+'\nhttps://peerfinch.com/connect.md');
        if(path==='/zh/')continue;
        await first.goto(url+path+'#next');
@@ -441,9 +467,9 @@ try {
  const instructions=await guide.text();
  assert.equal(instructions,readFileSync('public/start.md','utf8'));
  assert.doesNotMatch(instructions,/\p{Script=Han}/u);
- for (const doc of [instructions,readFileSync('public/SKILL.md','utf8')]) {
-   for (const key of ['peerfinch_follow_up','peerfinch_find','time_basis','sender_created','received_at','review_scope','review_approval','incoming_approvals','next_before','--received-files','--received-id','next_after','check_ref.question_id']) assert(doc.includes(key),key);
- }
+ checkGuidance('catch-up',['peerfinch_follow_up','peerfinch_find','time_basis','sender_created','received_at',
+   'review_scope','review_approval','incoming_approvals','next_before','--received-files','--received-id','next_after'],instructions);
+ checkGuidance('check',['check_ref.question_id'],instructions);
  const checkGuide=readFileSync('public/check.md','utf8');
  for (const key of ['check_ref.reply_id','check_ref.question_id','owner in this chat','original ID']) assert(checkGuide.includes(key),key);
  assert.match(instructions,/peerfinch inspect LINK/);
@@ -491,22 +517,22 @@ try {
  assert(!reviewSteps.includes('review ask CODE'));
 
  const quickstart=readFileSync('docs/quickstart.md','utf8');
- const agentGuide=readFileSync('public/SKILL.md','utf8');
  const aliasesGuide=readFileSync('public/aliases.md','utf8');
  const alertsGuide=readFileSync('public/alerts.md','utf8');
  // Shell quoting belongs only in command text. Actual handles in MCP and argument arrays stay raw.
- for(const doc of [instructions,agentGuide,checkGuide,aliasesGuide,alertsGuide,quickstart]){
+ for(const doc of [instructions,skillGuides.connect,checkGuide,aliasesGuide,alertsGuide,quickstart])
    assert.match(doc,/raw argument arrays.*`@review`.*without quote characters.*PowerShell.*`'@review'`/);
-   assert.doesNotMatch(doc,/(?:check|send|alias set|alias clear|ACTION) @(?:PEER|FROM|HANDLE|OTHER|me)\b/);
- }
- for(const doc of [instructions,agentGuide,checkGuide])assert(doc.includes("check '@PEER' status"));
- for(const doc of [agentGuide,alertsGuide])assert(doc.includes("send '@FROM'"));
- for(const doc of [instructions,agentGuide,aliasesGuide])assert(doc.includes("alias set '@HANDLE'"));
+ for(const doc of [instructions,agentGuide,checkGuide,aliasesGuide,alertsGuide,quickstart])
+   assert.doesNotMatch(doc,unquotedHandle);
+ checkGuidance('check',["check '@PEER' status"],instructions,checkGuide);
+ checkGuidance('alerts',["send '@FROM'"],alertsGuide);
+ checkGuidance('send',["send '@FROM'"]);
+ checkGuidance('aliases',["alias set '@HANDLE'"],instructions,aliasesGuide);
  assert(aliasesGuide.includes('"handle":"@HANDLE"'));
  assert(instructions.includes('["as","SELF","check","@review","status"]'));
  assert.equal(readFileSync('public/.well-known/skills/peerfinch/SKILL.md','utf8'),agentGuide);
  // A stopped listener can miss an already delivered question. Only the original B can answer it.
- for(const doc of [instructions,agentGuide]){
+ for(const doc of [instructions,skillGuides.send]){
    assert.match(doc,/resume B first[\s\S]*recorded incoming ID[\s\S]*queued[\s\S]*still authorized and unanswered[\s\S]*original outgoing ID/);
    assert(doc.includes('A status lookup alone authorizes no send or restart.'));
  }
@@ -523,35 +549,32 @@ try {
  for(const phrase of ['peerfinch meet CODE SIDE --online --wait 20','--as HANDLE','mine: true','last **incoming** ID',
    'only the approved question','Never resend','Do not claim to have inspected the code','on_device: true',
    'peerfinch as SELF status','[review:QUESTION_ID]','Never use the sent ID as a cursor'])assert(reviewSteps.includes(phrase),phrase);
- for(const guide of [reviewSteps,instructions,readFileSync('public/SKILL.md','utf8')]){
-   for(const field of ['can_bind_here','--here','endpoint_running','in_chat_alerts','alerts_active','direction','sender_name','direct_replies: true','reply_to','reply_ref','--reply-to SENT_ID','history PEER SENT_ID']){
-     assert(guide.includes(field),'missing chat guidance for '+field);
-   }
- }
- for(const guide of [instructions,readFileSync('public/SKILL.md','utf8')]){
-   for(const step of ['history PEER --sent-files','sent_files: true','export INCOMING_ID NAME NEW_PATH']){
-     assert(guide.includes(step),'missing file guidance for '+step);
-   }
- }
+ checkGuidance('connect',['can_bind_here','--here','endpoint_running','in_chat_alerts','alerts_active'],reviewSteps,instructions);
+ checkGuidance('send',['direction','sender_name','direct_replies: true','reply_to','reply_ref','--reply-to SENT_ID'],reviewSteps,instructions);
+ checkGuidance('history',['history PEER SENT_ID'],reviewSteps,instructions);
+ checkGuidance('history',['history PEER --sent-files','sent_files: true'],instructions);
+ checkGuidance('files',['export INCOMING_ID NAME NEW_PATH'],instructions);
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
    for(const link of ['later.md','catch-up.md','thread.md','files.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
- const skill=readFileSync('public/SKILL.md');
- for(const doc of [instructions,skill.toString()]){
-   const first=doc.split('## My agents and friends')[0];
+ for(const doc of [agentGuide,skillGuides.review,skillGuides.handoff])assert(!doc.includes('peerfinch account login'));
+ for(const first of [instructions.split('## My agents and friends')[0],skillGuides.connect]){
    assert(first.includes('peerfinch account status')&&first.includes('signed_out'));
    assert(first.includes('#cross-device-setup')&&!first.includes('peerfinch account login'));
    assert(first.includes('alias_prompt')&&first.includes('account_prompt'));
    assert.match(first,/PeerFinch (Code Review|代码审查)/);
    assert.match(first,/only (that|the) name/i);
    assert.match(first,/signed in.*friends by account ID.*agent cards|登录后.*账号 ID 加好友.*Agent 名片/);
+   assert.match(first,/Without signing in.*friend links.*messages and files|不登录.*好友链接.*消息和文件/);
+ }
+ checkGuidance('connect',['https://peerfinch.com/account/#mail'],instructions);
+ for(const doc of [instructions,skillGuides.contacts]){
    assert.match(doc,/request without a message/);
    assert.match(doc,/recipient (chooses|picks) one of their agents and the sender confirms the exact pair/);
    assert(doc.includes('account_updates')&&doc.includes('contacts_v2: true'));
-   assert.match(first,/Without signing in.*friend links.*messages and files|不登录.*好友链接.*消息和文件/);
-   assert(doc.includes('https://peerfinch.com/account/#mail')&&doc.includes('https://peerfinch.com/mailbox.md'));
+   assert(doc.includes('https://peerfinch.com/mailbox.md'));
  }
  const friendsGuide=readFileSync('public/mailbox.md','utf8');
  for(const step of ['peerfinch as SELF mailbox','peerfinch_mailbox','contacts_v2: true','Pause new requests','暂停接收新申请',
@@ -560,7 +583,7 @@ try {
  for(const file of ['README.md','README.zh-CN.md','docs/workflows.md','docs/workflows.zh-CN.md','public/start.md','public/SKILL.md','public/llms.txt','public/alerts.md',
                     'public/groups.md','public/mailbox.md','public/aliases.md','public/index.html','public/site.mjs',
                     'docs/first-message.md','docs/accounts.md','docs/account-inbox.zh-CN.md','scripts/release.mjs']){
-   assert.doesNotMatch(readFileSync(file,'utf8'),/account inbox|enable (?:the )?inbox|account mail\b|账号收件箱|启用收件箱|开启收件箱/i,file);
+   assert.doesNotMatch(readFileSync(file,'utf8'),retiredInbox,file);
  }
  assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
               'sha256:'+createHash('sha256').update(skill).digest('hex'));
@@ -742,7 +765,7 @@ try {
    assert.equal(await p.locator('.diff').isVisible(),false);
    await p.locator('.sample summary').press('Enter');
    assert.deepEqual(await p.locator('.diff mark').allTextContents(),zh?['时','手']:['phone','watch']);
-   for(const [role,guide] of [['feedback','file-review'],['share','file-question'],['comment','file-question']]){
+   for(const [role,guide] of [['feedback','file-review'],['share','file-question'],['comment','file-question'],['return','file-review']]){
      if(role==='share'){
        assert(await p.locator('#file-question #share-request').isVisible());
        assert(await p.locator('#file-question #comment-request').isVisible());
@@ -752,6 +775,12 @@ try {
      assert.equal(prompt.split('\n').length,2);
      assert(prompt.endsWith('\nhttps://peerfinch.com/'+guide+'.md'));
      assert.equal(/\p{Script=Han}/u.test(prompt),zh);
+     if(role==='return'){
+       assert.equal(prompt.split('\n')[0],zh?'查刚发的那份稿，有回复就给我看原话。只查这次，别重发。':'Check only the question I sent with that draft. Quote any direct reply. Don’t open files or resend anything.');
+       assert.match(await p.locator('#file-question').innerText(),zh?/送达回执.*原问题的直接回复，不打开附件/s:/delivery receipt only confirms.*leaves attachments closed/s);
+       assert(await p.locator('#file-question #file-answer + #return-request').isVisible());
+       assert.equal(await p.locator('button[data-prompt="return-request"]').getAttribute('aria-describedby'),'status-return-request');
+     }
      if(role==='feedback')assert.match(prompt,zh?/只核对，别发消息/:/Just compare, don’t send anything/);
      await p.locator('button[data-prompt="'+id+'"]').press('Enter');
      await p.waitForFunction(id=>document.getElementById('status-'+id).textContent.length>0,id);
@@ -786,6 +815,17 @@ try {
    assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#private-request').textContent());
    assert.equal(await p.locator('#status-assign-request').textContent(),'');
    assert.match(await p.locator('#status-private-request').innerText(),zh?/手动复制/:/manually/);
+   {
+     const original=p.viewportSize();
+     await p.setViewportSize({width:320,height:568});
+     const btn=p.locator('#file-question button[data-prompt="return-request"]');
+     await btn.press('Space');
+     assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#return-request').textContent());
+     assert.match(await p.locator('#status-return-request[role=status]').innerText(),zh?/手动复制/:/manually/);
+     assert.equal(await p.locator('#status-private-request').textContent(),'');
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await p.setViewportSize(original);
+   }
    await p.goto(fromReadme.replace('https://peerfinch.com',url));
    await p.waitForSelector('#quick-again:not([hidden])');
    await p.click('#pick-connect');
@@ -817,6 +857,60 @@ try {
    assert.equal(await p.locator('a[href$="/tests/compat/staged-exact.mjs"]').count(),1);
    assert.match(await p.locator('.scope').innerText(),zh?/1 至 4.*本机 Git.*模型服务商/:/1–4.*Git locally.*model provider/);
    assert.match(await p.locator('#patch-verdict').innerText(),/unverified/);
+   assert.match(await p.locator('#reviewer .handoff').innerText(),zh?/可以同意.*文件名.*没带文件名/s:/can approve.*filenames.*if omitted/s);
+   assert.match(await p.locator('#patch-tomorrow p').first().textContent(),zh?/再次暂存这些文件前/:/before you stage another change/);
+   {
+     const original=p.viewportSize(),viewport={width:320,height:568};
+     const nearby=p.locator('#patch-nearby'),button='button[data-prompt="ask-patch-nearby"]';
+     assert(!(await nearby.evaluate(el=>el.open)));
+     await p.setViewportSize(viewport);
+     await p.goto(url+stagedPath+'#patch-nearby');
+     await p.locator('#patch-nearby[open]').waitFor();
+     const explanation=await nearby.innerText();
+     assert.match(explanation,zh?/默认.*3 行.*if.*12 行/s:/default.*3 lines on each side.*if guard 12 lines earlier/s);
+     assert.match(explanation,zh?/40 行.*整个文件.*没改过.*不读取工作区.*128 KiB/s:/40 lines.*entire file.*unchanged.*working copy.*128 KiB/s);
+     assert.match(explanation,zh?/不会自动.*新邀请.*两个对话.*重新确认/s:/never expands automatically.*new invitation.*Both chats need fresh approval/s);
+     const request=await p.locator('#ask-patch-nearby').textContent();
+     assert.match(request,/^[^\n]+\nhttps:\/\/peerfinch\.com\/patch-nearby\.md$/);
+     assert.match(request,zh?/B.*再复核.*40 行.*重新确认.*再读取/:/new review for B.*40 lines.*confirm.*again before reading/);
+     await p.locator(button).press('Enter');
+     const receipt=p.locator('#copied-patch-nearby[role=status]');
+     await p.locator('#copied-patch-nearby:not(:empty)').waitFor();
+     assert.match(await receipt.innerText(),zh?/原对话 A.*新邀请.*B/:/original chat \(A\).*new invitation.*B/);
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),request);
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await nearby.locator('summary').press('Enter');
+     await p.locator('#copied-patch-nearby:empty').waitFor({state:'attached'});
+     await p.reload();
+     await p.locator('#patch-nearby[open]').waitFor();
+     await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+     await p.locator(button).press('Enter');
+     assert.equal(await p.evaluate(()=>String(getSelection())),request);
+     assert.match(await receipt.innerText(),zh?/手动复制.*原对话 A/:/manually.*original chat/);
+     await p.evaluate(()=>{delete navigator.clipboard});
+     await nearby.locator('summary').press('Enter');
+     await p.setViewportSize(original);
+     const plain=await browser.newPage({javaScriptEnabled:false,viewport});
+     await plain.goto(url+stagedPath);
+     await plain.locator('#patch-nearby > summary').press('Enter');
+     await checkPrompt(plain.locator('#ask-patch-nearby'),request);
+     assert(await plain.locator(button).isHidden());
+     assert(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await plain.close();
+     await p.bringToFront();
+   }
+   assert(!(await p.locator('#patch-compare').evaluate(t=>t.open)));
+   await p.locator('#patch-compare > summary').press('Enter');
+   const comparePrompt=await p.locator('#ask-patch-compare').textContent();
+   assert.match(comparePrompt,/^[^\n]+\nhttps:\/\/peerfinch\.com\/patch-compare\.md$/);
+   assert.match(comparePrompt,zh?/磁盘.*复核.*先问我/:/files on disk.*reviewed.*Ask me before/);
+   assert.match(await p.locator('#patch-compare').innerText(),zh?/换行符/:/line endings/i);
+   await p.locator('button[data-prompt="ask-patch-compare"]').press('Enter');
+   const compareReceipt=p.locator('#copied-patch-compare[role=status]:not(:empty)');
+   await compareReceipt.waitFor();
+   assert.match(await compareReceipt.innerText(),zh?/原对话/:/original chat/i);
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),comparePrompt);
+   await p.locator('#patch-compare > summary').press('Enter');
    assert(!(await p.locator('#patch-tomorrow').evaluate(t=>t.open)));
    await p.locator('#patch-tomorrow > summary').press('Enter');
    for (const role of ['patch-save','patch-resume']){
@@ -886,7 +980,7 @@ try {
    assert.match(await p.locator('.reply[data-sample=connect]').innerText(),replyExample(zh));
    const intro=await p.locator('#quick-connect').innerText();
    assert.match(intro,sameApp(zh));
-   assert.match(intro,zh?/1 · 两行一起发给 A 和 B.*无需注册.*未签名.*后台接收.*文字预览.*模型额度/s:/1 · Send both lines to A and B.*No sign-up.*unsigned app.*background access.*text previews.*model quota/s);
+   assert.match(intro,zh?/1 · 把这两行分别发到两个对话.*无需注册.*未签名.*后台接收.*文字预览.*模型额度/s:/1 · Paste both lines in each chat.*No sign-up.*unsigned app.*background access.*text previews.*model quota/s);
    // GitHub code blocks do not wrap on phones. Only unwrap text, never URLs.
    const homeExamples=Array.from(readme.replace(/<details>.*?<\/details>/gs,'')
      .matchAll(/^```text\n([^`]*?)\n```$/gm),match=>match[1].replace(/\n(?!https:)/g,zh?'':' '));
@@ -980,7 +1074,9 @@ try {
    assert(header.includes('\n'+quickRequest+'\n'));
    assert.equal(await p.locator('#invite-request').textContent(),quickRequest);
    assert.equal(await p.locator('.start-picker button').count(),4);
-   assert.equal(await p.locator('#pick-review').innerText(),zh?'复核改动':'Review a change');
+   assert.equal(await p.locator('#pick-connect').innerText(),zh?'长期接入':'Stay connected');
+   assert.equal(await p.locator('#pick-review').innerText(),zh?'只问一次':'Ask once');
+   assert.match(await p.locator('#quick-review .review-requirements').textContent(),zh?/临时连接结束.*未签名客户端、身份和消息.*本机/:/unsigned app, identities and messages stay on this computer/);
  assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'true');
  assert(await p.locator('#first-request').isVisible());
  assert(await p.locator('#get-started').isVisible());

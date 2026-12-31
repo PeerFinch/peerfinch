@@ -1,8 +1,6 @@
 # Your first conversation · 第一次对话
 
-[Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/zh/) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
-
-[Switch chats · No installation](resume-project.md) · [不用安装，换个对话接着做](resume-project.md#换工具或下班时)
+[Can’t reach peerfinch.com? · 官网打不开时用 GitHub](first-message.md#github-setup)
 
 ## Connect two chats · 让两个对话连起来
 
@@ -33,6 +31,10 @@ The answer comes back to the first chat. **No reply yet?** In the other chat, sa
 回答会回到第一个对话。**没看到回复？** 在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」回到原对话说「查一下文件上传那条问题的回复，别重发。」[开启对话内提醒](alerts.md)。
 
 [If the site won’t open, use the latest GitHub release · 官网打不开时，按 GitHub 最新正式版的指引接入](first-message.md#github-setup)
+
+[Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/zh/) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
+
+[Switch chats · No installation](resume-project.md) · [不用安装，换个对话接着做](resume-project.md#换工具或下班时)
 
 ## Turn two answers into test cases · 追问后整理成用例
 

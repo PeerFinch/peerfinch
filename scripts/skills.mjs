@@ -29,6 +29,17 @@ const files = {
   }),
   'public/.well-known/skills/peerfinch/SKILL.md': doc,
 };
+// The CLI and plugins can consult these same short guides without network access.
+// Never embed setup manifests or hashes of the program that contains them.
+const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
+const mirrored = [
+  'again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
+  'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-nearby', 'patch-review',
+  'patch-tomorrow', 'reconnect', 'send-approval',
+];
+for (const topic of mirrored) {
+  files[references + topic + '.md'] = readFileSync('public/' + topic + '.md', 'utf8');
+}
 for (const [file, content] of Object.entries(files)) {
   if (process.argv.includes('--write')) {
     mkdirSync(dirname(file), { recursive: true });

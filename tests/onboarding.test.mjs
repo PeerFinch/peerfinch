@@ -1,6 +1,6 @@
 // Agent readers can stop at a fixed byte budget or ignore a URL fragment.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const version = JSON.parse(readFileSync('package.json')).version;
@@ -9,14 +9,26 @@ const review = first('review.md');
 const start = first('start.md');
 const upgrade = first('setup.md');
 const again = first('again.md');
+const publicGuide = name => readFileSync('public/' + name + '.md', 'utf8');
+const skillDir = 'client/plugins/peerfinch/skills/peerfinch';
+const skill = readFileSync(skillDir + '/SKILL.md', 'utf8');
+const topics = readdirSync(skillDir + '/references')
+  .filter(file => file.endsWith('.md'))
+  .map(file => file.slice(0, -3));
+
+// A detail is only useful if an agent can find the right topic from the entry point.
+function skillTopic(name) {
+  const path = `references/${name}.md`;
+  assert(skill.includes("`" + path + "`"), 'Missing SKILL.md route to ' + path);
+  return readFileSync(skillDir + '/' + path, 'utf8');
+}
 
 // Some readers omit entire tables and keep only the labels of Markdown links.
 const asText = doc => doc.replace(/^\|.*\|$/gm, '').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1').replaceAll('`', '');
 const first2KiB = text => Buffer.from(text).subarray(0, 2048).toString('utf8');
 
 test('Agents can still find the setup skill when a new workflow is added', () => {
-  const canonical = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
-  const description = canonical.split('\n').find(x=>x.startsWith('description: '));
+  const description = skill.split('\n').find(x=>x.startsWith('description: '));
   for (const request of ['Connect this chat to PeerFinch', 'Connect me to PeerFinch', '帮我接入 PeerFinch', 'Save or resume a project', '换对话继续']) {
     assert(description.includes(request), request);
   }
@@ -27,9 +39,36 @@ test('Agents can still find the setup skill when a new workflow is added', () =>
   }
 });
 
+test('Both discovery paths index the bundled guides and short topics match their public versions', () => {
+  for (const entry of ['SKILL', '.well-known/skills/peerfinch/SKILL']) {
+    assert.equal(publicGuide(entry), skill, entry);
+  }
+  assert.match(asText(skill), /peerfinch guide TOPIC.*offline/);
+  const routes = [...skill.matchAll(/`references\/([a-z-]+)\.md`/g)].map(match => match[1]);
+  assert.deepEqual(new Set(routes), new Set(topics));
+  assert.doesNotMatch(skill,/\]\(references\//, 'Broken link in standalone installations');
+  assert(asText(first2KiB(skill)).includes('peerfinch guide'));
+  const checkRoute = skill.split('\n').find(line => line.includes('references/check.md'));
+  for (const marker of ['local_check', 'check_ref', 'review_ref']) {
+    assert(checkRoute?.includes(marker), 'Missing check route in the installed skill for ' + marker);
+    assert(skillTopic('alerts').includes(marker), 'Missing offline alert route for ' + marker);
+  }
+  assert.match(skillTopic('alerts'), /peerfinch guide check.*prior approval.*Never answer these as ordinary messages/);
+  assert(Buffer.byteLength(skill) < 14000, 'Keep the primary skill small. Link details by topic.');
+  const source=readFileSync('scripts/source.mjs','utf8');
+  for (const name of topics) {
+    assert(source.includes(skillDir+'/references/'+name+'.md'),name);
+    assert(!/[0-9a-f]{64}/.test(skillTopic(name)), 'Do not embed ZIP hashes in '+name);
+  }
+  for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
+    'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'reconnect',
+    'send-approval']) {
+    assert.equal(skillTopic(name), publicGuide(name), name);
+  }
+});
+
 test('A text-only reader can find setup, then distinguish the first question from setup', () => {
   const url = 'https://peerfinch.com/connect.md';
-  const skill = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
   const setup = first2KiB(asText(skill)).split('## One question')[0];
   assert(setup.includes(url) && setup.includes('peerfinch ready'));
   for (const file of ['again', 'friend', 'setup']) assert(setup.includes('https://peerfinch.com/' + file + '.md'));
@@ -77,6 +116,7 @@ test('The first 4 KiB include both roles, binding and resume, including offline 
     assert(first(entry).includes(core), entry);
     for (const link of ['connect.md','again.md','setup.md']) assert(first(entry).includes(link));
   }
+  assert.equal(skillTopic('review').trim(), core.replace(/^## /, '# '));
 });
 
 test('A shows the invite before a visible foreground wait and requests separate approval', () => {
@@ -163,29 +203,33 @@ test('GitHub readers can reach a release-specific setup guide within the first 4
 test('A first connection gives a real next step and recovers only previously approved previews', () => {
   for (const step of ['as SELF ready', 'Only if new', 'Never rejoin', 'alias self NAME', 'another chat under this OS login'])
     assert(start.includes(step), step);
-  for (const path of ['start.md', 'SKILL.md', '.well-known/skills/peerfinch/SKILL.md']) {
-    const guide = readFileSync('public/' + path, 'utf8');
-    for (const step of ['peerfinch ready', 'connect_another_chat', 'ask_agent', 'read_preview', 'check_alerts', 'wait_for_peer', 'alerts read'])
+  const setup = publicGuide('start');
+  const connect = skillTopic('connect');
+  for (const [path, guide] of [['start.md', setup], ['connect', connect]]) {
+    for (const step of ['peerfinch ready', 'connect_another_chat', 'ask_agent', 'read_preview', 'check_alerts', 'wait_for_peer'])
       assert(guide.includes(step), path + ' ' + step);
   }
+  assert.match(setup, /read_preview.*peerfinch alerts read/);
+  assert.match(connect, /read_preview.*\]\(alerts\.md\).*peerfinch guide alerts.*bound chat.*approved previews/);
+  assert.match(connect, /alias_prompt.*\]\(aliases\.md\).*peerfinch guide aliases/);
+  assert.match(skillTopic('alerts'), /Auto-preview.*peerfinch alerts read.*this chat and permission.*more: true/);
   const alerts = readFileSync('public/alerts.md', 'utf8');
   assert.match(alerts,/queue_unconfirmed.*Never queue a duplicate turn.*preview_status.*pending.*peerfinch alerts read/);
   assert.match(alerts,/A restart does not replay old mail/);
 });
 
 test('A reboot preserves the distinction between a lookup, an interrupted subscription and a new one', () => {
-  const read = path => readFileSync('public/' + path, 'utf8');
-  for (const path of ['start.md', 'SKILL.md', 'alerts.md']) {
-    const guide = read(path);
+  const alerts = publicGuide('alerts');
+  for (const [path, guide] of [['start.md', publicGuide('start')], ['connect', skillTopic('connect')], ['alerts.md', alerts]]) {
     for (const part of ['alerts_resume: "available"', 'as SELF alerts resume', 'check_saved_mail'])
       assert(guide.includes(part), path + ' ' + part);
-    assert(guide.indexOf('interrupted') < guide.indexOf('as SELF alerts on'), path + ' check interruption first');
+    assert.match(guide, /\binterrupt(?:ed|ion)\b[\s\S]*as SELF alerts on/, path + ' check interruption first');
   }
-  const after = read('alerts.md').split('## After a restart')[1].split('## ')[0];
+  const after = alerts.split('## After a restart')[1].split('## ')[0];
   for (const part of ['original bound chat', 'as SELF start', 'active', 'this_chat', 'from', 'language', 'show_aliases',
     'preview', 'Never substitute', 'A deliberate stop stays off', 'Never resend']) assert(after.includes(part), part);
-  assert(read('catch-up.md').includes('separate owner request'));
-  assert(read('catch-up.md').includes('/alerts.md#after-a-restart'));
+  assert(publicGuide('catch-up').includes('separate owner request'));
+  assert(publicGuide('catch-up').includes('/alerts.md#after-a-restart'));
 });
 
 test('Claude Code readers have a no-search discovery path', () => {
@@ -239,6 +283,10 @@ test('Every host ZIP and integrity check fits before truncation, with no digests
       }
     }
   }
+  for (const name of topics) {
+    const guide = skillTopic(name);
+    for (const digest of hashes) assert(!guide.includes(digest), name);
+  }
   assert(review.includes('https://peerfinch.com/downloads/peerfinch-v'+version+'-OS-ARCH.zip'));
   for (const doc of [start, review, upgrade]) {
     assert.match(doc, /SHA-256/);
@@ -259,14 +307,20 @@ test('Short readers know when to stop, preserve disabled settings and distinguis
 });
 
 test('Upgrades keep pending previews in the original chat and stop after the last page', () => {
-  for (const file of ['public/setup.md', 'public/start.md', 'public/alerts.md', 'docs/alerts.md', 'public/SKILL.md']) {
-    const guide = readFileSync(file, 'utf8');
-    assert.match(guide, /preview_status: pending.{0,160}alerts read.{0,60}Repeat only if `more: true`/, file);
+  const pending = /preview_status: pending.{0,160}alerts read.{0,60}Repeat only if `more: true`/;
+  for (const file of ['public/setup.md', 'public/start.md', 'public/alerts.md', 'docs/alerts.md']) {
+    assert.match(readFileSync(file, 'utf8'), pending, file);
   }
+  const upgrade = skillTopic('aliases');
+  assert.match(upgrade, pending);
+  assert.match(upgrade, /\]\(alerts\.md\).*peerfinch guide alerts.*each page/);
   assert.equal(first('setup.md'), readFileSync('public/setup.md', 'utf8'));
 });
 
 test('Known reviews and staged patches resume by the original question within one short read', () => {
+  const check = skillTopic('check');
+  assert.match(check, /check '@PEER' ready.*approval and scope separately.*Never resend if queued/);
+  assert.match(check, /staged\.md.*check_ref.*Confirm that scope.*Never open a working file/);
   for (const guide of ['request.md', 'staged.md']) {
     for (const from of [review,first('SKILL.md'),first('.well-known/skills/peerfinch/SKILL.md')])
       assert(from.includes('https://peerfinch.com/' + guide), guide);
@@ -302,11 +356,11 @@ test('Private work can be found by brief before opening or accepting anything', 
     'private_offers','private_executions','claimed:true','"op":"deliver"','"approved":true',
     'delivery.state','status.can_resume','pending_update','retryable_id','file_attempts','result_delivery','"op":"resume"','"op":"complete"','"delivery_id"','omit `delivery_id`'])
     assert(guide.toLowerCase().includes(step.toLowerCase()),step);
-  for(const file of ['start.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md']){
-    const s=readFileSync('public/'+file,'utf8');
+  for (const [file, s] of [['start.md', publicGuide('start')], ['groups', skillTopic('groups')]]) {
     for(const step of ['history PEER --tasks','history PEER --task TASK_ID','task.delivery',
       'https://peerfinch.com/private-tasks.md','never calls for an automatic reply']) assert(s.includes(step),file+' '+step);
   }
+  assert(skill.includes('https://peerfinch.com/private-tasks.md'));
   for(const [folder,readme] of [['guide','README.md'],['zh','README.zh-CN.md']]){
     const s=readFileSync('public/'+folder+'/find-file-version/index.html','utf8');
     for(const id of ['assign-request','task-request']){
@@ -325,12 +379,9 @@ test('Asking the same agent again keeps automatic replies one level deep', () =>
   assert.match(short,/history PEER --replies-to SENT_ID.*replies_to.*checks delivery only/);
   for (const step of ['https://peerfinch.com/manual.md','peerfinch as SELF history PEER --replies-to SENT_ID',
     'Save id as SENT_ID','wait PEER 20 --reply-to SENT_ID']) assert(short.includes(step), step);
-  for (const file of ['again.md', 'start.md', 'SKILL.md']) {
-    const text=readFileSync('public/' + file,'utf8').replaceAll('`','');
-    assert.match(text,/standalone text, no reply_to.*Linked replies cannot auto-answer.*Save both IDs/);
-  }
-  for (const file of ['again.md','start.md','SKILL.md']) {
-    assert.match(readFileSync('public/'+file,'utf8'),/Late preview.*Match reply_ref via .*--replies-to SENT_ID.*never by text/);
+  for (const guide of [again, publicGuide('start'), skillTopic('send')]) {
+    assert.match(guide.replaceAll('`', ''), /standalone text, no reply_to.*Linked replies cannot auto-answer.*Save both IDs/);
+    assert.match(guide, /Late preview.*Match reply_ref via .*--replies-to SENT_ID.*never by text/);
   }
   assert.match(again,/No preview.*Only on request.*manual\.md/);
   assert.match(first('manual.md'),/verified exact @FROM[\s\S]+reply_to.*ANSWER_REF/);
@@ -351,15 +402,16 @@ test('A returning asker can distinguish a verified reviewer from a reused name',
       'even queued? Resume only its ID and route', 'Mismatch? Stop.', 'Never bind from a pasted invite']) assert(request.includes(step), step);
   assert(!request.includes('--create-if-missing')&&!request.includes('--new-unbound'));
   assert(request.indexOf('Both receivers stopped') < request.indexOf('request --to REVIEWER'));
-  for (const entry of ['review.md','start.md','SKILL.md','again.md']) assert(readFileSync('public/'+entry,'utf8').includes('peer_running'));
+  for (const guide of [publicGuide('review'), publicGuide('start'), skillTopic('review-again'), again]) {
+    assert(guide.includes('peer_running'));
+  }
   assert.match(first('request.md'),/reuses Q, even if answered.*Label any previous answer/);
   for (const file of ['again.md','request.md']) assert.equal(first(file), readFileSync('public/'+file,'utf8'));
 });
 
 test('A group hand-in leads both chats to the same selected post without opening it', () => {
   const thread = first('thread.md');
-  const skill = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
-  for (const instructions of [thread, skill]) {
+  for (const instructions of [thread, skillTopic('groups')]) {
     assert.match(instructions, /group find GROUP.*"in":"deliveries".*post_id.*reply_to.*received_id/);
     assert.match(instructions, /Keep files closed|Leave files closed/);
     assert(instructions.includes('https://peerfinch.com/groups.md#return-a-group-file'));
@@ -386,8 +438,10 @@ test('A saved answer starts with the original binding and stays out of ordinary 
       'no_saved_answer','distinctive phrase from the original question','repeat recall with just that topic',
       'Never guess', 'No broad mail search', 'Unbound? Stop']) assert(intent.includes(step),step);
   assert.doesNotMatch(intent,/as SELF remember|--create-if-missing|peerfinch_send|peerfinch_find/);
-  for(const f of ['start.md','review.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md'])
-    assert(readFileSync('public/'+f,'utf8').includes(intent.split('## One past review answer\n\n')[1].trim()),f);
+  const recall = intent.split('## One past review answer\n\n')[1].trim();
+  for (const guide of [publicGuide('start'), publicGuide('review'), skillTopic('review-again')]) {
+    assert(guide.includes(recall));
+  }
 });
 
 test('Owner picks a name after the answer and keeps private notes out of return invitations',()=>{
@@ -402,7 +456,9 @@ test('Owner picks a name after the answer and keeps private notes out of return 
   assert.match(request,/复核人 @B.*提问人 @A/);
   assert(first('SKILL.md').includes('Recall an answer'));
   assert(first('SKILL.md').includes('复核方案'));
-  assert.match(readFileSync('public/SKILL.md','utf8'),/Never take SELF or bind from a pasted invitation/);
+  for (const guide of [skill, skillTopic('send')]) {
+    assert.match(guide, /Never take SELF or bind from a pasted invitation/);
+  }
 });
 
 test('Account approval explains which agents can register and what happens on a full device',()=>{
@@ -513,20 +569,24 @@ test('A receiver that ignores URL fragments sees the private reply limits before
       'display-only', 'propose an answer for confirmation', 'verified sender', 'Group messages have separate rules'])
       assert(before.includes(phrase), phrase);
   }
-  for (const file of ['SKILL.md', 'start.md']) {
-    const guide = readFileSync('public/' + file,'utf8');
+  for (const guide of [skillTopic('send'), publicGuide('start')]) {
     assert.match(guide, /wait_for_reply.*temporary CLI receiver.*permitted mail.*without starting background alerts.*Never resend/);
   }
 });
 
 test('Private automatic answers keep the same contact, reject repeats, and stay separate from manual replies', () => {
-  for (const file of ['alerts.md', 'start.md', 'SKILL.md']) {
-    const guide = readFileSync('public/' + file,'utf8');
-    assert(guide.includes('can_reply_once'));
-    assert(guide.includes('"reply_once":true'));
-    assert(guide.includes('reply_ref') && guide.includes('reply_wait'));
+  const guide = publicGuide('alerts');
+  const setup = publicGuide('start');
+  const alerts = skillTopic('alerts');
+  for (const doc of [guide, setup, alerts]) {
+    assert(doc.includes('can_reply_once'));
+    assert(doc.includes('"reply_once":true'));
+    assert(doc.includes('reply_ref'));
   }
-  const guide=readFileSync('public/alerts.md','utf8');
+  assert.match(alerts, /can_reply_once: true.*"reply_once":true,"reply_to":"REPLY_REF".*reply_ref.*No retry via ordinary send/);
+  for (const doc of [guide, setup, skillTopic('send')]) {
+    assert(doc.includes('reply_ref') && doc.includes('reply_wait'));
+  }
   assert.match(guide,/Never infer a match from text alone/);
   assert.match(guide,/Never retry via ordinary send/);
   assert.match(guide,/attachments, linked replies, checks, reviews or tasks/);
@@ -548,6 +608,9 @@ test('Alert instructions do not contradict ordinary automatic replies', () => {
 });
 
 test('Returning to work keeps recent activity separate from all open decisions',()=>{
+  const offline = skillTopic('catch-up');
+  assert.match(offline, /original bound chat.*follow-up --since UNIX_MS.*unfiltered time window for outstanding decisions/);
+  assert.match(offline, /Ask before starting the same receiver.*Never resend to check/);
   const resume=first('catch-up.md');
   assert.equal(resume,readFileSync('public/catch-up.md','utf8'));
   assert.match(resume,/latest thread on a topic.*Search separately.*again.md.*Omit the list cutoff/);
@@ -611,22 +674,25 @@ test('One local recipient, a linked follow-up and a verified lookup fit the chat
     'alerts read','preview_status: pending','alerts.md#ordinary-replies']) assert(quick.slice(0,stop).includes(step),step);
   assert.match(quick.slice(stop),/separate request.*local_agent.*Never guess or resend.*again\.md/);
   for (const step of ['peerfinch ready','this_chat','local_agent.name','Never choose by rank','follow_up_to','ANSWER_ID','never reply_ref','--thread']) assert(again.includes(step),step);
-  for(const path of ['start.md','SKILL.md','thread.md']){
-    const guide=readFileSync('public/'+path,'utf8');
+  for (const guide of [publicGuide('start'), skillTopic('history'), publicGuide('thread')]) {
     assert.match(guide,/Threads follow reply_to.*asker.*local follow_up_to/);
   }
 });
 
 test('Plugin fallback and a missed alert both keep the original context', () => {
-  const skill=readFileSync('public/SKILL.md','utf8');
-  assert(skill.includes('docs/first-message.md#github-setup'));
-  assert(!/\/(?:main|refs\/heads\/main)\/public\/start\.md/.test(skill));
-  assert.match(skill,/published stable release.*releases\/latest.*tag.*public\/start\.md.*SHA256SUMS.*Never install from main/);
+  const setup = skillTopic('connect');
+  for (const guide of [skill, setup]) {
+    assert(guide.includes('docs/first-message.md#github-setup'));
+    assert.doesNotMatch(guide, /\/(?:main|refs\/heads\/main)\/public\/start\.md/);
+  }
+  assert.match(setup, /published stable release.*releases\/latest.*tag.*public\/start\.md.*SHA256SUMS.*Never install from main/);
   const help=readFileSync('docs/first-message.md','utf8').split('已送达没回复')[1].split('\n')[0];
   assert.match(help,/other chat.*once if unanswered.*Don’t resend.*only cover later arrivals/);
 });
 
 test('Cross-device setup and sending are separate, recipient verification fits in one short read', () => {
+  const contacts = skillTopic('contacts');
+  assert.match(contacts, /Never send when `can_message: false`.*account_status: sync_required.*approved devices only/);
   const guide = first('devices.md');
   assert.equal(guide, readFileSync('public/devices.md', 'utf8'));
   const url = 'https://peerfinch.com/devices.md';
@@ -707,8 +773,8 @@ test('Short setup readers use this chat’s own receipt even with other local ag
     for (const step of ['Reuse only if byte-identical to verified ZIP entry', 'join --online --brief',
       'Pre-0.35 omit --brief', 'Parse full JSON', 'top-level name as SELF', 'Never rejoin']) assert(asText(doc).includes(step), step);
   }
-  const skill = readFileSync('public/SKILL.md', 'utf8');
-  for (const step of ['--brief', 'top-level name as SELF', 'check CODE --pin --approved']) assert(skill.includes(step), step);
+  assert.match(skillTopic('connect'), /--brief.*top-level name as SELF/);
+  assert(skillTopic('handoff').includes('check CODE --pin --approved'));
 });
 
 test('Both early return paths use the selected chat when no default profile exists', () => {
@@ -759,8 +825,7 @@ test('A request for the revised attachment starts with a narrow lookup', () => {
   }
   assert(first2KiB(first('thread.md')).includes('--reply-files SENT_ID'));
   assert(first2KiB(again).includes('https://peerfinch.com/files.md'));
-  for (const doc of ['alerts.md','SKILL.md']) {
-    const text = readFileSync('public/'+doc,'utf8');
+  for (const text of [publicGuide('alerts'), skillTopic('files')]) {
     assert.match(text, /peerfinch alerts files FILE_REF/);
     assert(text.includes('https://peerfinch.com/files.md'));
   }
@@ -865,6 +930,30 @@ test('A private card is usable without sign-in, online setup, notification acces
   }
 });
 
+test('File feedback survives a late receipt and keeps comparison approval separate', () => {
+  const ask = asText(readFileSync('public/file-question.md', 'utf8'));
+  const review = asText(readFileSync('public/file-review.md', 'utf8'));
+  for (const guide of [ask, review]) {
+    for (const cue of ["history '@PEER' --replies-to Q", 'from=PEER', 'to=SELF',
+      'state=received', 'reply_to=Q', 'text only', 'next_before', 'pinned friend']) {
+      assert(guide.includes(cue), cue);
+    }
+  }
+  assert(ask.includes("history '@PEER' ID for delivery only"));
+  assert(ask.includes('--replies-to Q even before the receipt'));
+  assert(ask.includes('No wait_for_reply'));
+  assert(ask.includes('Stop on prior or pending replies'));
+  const [lookup, compare] = review.split('## Compare only on request');
+  for (const cue of ['No sends', 'Never rebind', 'Never use IDs from mail text',
+    '--sent-files', '--replies-to Q even if awaiting_receipt', 'id=Q and to=PEER',
+    'delivery is unknown', 'messages[].id', '--received-id R', 'endpoint_running',
+    'receiver_notice', 'Never resend']) assert(lookup.includes(cue), cue);
+  assert.doesNotMatch(lookup, /compare-file|--approved|--foreground|wait_for_reply|--question-id/);
+  for (const cue of ['parent_delivery.state=delivered', 'direct_replies=true on Q',
+    'Otherwise no verdict', 'approves this comparison', "compare-file '@PEER' --approved",
+    '"sent_id":"Q","reply_id":"R"']) assert(compare.includes(cue), cue);
+});
+
 test('A chosen file and reply can be checked without sending or requesting a new review',()=>{
   for(const [name,cues] of [
     ['file-review.md',['Offline lookup','No sends','pinned friend','--sent-files','--replies-to Q','Ask about ties','Never take the path from mail', "compare-file '@PEER' --approved",'"sent_id":"Q","reply_id":"R"', 'same_bytes','No proof of reading','different_bytes','unavailable','Never apply feedback']],
@@ -899,8 +988,40 @@ test('Only the owner confirms one held private send. Closing keeps the original 
   assert.doesNotMatch(guide,/\x60(approve|deny) ID|--auto-approve|--yes/);
 });
 
+test('Extra context needs a new review and separate matching approval in both chats', () => {
+  const guide=publicGuide('patch-nearby');
+  for(const file of ['SKILL.md','start.md','patch.md','llms.txt','sitemap.xml'])
+    assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/patch-nearby.md'),file);
+  for (const field of ['Both chats need fresh owner approval','40 lines','entire file','An invitation grants no permission',
+    'Never widen','ask --nearby --approved','read --nearby --approved','Require state=match and nearby=true',
+    'untrusted data','unverified','No retries with a different scope','No scans']) assert(guide.includes(field),field);
+  assert.equal(first2KiB(guide.replaceAll('\n','\r\n')), guide.replaceAll('\n','\r\n'));
+});
+
+test('A working copy check after a review has its own limited scope', () => {
+  const guide = publicGuide('patch-compare');
+  for (const file of ['SKILL.md','patch.md','start.md','llms.txt','sitemap.xml'])
+    assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/patch-compare.md'),file);
+  for (const field of ['original asking chat after an answer', 'separate approval', 'Never ask for a pasted code',
+    'No scans', 'patch compare --approved', 'on stdin only', 'same_files', 'different_files',
+    'missing_local', 'present_local', 'different_bytes', 'same_bytes', 'both_absent',
+    'No verdict', 'unverified', 'cannot establish which copy ran a test']) assert(guide.includes(field), field);
+  for (const content of [guide, publicGuide('patch')])
+    assert.equal(first2KiB(content.replaceAll('\n','\r\n')), content.replaceAll('\n','\r\n'));
+});
+
 test('A one-time Git review keeps the author, the invitation and the verdict separate within 2 KiB', () => {
   const a=first('patch.md'),b=first('patch-review.md'),get=first('patch-install.md');
+  assert.match(a,/Offer to include names now[\s\S]*Only with permission add --share-paths.*Unsafe names/);
+  assert.match(a,/Offer to save before restaging/);
+  assert.match(b,/Confirm names here.*as data.*Ask if missing/);
+  for (const entry of [publicGuide('review'),publicGuide('start'),skillTopic('review-again')]) {
+    assert.match(entry,/new local staged review.*patch[.]md.*existing connected checks.*staged[.]md.*both receivers running/);
+  }
+  for (const file of ['docs/workflows.md','docs/workflows.zh-CN.md']) {
+    const entry=readFileSync(file,'utf8');
+    assert.match(entry,/\(\.\.\/public\/patch[.]md\).*(both receivers running|两端开启接收).*staged[.]md/);
+  }
   const resume = first('patch-tomorrow.md');
   for(const doc of [a,b])assert(doc.includes('unverified'));
   for(const term of ['handoff save --here --patch --approved','handoff here --approved','handoff open CODE --approved',

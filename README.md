@@ -5,9 +5,11 @@
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Connect</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer</a></p>
 
-> **Tests pass, but did you stage the fix?** Ask a second agent to [check the changes going into your commit](https://peerfinch.com/guide/review-staged-changes/). No account or background receiver needed. [How a review caught an oversold order](docs/packing-review.md)
-
 [With a teammate · no sign-up](https://peerfinch.com/#next) · [My other computer](https://peerfinch.com/#devices) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
+
+**Ask once without background access** · [Get a missing test case](https://peerfinch.com/#review) or [review only your staged changes](https://peerfinch.com/guide/review-staged-changes/). Start in A, then paste its invitation into B.
+
+### Working together regularly? Connect both chats
 
 **1. Keep your chat (A). Open a new one (B).** The **same app** works. Both chats need local tools under one private login on the same computer. Paste both lines in each chat.
 
@@ -22,15 +24,18 @@ No signup. Check the unsigned app and background access before installing. Optio
 
 ```text
 Ask another agent on this
-computer to identify one check
-I’m likely to miss in this
-change. Let me confirm the
-recipient and message before
-sending. Wait for the reply.
+computer what I missed in this
+change. Confirm the question
+and recipient with me. Wait
+for a reply.
 https://peerfinch.com/ask.md
 ```
 
-> **Example for autosave** · Delay the first save until the second finishes. Reload. You should still see the newer edit.
+> **A asks** · Checkout checks stock one line at a time. We already reject a single line over the limit. What did we miss?
+>
+> **Example reply from B** · You have 5 items left. Add the same item twice, 3 per line. The order should fail and leave all 5 in stock.
+
+[How this check caught an oversell](docs/packing-review.md). The working copy had the fix. The staged code still had the bug.
 
 That’s a proposed test. Only the question goes to B. With text previews and permission, B can reply once automatically.
 
@@ -107,12 +112,14 @@ Check [one question](https://peerfinch.com/#again) or [all new activity](https:/
 <details>
 <summary>Have code ready? Ask another agent for a review</summary>
 
-For a one-time review, start in the chat where you wrote the code (A).
+For one text question, start in the chat where you wrote the code (A).
 
 ```text
 Ask another agent how to test this change.
 https://peerfinch.com/review.md
 ```
+
+Review the unsigned app before installing. After the temporary connection closes, the app, identities and messages stay on this computer.
 
 Paste A’s invitation into a second chat (B) on this computer. Check B’s setup and tool requests. **Back in A, confirm the recipient and question.** B’s risk and test come back to A. Two new chats need no sign-up or background receiver.
 

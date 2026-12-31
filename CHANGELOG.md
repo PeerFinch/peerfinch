@@ -7,6 +7,9 @@
 - A changed selection withholds the finding, even if it was a pass. Answers are available for 24 hours. The local question and answer remain until you ask the original chat to erase them. No patch is saved by PeerFinch. Your model provider may see the hunks you approve.
 - When an invitation is visible during a response, the original chat can wait up to two minutes and compare the selected staged changes before showing the answer. If the host needs a separate turn, check the same review on return.
 - A reviewer can explain what evidence is missing. That reply ends the wait without implying a pass or a failed test.
+- Missing a guard outside the diff? [Start a new review with nearby lines](https://peerfinch.com/guide/review-staged-changes/#patch-nearby). In a one-time review the default is up to three lines per side, plus the changes. With fresh permission in both chats, the reviewer can see up to 40 on each side. This may include an entire file.
+- [Compare the selected files on disk](https://peerfinch.com/guide/review-staged-changes/#patch-compare) after a reply. With your approval, the original chat can name a file containing an unstaged fix. It compares exact bytes including line endings. This does not identify which copy ran a test.
+- If a writer holds the local review lock after the Git check, the client rechecks the selected changes before using the result.
 - [Pick this up tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow). After an answer, save an approved scenario and compare the staged changes again from a new chat. Project notes are readable for seven days. The original review remains private to its chats.
 - If you already have two connected reviewers, your existing questions still work.
 
@@ -19,11 +22,14 @@
 ### Ask what you missed in your change
 
 - [Ask a second agent](https://peerfinch.com/ask.md) to propose one check for the change already in your conversation. You confirm the recipient and the exact question. A follow-up goes back to the same agent with the risk and your fix. Neither question needs files or a transcript.
+- When you wait for a reply, a slow notification scan or a brief local write no longer has to produce a second alert for the same answer. A different message with identical wording still has its own receipt.
 - In private MCP chats, the send tool now explains how to wait on the original question. If you are still waiting, check that question by ID without sending it again.
 - After shutdown the guide distinguishes a queued question from a delivered question awaiting a reply. Check the original ID after both receivers resume. A [one-time review](https://peerfinch.com/#review) has a separate return request, so both receivers can stay off between checks.
 - Run `peerfinch help review` offline for the separate one-time review workflow. It covers a fresh pair of chats, an existing reviewer and an outstanding answer without opening an identity.
 
 ### Keep your identity when you come back
+
+- The setup skill now points to shorter, focused instructions. Every client includes 31 offline guides. Ask your agent to use `peerfinch guide` to list them or `peerfinch guide patch` for one topic.
 
 - A second chat can verify an existing [private install](https://peerfinch.com/installed.md) by comparing the program on disk with the size and SHA-256 of the executable in the release for that platform. Matching copies skip the download. A mismatch stops setup.
 - [Connect](https://peerfinch.com/connect.md) now checks whether this chat already has an identity before offering setup. Reopening the guide keeps a stopped receiver or disabled alerts off.

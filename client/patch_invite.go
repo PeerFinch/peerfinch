@@ -33,18 +33,27 @@ func patchInvitePaths(files []string) (string, error) {
 
 // Only the review capability and, by explicit request, a JSON array can
 // enter the pasteable line. No access to either private code or the diff.
-func patchInviteSentence(lang, review, paths string) string {
-	const guide = "https://peerfinch.com/patch-review.md"
+func patchInviteSentence(lang, review, paths string, nearby bool) string {
+	guide := "https://peerfinch.com/patch-review.md"
+	if nearby {
+		guide = "https://peerfinch.com/patch-nearby.md"
+	}
 	if lang == "zh" {
 		which := "要检查的文件"
 		if paths != "" {
 			which = "这些文件名 " + paths
+		}
+		if nearby {
+			which += "，以及是否允许查看每处改动前后各 40 行"
 		}
 		return "请先和我确认" + which + "，再按 " + guide + " 使用 " + review + " 复核暂存的改动。\n"
 	}
 	which := "the exact files"
 	if paths != "" {
 		which = "these file names " + paths
+	}
+	if nearby {
+		which += " and permission for up to 40 surrounding lines on each side of each change"
 	}
 	return "Please use " + guide + " with " + review + " to review my staged changes after confirming " + which + " with me.\n"
 }

@@ -9,6 +9,15 @@ import (
 	"syscall"
 )
 
+func openSingleLink(root *os.Root, name string, before os.FileInfo) (*os.File, error) {
+	stat, ok := before.Sys().(*syscall.Stat_t)
+	if !ok || stat.Nlink != 1 {
+		return nil, errHandoffFile
+	}
+	// A FIFO replacing the regular file between lstat and open must not block.
+	return root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+}
+
 // Match the directory itself as well as its resolved path. A fresh checkout
 // at yesterday's path should not silently inherit its task list.
 func handoffDirectory() (string, string, error) {

@@ -38,6 +38,8 @@ type stagedChange struct {
 	AfterMode     string `json:"after_mode"`
 	Patch         string `json:"patch"`
 	before, after string // Full local object IDs. Never shown or sent.
+	nearbyHunks   string // Only for an explicitly extended local review. Never saved.
+	afterSHA256   string // Raw index content for local comparison only. Excluded from stagedVersion.
 }
 
 func stagedVersion(changes []stagedChange) string {
@@ -192,7 +194,50 @@ func (g stagedGitReader) checkBlobs(ctx context.Context, changes []stagedChange)
 
 // Compare only the selected immutable blobs. A concurrently replaced index
 // cannot cause an unselected child of a directory to be read for the patch.
-func (g stagedGitReader) patch(ctx context.Context, c stagedChange) ([]byte, error) {
+func (g stagedGitReader) hunks(ctx context.Context, c *stagedChange, view stagedView) ([]byte, error) {
+	lines := 3
+	if view == stagedNearby {
+		lines = 40
+	}
+	args := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--full-index", "--diff-algorithm=myers", "--unified=" + strconv.Itoa(lines)}
+	if view != stagedConnected {
+		args = append(args, "--inter-hunk-context=0")
+	}
+	args = append(args, c.before, c.after, "--")
+	raw, err := g.run(ctx, stagedLimit+2048, "", args...)
+	if err != nil {
+		return nil, err
+	}
+	i := bytes.Index(raw, []byte("\n@@ -"))
+	if i < 0 || !bytes.Contains(raw[:i], []byte("\nindex "+c.before+".."+c.after+" ")) {
+		return nil, errStagedText
+	}
+	hunks := raw[i+1:]
+	if view != stagedConnected {
+		// Git can include a guessed function name from outside the
+		// permitted window in each hunk header. Retain only the ranges.
+		var out bytes.Buffer
+		for len(hunks) > 0 {
+			line, rest, newline := bytes.Cut(hunks, []byte{'\n'})
+			if bytes.HasPrefix(line, []byte("@@ -")) {
+				end := bytes.Index(line, []byte(" @@"))
+				if end < 0 {
+					return nil, errStagedText
+				}
+				line = line[:end+3]
+			}
+			out.Write(line)
+			if newline {
+				out.WriteByte('\n')
+			}
+			hunks = rest
+		}
+		return out.Bytes(), nil
+	}
+	return hunks, nil
+}
+
+func (g stagedGitReader) patch(ctx context.Context, c *stagedChange, view stagedView) ([]byte, error) {
 	if c.Status == "M" {
 		// A hunk can be valid UTF-8 while unchanged lines are binary. Validate
 		// both pinned regular objects privately. Only the selected hunks leave
@@ -205,16 +250,15 @@ func (g stagedGitReader) patch(ctx context.Context, c stagedChange) ([]byte, err
 			if !stagedText(original) {
 				return nil, errStagedText
 			}
+			if id == c.after {
+				c.afterSHA256 = hash(original)
+			}
 		}
-		raw, err := g.run(ctx, stagedLimit+2048, "", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--full-index", "--diff-algorithm=myers", "--unified=3", c.before, c.after, "--")
-		if err != nil {
-			return nil, err
+		// The canonical local version always uses the narrow view.
+		if view == stagedNearby {
+			view = stagedLocal
 		}
-		i := bytes.Index(raw, []byte("\n@@ -"))
-		if i < 0 || !bytes.Contains(raw[:i], []byte("\nindex "+c.before+".."+c.after+" ")) {
-			return nil, errStagedText
-		}
-		return raw[i+1:], nil
+		return g.hunks(ctx, c, view)
 	}
 	id, sign := c.after, byte('+')
 	if c.Status == "D" {
@@ -236,6 +280,7 @@ func (g stagedGitReader) patch(ctx context.Context, c stagedChange) ([]byte, err
 	}
 	var patch bytes.Buffer
 	if sign == '+' {
+		c.afterSHA256 = hash(raw)
 		fmt.Fprintf(&patch, "@@ -0,0 +1,%d @@\n", count)
 	} else {
 		fmt.Fprintf(&patch, "@@ -1,%d +0,0 @@\n", count)
@@ -261,7 +306,22 @@ func stagedOutside(root, path string) bool {
 	return err == nil && (rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))) || err != nil && !strings.EqualFold(filepath.VolumeName(root), filepath.VolumeName(path))
 }
 
+type stagedView uint8
+
+const (
+	stagedConnected stagedView = iota // Preserve versions for existing connected reviews.
+	stagedLocal                       // Bound hunk windows independently of repository settings.
+	stagedNearby                      // Also return the explicitly approved local context.
+)
+
 func readStagedChanges(ctx context.Context, files []string) ([]stagedChange, error) {
+	return readStagedContext(ctx, files, stagedConnected)
+}
+
+// Always derive the canonical three-line patch for version and handoff checks.
+// A separate view, generated from the same blob IDs before the final index
+// check, may replace it only in an approved local reviewer's response.
+func readStagedContext(ctx context.Context, files []string, view stagedView) ([]stagedChange, error) {
 	if !validStagedFiles(files) {
 		return nil, errStagedFiles
 	}
@@ -311,9 +371,9 @@ func readStagedChanges(ctx context.Context, files []string) ([]stagedChange, err
 	if err := g.checkBlobs(ctx, changes); err != nil {
 		return nil, err
 	}
-	total := 0
-	for i, c := range changes {
-		patch, err := g.patch(ctx, c)
+	total, expanded := 0, 0
+	for i := range changes {
+		patch, err := g.patch(ctx, &changes[i], view)
 		if err != nil {
 			return nil, err
 		}
@@ -322,6 +382,20 @@ func readStagedChanges(ctx context.Context, files []string) ([]stagedChange, err
 			return nil, errStagedText
 		}
 		changes[i].Patch = string(patch)
+		if view == stagedNearby {
+			// Added and deleted files already contain all their lines.
+			if changes[i].Status == "M" {
+				patch, err = g.hunks(ctx, &changes[i], stagedNearby)
+				if err != nil {
+					return nil, err
+				}
+			}
+			expanded += len(patch)
+			if expanded > stagedLimit || !stagedText(patch) {
+				return nil, errStagedText
+			}
+			changes[i].nearbyHunks = string(patch)
+		}
 	}
 	final, err := g.metadata(ctx, files)
 	if err != nil {

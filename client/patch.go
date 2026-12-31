@@ -16,7 +16,7 @@ import (
 const patchTextLimit = 4096
 
 var (
-	errPatchInput       = errors.New("use patch ask, invite, read, reply, result or forget with --approved and only that operation's JSON fields on stdin")
+	errPatchInput       = errors.New("use patch ask, invite, read, reply, result, compare or forget with --approved and only that operation's JSON fields on stdin")
 	errPatchText        = errors.New("rephrase the text field to describe the behavior in 1 to 4096 UTF-8 bytes. Put file names only in the files array. Leave out paths, API routes, snippets, hashes, codes and secrets")
 	errPatchUnavailable = errors.New("cannot verify this local review. Check the original chat, code, folder and expiry")
 	errPatchStore       = errors.New("cannot use the private local patch review folder")
@@ -39,14 +39,16 @@ type patchInput struct {
 }
 
 type patchResult struct {
-	State      string         `json:"state"`
-	ReviewCode string         `json:"review_code,omitempty"`
-	AnswerCode string         `json:"answer_code,omitempty"`
-	ResultCode string         `json:"result_code,omitempty"`
-	ExpiresAt  int64          `json:"expires_at,omitempty"`
-	Text       string         `json:"text,omitempty"`
-	Verdict    string         `json:"verdict,omitempty"`
-	Changes    []stagedChange `json:"changes,omitempty"`
+	State      string           `json:"state"`
+	ReviewCode string           `json:"review_code,omitempty"`
+	AnswerCode string           `json:"answer_code,omitempty"`
+	ResultCode string           `json:"result_code,omitempty"`
+	ExpiresAt  int64            `json:"expires_at,omitempty"`
+	Text       string           `json:"text,omitempty"`
+	Verdict    string           `json:"verdict,omitempty"`
+	Changes    []stagedChange   `json:"changes,omitempty"`
+	Nearby     bool             `json:"nearby,omitempty"`
+	Files      []patchFileState `json:"files,omitempty"`
 }
 
 func validPatchText(text string, files []string) bool {
@@ -89,7 +91,7 @@ func (in patchInput) validFields(op string, f historyFields) bool {
 	case "reply":
 		return len(f) == 4 && f.only("files", "answer_code", "text", "verdict") &&
 			validPatchCode(in.AnswerCode, "PFA-") && validPatchVerdict(in.Verdict)
-	case "result", "invite":
+	case "result", "invite", "compare":
 		return len(f) == 2 && f.only("files", "result_code") && validPatchCode(in.ResultCode, "PFR-")
 	}
 	return false
@@ -99,16 +101,19 @@ func (in patchInput) validFields(op string, f historyFields) bool {
 // A missing approval must not even consume stdin.
 func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) < 2 || args[len(args)-1] != "--approved" || in == nil || out == nil ||
-		!slices.Contains([]string{"ask", "invite", "read", "reply", "result", "forget"}, args[0]) {
+		!slices.Contains([]string{"ask", "invite", "read", "reply", "result", "compare", "forget"}, args[0]) {
 		return errPatchInput
 	}
 	op := args[0]
 	var wait time.Duration
+	var nearby bool
 	if op == "invite" {
 		if (len(args) != 4 && len(args) != 5) || args[1] != "--lang" || (args[2] != "en" && args[2] != "zh") ||
 			len(args) == 5 && args[3] != "--share-paths" {
 			return errPatchInput
 		}
+	} else if len(args) == 3 && (op == "ask" || op == "read") && args[1] == "--nearby" {
+		nearby = true
 	} else if len(args) == 4 && op == "result" && args[1] == "--wait" {
 		n, err := strconv.Atoi(args[2])
 		if err != nil || n < 1 || n > 300 || strconv.Itoa(n) != args[2] {
@@ -133,6 +138,14 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	if err != nil || fields == nil || !input.validFields(op, fields) {
 		return errPatchInput
 	}
+	if op == "compare" {
+		// Only comparison results echo the approved names to the asker.
+		for _, name := range input.Files {
+			if patchPrivateText.MatchString(name) || stagedObjectText.MatchString(name) {
+				return errPatchCompareName
+			}
+		}
+	}
 	if (op == "ask" || op == "reply") && !validPatchText(input.Text, input.Files) {
 		return errPatchText
 	}
@@ -143,7 +156,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			return err
 		}
 	}
-	scope := patchScope{actor: actor, workspace: workspace}
+	scope := patchScope{actor: actor, workspace: workspace, nearby: nearby}
 	result, err := scope.run(ctx, op, input, wait)
 	if err != nil {
 		return err
@@ -154,7 +167,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		if result.State != "waiting" || !validPatchCode(result.ReviewCode, "PFP-") {
 			return errPatchUnavailable
 		}
-		line := patchInviteSentence(args[2], result.ReviewCode, paths)
+		line := patchInviteSentence(args[2], result.ReviewCode, paths, result.Nearby)
 		if err := scope.checkHere(ctx); err != nil {
 			return err
 		}

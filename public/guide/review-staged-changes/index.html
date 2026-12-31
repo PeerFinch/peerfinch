@@ -65,8 +65,8 @@
       <h2>Bring the answer back</h2>
       <div>
         <ol class="handoff">
-          <li><strong>Coding chat</strong>　Paste the two lines above. Choose one to four staged text files and a question. Approve the scope.</li>
-          <li><strong>Second chat</strong>　Open the same trusted checkout under the same private login. Paste only the invitation line. Confirm the files. This agent can suggest a test if the patch matches.</li>
+          <li><strong>Coding chat</strong>　Paste the two lines above. Choose one to four staged text files and a question. You can approve including the filenames in the private invitation.</li>
+          <li><strong>Second chat</strong>　Open the same trusted checkout under the same private login. Paste only the invitation line. Confirm the files, or name them here if omitted. This agent can suggest a test if the patch matches.</li>
           <li><strong>Back in the coding chat</strong>　If your chat can show an invitation while it works, it can wait up to two minutes and check the answer for you. To check the same request later, paste the prompt below in the original chat. Restaging a change to the chosen files hides the old answer. Unstaged edits stay out.</li>
         </ol>
         <p class="prompt" id="ask-result">Check the review against what’s staged now. Did anything change? Don’t edit or commit.
@@ -76,9 +76,28 @@
         <p id="patch-verdict">Every reply needs your approval. If the selected changes don’t justify a pass or a block, the reviewer can reply <strong>unverified</strong> and explain what’s missing. Any reply ends the wait. If you decline or delivery fails, no answer arrives. You can end the review in the original chat.</p>
         <p class="note">Use v0.42+ and local Git in both chats. The review expires 24 hours after you ask. The original chat can erase the record later with its private result code.</p>
         <p class="scope">For the 1–4 files you approve, PeerFinch runs Git locally. The second chat and its model provider can see the selected changes. The question and answer stay in a local plain-text record until you delete it. Keep invitation codes private.</p>
+        <details id="patch-nearby">
+          <summary>Unverified? Ask B to check nearby lines</summary>
+          <p>By default, chat B sees each staged change plus up to 3 lines on each side. B could miss an <code>if</code> guard 12 lines earlier that prevents a double charge.</p>
+          <p>With v0.42+, a new review can include up to 40 lines on each side of each change. <strong>B and its model provider may see the entire file, including unchanged lines.</strong> PeerFinch skips the working copy and stops if the combined patch exceeds 128 KiB.</p>
+          <p class="prompt" id="ask-patch-nearby">Prepare a new review for B with up to 40 lines on each side of each staged change. Ask me to confirm the files, question and scope again before reading.
+<a href="https://peerfinch.com/patch-nearby.md">https://peerfinch.com/patch-nearby.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-nearby" aria-describedby="copied-patch-nearby" hidden>Copy for the original chat (A)</button>
+          <span id="copied-patch-nearby" role="status"></span>
+          <p class="note">The first review never expands automatically. Paste both lines in the original chat A. Share only the new invitation privately with B. Both chats need fresh approval for the same 1–4 files and the extra lines.</p>
+        </details>
+        <details id="patch-compare">
+          <summary>Any unstaged edits in the reviewed files?</summary>
+          <p>After the answer arrives, paste these two lines in the original chat. If you approve this check separately, PeerFinch v0.42+ compares the same 1–4 files on disk with the staged versions the reviewer saw. Line endings count. Unsaved edits stay out.</p>
+          <p class="prompt" id="ask-patch-compare">Do my files on disk match what was reviewed? Ask me before comparing them locally.
+<a href="https://peerfinch.com/patch-compare.md">https://peerfinch.com/patch-compare.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-compare" aria-describedby="copied-patch-compare" hidden>Copy for the original chat</button>
+          <span id="copied-patch-compare" role="status"></span>
+          <p class="note">The check reports only filenames and comparison results. It sends no file contents, makes no edits and never stages files or runs tests. A match can’t tell you which version earlier tests used.</p>
+        </details>
         <details id="patch-tomorrow">
           <summary>Pick this up tomorrow</summary>
-          <p>Save a note after your coding chat checks the result. Tomorrow, open a new chat in the same folder on this computer under the same login. No code to remember. If the staged changes differ, start a new review.</p>
+          <p>Save a note after checking the result, before you stage another change to these files. Tomorrow, open a new chat in the same folder on this computer under the same login. No code to remember. If the staged changes differ, start a new review.</p>
           <div class="checkpoints">
             <div>
               <h3>Today</h3>

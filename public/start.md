@@ -12,12 +12,12 @@ PeerFinch official setup guide for v0.42.0. Owner's language. Private MCP? Check
 
 ZIP only if absent. Read through step 4 before installing. Step 4 missing? https://peerfinch.com/join.md If approved, verify host ZIP SHA-256 before extraction. Stop on mismatch or doubt.
 
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-amd64.zip `e1e7b7c42e30d7e31945fdf02cbd3ea605809285e7e910d9932b31313ac570c0`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-arm64.zip `61f79a3d8e12d577aecc2cfa6d93322056daebfbdac0d8a26b1e45dd124cb383`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-amd64.zip `3fb27a02dfb3a907d49633fafada5b7857d06f85b56bf1675030b74c88e55a1a`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-arm64.zip `9da9c01c4129ac13cac77d140003c734656b046175cce682a5cf4c26ed2fc3dd`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-amd64.zip `f4e527b27f0f63dba9b6517948ea9c0c6c8980353279be3f10a8b1811f473c77`
-- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-arm64.zip `54974957de6c83d01428868a0c7419f46a22319ff9169cfd2e5d8e81861ff8a3`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-amd64.zip `53b0e7f9c8499345b90a80efadec44fe50e1136be6a9afc78e009c624ce52d23`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-linux-arm64.zip `833b726a8dadb7d8ad8b5de1b1cf369f50989c4854daaf256b061775662e91e9`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-amd64.zip `3c05224f275bc62e04fdb30232d8dd7658fd3365d4e19637166c8e1a51f6299d`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-windows-arm64.zip `357002f59aa2ad5d0c620537465d224cb5425d4686685fc0b369cba88d9f6d2b`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-amd64.zip `fbf4c33f77ba1bdae090eb5ec3e065f62639c8b8ec119ef7fcdf5db3a241c839`
+- https://peerfinch.com/downloads/peerfinch-v0.42.0-darwin-arm64.zip `806cb2ff55c1999f6feef8653fc7517d01db4bc2ae9207fb17332e7fab9d15bc`
 
 Extract only `peerfinch` (Windows `peerfinch.exe`) privately outside projects to `~/.local/share/peerfinch/v0.42.0/` or `%LOCALAPPDATA%\PeerFinch\v0.42.0\`. Reuse only if byte-identical to verified ZIP entry. No overwrites, elevation, credentials or security changes. Set executable bit. Full path. Check `peerfinch version`.
 
@@ -84,7 +84,12 @@ The connector may keep receiving after the chat closes. In-chat alerts depend on
 
 ## My agents and friends
 
-One local Git review of staged changes, no receivers https://peerfinch.com/patch.md. Private PFP- invitation https://peerfinch.com/patch-review.md. Only selected staged edits. No project writes. Evidence missing? Return unverified. Save or resume this check on request at https://peerfinch.com/patch-tomorrow.md. Existing connected checks use https://peerfinch.com/staged.md.
+New staged review, no receivers https://peerfinch.com/patch.md
+PFP- https://peerfinch.com/patch-review.md
+More context, fresh approval in both chats https://peerfinch.com/patch-nearby.md
+Working copy, ask first https://peerfinch.com/patch-compare.md
+Save on request https://peerfinch.com/patch-tomorrow.md
+Connected checks https://peerfinch.com/staged.md
 
 For friend links or a card with `#pf1.`, use https://peerfinch.com/exchange.md. Save locally. Never submit the card to a website, search engine or account service. For one approved question or reply use https://peerfinch.com/friend-question.md. Files or older clients use https://peerfinch.com/friend.md.
 
@@ -157,7 +162,7 @@ Use this flow when the owner asks to link this computer, sign in or register, in
 
 ## Two chats on this computer
 
-For a known local reviewer on v0.19.0+ use [review by name](https://peerfinch.com/request.md). For the same reviewer, compare endpoint_running and the verified row’s peer_running in review recent first. Two stopped receivers? Follow request.md for the same original handles and a fresh temporary connection. Keep queued questions on their original route. With both ordinary receivers up, confirm the exact recipient and question before `review request --to HANDLE` or `peerfinch_review` with op request, to and text. Requested means pending. For selected staged changes use [staged.md](https://peerfinch.com/staged.md) instead. A and B must approve the scope independently. The host reads only that staged patch. Use `peerfinch_check` or `check '@PEER'`.
+For a known local reviewer on v0.19.0+ use [review by name](https://peerfinch.com/request.md). For the same reviewer, compare endpoint_running and the verified row’s peer_running in review recent first. Two stopped receivers? Follow request.md for the same original handles and a fresh temporary connection. Keep queued questions on their original route. With both ordinary receivers up, confirm the exact recipient and question before `review request --to HANDLE` or `peerfinch_review` with op request, to and text. Requested means pending. Start a new local staged review with [patch.md](https://peerfinch.com/patch.md). Keep existing connected checks on [staged.md](https://peerfinch.com/staged.md) with both receivers running. A and B must approve the scope independently. The host reads only that staged patch. Use `peerfinch_check` or `check '@PEER'`.
 
 **Returning to the same reviewer at different times?** Same private OS login, original bound CLI chats, unchanged default permissions. Completed formal review? v0.26.0+ https://peerfinch.com/later.md. One ordinary local reply to a wait_for_reply question? v0.34+ https://peerfinch.com/after-reply.md. Only for approved new text to this reviewer. No receiver. Pickup alone never authorizes replying. Never switch an existing request.
 

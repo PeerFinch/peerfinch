@@ -57,6 +57,7 @@ type patchQuestion struct {
 	Text      string `json:"text"`
 	Created   int64  `json:"created"`
 	Expires   int64  `json:"expires"`
+	Nearby    bool   `json:"nearby,omitempty"`
 }
 
 type patchRecord struct {
@@ -96,7 +97,7 @@ func (r patchRecord) permits(op, actor string) bool {
 	switch op {
 	case "invite":
 		return actor == r.Question.Owner && r.Reviewer == "" && r.Verdict == ""
-	case "result", "forget":
+	case "result", "compare", "forget":
 		return actor == r.Question.Owner
 	case "read":
 		return (r.Reviewer == "" || actor == r.Reviewer) && (actor == patchUnbound || actor != r.Question.Owner)
@@ -173,7 +174,19 @@ func patchLock(ctx context.Context, dir string) (func(), error) {
 }
 
 func openPatchLock(ctx context.Context, dir string, create bool) (func(), error) {
-	// An invitation may lock an existing store but never recreate a
+	return acquirePatchLock(ctx, dir, create, false)
+}
+
+// A snapshot may go out of date during lock contention. Wait for the writer
+// before retrying, then discard the old Git and working-file reads. Never
+// hold the store lock while running Git or opening the owner's files.
+func patchSnapshotLock(ctx context.Context, dir string, create bool) (func(), error) {
+	return acquirePatchLock(ctx, dir, create, true)
+}
+
+func acquirePatchLock(ctx context.Context, dir string, create, snapshot bool) (func(), error) {
+	contended := false
+	// Invites and comparisons may lock an existing store but never recreate a
 	// missing lock file, including when the requested review is unknown.
 	flags := os.O_RDONLY
 	if create {
@@ -195,6 +208,7 @@ func openPatchLock(ctx context.Context, dir string, create bool) (func(), error)
 			return nil, errPatchStore
 		}
 		if err = lockEndpoint(file); err != nil {
+			contended = contended || err == errBusy
 			file.Close()
 			return nil, err
 		}
@@ -215,11 +229,16 @@ func openPatchLock(ctx context.Context, dir string, create bool) (func(), error)
 	if err != nil {
 		return nil, errPatchStore
 	}
+	if snapshot && contended {
+		unlock()
+		return nil, errPatchSnapshot
+	}
 	return unlock, nil
 }
 
 type patchScope struct {
 	actor, workspace, dir, answer string
+	nearby                        bool // Approved in this command, never inferred from a stored record.
 }
 
 func (s patchScope) path() string {

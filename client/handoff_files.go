@@ -82,11 +82,13 @@ func handoffLstat(root *os.Root, name string) (fs.FileInfo, error) {
 	return nil, errHandoffFile
 }
 
-func hashHandoffFile(root *os.Root, name string, before fs.FileInfo) (string, error) {
+type snapshotOpener func(*os.Root, string, fs.FileInfo) (*os.File, error)
+
+func hashHandoffFile(root *os.Root, name string, before fs.FileInfo, open snapshotOpener) (string, error) {
 	same := func(other fs.FileInfo) bool {
 		return other != nil && handoffVisible(other) && other.Mode().IsRegular() && os.SameFile(before, other) && before.Size() == other.Size() && before.ModTime().Equal(other.ModTime())
 	}
-	f, err := root.Open(filepath.FromSlash(name))
+	f, err := open(root, filepath.FromSlash(name), before)
 	if err != nil {
 		return "", errHandoffFile
 	}
@@ -127,6 +129,12 @@ func handoffFolder() (string, string, error) {
 // Store a marker for the physical directory path, never the absolute path.
 // On a different checkout do not read even identically named project files.
 func handoffSnapshot(names []string, expected string) (string, []handoffVersion, error) {
+	return selectedSnapshot(names, expected, func(root *os.Root, name string, _ fs.FileInfo) (*os.File, error) {
+		return root.Open(name)
+	})
+}
+
+func selectedSnapshot(names []string, expected string, open snapshotOpener) (string, []handoffVersion, error) {
 	dir, marker, err := handoffFolder()
 	if err != nil {
 		return "", nil, err
@@ -155,7 +163,7 @@ func handoffSnapshot(names []string, expected string) (string, []handoffVersion,
 		if err != nil {
 			return "", nil, errHandoffFile
 		}
-		digest, err := hashHandoffFile(root, name, info)
+		digest, err := hashHandoffFile(root, name, info, open)
 		if err != nil {
 			return "", nil, err
 		}

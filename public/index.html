@@ -63,13 +63,13 @@
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
       </h1>
-      <p class="lede general"><span data-translate>Send files and questions between AI chats.</span>
-        <span class="patch-case"><span data-translate>A test order for 6 passed with 5 in stock.</span> <a href="/guide/review-staged-changes/" id="patch-guide"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a></span></p>
+      <p class="lede general"><span data-translate>Ask another agent what you missed. Get its reply in your own chat.</span></p>
+      <p class="patch-case general"><span data-translate>About to commit?</span> <a href="/guide/review-staged-changes/" id="patch-guide"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a></p>
       <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
       <div class="quick-start">
         <div id="again" class="start-picker" role="group" aria-label="Get started" hidden>
-          <button id="pick-connect" type="button" aria-pressed="true" aria-controls="quick-connect" data-translate>Connect</button>
-          <button id="pick-review" type="button" aria-pressed="false" aria-controls="quick-review" data-translate>Review a change</button>
+          <button id="pick-connect" type="button" aria-pressed="true" aria-controls="quick-connect" data-translate>Stay connected</button>
+          <button id="pick-review" type="button" aria-pressed="false" aria-controls="quick-review" data-translate>Ask once</button>
           <button id="pick-assign" type="button" aria-pressed="false" aria-controls="quick-assign" data-translate>Assign</button>
           <button id="pick-again" type="button" aria-pressed="false" aria-controls="quick-again" data-translate>Replies</button>
         </div>
@@ -84,26 +84,22 @@
               </div>
             </li>
             <li data-translate>Paste A’s invite in chat B. Check setup and tools.</li>
-            <li data-translate>In A, approve the recipient and exact text. Read B’s reply there.</li>
+            <li data-translate>In A, approve the recipient and exact text. See B’s reply.</li>
           </ol>
-          <p class="review-requirements"><span data-translate>Use the same private login on one computer.</span> <span data-translate>Both chats need local tools. No signup.</span></p>
+          <p class="review-requirements"><span data-translate>Use the same private login on one computer.</span> <span data-translate>Both chats need local tools. No signup.</span> <span data-translate>The unsigned app, identities and messages stay on this computer.</span></p>
           <p class="quick-help review-more"><a id="staged-guide" href="/guide/review-staged-changes/#autosave"><span data-translate>Git review · Internal test</span><strong data-translate>Two drafts, same name. One lost edit.</strong></a>
           <span class="review-links"><a class="review-link" href="#review-steps" data-translate>How it works</a> · <a id="plan-guide" href="/guide/agent-code-review/" data-translate>Check a plan</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a></span></p>
         </div>
         <div id="quick-connect">
-          <p id="first-label" class="quick-label"><span data-translate>1 · Send both lines to A and B</span></p>
-          <p class="chat-pair" data-translate>Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.</p>
+          <p id="first-label" class="quick-label"><span data-translate>1 · Paste both lines in each chat</span></p>
           <div class="say">
             <p id="first-request"><span id="first-prompt" class="prompt-line" data-translate>Connect me to PeerFinch.</span>
 <a id="setup-guide" href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
             <button type="button" id="get-started" class="btn" data-copy="first-request" aria-describedby="first-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
+          <a class="setup-help under" id="setup-help" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md#github-setup" data-translate>Guide won’t open? Use GitHub</a>
+          <p class="chat-pair" data-translate>Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.</p>
           <p class="quick-help"><span data-translate>No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.</span> <a class="under" id="review-once" href="#review" data-translate>One review without background access</a></p>
-          <div class="connect-routes">
-            <a class="under" id="connect-devices" href="#devices" data-translate>My other computer</a>
-            <a class="under" id="connect-friend" href="#next" data-translate>With a teammate · no sign-up</a>
-          </div>
-          <a class="quick-help under" href="/guide/resume-project/" id="resume-guide" data-translate>Switch chats without installing</a>
         </div>
         <div id="quick-assign">
           <p class="quick-label" data-translate>Paste this in a connected chat</p>
@@ -169,7 +165,7 @@
         <div class="ask-head"><strong data-translate>You</strong>
           <button type="button" id="copy-example" data-copy="example-question" aria-describedby="example-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
         </div>
-        <p id="example-question"><span data-translate>Ask another agent on this computer to identify one check I’m likely to miss in this change. Let me confirm the recipient and message before sending. Wait for the reply.</span>
+        <p id="example-question"><span data-translate>Ask another agent on this computer what I missed in this change. Confirm the question and recipient with me. Wait for a reply.</span>
 <a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
         <div id="example-status" role="status"></div>
       </div>
@@ -205,11 +201,11 @@
  </g></svg><strong data-translate>Other agent</strong></div>
       </div>
       <div class="bubble reply" data-sample="connect" data-translate-block>
-        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Example reply · Test not run</span></div>
-        <p data-translate>If you’ve added autosave, a late save could overwrite a newer edit. Delay the first save and check that the latest edit survives a reload.</p>
+        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Example reply · Checkout</span></div>
+        <p data-translate>You have 5 items left. Add the same item twice, 3 per line. The order should fail and leave all 5 in stock.</p>
       </div>
       <div class="next-move" data-sample="connect" data-translate-block>
-        <a class="under quick-help" id="order-guide" href="/guide/order-retry/" data-translate>How a second agent caught a duplicate order</a>
+        <a class="under quick-help" id="order-guide" href="/guide/order-retry/" data-translate>Another risk · Duplicate orders</a>
         <details id="round-two">
           <summary data-translate>Recheck a fix</summary>
           <p data-translate>Tell A what you fixed. B sees only the question you approve.</p>
@@ -333,6 +329,11 @@
       </div>
     </figure>
   </section>
+  <div class="wrap connect-routes">
+    <a class="under" id="connect-devices" href="#devices" data-translate>My other computer</a>
+    <a class="under" id="connect-friend" href="#next" data-translate>With a teammate · no sign-up</a>
+    <a class="under" href="/guide/resume-project/" id="resume-guide" data-translate>Switch chats without installing</a>
+  </div>
   <section class="wrap setup" aria-labelledby="setup-title">
     <span class="anchor" id="review-steps"></span><span class="anchor" id="local-check"></span><span class="anchor" id="try"></span><span class="anchor" id="next"></span><span class="anchor" id="file"></span><span class="anchor" id="groups"></span>
     <div class="setup-head">

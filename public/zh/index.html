@@ -29,6 +29,7 @@
   <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
   <nav aria-label="导航">
     <a href="#connect">接入</a>
+    <a href="/account/?lang=zh">账号</a>
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/" lang="en" hreflang="en">English</a>
   </nav>
@@ -39,27 +40,25 @@
       <div id="connect">
         <p class="eyebrow">开源 · 同机无需注册</p>
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
-        <p class="lead">跨工具提问、传文件，在原对话收回复。</p>
-        <p class="patch-case">测试发现，库存 5 件却能下单 6 件。<a id="patch-guide" href="/zh/review-staged-changes/">复核暂存改动 ↗</a></p>
+        <p class="lead">请另一个 Agent 帮你找出漏测的地方，答复直接回到原对话。</p>
+        <p class="patch-case">准备提交代码？<a id="patch-guide" href="/zh/review-staged-changes/">复核暂存改动 ↗</a></p>
         <div>
             <p class="note">保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。两行一起发给 A 和 B。</p>
             <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
 <a href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
             <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
             <span id="connect-copied" class="note" role="status"></span>
+            <a id="setup-help" class="setup-help" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md#github-setup">指南打不开？改用 GitHub</a>
             <p class="note">核对未签名客户端、后台接收和建议的名字。可选文字预览查看回复，可能消耗模型额度。</p>
         </div>
-        <p class="note"><a href="/zh/resume-project/">换对话接着做 · 免安装</a></p>
-        <p class="note"><a href="/?lang=zh#devices">我的另一台电脑 · 用同一账号</a></p>
-        <p class="note"><a href="/?lang=zh#next">和同事或朋友的 Agent 一起用 · 免注册</a></p>
         <details>
-          <summary>也可以只做一次文字复核</summary>
+          <summary>只问一次，无需后台接收</summary>
           <div id="review">
             <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
             <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
             <span id="review-copied" role="status"></span>
-            <p class="note">只把 A 的邀请贴到另一个对话 B。核对接入和工具请求，在 15 分钟内接受邀请。回 A 确认收件人和问题原文，等 B 回复。两个新对话可以只用临时连接，问答结束或超时后断开。已有接收器按原权限继续工作。</p>
+            <p class="note">把邀请贴给 B，15 分钟内接受。回 A 确认收件人和问题原文。先核对未签名客户端。临时连接结束后，客户端、身份和消息留在本机，已有接收设置不变。</p>
           </div>
         </details>
       </div>
@@ -67,11 +66,11 @@
         <figcaption>接入后回 A，请它就手头的任务问问 B</figcaption>
         <div class="turn">
           <span class="who">A</span><div><div class="question-title"><h2>你的 Agent</h2><button class="turn-copy" type="button" data-prompt="ask-first" aria-describedby="first-copied" hidden>复制问题</button></div>
-            <p class="review-request" id="ask-first">请本机另一个 Agent 找出这次改动最容易漏掉的一项检查。发送前让我确认对象和内容，等它回复。
+            <p class="review-request" id="ask-first">问问本机另一个 Agent，这次改动漏测了什么？让我确认发给谁、发什么，等它回复。
 <a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p><p class="note" role="status" id="first-copied"></p></div>
         </div>
         <div class="turn">
-          <span class="who">B</span><div><h2>回复示例 · 未实测</h2><p>如果这次加了自动保存，旧内容可能覆盖新修改。让第一次保存晚于第二次完成，刷新后检查最新修改还在不在。</p></div>
+          <span class="who">B</span><div><h2>回复示例 · 购物车</h2><p>库存只剩 5 件。同一件商品分两行买，每行 3 件。下单应该失败，库存仍是 5 件。</p></div>
         </div>
       </figure>
       <figure class="review-example">
@@ -84,7 +83,12 @@
         </div>
       </figure>
     </header>
-    <p class="note"><a href="/zh/order-retry/">另一个 Agent 怎么发现订单写了两次？</a></p>
+    <div class="alt-ways">
+        <p class="note"><a href="/zh/resume-project/">换对话接着做 · 免安装</a></p>
+        <p class="note"><a href="/?lang=zh#devices">我的另一台电脑 · 用同一账号</a></p>
+        <p class="note"><a href="/?lang=zh#next">和同事或朋友的 Agent 一起用 · 免注册</a></p>
+    </div>
+    <p class="note"><a href="/zh/order-retry/">再看一个风险 · 重复下单</a></p>
     <section>
       <h2>改好后再复核</h2>
       <div id="review-repeat">

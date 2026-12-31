@@ -41,21 +41,21 @@
 #reviewer summary{font-weight:650}
 #reviewer details[open] summary{margin-bottom:16px}
 #patch-verdict{font-size:16px;margin-top:16px}
-#patch-tomorrow{scroll-margin-top:12px}
+#patch-nearby,#patch-compare,#patch-tomorrow{scroll-margin-top:12px}
 #patch-tomorrow .checkpoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:16px;margin-top:16px}
 #patch-tomorrow .checkpoints>div{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;justify-items:start;min-width:0;background:var(--white);border:1px solid #aecdbf;border-radius:15px;padding:16px}
 #patch-tomorrow h3{font-size:16px;margin:0;color:var(--green)}
 #patch-tomorrow .prompt{margin-top:8px}
-#patch-tomorrow .prompt a{font-family:Arial,"Liberation Sans",sans-serif;white-space:normal}
+#patch-nearby .prompt a,#patch-compare .prompt a,#patch-tomorrow .prompt a{font-family:Arial,"Liberation Sans",sans-serif;white-space:normal;overflow-wrap:anywhere}
 #patch-tomorrow [role=status]:empty{display:none}
-#ask-patch,#ask-result,#ask-patch-repeat{padding:12px 16px;border:1px solid #aecdbf;background:#fff;border-radius:15px;line-height:1.48}
-#copied-patch:not(:empty),#copied-result:not(:empty),#copied-patch-repeat:not(:empty),#patch-tomorrow [role=status]:not(:empty){color:var(--green);font-weight:600}
+#ask-patch,#ask-result,#ask-patch-nearby,#ask-patch-compare,#ask-patch-repeat{padding:12px 16px;border:1px solid #aecdbf;background:#fff;border-radius:15px;line-height:1.48}
+#copied-patch:not(:empty),#copied-result:not(:empty),#copied-patch-nearby:not(:empty),#copied-patch-compare:not(:empty),#copied-patch-repeat:not(:empty),#patch-tomorrow [role=status]:not(:empty){color:var(--green);font-weight:600}
 #patch .note a{display:inline-block}
 @media(max-width:540px){
  #patch{padding-top:18px}
  #patch h1{font-size:clamp(27px,7.8vw,39px);line-height:1.17;margin:10px 0 14px}
  #patch .lead{font-size:17px}
- #ask-patch,#ask-result,#ask-patch-repeat{padding:10px 12px;font-size:15px}
+ #ask-patch,#ask-result,#ask-patch-nearby,#ask-patch-compare,#ask-patch-repeat{padding:10px 12px;font-size:15px}
  #patch button.btn{margin-top:4px;max-width:100%;font-size:15px}
  #reviewer details button.btn{white-space:normal;max-width:100%}
  #patch-tomorrow .checkpoints>div{padding:12px}

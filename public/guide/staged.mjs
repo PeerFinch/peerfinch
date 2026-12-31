@@ -4,13 +4,14 @@
 let lastCopy;
 const panels = [document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details')].filter(Boolean);
 const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
-const tomorrow = document.getElementById('patch-tomorrow');
-if (tomorrow) {
-  const showTomorrow = () => {
-    if (location.hash === '#patch-tomorrow') tomorrow.open = true;
+const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow'].includes(panel.id));
+if (linkedPanels.length) {
+  const showPanel = () => {
+    const panel = linkedPanels.find(item => location.hash === '#' + item.id);
+    if (panel) panel.open = true;
   };
-  showTomorrow();
-  window.addEventListener('hashchange', showTomorrow);
+  showPanel();
+  window.addEventListener('hashchange', showPanel);
 }
 function clearCopy() {
   if (lastCopy) lastCopy.status.textContent = '';
@@ -37,6 +38,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       status.textContent = prompt.id === 'ask-patch'
         ? (zh?'已复制。贴到写代码的对话，再把它给你的邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, then take its invitation to the second chat.')
         : prompt.id === 'ask-patch-repeat' ? (zh?'已复制。贴到写代码的对话，确认后把新邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, confirm the details, then share the new invitation privately in the second chat.')
+        : prompt.id === 'ask-patch-nearby' ? (zh?'已复制。贴回原对话 A，确认后只把新邀请私下发给 B。':'Copied. Paste in the original chat (A), then share only the new invitation privately with B.')
+        : prompt.id === 'ask-patch-compare' ? (zh?'已复制。贴回收到答复的原对话，确认后再比对。':'Copied. Paste in the original chat and confirm the files before comparing.')
         : prompt.id === 'ask-patch-save' ? (zh?'已复制。贴回核对结果的原对话 A。':'Copied. Paste in the chat that checked the result.')
         : prompt.id === 'ask-patch-resume' ? (zh?'已复制。贴到原文件夹里的新对话。':'Copied. Paste in a new chat in the same folder.')
         : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
@@ -53,7 +56,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       selection.removeAllRanges();
       selection.addRange(range);
       status.textContent = zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
-        : prompt.id === 'ask-patch-save' ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')
+        : ['ask-patch-nearby','ask-patch-compare','ask-patch-save'].includes(prompt.id) ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')
         : prompt.id === 'ask-patch-resume' ? (zh?'手动复制选中的两行，贴到原文件夹里的新对话。':'Copy the two selected lines manually for a new chat in the same folder.')
         : zh && (['ask-first','ask-second','ask-review-repeat'].includes(prompt.id)) ? '手动复制选中的两行，只贴给 A。'
         : zh ? '请手动复制选中的文字。' : 'Copy the two selected lines manually.';

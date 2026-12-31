@@ -56,8 +56,22 @@ func saveHandoffPatch(ctx context.Context, dir, code string, rec handoffRecord, 
 	}
 	s := patchScope{actor: patchActor(), workspace: rec.Workspace, dir: patches, answer: patchAnswerCode(patchReviewCode(req.ResultCode))}
 	selection := patchSelection(req.Files)
-	r, err := s.selectRecord(ctx, "result", selection, 0)
-	if err != nil || r.Verdict == "" || r.Question.Selection != selection {
+	var previous patchRecord
+	for range patchCaptureAttempts {
+		r, err := s.selectRecord(ctx, "result", selection, 0)
+		if err != nil || r.Verdict == "" || r.Question.Selection != selection || previous.Question.Created != 0 && previous != r {
+			return errHandoffPatch
+		}
+		if err := captureHandoffPatch(ctx, dir, code, rec, req, s, r); err != errPatchSnapshot {
+			return err
+		}
+		previous = r
+	}
+	return errHandoffPatch
+}
+
+func captureHandoffPatch(ctx context.Context, dir, code string, rec handoffRecord, req handoffPatchRequest, s patchScope, r patchRecord) error {
+	if ctx.Err() != nil {
 		return errHandoffPatch
 	}
 	// Do not grant the new chat the old chat's read capability. Compare
@@ -69,7 +83,10 @@ func saveHandoffPatch(ctx context.Context, dir, code string, rec handoffRecord, 
 	// A concurrent owner may have forgotten the review during Git reads.
 	// This lock comes after the note lock. No patch operation takes the
 	// note lock. Neither lock is held while reading stdin.
-	unlock, err := openPatchLock(ctx, patches, false)
+	unlock, err := patchSnapshotLock(ctx, s.dir, false)
+	if err == errPatchSnapshot {
+		return err
+	}
 	if err != nil {
 		return errHandoffPatch
 	}

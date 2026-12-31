@@ -5,9 +5,11 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">接入</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒传文件实录</a></p>
 
-> **本地测试全过，提交后为什么还会超卖？** 修复留在工作区，没进提交。[让另一个 Agent 只看这次暂存的改动](https://peerfinch.com/zh/review-staged-changes/)。不用注册或启动后台。[复盘一次库存超卖](docs/packing-review.md#中文)
-
 [和同事一起用 · 免注册](https://peerfinch.com/?lang=zh#next) · [我的另一台电脑](https://peerfinch.com/?lang=zh#devices) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+
+**只问一次，无需后台接收**　[让另一个 Agent 给出一个漏测场景](https://peerfinch.com/zh/#review)，或[只复核即将提交的代码](https://peerfinch.com/zh/review-staged-changes/)。只把第一条请求发给 A，再把邀请贴给 B。
+
+### 经常一起干活？接入两个对话
 
 **1. 保留手头的对话 A，再新开一个对话 B。** **同一款工具就行。** 两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行一起复制，分别发到 A 和 B。
 
@@ -21,14 +23,18 @@ https://peerfinch.com/connect.md
 **2. 接好后，回 A 问刚做的改动。** A 会根据当前对话拟一句问题，等你确认发给谁、发什么。
 
 ```text
-请本机另一个 Agent 找出
-这次改动最容易漏掉的
-一项检查。发送前让我确认
-对象和内容，等它回复。
+问问本机另一个 Agent，
+这次改动漏测了什么？
+让我确认发给谁、发什么，
+等它回复。
 https://peerfinch.com/ask.md
 ```
 
-> **自动保存的回复示例**　让第一次保存晚于第二次完成，刷新后应能看到最新修改。
+> **A 问**　购物车逐行核对库存。已经测过单行超量，还漏了什么？
+>
+> **B 的回复示例**　库存只剩 5 件。同一件商品分两行买，每行 3 件。下单应该失败，库存仍是 5 件。
+
+[这条用例拦住了一次超卖](docs/packing-review.md#中文)。工作区里修好了，暂存区里还是旧代码。
 
 这条用例还没执行。B 只收到你确认的问题。开启文字预览且权限允许时，B 可以自动回复一次。
 
@@ -106,6 +112,8 @@ https://peerfinch.com/catch-up.md
 问问另一个 Agent，这次改动该怎么测？
 https://peerfinch.com/review.md
 ```
+
+第一次安装前，先核对未签名客户端。临时连接关闭后，客户端、身份和消息仍保存在本机。
 
 把 A 给的邀请粘贴到同一台电脑的另一个对话 B，查看接入和工具请求。**回 A 确认发给谁、问什么**，B 给出的风险和测法会回到 A。两个新对话无需注册，也不用常驻后台。
 

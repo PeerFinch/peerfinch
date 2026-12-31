@@ -73,7 +73,7 @@ After confirming, you can shut down. Within 24 hours ask in B, “Pick up the qu
 
 - [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/).
 
-  Choose 1–4 staged text files and approve the selection in each chat. The reviewer's model can see the matching hunks. PeerFinch sends the question, finding and a version label. You can ask the first chat to wait for this review. It checks the staged selection again before showing a verdict. [An unstaged fix hid a bug](testing.md#staged-changes-across-two-chats). [Agent instructions](../public/staged.md)
+  Choose 1–4 staged text files and approve the selection in each chat. The reviewer's model can see the matching hunks. No background receiver is needed. Approve names in the private invitation to avoid retyping them. You can ask the first chat to wait for this review. It checks the staged selection again before showing a verdict. [An unstaged fix hid a bug](testing.md#staged-changes-across-two-chats). [New review](../public/patch.md) · [Continue a connected check with both receivers running](../public/staged.md)
 - [Follow the steps on the web](https://peerfinch.com/#review). The first chat creates the invitation. Copy just that invitation into the second chat. Refreshing the website won't change it.
 - [Check a local file](https://peerfinch.com/#local-check). Open the same project in both chats. In each, approve read-only access to the same file and what to send. B might say “Line 5 changes the order ID on retry. That could cause a second charge.”
 

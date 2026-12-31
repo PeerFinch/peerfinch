@@ -73,7 +73,7 @@ https://peerfinch.com/after-reply.md
 
 - [复核选中的暂存改动](https://peerfinch.com/zh/review-staged-changes/)。
 
-  选 1–4 个暂存的文本文件，分别在两边确认。复核方的模型能看到版本匹配的改动。PeerFinch 只传问题、判断和版本标记。让提问方等这条回复，它会在展示结论前再次核对暂存区。[一次工作区正确、暂存区有误的内部复核](testing.md#staged-changes-across-two-chats)。[复核指引](../public/staged.md)
+  选 1–4 个暂存的文本文件，分别在两边确认。复核方的模型能看到版本匹配的改动。新复核无需后台接收。允许邀请附带文件名，第二个对话就能直接和你核对。让提问方等这条回复，它会在展示结论前再次核对暂存区。[一次工作区正确、暂存区有误的内部复核](testing.md#staged-changes-across-two-chats)。[发起新复核](../public/patch.md) · [继续已有的联网核对，需两端开启接收](../public/staged.md)
 - [看中文步骤](https://peerfinch.com/zh/#review)或[跟着交互页操作](https://peerfinch.com/?lang=zh#review)。第一个对话生成邀请。只把邀请复制给第二个对话，即使刷新网页也可以接着做。
 - [核对本地文件](https://peerfinch.com/?lang=zh#local-check)。两边打开同一项目，分别允许只读同一文件，确认能发什么。B 可能会说「第 5 行重试时换了订单号，可能重复扣款。」
 

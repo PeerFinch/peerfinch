@@ -90,6 +90,52 @@ func TestPatchReadScopeAndHooks(t *testing.T) {
 	checkRepo()
 }
 
+func TestPatchCompareWorkingReadScope(t *testing.T) {
+	ask := patchFixture(t)
+	stagedWrite(t, patchDoc, "NO_EXPORT staged\n")
+	must(t, os.Chmod(patchDoc, 0700))
+	stagedGit(t, "update-index", "--chmod=+x", "--", patchDoc)
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	read, result := askPatch(t, ask)
+	selected := watchNoteFile(t, patchDoc)
+	neighbor := watchNoteFile(t, patchNeighbor)
+	expectPatch(t, result, patchResult{State: "waiting"}, "compare")
+	selected(false)
+	neighbor(false)
+
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	expectPatch(t, readPatch(t, read), patchResult{State: "answered"}, "reply")
+	refusePatch(t, result, "compare", errPatchUnavailable)
+	selected(false)
+	neighbor(false)
+
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	other := patchInput{Files: []string{patchNeighbor}, ResultCode: result.ResultCode}
+	expectPatch(t, other, patchResult{State: "changed"}, "compare")
+	selected(false)
+	neighbor(false)
+
+	path, _ := patchLocation(t, read)
+	checkWrites := watchPatchWrites(t, ".", "lib", ".git", ".git/objects", filepath.Dir(path))
+	// A local permission change leaves the reviewed bytes intact.
+	for _, mode := range []os.FileMode{0700, 0600} {
+		must(t, os.Chmod(patchDoc, mode))
+		expectPatch(t, result, patchResult{State: "same_files", Files: []patchFileState{{patchDoc, "same_bytes"}}}, "compare")
+		selected(true)
+		neighbor(false)
+		checkWrites()
+	}
+
+	// Staging the same permission change invalidates the review. Start fresh
+	// watches so Git's own file accesses don't count against the comparison.
+	stagedGit(t, "update-index", "--chmod=-x", "--", patchDoc)
+	selected = watchNoteFile(t, patchDoc)
+	neighbor = watchNoteFile(t, patchNeighbor)
+	expectPatch(t, result, patchResult{State: "changed"}, "compare")
+	selected(false)
+	neighbor(false)
+}
+
 func TestPatchRefusesRedirectedStore(t *testing.T) {
 	read, result := askPatch(t, patchFixture(t))
 	path, _ := patchLocation(t, read)

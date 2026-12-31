@@ -7,18 +7,32 @@ import (
 	"time"
 )
 
+var errPatchSnapshot = errors.New("the review was busy during verification. Check the selected files again")
+
+const patchCaptureAttempts = 4
+
 var errPatchGit = errors.New("cannot verify the selected staged text changes. Check the trusted checkout root, Git and exact selection")
 
+var errPatchNearby = errors.New("review scope mismatch. Both chats must agree on the same context before reading")
+
 func patchChanges(ctx context.Context, files []string) ([]stagedChange, error) {
+	return patchContext(ctx, files, false)
+}
+
+func patchContext(ctx context.Context, files []string, nearby bool) ([]stagedChange, error) {
 	// The staged reader creates an empty temporary working directory.
 	if !patchOutsideCheckout(os.TempDir()) {
 		return nil, errPatchGit
 	}
-	return readStagedChanges(ctx, files)
+	view := stagedLocal
+	if nearby {
+		view = stagedNearby
+	}
+	return readStagedContext(ctx, files, view)
 }
 
 func (s patchScope) ask(ctx context.Context, in patchInput) (patchResult, error) {
-	changes, err := patchChanges(ctx, in.Files)
+	changes, err := patchContext(ctx, in.Files, s.nearby)
 	if ctx.Err() != nil {
 		return patchResult{}, ctx.Err()
 	}
@@ -32,7 +46,7 @@ func (s patchScope) ask(ctx context.Context, in patchInput) (patchResult, error)
 	if err != nil {
 		return patchResult{}, err
 	}
-	unlock, err := patchLock(ctx, s.dir)
+	unlock, err := patchSnapshotLock(ctx, s.dir, true)
 	if err != nil {
 		return patchResult{}, err
 	}
@@ -46,12 +60,12 @@ func (s patchScope) ask(ctx context.Context, in patchInput) (patchResult, error)
 	now := time.Now().UnixMilli()
 	q := patchQuestion{
 		Workspace: s.workspace, Owner: s.actor, Text: in.Text, Created: now, Expires: now + patchTTL,
-		Selection: patchSelection(in.Files), Version: stagedVersion(changes),
+		Selection: patchSelection(in.Files), Version: stagedVersion(changes), Nearby: s.nearby,
 	}
 	if err := s.save(ctx, patchRecord{Question: q}); err != nil {
 		return patchResult{}, err
 	}
-	return patchResult{State: "waiting", ReviewCode: review, ResultCode: result, ExpiresAt: q.Expires}, nil
+	return patchResult{State: "waiting", ReviewCode: review, ResultCode: result, ExpiresAt: q.Expires, Nearby: q.Nearby}, nil
 }
 
 func (s patchScope) forget(ctx context.Context) (patchResult, error) {
@@ -74,8 +88,13 @@ func (s patchScope) forget(ctx context.Context) (patchResult, error) {
 func (s patchScope) selectRecord(ctx context.Context, op, selection string, wait time.Duration) (patchRecord, error) {
 	deadline := time.Now().Add(wait)
 	var question patchQuestion
+	if wait > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, deadline)
+		defer cancel()
+	}
 	for {
-		unlock, err := openPatchLock(ctx, s.dir, op != "invite")
+		unlock, err := openPatchLock(ctx, s.dir, op != "invite" && op != "compare")
 		if err != nil {
 			return patchRecord{}, err
 		}
@@ -92,10 +111,18 @@ func (s patchScope) selectRecord(ctx context.Context, op, selection string, wait
 		if left <= 0 || r.Verdict != "" || question.Selection != selection {
 			return r, nil
 		}
+		// A final locked read follows Git. A normal wait expiry can use this
+		// last authorized record for the comparison, never for output.
 		select {
 		case <-ctx.Done():
+			if ctx.Err() == context.DeadlineExceeded && time.Until(deadline) <= 0 {
+				return r, nil
+			}
 			return patchRecord{}, ctx.Err()
 		case <-time.After(min(left, 200*time.Millisecond)):
+			if time.Until(deadline) <= 0 {
+				return r, nil
+			}
 		}
 	}
 }
@@ -106,8 +133,17 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	}
 	switch op {
 	case "ask":
-		return s.ask(ctx, in)
-	case "invite", "result", "forget":
+		for range patchCaptureAttempts {
+			r, err := s.ask(ctx, in)
+			if err != errPatchSnapshot {
+				return r, err
+			}
+			if err := s.checkHere(ctx); err != nil {
+				return patchResult{}, err
+			}
+		}
+		return patchResult{}, errPatchSnapshot
+	case "invite", "result", "compare", "forget":
 		s.answer = patchAnswerCode(patchReviewCode(in.ResultCode))
 	case "read":
 		s.answer = patchAnswerCode(in.ReviewCode)
@@ -129,11 +165,46 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	if err != nil {
 		return patchResult{}, err
 	}
+	return s.afterSelection(ctx, op, in, before)
+}
+
+func (s patchScope) afterSelection(ctx context.Context, op string, in patchInput, before patchRecord) (patchResult, error) {
+	selection := patchSelection(in.Files)
+	for attempt := range patchCaptureAttempts {
+		result, err := s.capture(ctx, op, in, before, selection)
+		if err != errPatchSnapshot || attempt+1 == patchCaptureAttempts {
+			return result, err
+		}
+		// No write has been made. Authorize against the same record,
+		// discard all snapshots and never repeat a user wait.
+		current, err := s.selectRecord(ctx, op, selection, 0)
+		if err != nil {
+			return patchResult{}, err
+		}
+		if !patchProgress(before, current) {
+			return patchResult{}, errPatchUnavailable
+		}
+		before = current
+	}
+	return patchResult{}, errPatchSnapshot
+}
+
+func patchProgress(before, current patchRecord) bool {
+	return before.Question == current.Question &&
+		(before.Reviewer == "" || before.Reviewer == current.Reviewer) &&
+		(before.Verdict == "" || before == current)
+}
+
+func (s patchScope) capture(ctx context.Context, op string, in patchInput, before patchRecord, selection string) (patchResult, error) {
 	if before.Question.Selection != selection {
 		return patchResult{State: "changed"}, nil
 	}
+	// A pasted invitation or an old review can never widen this read.
+	if op == "read" && before.Question.Nearby != s.nearby {
+		return patchResult{}, errPatchNearby
+	}
 	// Only exact, approved names from this invocation can reach Git.
-	changes, err := patchChanges(ctx, in.Files)
+	changes, err := patchContext(ctx, in.Files, s.nearby)
 	if ctx.Err() != nil {
 		return patchResult{}, ctx.Err()
 	}
@@ -143,7 +214,10 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	if err != nil {
 		return patchResult{}, errPatchGit
 	}
-	unlock, err := openPatchLock(ctx, s.dir, op != "invite")
+	if op == "compare" {
+		return s.compare(ctx, in.Files, before, changes)
+	}
+	unlock, err := patchSnapshotLock(ctx, s.dir, op != "invite")
 	if err != nil {
 		return patchResult{}, err
 	}
@@ -154,8 +228,7 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	if err != nil {
 		return patchResult{}, err
 	}
-	if before.Question != r.Question || before.Reviewer != "" && before.Reviewer != r.Reviewer ||
-		before.Verdict != "" && before != r {
+	if !patchProgress(before, r) {
 		return patchResult{}, errPatchUnavailable
 	}
 	if stagedVersion(changes) != r.Question.Version {
@@ -165,7 +238,7 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	case "invite":
 		// Both loads require the original owner and an unclaimed question.
 		// No read claim, new record, extended time limit or saved draft.
-		return patchResult{State: "waiting", ReviewCode: patchReviewCode(in.ResultCode), ExpiresAt: r.Question.Expires}, nil
+		return patchResult{State: "waiting", ReviewCode: patchReviewCode(in.ResultCode), ExpiresAt: r.Question.Expires, Nearby: r.Question.Nearby}, nil
 	case "read":
 		if r.Verdict != "" {
 			return patchResult{}, errPatchDone
@@ -176,7 +249,12 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 				return patchResult{}, err
 			}
 		}
-		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.answer}, nil
+		if s.nearby {
+			for i := range changes {
+				changes[i].Patch = changes[i].nearbyHunks
+			}
+		}
+		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.answer, Nearby: s.nearby}, nil
 	case "reply":
 		if r.Verdict != "" {
 			if r.Verdict != in.Verdict || r.Text != in.Text {
@@ -193,7 +271,7 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 		if r.Verdict == "" {
 			return patchResult{State: "waiting"}, nil
 		}
-		return patchResult{State: "answered", Verdict: r.Verdict, Text: r.Text}, nil
+		return patchResult{State: "answered", Verdict: r.Verdict, Text: r.Text, Nearby: r.Question.Nearby}, nil
 	}
 	return patchResult{}, errPatchInput
 }

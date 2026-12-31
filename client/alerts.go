@@ -747,7 +747,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 		defer os.RemoveAll(dir)
 	}
 	var notified int64
-	var earliest, joinUntil time.Time
+	var earliest, joinUntil, replyUntil time.Time
 	var backoff time.Duration
 	// Only the bound reader advances the cursor. A single read can cover
 	// multiple arrivals, including a batch waiting for a retry or the next
@@ -818,6 +818,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				continue
 			}
 			if len(readyIDs) > 0 {
+				replyUntil = time.Time{}
 				pending = append(pending, readyIDs...)
 				if !chatPreview && len(pending) > alertBacklog {
 					pending = pending[len(pending)-alertBacklog:]
@@ -854,12 +855,16 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			if through < notified && now.Before(joinUntil) {
 				continue
 			}
-			// A CLI wait polls every 300ms. Publish the preview immediately,
-			// but give a lone direct answer one tick to be read by that wait.
-			// Only a new arrival can qualify. Never extend a pending batch.
-			if chatPreview && o.Names == "on" && len(readyIDs) == 1 && len(pending) == 1 &&
-				through == s.Arrivals-1 && p.plainWaitAnswer(pending[0]) {
-				continue
+			// A wait polls every 300ms. Give it a full interval after the
+			// preview becomes readable. A slow save can leave the next tick
+			// already queued. Another arrival always clears this deadline.
+			if chatPreview && o.Names == "on" && len(pending) == 1 && through == s.Arrivals-1 {
+				if len(readyIDs) == 1 && p.plainWaitAnswer(pending[0]) {
+					replyUntil = time.Now().Add(alertPoll)
+				}
+				if time.Now().Before(replyUntil) {
+					continue
+				}
 			}
 			if adapter.prepare != nil {
 				if err := adapter.prepare(ctx); err != nil {

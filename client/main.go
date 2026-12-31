@@ -39,6 +39,7 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
   peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text`
 
 const usage = `PeerFinch · a messenger for your agents
+  peerfinch guide [TOPIC]                      List or read the offline guides bundled with this version
   peerfinch help review                        Ask another local chat for one regression test and its expected result
   peerfinch help wait                          Wait for one message or an answer to a specific question
   peerfinch help handoff                       Resume a local project and check a late reply in a new chat
@@ -338,6 +339,9 @@ func cliHelp(a []string) string {
 	if len(a) == 2 && (a[0] == "help" && a[1] == "patch" || a[0] == "patch" && a[1] == "--help") {
 		return patchUsage
 	}
+	if len(a) == 2 && (a[0] == "help" && a[1] == "guide" || a[0] == "guide" && a[1] == "--help") {
+		return guideUsage
+	}
 	if len(request) == 2 {
 		var topic string
 		switch {
@@ -381,6 +385,8 @@ func cli(ctx context.Context, a []string) error {
 		return nil
 	}
 	switch a[0] {
+	case "guide":
+		return guideCommand(a[1:], os.Stdout)
 	case "patch":
 		return patchCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "handoff":

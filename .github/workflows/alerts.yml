@@ -48,11 +48,13 @@ jobs:
         run: node tests/compat/project-review.mjs
       - name: Verify local Git selection before opening any patch
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch)' .
+        run: go test -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch|Guide)' .
       - name: Verify the same staged edits in two independent repositories
         run: node tests/compat/staged-exact.mjs
       - name: Review one local commit without a receiver or an account
         run: node tests/compat/patch.mjs
+      - name: Compare reviewed changes with selected working files
+        run: node tests/compat/patch-compare.mjs
       - name: Resume a checked scenario and distinguish Git staging from the working copy
         run: node tests/compat/next-day.mjs
       - name: Exchange and verify cards under two private logins without a receiver
