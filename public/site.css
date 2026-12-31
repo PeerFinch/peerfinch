@@ -183,6 +183,7 @@ footer .brand{font-size:17px;color:var(--ink)}
 .device-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:13px 21px}
 #account-status,#device-question-status{color:var(--green);font-size:14px;margin-top:10px}
 #first-label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.chat-pair{font-size:15px;line-height:1.45;margin-bottom:10px;text-wrap:pretty}
 #connect-devices{font-size:14px;white-space:nowrap}
 #devices{scroll-margin-top:20px}
 .remote-step{margin-top:18px;padding:16px 18px;border-radius:12px;background:#f1f7f3}
@@ -422,6 +423,9 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
  .start-picker{margin:15px 0 12px}
  .start-picker button{font-size:13px;min-height:38px;padding:6px 5px;flex:1 1 auto}
  .quick-label{font-size:14px;margin-bottom:7px}
+ #first-label{column-gap:8px}
+ #connect-devices{font-size:13px}
+ .chat-pair{font-size:14px;margin-bottom:8px}
  .quick-help{font-size:13px;margin-top:8px}
  .say{padding:6px 6px 6px 14px;gap:6px;border-radius:16px}
  .say .btn{min-width:84px;padding:9px 11px;gap:5px}

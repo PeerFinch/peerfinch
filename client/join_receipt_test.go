@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -50,5 +53,197 @@ func TestJoinReceiptUsesReceivingChatSession(t *testing.T) {
 	must(t, selectAgent(t.Context(), args, nil, io.Discard))
 	if got := readReady(t, "ready"); got.Self != b.Self || got.LocalAgentCount != 1 {
 		t.Fatal("retry added or switched identities", got)
+	}
+}
+
+func readBriefJoin(t *testing.T, out *bytes.Buffer) briefJoinReceipt {
+	t.Helper()
+	if out.Len() >= 2048 || !bytes.HasPrefix(out.Bytes(), []byte(`{"name":"`)) {
+		t.Fatalf("expected a complete, name-first receipt below 2 KiB, got %d bytes", out.Len())
+	}
+	var fields map[string]json.RawMessage
+	must(t, json.Unmarshal(out.Bytes(), &fields))
+	for _, k := range []string{"name", "created_identity", "host_session", "this_chat", "version", "endpoint_running", "background_verified", "connector_version", "alerts_active"} {
+		if fields[k] == nil {
+			t.Fatalf("missing %s", k)
+		}
+		delete(fields, k)
+	}
+	for k := range fields {
+		switch k {
+		case "listener_version", "self_alias", "account_notice", "alias_prompt", "account_prompt":
+		default:
+			t.Fatalf("unrelated field %s", k)
+		}
+	}
+	var r briefJoinReceipt
+	must(t, json.Unmarshal(out.Bytes(), &r))
+	return r
+}
+
+func TestBriefJoinBoundedWithLocalContacts(t *testing.T) {
+	for _, session := range []hostSession{sessionNone, sessionSingle} {
+		t.Run(string(session), func(t *testing.T) {
+			identityChat(t)
+			here := session == sessionSingle
+			if !here {
+				t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+			}
+			for i := range 17 {
+				newOwned(t, fmt.Sprintf("private-contact-%02d", i))
+			}
+			name := strings.Repeat("z", 31)
+			p, err := joinChat(t.Context(), name, "", "", here)
+			must(t, err)
+			// Same locks and markers as a managed child, with no network or
+			// actual alert activity in the test process.
+			(&resumeFixture{Profile: p}).startReceiver(t)
+			var full bytes.Buffer
+			must(t, p.describe(&full))
+			if full.Len() <= 4096 || !strings.Contains(full.String(), "private-contact-00") ||
+				bytes.Contains(full.Bytes()[:4096], []byte(`"name":"`+name+`"`)) {
+				t.Fatal("expected the original receipt to lose its own name when clipped at 4 KiB")
+			}
+			check := func() briefJoinReceipt {
+				t.Helper()
+				var out bytes.Buffer
+				must(t, p.briefJoin(&out, here))
+				r := readBriefJoin(t, &out)
+				t.Logf("full receipt %d bytes, brief receipt %d bytes", full.Len(), out.Len())
+				if !r.CreatedIdentity || r.Session != session || r.ThisChat != here || r.Name != name ||
+					r.Version != version || r.ConnectorVersion != version || !r.EndpointRunning || !r.BackgroundVerified ||
+					r.AlertsActive || r.ListenerVersion != "" || r.AccountPrompt != accountPrompt ||
+					strings.Contains(out.String(), "private-contact-") || strings.Contains(out.String(), testChatID) {
+					t.Fatal("wrong identity, scope, or receiver in brief join")
+				}
+				return r
+			}
+			if r := check(); r.SelfAlias != "" || r.AliasPrompt != aliasPrompt {
+				t.Fatal("lost the one-time naming hint")
+			}
+			alias := strings.Repeat("𠀀", 32) // 32 letters, four UTF-8 bytes each
+			ownName(t, p, alias)
+			if r := check(); r.SelfAlias != alias || r.AliasPrompt != "" {
+				t.Fatal("existing name changed or was requested again")
+			}
+			if got := currentFields(t)["name"]; here && got != name || !here && got != nil {
+				t.Fatal("receipt changed this chat's binding")
+			}
+			reader, writer := io.Pipe()
+			must(t, reader.Close())
+			defer writer.Close()
+			err = p.briefJoin(writer, here)
+			if !errors.Is(err, io.ErrClosedPipe) || !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), "Do not join again") {
+				t.Fatal("lost recovery guidance on a failed receipt", err)
+			}
+		})
+	}
+}
+
+func TestBriefJoinReusesOnlyThisChat(t *testing.T) {
+	target := identityChat(t)
+	p, err := joinChat(t.Context(), "author", "", "", true)
+	must(t, err)
+	(&resumeFixture{Profile: p}).startReceiver(t)
+	must(t, target.remember(p))
+	listener, err := p.profileLock(alertLockFile)
+	must(t, err)
+	defer listener.Close()
+	state := alertState{ID: randomID(), Host: target.Host, Version: version, From: "private-sender", Session: target.digest()}
+	must(t, writeJSON(filepath.Join(p.path, alertRequestFile), state.ID))
+	for i, args := range [][]string{
+		{"join", "--online", "--here", "--brief"},
+		{"join", "--brief", "author", "--online", "--here"},
+		{"join", "--here", "--brief", "--online", "@author"},
+	} {
+		if i > 0 {
+			state.Session = hash([]byte("another-chat"))
+		}
+		must(t, writeJSON(filepath.Join(p.path, alertStateFile), state))
+		var out bytes.Buffer
+		must(t, selectAgent(t.Context(), args, nil, &out))
+		r := readBriefJoin(t, &out)
+		if r.CreatedIdentity || !r.ThisChat || r.Name != "author" || !r.BackgroundVerified ||
+			r.AliasPrompt != "" || r.AccountPrompt != "" || strings.Contains(out.String(), state.From) ||
+			r.AlertsActive != (i == 0) || (r.ListenerVersion == version) != (i == 0) {
+			t.Fatal("changed identity, repeated a prompt, or exposed another chat's listener")
+		}
+	}
+	if a, err := p.members(); err != nil || len(a.Local) != 1 || !p.alertRunning() {
+		t.Fatal("changed local membership or listener")
+	}
+}
+
+func TestBriefJoinRejectsAmbiguityBeforeCreation(t *testing.T) {
+	identityChat(t)
+	t.Setenv("PEERFINCH_ROUTE", "invalid") // even a failed guard cannot launch a child
+	reject := func(args ...string) {
+		t.Helper()
+		var out bytes.Buffer
+		if err := selectAgent(t.Context(), append([]string{"join"}, args...), nil, &out); err == nil || out.Len() != 0 {
+			t.Fatal("unexpected join or output", args)
+		}
+		if _, err := accountDirectory(false); !os.IsNotExist(err) {
+			t.Fatal("invalid request reached identity creation", args)
+		}
+	}
+	reject("--brief", "--here")
+	reject("--brief", "--online")
+	reject("--brief", "--online", "--here", "--brief")
+	reject("--brief", "--online", "--here", "--unknown")
+	reject("--brief", "--online", "--here", "--with", "other", "pin")
+	reject("--online", "--here", "--with", "other", "--brief")
+	reject("--brief", "--online", "--here", "@")
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	reject("--online", "--brief")
+	reject("--online", "--brief", "--here")
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+	t.Setenv("CODEX_THREAD_ID", "invalid")
+	reject("--online", "--brief")
+	t.Setenv("CODEX_THREAD_ID", "")
+	reject("--online", "--brief", "--here")
+}
+
+func TestBriefJoinFailureKeepsOneIdentity(t *testing.T) {
+	target := identityChat(t)
+	t.Setenv("PEERFINCH_ROUTE", "invalid")
+	other := newOwned(t, "private-author")
+	ownName(t, other, "Private Alias")
+	var out bytes.Buffer
+	join := func(name string) error {
+		t.Helper()
+		err := selectAgent(t.Context(), []string{"join", name, "--brief", "--online", "--here"}, nil, &out)
+		if err == nil || out.Len() != 0 || strings.Contains(err.Error(), other.self.Name) || strings.Contains(err.Error(), other.selfAlias()) {
+			t.Fatal("failure produced a receipt or disclosed another profile")
+		}
+		return err
+	}
+	if err := join(other.self.Name); !errors.Is(err, errNameTaken) {
+		t.Fatal(err)
+	}
+	if err := join("reader"); !strings.Contains(err.Error(), "saved @reader") || !strings.Contains(err.Error(), "do not join twice") {
+		t.Fatal("failed start lost its saved handle", err)
+	}
+	if err := join("different"); !errors.Is(err, errChatConflict) {
+		t.Fatal(err)
+	}
+	p, err := target.identity()
+	must(t, err)
+	if p == nil || p.self.Name != "reader" || p.running() {
+		t.Fatal("lost this chat's identity or started a receiver on failure")
+	}
+	if err := other.briefJoin(&out, true); !errors.Is(err, errChatIdentity) || out.Len() != 0 {
+		t.Fatal("mismatched binding produced a receipt")
+	}
+	// A broken pointer in a newly opened chat is never an empty binding.
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "11223344-1234-5678-9012-34567890abcd")
+	newChat, err := localChat(true)
+	must(t, err)
+	must(t, os.Mkdir(filepath.Join(p.owner, ".chat-"+newChat.digest()+identitySuffix+".json"), 0700))
+	if err := join("replacement"); !errors.Is(err, errChatIdentity) {
+		t.Fatal(err)
+	}
+	if a, err := other.members(); err != nil || len(a.Local) != 2 {
+		t.Fatal("failure created a replacement profile")
 	}
 }

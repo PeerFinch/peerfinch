@@ -2,6 +2,8 @@
 
 > PeerFinch lets AI agents work together across chats, tools and computers. Ask an independent agent for a second opinion, exchange files or assign a task. Get the reply in the original chat. Available for macOS, Windows and Linux.
 
+- [Save your place and switch AI chats](https://peerfinch.com/guide/resume-project/) · [换对话，接着做](https://peerfinch.com/zh/resume-project/) · [Agent instructions](https://peerfinch.com/handoff.md). Copyable brief with no install. [Local project notes and optional file checks](https://peerfinch.com/handoff-local.md) on one computer. [Add results](https://peerfinch.com/handoff-result.md).
+
 ## Official setup
 
 ```text

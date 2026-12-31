@@ -1,0 +1,165 @@
+//go:build linux && !devicecheck
+
+package main
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"golang.org/x/sys/unix"
+)
+
+// Observe the actual files, including a second checkout with matching names.
+// A correct JSON reply alone cannot establish that the wrong file stayed closed.
+func watchNoteFile(t *testing.T, name string) func(bool) {
+	t.Helper()
+	fd, err := unix.InotifyInit1(unix.IN_NONBLOCK | unix.IN_CLOEXEC)
+	if errors.Is(err, unix.ENOSYS) || errors.Is(err, unix.EPERM) {
+		t.Skip("inotify unavailable")
+	}
+	must(t, err)
+	t.Cleanup(func() { _ = unix.Close(fd) })
+	_, err = unix.InotifyAddWatch(fd, name, unix.IN_ACCESS|unix.IN_OPEN)
+	must(t, err)
+	return func(want bool) {
+		t.Helper()
+		var buf [4096]byte
+		n, err := unix.Read(fd, buf[:])
+		if err != nil && !errors.Is(err, unix.EAGAIN) {
+			t.Fatal(err)
+		}
+		if (n > 0) != want {
+			t.Fatalf("unexpected access to %s, expected access %t", name, want)
+		}
+	}
+}
+
+func TestHandoffReadScope(t *testing.T) {
+	useHome(t)
+	project, other := t.TempDir(), t.TempDir()
+	t.Chdir(project)
+	for _, name := range []string{"x", "y", filepath.Join(other, "x")} {
+		must(t, os.WriteFile(name, []byte("same"), 0600))
+	}
+	selected := watchNoteFile(t, "x")
+	neighbor := watchNoteFile(t, "y")
+	second := watchNoteFile(t, filepath.Join(other, "x"))
+	for _, args := range [][]string{{"save", "--files"}, {"save", "--approved"}} {
+		if _, err := runHandoff(t, noteFilesInput(true, "x"), args...); err == nil {
+			t.Fatal("implicit read grant")
+		}
+	}
+	selected(false)
+	code := saveNoteFiles(t, "x")
+	selected(true)
+	_, err := runHandoff(t, "", "open", code, "--approved")
+	must(t, err)
+	if _, err = runHandoff(t, noteFilesInput(false, "x"), "check", code); err == nil {
+		t.Fatal("implicit check grant")
+	}
+	if _, err = runHandoff(t, noteFilesInput(false, "y"), "check", code, "--approved"); err == nil {
+		t.Fatal("wrong selected file")
+	}
+	selected(false)
+	_, err = runHandoff(t, noteFilesInput(false, "x"), "check", code, "--approved")
+	must(t, err)
+	selected(true)
+	t.Chdir(other)
+	result, err := runHandoff(t, noteFilesInput(false, "x"), "check", code, "--approved")
+	must(t, err)
+	if result.VersionState != "different_folder" {
+		t.Fatal("did not stop at the workspace boundary")
+	}
+	_, err = runHandoff(t, "", "forget", code, "--approved")
+	must(t, err)
+	selected(false)
+	second(false)
+	neighbor(false)
+}
+
+func TestHandoffReportReadScope(t *testing.T) {
+	useHome(t)
+	project, other := t.TempDir(), t.TempDir()
+	t.Chdir(project)
+	for _, name := range []string{"x", "y", "z", filepath.Join(other, "x"), filepath.Join(other, "y")} {
+		must(t, os.WriteFile(name, []byte("same"), 0600))
+	}
+	note, err := runHandoff(t, noteFilesInput(true, "x", "y"), "save", "--here", "--files", "--approved")
+	must(t, err)
+	private := saveNoteFiles(t, "x", "y")
+	x, y := watchNoteFile(t, "x"), watchNoteFile(t, "y")
+	neighbor := watchNoteFile(t, "z")
+	otherX, otherY := watchNoteFile(t, filepath.Join(other, "x")), watchNoteFile(t, filepath.Join(other, "y"))
+	pin := pinHandoff(t, note.Code, "x", "y")
+	x(true)
+	y(true)
+	neighbor(false)
+	body := pin.testInput("x", "y")
+	deny := func(input, code string, args ...string) {
+		t.Helper()
+		if _, err := runHandoff(t, input, append([]string{"report", code}, args...)...); err == nil {
+			t.Fatal("accepted invalid report or file scope")
+		}
+		x(false)
+		y(false)
+		neighbor(false)
+		otherX(false)
+		otherY(false)
+	}
+	before := reportStore(t)
+	for _, flag := range [][]string{{"--pin"}, {"--pin", "--pin", "--approved"}, {"--files", "--approved"}} {
+		if _, err := runHandoff(t, noteFilesInput(false, "x", "y"), append([]string{"check", note.Code}, flag...)...); err == nil {
+			t.Fatal("pin accepted invalid flags")
+		}
+	}
+	if _, err := runHandoff(t, noteFilesInput(false, "x", "y"), "check", private, "--pin", "--approved"); err == nil {
+		t.Fatal("pin accepted an unindexed note")
+	}
+	deny(reportInput(0, "x", "y"), note.Code, "--files", "--approved")
+	deny(body, note.Code, "--files")
+	deny(body, note.Code, "--approved")
+	deny(body, private, "--files", "--approved")
+	for _, input := range []string{
+		reportFixture, reportInput(0, "x"), pin.testInput("x", "z"), pin.testInput("x", "y", "z"),
+		reportInput(0, "x", "x"), reportInput(0, "x", "./y"), reportInput(1, "x", "y"),
+		strings.Replace(body, "NO_EXPORT_evidence", " ", 1), `{"files":["z"],` + body[1:],
+	} {
+		deny(input, note.Code, "--files", "--approved")
+	}
+	t.Chdir(other)
+	deny(body, note.Code, "--files", "--approved")
+	deny(reportFixture, note.Code, "--approved")
+	t.Chdir(project)
+	if !reflect.DeepEqual(before, reportStore(t)) {
+		t.Fatal("rejected requests changed the handoff store")
+	}
+	first, err := runHandoff(t, body, "report", note.Code, "--files", "--approved")
+	must(t, err)
+	x(true)
+	y(true)
+	neighbor(false)
+	_, err = runHandoff(t, reportInput(1), "report", note.Code, "--approved")
+	must(t, err)
+	x(false)
+	y(false)
+	before = reportStore(t)
+	retry, err := runHandoff(t, pin.testInput("y", "x"), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	if retry.State != "already_reported" || retry.Revision != first.Revision || retry.ReportedAt != first.ReportedAt {
+		t.Fatal("lost original receipt when retrying the same selection")
+	}
+	x(false)
+	y(false)
+	deny(strings.Replace(body, pin.ExpectedSnapshot, strings.Repeat("b", 64), 1), note.Code, "--files", "--approved")
+	deny(strings.Replace(body, "NO_EXPORT_done", "different", 1), note.Code, "--files", "--approved")
+	deny(reportInput(1, "x", "y"), note.Code, "--files", "--approved")
+	t.Chdir(other)
+	deny(body, note.Code, "--files", "--approved")
+	if !reflect.DeepEqual(before, reportStore(t)) {
+		t.Fatal("a replay or conflict rewrote stored history")
+	}
+}

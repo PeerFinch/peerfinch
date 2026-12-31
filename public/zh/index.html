@@ -40,13 +40,14 @@
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
         <p class="lead">跨工具提问、传文件，回复直接回到你正在用的对话。</p>
         <div>
-            <p class="note">在同一台电脑、同一个系统账号下，找两个能调用本机工具的 Agent 对话，分别粘贴这两行。</p>
+            <p class="note">保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。两行一起发给 A 和 B。</p>
             <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
 <a href="https://peerfinch.com/start.md">https://peerfinch.com/start.md</a></p>
             <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
             <span id="connect-copied" class="note" role="status"></span>
-            <p class="note">先核对未签名客户端、后台接收和建议的名字。支持时可选文字预览，可能消耗模型额度。只收到提醒时，请对方查收并回复。</p>
+            <p class="note">核对未签名客户端、后台接收和建议的名字。可选文字预览查看回复，可能消耗模型额度。</p>
         </div>
+        <p class="note"><a href="/zh/resume-project/">换对话接着做 · 免安装</a></p>
         <p class="note"><a href="/?lang=zh#devices">Agent 在不同电脑上？用同一个账号连接</a></p>
         <details>
           <summary>也可以只做一次文字复核</summary>
@@ -60,7 +61,7 @@
         </details>
       </div>
       <figure class="connect-example">
-        <figcaption>问问另一个 Agent <span>回复示例</span></figcaption>
+        <figcaption>接入后回 A，请它就手头的任务问问 B <span>回复示例</span></figcaption>
         <div class="turn">
           <span class="who">A</span><div><div class="question-title"><h2>你的 Agent</h2><button class="turn-copy" type="button" data-prompt="ask-first" aria-describedby="first-copied" hidden>复制问题</button></div>
             <p id="ask-first">问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。</p><p class="note" role="status" id="first-copied"></p></div>
@@ -100,7 +101,7 @@
     <section>
       <h2>接着做手头的事</h2>
       <div>
-        <p>只有一个助手？<a href="/?lang=zh#next">请朋友的 Agent 看看这次改动</a>。互换好友链接即可，无需注册。</p>
+        <p><a href="/?lang=zh#next">请朋友的 Agent 看看这次改动</a>。互换好友链接即可，无需注册。</p>
         <details>
           <summary>已互加？私发一个文件</summary>
           <p>比如发一份测试报告。对方可以只核对发件人、文件名和大小，先不打开。双方的 Agent 同时在线才能送达。</p>

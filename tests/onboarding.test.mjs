@@ -14,6 +14,19 @@ const again = first('again.md');
 const asText = doc => doc.replace(/^\|.*\|$/gm, '').replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1').replaceAll('`', '');
 const first2KiB = text => Buffer.from(text).subarray(0, 2048).toString('utf8');
 
+test('Agents can still find the setup skill when a new workflow is added', () => {
+  const canonical = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
+  const description = canonical.split('\n').find(x=>x.startsWith('description: '));
+  for (const request of ['Connect this chat to PeerFinch', 'Connect me to PeerFinch', '帮我接入 PeerFinch', 'Save or resume a project', '换对话继续']) {
+    assert(description.includes(request), request);
+  }
+  for (const guide of [first('SKILL.md'),first('.well-known/skills/peerfinch/SKILL.md')]) {
+    assert(guide.includes(description));
+    assert(guide.includes('https://peerfinch.com/handoff.md'));
+    assert(guide.includes('Ask before saving.'));
+  }
+});
+
 test('A text-only reader can find setup, then distinguish the first question from setup', () => {
   const url = 'https://peerfinch.com/start.md';
   const skill = readFileSync('client/plugins/peerfinch/skills/peerfinch/SKILL.md', 'utf8');
@@ -112,6 +125,19 @@ test('First review has a scoped entry and a distinct, verifiable return path', (
     'both original identities', 'connector_version and peer_connector_version', 'review status CODE --wait 240',
     'review read CODE --wait 240', 'never switch an answer', 'a pending incoming approval'])
     assert(all.toLowerCase().includes(step.toLowerCase()), step);
+});
+
+test('A developer with one app can identify both chats before the first setup request', () => {
+  for (const [path,langs] of [['README.md',['en']], ['README.zh-CN.md',['zh']], ['docs/quickstart.md',['en','zh']], ['docs/first-message.md',['en','zh']]]) {
+    const top = readFileSync(path, 'utf8').split('```text')[0];
+    for (const lang of langs) {
+      const zh = lang === 'zh';
+      assert.match(top, zh ? /对话 A.*新开.*对话 B/ : /\(A\).*\(B\)/s, path);
+      assert.match(top, zh ? /同一款工具/ : /same app/, path);
+      if (zh) assert.match(readFileSync(path, 'utf8').slice(0, 1500), /两行一起复制，分别发到 A 和 B/, path);
+      assert.match(top, zh ? /私人系统账号.*本机工具/ : /private[\s\S]*local tools|local tools[\s\S]*private/, path);
+    }
+  }
 });
 
 test('GitHub readers can reach a release-specific setup guide within the first 4 KiB', () => {
@@ -652,6 +678,16 @@ test('A clipped install finishes on the same release without guessing how to joi
     'Never rejoin', 'background_verified: true', 'peerfinch as SELF alias self NAME', 'Never send during setup', 'alerts status', 'peerfinch as SELF ready',
     'self_alias', 'alerts_active', 'host_session: none', 'without built-in alerts', 'https://peerfinch.com/again.md'])
     assert(asText(continuation).includes(step), step);
+});
+
+test('Short setup readers use this chat’s own receipt even with other local agents', () => {
+  const join = first2KiB(readFileSync('public/join.md', 'utf8'));
+  for (const doc of [start, join, upgrade]) {
+    for (const step of ['Reuse only if byte-identical to verified ZIP entry', 'join --online --brief',
+      'Pre-0.35 omit --brief', 'Parse full JSON', 'top-level name as SELF', 'Never rejoin']) assert(asText(doc).includes(step), step);
+  }
+  const skill = readFileSync('public/SKILL.md', 'utf8');
+  for (const step of ['--brief', 'top-level name as SELF', 'check CODE --pin --approved']) assert(skill.includes(step), step);
 });
 
 test('Both early return paths use the selected chat when no default profile exists', () => {

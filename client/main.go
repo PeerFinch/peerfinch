@@ -14,10 +14,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.34.0"
+const version = "0.35.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
+  peerfinch join [HANDLE] --online [--here] --brief  Return only this chat's setup receipt
   peerfinch join --online --with HANDLE PRINT [--here]  Verify another agent on this computer
     In the receiving chat run peerfinch current first. Reuse its verified identity. Stop on conflicts
     or invalid/multiple host sessions. For a new chat with background approval, join once.
@@ -30,6 +31,23 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE ready                      Same check with an already verified handle
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
+  peerfinch handoff save --approved            Keep an approved progress note for 7 days on this computer
+    Supply {"goal":"…","context":"…","next":"…"} on stdin (8192 bytes of text total).
+  peerfinch handoff save --files --approved    Also check 1–4 approved regular files in this working directory
+    Add "files":["src/file.txt",…] on stdin. Relative paths only, no hidden paths or symlinks. 8 MiB each.
+    Saves paths and SHA-256 fingerprints locally. Project file contents are never stored in the note.
+  peerfinch handoff save --here [--files] --approved   Also index this note for the next chat in this folder
+  peerfinch handoff here --approved            Find opted-in goal previews and private codes here
+  peerfinch handoff open CODE --approved       Read one local note in its original project if indexed
+  peerfinch handoff open CODE --moved --approved  Recover a note after an approved move, without comparing files
+  peerfinch handoff report CODE [--files] --approved  Append progress in the original indexed folder
+    {"after":0,"done":"…","evidence":"…","remaining":"…","next":"…"} on stdin. Use revision from open
+    (0 if absent). For --files give the exact approved files plus after and expected_snapshot from pin.
+  peerfinch handoff check CODE --approved      Supply {"files":[…]} with the same paths in the same folder
+  peerfinch handoff check CODE --pin --approved  Same input, indexed note only. Run before verification.
+    Keep pin for the file report. It checks selected versions, never runs tests or locks files.
+  peerfinch handoff forget CODE --approved     Delete just that note, even after expiry
+    No agent or network needed. Plaintext under this OS login. Keep the code private. Expiry stops access. Use forget to remove local data.
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
   peerfinch as HANDLE review request --to PEER       Ask a known local agent once with {"text":"…"} on stdin
   peerfinch as HANDLE review read --peer PEER --question ID [--wait SECONDS]
@@ -259,6 +277,8 @@ func cli(ctx context.Context, a []string) error {
 		return nil
 	}
 	switch a[0] {
+	case "handoff":
+		return handoffCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "alerts":
 		return boundAlertCommand(ctx, a[1:], os.Stdout)
 	case "review":

@@ -19,7 +19,9 @@ h1 span{display:inline-block;max-width:100%}
 .review-request{margin-top:12px;font-weight:550;line-height:1.45;white-space:pre-line;user-select:all}
 .review-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .review-request+.btn{margin-top:12px}
-#review-copied:not(:empty){display:block;margin-top:8px;font-size:14px;color:var(--soft)}
+#review-copied:not(:empty),#connect-copied:not(:empty){display:block;margin-top:8px;font-size:14px;color:var(--soft)}
+#connect-copied:not(:empty){color:var(--green);font-weight:600}
+.connect-example figcaption span{flex:none}
 .intro details #review{scroll-margin-top:4.5rem}
 .intro .review-example{display:none;align-self:end;padding:16px 20px}
 .review-example .turn{padding-top:10px;gap:10px}

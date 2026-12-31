@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick up a project in another AI chat · PeerFinch</title>
+<meta name="description" content="Take a brief from one AI chat to another without installing anything. On the same computer you can also keep project notes and check what files changed.">
+<link rel="canonical" href="https://peerfinch.com/guide/resume-project/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/resume-project/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/resume-project/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/resume-project/">
+<link rel="help" type="text/markdown" title="PeerFinch" href="https://peerfinch.com/handoff.md">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/guide/resume-project/">
+<meta property="og:title" content="Pick up a project in another AI chat">
+<meta property="og:description" content="Take a brief from one AI chat to another without installing anything. On the same computer you can also keep project notes and check what files changed.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/resume.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="More">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/zh/resume-project/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="lead-in">
+      <p class="eyebrow">PEERFINCH · PROJECT HANDOFF</p>
+      <h1><span>Switch chats.</span> <span>Keep your place.</span></h1>
+      <p class="lead">Carry the decision, the evidence and one next step to a new AI chat. No install or sign-in.</p>
+    </header>
+    <div class="prompts portable">
+      <div class="step" id="brief">
+        <h2>Ask your current chat</h2>
+        <p id="ask-brief" class="review-request">Make a PeerFinch brief for my next chat. Keep the goal, evidence, unknowns and next step. Omit private details.
+<a href="https://peerfinch.com/handoff.md">https://peerfinch.com/handoff.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-brief" aria-describedby="status-brief" hidden>Copy request</button>
+        <span id="status-brief" role="status"></span>
+        <p class="note">Review the brief, remove private details and paste it into your next chat. Ask “What should I check next?”</p>
+      </div>
+      <figure>
+        <figcaption>New chat <span>Example · Preventing duplicate orders</span></figcaption>
+        <p>You traced the duplicate order to a retry after a lost confirmation. You decided to <strong>keep the same order ID</strong> on every retry.</p>
+        <p>That fix is still untested. Next, drop the confirmation, retry and check that <strong>only one order exists</strong>.</p>
+      </figure>
+    </div>
+    <p class="terms">Want the next chat to find your work without pasting it? <a class="under" href="#local">Save it on this computer</a></p>
+    <section id="local">
+      <h2>Find your place by project</h2>
+      <div>
+        <p>Open the same project folder under the same private login on this computer. Both chats need local tools. You can close the first one before starting the next.</p>
+        <p class="note">Requires PeerFinch v0.35+. Installing the unsigned client needs your approval. No account or background service required.</p>
+      </div>
+    </section>
+    <div class="prompts saved">
+      <div class="step" id="save">
+        <h2><span>1</span>Before you stop</h2>
+        <p id="ask-save" class="review-request">Save my progress locally for this project folder with PeerFinch.
+<a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>Copy for this chat</button>
+        <span id="status-save" role="status"></span>
+        <p class="note">Approve the short note and folder. Optionally pick a few files to compare later.</p>
+      </div>
+      <div class="step" id="resume">
+        <h2><span>2</span>In the next chat</h2>
+        <p id="ask-resume" class="review-request">Resume this project from my local PeerFinch note. Where did we leave off?
+<a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>Copy for the next chat</button>
+        <span id="status-resume" role="status"></span>
+        <p class="note">Choose by title if several tasks match. Or paste the private line from the first chat for one exact task.</p>
+      </div>
+    </div>
+    <section id="result">
+      <h2>Leave the result for the first chat</h2>
+      <div>
+        <p>Ask the second chat to leave a result. Want file versions too? Ask before running the test. If the files differ when you save, PeerFinch stops. You can still leave a text update.</p>
+        <p id="ask-result" class="review-request">Add my results to this PeerFinch project note. Show what is still untested.
+<a href="https://peerfinch.com/handoff-result.md">https://peerfinch.com/handoff-result.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-result" aria-describedby="status-result" hidden>Copy for the second chat</button>
+        <span id="status-result" role="status"></span>
+        <p>Back in the first chat, <a href="#resume" class="under">resume the same task</a>. The original note and each approved result stay together.</p>
+        <figure>
+          <figcaption>Example <span>After checking both saved versions</span></figcaption>
+          <p>The second chat reports one order after a mobile retry. It hasn’t tested a second order from the same customer.</p>
+          <p><strong>mobile/cart.mjs changed since you left.</strong> It still matches the version recorded with that result. The desktop file is unchanged.</p>
+        </figure>
+        <p class="note">Results are written by the chat. File checks require approval and cover only the selected files. A match cannot verify a test result.</p>
+      </div>
+    </section>
+    <section>
+      <h2>Where the note lives</h2>
+      <div>
+        <p>PeerFinch stores your approved text in plain text under your OS login, outside the project. Another chat can see the note when you ask it to open it. Programs under the same login can read it. Leave out secrets.</p>
+        <p>You can select up to four files, 8 MiB each. PeerFinch records their relative paths and fingerprints. File contents stay in the originals.</p>
+        <p>Access ends seven days after the original note. Updates keep that date. To delete the local copy, ask the original chat to forget this handoff. The private code stops in the wrong folder. If your project moved, you can confirm recovery.</p>
+        <p>Want a second opinion now? <a href="/#connect">Connect your agents</a></p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/discussions/2">What did you come back to finish?</a>
+</footer>
+</body>
+</html>

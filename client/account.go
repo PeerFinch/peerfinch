@@ -31,6 +31,7 @@ var errMembership = errors.New("cannot verify this personal account")
 var errNameTaken = errors.New("name or key already used. Use a different handle for a new agent or select an existing one with as HANDLE")
 var errNoAgent = errors.New("unknown agent. Use peerfinch agents to see your local handles")
 var errOtherDevice = errors.New("this agent is not on your personal account here. Check the device or verify and link the other device first. No message sent")
+var errJoinUsage = errors.New("usage: peerfinch join [HANDLE] [--here] [--online] [--with HANDLE FINGERPRINT] or join [HANDLE] --online --brief [--here]")
 
 func accountDirectory(create bool) (string, error) {
 	defaultDir, err := defaultPath()
@@ -504,7 +505,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 		return editAccount(ctx, args[1:], out)
 	case "join":
 		var name, target, fp string
-		online, here := false, false
+		online, here, brief := false, false, false
 		rest := args[1:]
 		for len(rest) > 0 {
 			v := rest[0]
@@ -514,23 +515,46 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 				online = true
 			case v == "--here" && !here:
 				here = true
-			case v == "--with" && len(rest) >= 2 && target == "" && rest[0] != "" && rest[1] != "":
+			case v == "--brief" && !brief:
+				brief = true
+			case v == "--with" && len(rest) >= 2 && target == "" && rest[0] != "" && rest[1] != "" &&
+				!strings.HasPrefix(rest[0], "-") && !strings.HasPrefix(rest[1], "-"):
 				target, fp = rest[0], rest[1]
 				rest = rest[2:]
 			case v != "" && name == "" && !strings.HasPrefix(v, "-"):
 				name = v
 			default:
-				return errors.New("usage: peerfinch join [HANDLE] [--here] [--online] [--with HANDLE FINGERPRINT]")
+				return errJoinUsage
+			}
+		}
+		if brief {
+			if !online || target != "" || name == "@" {
+				return errJoinUsage
+			}
+			// A missed --here in a resumable chat would create an unrelated
+			// profile on every retry. Keep ordinary terminal joins unchanged.
+			_, session := inspectChat("")
+			if session == sessionSingle && !here {
+				return errors.New("check peerfinch current first. A new chat with a session needs --here for a brief join")
+			}
+			if session != sessionNone && session != sessionSingle {
+				return session.identityError()
 			}
 		}
 		p, err := joinChat(ctx, name, target, fp, here)
 		if err != nil {
+			if brief && p != nil {
+				return fmt.Errorf("a local agent was saved but its binding failed. Do not join again: %w", err)
+			}
 			return err
 		}
 		if online {
 			if err = p.start(ctx); err != nil {
 				return fmt.Errorf("saved @%s. Could not start its endpoint. Reuse this handle, do not join twice: %w", p.self.Name, err)
 			}
+		}
+		if brief {
+			return p.briefJoin(out, here)
 		}
 		return p.describe(out)
 	case "as":
@@ -626,6 +650,83 @@ const accountPrompt = "If the owner asked for a review or handoff, finish it bef
 // Keep the original argument array for clients without a chat binding.
 const joinChatGuidance = "In the other chat, run peerfinch current first. Stop on conflicts or invalid/multiple host_session. Reuse that chat's verified identity. Ask if unsure. Only for a new chat with background approval, run one command once. Use join_from_another_chat_here when can_bind_here is true, even with alerts off. Only for host_session none use join_from_another_chat and keep the returned name."
 
+func (p *Profile) joinPrompts(alias string, running bool) (nameHint, accountHint string) {
+	if p.fresh {
+		if alias == "" {
+			nameHint = aliasPrompt
+		}
+		if running {
+			if _, err := readSession(p.owner); os.IsNotExist(err) {
+				accountHint = accountPrompt
+			}
+		}
+	}
+	return
+}
+
+// Keep the first connection receipt independent of the size and contents
+// of the address book. On a host without a session, this may be the only
+// record this conversation has of its handle.
+type briefJoinReceipt struct {
+	Name               string      `json:"name"`
+	CreatedIdentity    bool        `json:"created_identity"`
+	Session            hostSession `json:"host_session"`
+	ThisChat           bool        `json:"this_chat"`
+	Version            string      `json:"version"`
+	EndpointRunning    bool        `json:"endpoint_running"`
+	BackgroundVerified bool        `json:"background_verified"`
+	ConnectorVersion   string      `json:"connector_version"`
+	AlertsActive       bool        `json:"alerts_active"`
+	ListenerVersion    string      `json:"listener_version,omitempty"`
+	SelfAlias          string      `json:"self_alias,omitempty"`
+	AccountNotice      string      `json:"account_notice,omitempty"`
+	AliasPrompt        string      `json:"alias_prompt,omitempty"`
+	AccountPrompt      string      `json:"account_prompt,omitempty"`
+}
+
+func (p *Profile) briefJoin(out io.Writer, here bool) error {
+	t, session := inspectChat("")
+	if here {
+		bound, err := t.identity()
+		if err != nil || bound == nil || !bound.card().Key.Equal(p.card().Key) {
+			return errChatIdentity
+		}
+	} else if session != sessionNone {
+		return errChatIdentity
+	}
+	// Joining and starting have already committed. A status or output
+	// failure must not invite the caller to create a second identity.
+	failed := func(err error) error {
+		return fmt.Errorf("saved @%s. Check as %s ready. Do not join again: %w", p.self.Name, p.self.Name, err)
+	}
+	a, err := p.members()
+	if err != nil {
+		return failed(err)
+	}
+	running, err := p.receiverRunning()
+	if err != nil {
+		return failed(err)
+	}
+	r := briefJoinReceipt{
+		Name: p.self.Name, CreatedIdentity: p.fresh, Session: session, ThisChat: here, Version: version,
+		EndpointRunning: running, BackgroundVerified: p.backgroundVerified(running), ConnectorVersion: p.connectorVersion(),
+		SelfAlias: p.selfAlias(), AccountNotice: p.enrollmentNotice(a),
+	}
+	if s, active := p.alertState(); active {
+		if _, local := p.listenerTarget(s); local {
+			r.AlertsActive = true
+			if len(s.Version) <= 32 {
+				r.ListenerVersion = s.Version
+			}
+		}
+	}
+	r.AliasPrompt, r.AccountPrompt = p.joinPrompts(r.SelfAlias, running)
+	if err := json.NewEncoder(out).Encode(r); err != nil {
+		return failed(err)
+	}
+	return nil
+}
+
 func (p *Profile) describe(out io.Writer) error {
 	a, err := p.members()
 	if err != nil {
@@ -667,13 +768,13 @@ func (p *Profile) describe(out io.Writer) error {
 	}
 	if contacts.SelfAlias != "" {
 		result["self_alias"] = contacts.SelfAlias
-	} else if p.fresh {
-		result["alias_prompt"] = aliasPrompt
 	}
-	if p.fresh && running {
-		if _, err := readSession(p.owner); os.IsNotExist(err) {
-			result["account_prompt"] = accountPrompt
-		}
+	nameHint, accountHint := p.joinPrompts(contacts.SelfAlias, running)
+	if nameHint != "" {
+		result["alias_prompt"] = nameHint
+	}
+	if accountHint != "" {
+		result["account_prompt"] = accountHint
 	}
 	return json.NewEncoder(out).Encode(result)
 }

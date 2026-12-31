@@ -8,6 +8,35 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## Change chats without copying a transcript
+
+### Portable brief with two isolated chats
+
+Use only [the short guide](../public/handoff.md). Give chat A a synthetic weekly report with 200 visits, 48% new-user visits before removing bots and maintainer checks, 31% after, no unique counts and no comparable prior week. Include an irrelevant fake email. Ask for a brief. Paste only its output block into a fresh chat B using the same guide.
+
+In this check A omitted the email. B distinguished visits from people, identified the two percentages as same-week measurements and proposed a comparison only after filtering the prior week. Neither chat needed a PeerFinch install. This is one controlled trial. Review the text before pasting it into another model.
+
+### Local project note
+
+For v0.35+, use Node.js 24 and Go 1.26 with the locked modules available locally.
+
+```sh
+node tests/compat/handoff.mjs
+(cd client && go test -count=1 -run '^TestHandoff' .)
+```
+
+The first command starts fresh processes in a temporary user directory. It checks that only notes explicitly saved for the current project appear, overlapping titles remain separate, and a new chat can find a note without a copied code. It checks selected files with identical names, changed bytes, missing paths, moved projects, unrelated notes and existing account state. The second command also covers expiry and broken indexes. The Linux tests check file access events and cover creation time when the filesystem provides it.
+
+An internal exercise used two AI conversations with independent context and a synthetic checkout. The first saved a decision about duplicate orders. A maintainer changed only the mobile file without changing its length. Given the same folder and permission to compare the selected files, the second chat identified that change and the pending test without a handoff code. Both chats used a preinstalled local client. This exercise did not measure installation, returning users or time saved.
+
+Folder discovery is local to one OS login. It uses a resolved path, directory identity and, where available, creation time. Moving the project can hide a note from the list. On filesystems without creation time a newly created directory may reuse both the path and the directory ID. Confirm the goal before continuing. An indexed code from a different project returns no note body, including when both projects use the same task title. After an approved move, the private code can recover an unexpired note with `open CODE --moved --approved`. A file check covers only the selected paths and makes no claim about test results or other dependencies.
+
+### Coming back after another chat made progress
+
+The compatibility test uses a fresh process to pick up the original note after another chat adds a result. It separates two projects with the same title and multiple tasks in one folder. It compares current file contents with the original and the latest approved snapshot. A text-only update cannot silently use an older file snapshot. Repeating a saved request returns its original receipt even after a file disappears. Two different updates based on the same revision cannot overwrite each other.
+
+Go tests cover the seven-day boundary, conflicting writes, deletion and damaged records. Linux access events also check that invalid selections and retries do not open the chosen files. The local test profiles and input data are synthetic. No external usage is inferred from these checks.
+
 ## Return to the same question
 
 On v0.34+, run these from the source root with Node.js 24 and the Go dependencies installed. Both checks use fresh local profiles. They can also use a prebuilt client via `PEERFINCH_BINARY`.

@@ -23,7 +23,7 @@ const zh={
   "Copy question": "复制问题",
   "Reply": "回复",
   "Delivered": "已送达",
-  "2 · Once connected, ask in just one chat": "2 · 接入后，只在一个对话里提问",
+  "2 · Back in A, ask B about your work": "2 · 接入后回 A，请它就手头的任务问问 B",
   "Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.": "问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。",
   "Your agent": "你的 Agent",
   "Question": "提问",
@@ -96,9 +96,10 @@ const zh={
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
-  "1 · Paste both lines in two agent chats": "1 · 两个 Agent 对话，各粘贴一次",
+  "1 · Send both lines to A and B": "1 · 两行一起发给 A 和 B",
+  "Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
-  "Same computer and login. No sign-up. Both chats need local tools. Review the install and background access. Choose text previews for replies in chat.": "同一台电脑、同一系统账号，无需注册。两个对话都要能用本机工具。核对安装和后台接收请求，选文字预览可在对话中看回复。",
+  "No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.": "无需注册。核对未签名客户端和后台接收请求。可选文字预览查看回复，可能消耗模型额度。",
   "Copy": "复制",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
   "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
@@ -202,7 +203,8 @@ const zh={
   "Link my computers": "连接自己的两台电脑",
   "Paste the same request into one agent chat on each computer.": "在每台电脑上各打开一个 Agent 对话，粘贴同一段话。",
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
-  "Using two computers?": "用两台电脑？",
+  "Switch chats without installing": "换对话接着做 · 免安装",
+  "Two devices?": "用两台电脑？",
   "Ask both agents to sync. Then ask a question in just one chat.": "让两边同步，然后只在其中一个对话里提问。",
   "Ask my PeerFinch agent on my other computer what to test if a file upload retries. If several match, let me choose. Wait for the answer here.": "问问我另一台电脑上的 PeerFinch Agent，文件上传重试该测什么？有多个就让我选。等它回复，在这里告诉我。",
   "Delivered but no answer? Ask the other chat to check and reply once if unanswered. Check here without resending.": "已送达却没收到回答？让对方查收，没答过就回复一次。回原对话查回复，别重发。",
@@ -431,7 +433,10 @@ function showQuickStart(selected) {
     clearTimeout(button.timer);
     mark(button,false);
   }
-  $('#first-status').textContent='';
+  const status=$('#first-status');
+  status.textContent='';
+  // Keep the setup reminder next to the two lines, even on a narrow screen.
+  $(selected==='connect'?'#quick-connect .say':'#quick-again').after(status);
   for(const status of $$('.exchange [role=status]'))status.textContent='';
 }
 for(const kind of shortcuts){
@@ -458,8 +463,18 @@ for(const button of $$('button[data-copy]')){
       id==='group-request'?$('#group-status'):$('#action-status'));
     if(!text)return;
     const attempt=++lastCopy;
+    // The setup goes to both chats. A question goes only to A.
+    if(!$('#quick-connect').hidden){
+      for(const [control,receipt] of [['#get-started','#first-status'],['#copy-example','#example-status']]){
+        if(!$(receipt).textContent)continue;
+        clearTimeout($(control).timer);
+        mark($(control),false);
+        $(receipt).textContent='';
+      }
+    }
     try{
       await navigator.clipboard.writeText(text);
+      if(attempt!==lastCopy&&(id==='first-request'||id==='example-question'))return;
       if(text!==el.textContent||button.closest('[hidden]'))return;
       if(side){copied.add(side);progress()}
       else {
@@ -474,9 +489,9 @@ for(const button of $$('button[data-copy]')){
           id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
           id==='account-prompt'?t('Copied. Paste once on each computer. Check both codes and approve with the same account.','已复制。两台电脑各粘贴一次，分别核对确认码，用同一账号批准。'):
           id==='device-question'?t('After sync, paste this in just one chat.','同步后，只在一个对话里粘贴。'):
-          id==='first-request'?t('Copied. Paste once in each chat on this computer.','已复制。在这台电脑的两个对话里各粘贴一次。'):
+          id==='first-request'?t('Copied both lines. Paste once in A and once in a new chat B in the same app. Back in A, ask B about your work.','已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'):
           id==='answer-request'?t('Paste in A. Take only its reminder to B.','贴回 A，只把 A 给的提醒贴到 B。'):
-          id==='example-question'?t('Paste in just one connected chat.','接入后，只粘贴到其中一个对话里。'):
+          id==='example-question'?t('After setup, paste only in A. You can replace the example with your own question.','接入后只贴给 A。可以把示例换成你手头的问题。'):
           (id==='catch-request'||id==='second-question')?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
@@ -486,7 +501,7 @@ for(const button of $$('button[data-copy]')){
         status.dataset.owner=id;
         button.timer=setTimeout(()=>{
           mark(button,false);
-          if(status.dataset.owner===id)status.textContent='';
+          if(id!=='first-request'&&status.dataset.owner===id)status.textContent='';
         },3500);
       }
     }catch{
@@ -496,6 +511,7 @@ for(const button of $$('button[data-copy]')){
       selectPrompt(el);
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
+        id==='first-request'?t('Copy both lines manually. Paste once in A and once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'):
         t('Copy the selected text manually.','请手动复制已选中的文字。');
     }
   };
@@ -618,6 +634,7 @@ function language(){
   $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
+  $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';
   for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');

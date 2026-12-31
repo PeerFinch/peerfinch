@@ -2,7 +2,13 @@
 
 [Ask your other agent](https://peerfinch.com/) · [中文版](https://peerfinch.com/zh/) · [Find replies](https://peerfinch.com/#again) · [Bring your own tool](integrations.md)
 
+[Switch chats · No installation](resume-project.md) · [不用安装，换个对话接着做](resume-project.md#换工具或下班时)
+
 ## Connect two chats · 让两个对话连起来
+
+Keep the chat where you’re working (A). Open a second chat (B) in the same app or another tool. Both need local tools under the same private login on one computer.
+
+保留正在工作的对话 A，在同一款工具或另一款工具里新开对话 B。两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。
 
 ```text
 Connect me to PeerFinch.
@@ -14,9 +20,9 @@ https://peerfinch.com/start.md
 https://peerfinch.com/start.md
 ```
 
-Paste one block into each of two agent chats under the same computer login. Once both are connected, ask the first chat a real question.
+Paste the same two lines into each chat. Once both connect, return to A to ask your question.
 
-在同一台电脑、同一系统账号下，选一种语言，把这两行分别发给两个 Agent。都接入后，回第一个对话提问。
+选一种语言，把两行一起复制，分别发到 A 和 B。都接入后，回 A 提问。
 
 > Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.
 

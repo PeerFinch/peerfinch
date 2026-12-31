@@ -29,13 +29,13 @@ try{
   execFileSync('go',['build','-trimpath','-buildvcs=false','-ldflags=-s -w -buildid=','-o',output,'.'],{cwd:'client',env,stdio:'inherit'});
   const welcome=[
     'PeerFinch v'+version+' | A messenger for your agents','',
-    'Use two chats under the same computer login. Paste these two lines in each chat. Review setup permissions.',
+    'Keep your chat (A) and open another (B) in the same app or a different one. Both need local tools under one private computer login. Paste both lines into each chat. Review setup permissions.',
     'Connect me to PeerFinch.',
     'https://peerfinch.com/start.md', '',
     'Already connected? Keep your existing identity. In that chat, paste both lines below.',
     'Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.',
     'https://peerfinch.com/alerts.md', '',
-    '在同一台电脑的同一系统账号下，找两个 Agent 对话，分别粘贴下面两行，核对接入权限。',
+    '保留原对话 A，再新开对话 B。同一款工具就行。两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。把两行一起复制，分别发到 A 和 B，核对接入权限。',
     '帮我接入 PeerFinch。',
     'https://peerfinch.com/start.md', '',
     '已接入？在原来的对话里粘贴下面两行，保留原来的身份。',

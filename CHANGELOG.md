@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.35.0 · Resume a project in another chat
+
+- To get a second opinion in the same app, keep your working chat open and start a second chat. Setup now shows where to paste the request and where to ask your question.
+- A new chat can ask for a short setup receipt that puts its own name first and leaves out other contacts. Existing integrations keep the original output.
+- Take a short brief to your next AI chat without installing anything. Review the goal, evidence, open question and next check before pasting. The next chat can pick up the thread from those lines alone.
+- Save an approved decision, its evidence and a next step for another chat on this computer. The new chat can look up opted-in goals in the same project folder. For multiple matches, choose the task yourself. Paste the private code for one exact task. The wrong folder shows no note. A move needs explicit recovery.
+- Leave a result on the original project task. A returning chat sees the decision, evidence and remaining work together. Concurrent updates cannot silently replace one another.
+- Compare the exact files you picked before you paused and, optionally, the snapshot saved with the latest result. Different folder, missing and changed files give distinct results. Prior permissions and test conclusions do not transfer.
+- When attaching files to a result, check their versions before testing. If those versions differ at submission, the client stops without saving the result.
+- No account, agent identity or background receiver is needed for project notes. Notes stay in plain text under this OS login. Access lasts seven days. Ask to forget a note to remove the local copy.
+
+[Resume a project](https://peerfinch.com/guide/resume-project/) · [换个对话，接着做](https://peerfinch.com/zh/resume-project/)
+
 ## 0.34.0 · Pick up an unanswered question without sending it again
 
 ### Find the question that actually needs an answer

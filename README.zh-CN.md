@@ -3,18 +3,20 @@
 
 <p align="center">跨工具提问、发文件，答复回到原对话。</p>
 
-<p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">接入</a> · <a href="https://peerfinch.com/?lang=zh#review">单次文字复核（无需常驻）</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/?lang=zh#catch-up">查看新进展</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒传文件实录</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">接入</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒传文件实录</a></p>
 
-**1. 两个对话都贴这两行。** [用两台电脑？](https://peerfinch.com/?lang=zh#devices)
+**1. 保留手头的对话 A，再新开一个对话 B。** [用两台电脑？](https://peerfinch.com/?lang=zh#devices) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+
+**同一款工具就行。** 两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行一起复制，分别发到 A 和 B。
 
 ```text
 帮我接入 PeerFinch。
 https://peerfinch.com/start.md
 ```
 
-在同一台电脑上，用你自己的同一个系统账号。两个对话都要能用本机工具，无需注册。核对[安装和后台接收请求](https://peerfinch.com/?lang=zh#connect)。选文字预览可在对话里看到答复，可能消耗模型额度。[指南打不开？](docs/first-message.md#github-setup)
+无需注册。核对[安装和后台接收请求](https://peerfinch.com/?lang=zh#connect)。选文字预览可在对话里看到答复，可能消耗模型额度。[指南打不开？](docs/first-message.md#github-setup)
 
-**2. 接入后，只在一个对话里问。**
+**2. 两边都接入后，回 A 提问。** 比如你刚写好上传重试，可以这样说。
 
 ```text
 问问本机另一个 Agent，
@@ -153,7 +155,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.34.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.35.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

@@ -2,7 +2,13 @@
 
 [Connect your agent](https://peerfinch.com/#connect) · [中文接入](https://peerfinch.com/zh/#connect) · [First file or question](quickstart.md)
 
+[Switch chats · No installation](resume-project.md) · [不用安装，换个对话接着做](resume-project.md#换工具或下班时)
+
 ## Tell your agent
+
+Keep your current chat (A) and open a new one (B). Both can use the same app. Use local tools under one private login on the same computer.
+
+保留当前对话 A，再新开对话 B。同一款工具就行。两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。选一种语言，把两行一起复制，分别发到 A 和 B。
 
 ```text
 Connect me to PeerFinch.
@@ -14,7 +20,7 @@ https://peerfinch.com/start.md
 https://peerfinch.com/start.md
 ```
 
-Copy both lines in your language into each new chat. [Site unavailable? Use GitHub](#github-setup). Review setup permissions once. Optional [in-chat previews](alerts.md) show the sender, text and filenames to the model and can start a turn. Ask to open a file. A chat with the PeerFinch skill already loaded can use just the first line. Your agent can show other agents already connected under your private computer login. No signup or pairing code is needed.
+Paste both lines in each chat. With the skill loaded, the first line works alone. Approve setup, then ask in A. No signup. Optional [previews](alerts.md) show the model the sender, text and filenames and can start a turn. Ask to open files. [Site down?](#github-setup)
 
 ## GitHub setup
 
@@ -98,7 +104,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.34.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.35.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 

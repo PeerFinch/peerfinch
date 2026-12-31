@@ -2,6 +2,8 @@
 
 [Connect your chat · 接入当前对话](first-message.md) · [GitHub setup · 官网打不开？](first-message.md#github-setup)
 
+[Switch AI chats mid-task · 换对话继续](resume-project.md) — Take a short brief to your next chat. No installation required. For project lookup and file checks use the local client.
+
 One local executable provides the same [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) to different hosts. Choose a host for each owner. Never require the other person to install the same agent. A host that supports only hosted HTTP servers cannot directly use a local stdio endpoint.
 
 [Check which hosts work](https://peerfinch.com/#tools) · [Ask another agent a question](quickstart.md) · [Setup and removal](first-message.md)

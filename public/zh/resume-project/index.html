@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>换个 AI 对话继续做同一个项目 · PeerFinch</title>
+<meta name="description" content="不用安装，带着决定、证据和下一步换个 AI 对话。也可以在本机按项目找回进度，核对文件变化。">
+<link rel="canonical" href="https://peerfinch.com/zh/resume-project/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/resume-project/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/resume-project/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/resume-project/">
+<link rel="help" type="text/markdown" title="PeerFinch" href="https://peerfinch.com/handoff.md">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/zh/resume-project/">
+<meta property="og:title" content="换个 AI 对话继续做同一个项目">
+<meta property="og:description" content="不用安装，带着决定、证据和下一步换个 AI 对话。也可以在本机按项目找回进度，核对文件变化。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/resume.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="更多">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/guide/resume-project/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="lead-in">
+      <p class="eyebrow">PEERFINCH · 项目交接</p>
+      <h1><span>换个对话，</span><span>接着做。</span></h1>
+      <p class="lead">带着决定、证据和下一步换个 AI 对话。无需安装或登录。</p>
+    </header>
+    <div class="prompts portable">
+      <div class="step" id="brief">
+        <h2>发给当前对话</h2>
+        <p id="ask-brief" class="review-request">用 PeerFinch 写份交接简报，保留目标、证据、疑点和下一步，去掉隐私。
+<a href="https://peerfinch.com/handoff.md">https://peerfinch.com/handoff.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-brief" aria-describedby="status-brief" hidden>复制这两行</button>
+        <span id="status-brief" role="status"></span>
+        <p class="note">核对简报，去掉敏感信息。把简报粘贴给新对话，问它“接下来该验证什么？”</p>
+      </div>
+      <figure>
+        <figcaption>新对话 <span>举例 · 避免重复下单</span></figcaption>
+        <p>上次发现，订单确认丢失后，重试可能再下一单。你决定让重试<strong>沿用同一个订单号</strong>。</p>
+        <p>这个改动还没验证。下一步模拟丢失确认，再试一次，检查<strong>是否只生成一笔订单</strong>。</p>
+      </figure>
+    </div>
+    <p class="terms">想让新对话自己找回进度？ <a class="under" href="#local">保存在本机</a></p>
+    <section id="local">
+      <h2>按项目找回进度</h2>
+      <div>
+        <p>在同一台电脑、同一个私人系统账号下打开原项目文件夹。两个对话都要能运行本机工具，可以先关掉第一个对话。</p>
+        <p class="note">需 PeerFinch v0.35 或更新版本。首次安装未签名客户端需要你同意，无需注册账号或后台运行。</p>
+      </div>
+    </section>
+    <div class="prompts saved">
+      <div class="step" id="save">
+        <h2><span>1</span>今天收工前</h2>
+        <p id="ask-save" class="review-request">用 PeerFinch 在本机为这个项目文件夹留下进度。
+<a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>复制给当前对话</button>
+        <span id="status-save" role="status"></span>
+        <p class="note">确认保存的内容和项目文件夹。还可以选几份文件，留到下次核对。</p>
+      </div>
+      <div class="step" id="resume">
+        <h2><span>2</span>下次打开新对话</h2>
+        <p id="ask-resume" class="review-request">从 PeerFinch 本机记录接着做这个项目。上次做到哪了？
+<a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>复制给新对话</button>
+        <span id="status-resume" role="status"></span>
+        <p class="note">多条进度按标题选。也可以直接粘贴原对话给的私有码，只找那一条。</p>
+      </div>
+    </div>
+    <section id="result">
+      <h2>把结果留给原对话</h2>
+      <div>
+        <p>在第二个对话发这两行。想附上文件版本，就在测试前说。提交时如果发现文件变了，PeerFinch 会停下来。你也可以只留文字。</p>
+        <p id="ask-result" class="review-request">把结果留在这条 PeerFinch 项目交接里，写清还有什么没验证。
+<a href="https://peerfinch.com/handoff-result.md">https://peerfinch.com/handoff-result.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-result" aria-describedby="status-result" hidden>复制给第二个对话</button>
+        <span id="status-result" role="status"></span>
+        <p>回到原对话， <a href="#resume" class="under">接着做同一任务</a>。原来的决定和后来每次确认的结果都保留在一起。</p>
+        <figure>
+          <figcaption>举例 <span>核对两次记录的文件版本后</span></figcaption>
+          <p>第二个对话记录了手机端重试后只生成一笔订单，还没验证同一客户再下一单的情况。</p>
+          <p><strong>手机端的 mobile/cart.mjs 和你离开时不同</strong>，与记录结果时的版本一致。桌面端的文件没变。</p>
+        </figure>
+        <p class="note">进度由对话记录。核对文件需要授权，只覆盖你选中的文件。文件一致不能证明测试已通过。</p>
+      </div>
+    </section>
+    <section>
+      <h2>进度存在哪里</h2>
+      <div>
+        <p>你确认的文字以明文保存在本机系统账号下，放在项目目录外。新对话按你的要求打开后，模型会看到内容。同一系统账号下的程序也能读取，请勿写入密钥等敏感信息。</p>
+        <p>可选最多 4 份文件，每份不超过 8 MiB。PeerFinch 只记下相对路径和校验值，文件内容仍在原处。</p>
+        <p>从首次保存算起 7 天后停止访问，追加进度不会延长。要删除本机副本，请让原对话忘记这条交接。使用私有码时，目录不符会停下。文件夹搬家了，可以确认找回文字。</p>
+        <p>想让另一个 Agent 现在就帮忙？ <a href="/zh/#connect">接入两个对话</a></p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/zh/">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/discussions/2">你第二次用它做了什么？</a>
+</footer>
+</body>
+</html>
