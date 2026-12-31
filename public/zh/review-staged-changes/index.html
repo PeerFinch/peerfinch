@@ -119,8 +119,29 @@
           <p class="note">进度还包含所选文件名和暂存版本指纹，不含复核码、代码差异或问答原文。七天后无法读取，本机记录保留到你主动删除。</p>
         </details>
         <details id="patch-repeat">
-          <summary>修复已暂存？再复核一次</summary>
-          <p>换了对话？先<a href="#patch-tomorrow">找回保存的进度</a>，也可以直接说说上次出错的场景。只把新邀请贴到第二个对话，在那里重新确认文件。上次的复核记录会单独保留。</p>
+          <summary>改好了？请上次的 Agent 再看一次</summary>
+          <p>收到 B 的答复并暂存修复后，回到原来的两个对话，分别重新确认同一批文件和相同的复核范围。用 v0.43 或更高版本，无需再贴邀请，也不用启动接收程序。</p>
+          <p class="note">再次复核会替换本机保存的上一次问答。想保留出错场景，请在重新暂存前<a href="#patch-tomorrow">保存进度</a>。复核仍在首次提问 24 小时后失效。</p>
+          <h3>1 · 写代码的对话 A</h3>
+          <p class="prompt" id="ask-recheck">我已暂存修复。请上次的 Agent 看看，同样的问题还会发生吗？先让我确认文件、范围和问题。
+<a href="https://peerfinch.com/recheck.md">https://peerfinch.com/recheck.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-recheck" aria-describedby="copied-recheck" hidden>复制给 A</button>
+          <span id="copied-recheck" role="status"></span>
+          <h3>2 · 复核的对话 B</h3>
+          <p class="note">正在改？先对 B 说「等我两分钟，下一版到了提醒我」。请保持对话打开。等 A 发起复核，B 会请你确认后再看。</p>
+          <p class="note">没让 B 等，或等待已结束？B 不会自动唤醒。把下面两行贴给 B。</p>
+          <p class="prompt" id="ask-recheck-review">取出新问题，先在这里和我确认文件和范围，再看暂存的修复能否解决上次的问题。回复前先问我。
+<a href="https://peerfinch.com/recheck-review.md">https://peerfinch.com/recheck-review.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-recheck-review" aria-describedby="copied-recheck-review" hidden>复制给 B</button>
+          <span id="copied-recheck-review" role="status"></span>
+          <h3>3 · B 回复后，回到 A</h3>
+          <p class="prompt" id="ask-recheck-result">请对照现在暂存的改动，核对这次的答复。别重复提问。
+<a href="https://peerfinch.com/recheck.md">https://peerfinch.com/recheck.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-recheck-result" aria-describedby="copied-recheck-result" hidden>复制给 A 查结果</button>
+          <span id="copied-recheck-result" role="status"></span>
+          <h3>什么时候需要新邀请？</h3>
+          <p>复核已过期，或 PeerFinch 无法识别原来的任一对话时，请发起新复核。换系统账号、换文件或调整改动前后的可见行数，也需要新邀请。</p>
+          <p>在 A 里<a href="#patch-tomorrow">找回进度</a>或说说上次出错的场景。只把新邀请贴给 B，在那里重新确认文件。上次的复核记录会单独保留。</p>
           <p class="prompt" id="ask-patch-repeat">我已暂存修复。请先和我重新确认文件和问题，再发起一次新复核。上次出错的场景现在能正确处理吗？等另一个 Agent 回复，在这里核对结果。
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
           <button type="button" class="btn" data-prompt="ask-patch-repeat" aria-describedby="copied-patch-repeat" hidden>复制给写代码的对话</button>

@@ -16,12 +16,12 @@ import (
 const patchTextLimit = 4096
 
 var (
-	errPatchInput       = errors.New("use patch ask, invite, read, reply, result, compare or forget with --approved and only that operation's JSON fields on stdin")
+	errPatchInput       = errors.New("use patch ask, invite, status, next, recheck, read, reply, result, compare or forget with --approved and only that operation's JSON fields on stdin. Next requires --wait 1..300. For a recheck include round 2 or later. A later reply needs both review_code and the matching answer_code")
 	errPatchText        = errors.New("rephrase the text field to describe the behavior in 1 to 4096 UTF-8 bytes. Put file names only in the files array. Leave out paths, API routes, snippets, hashes, codes and secrets")
 	errPatchUnavailable = errors.New("cannot verify this local review. Check the original chat, code, folder and expiry")
 	errPatchStore       = errors.New("cannot use the private local patch review folder")
-	errPatchDone        = errors.New("this review already has an answer")
-	errPatchOutput      = errors.New("could not return the local patch review result")
+	errPatchDone        = errors.New("this review already has an answer. Ask the original chat to check the result for this round")
+	errPatchOutput      = errors.New("could not return the local patch review result. A write may have succeeded. Check the intended round before trying again")
 	// Catch common pasted identifiers and paths, including Markdown quotes
 	// and paths next to Chinese text. Ordinary alternatives like read/write
 	// and 读/写 are still allowed. This cannot detect every sensitive detail.
@@ -36,9 +36,11 @@ type patchInput struct {
 	ReviewCode string   `json:"review_code,omitempty"`
 	AnswerCode string   `json:"answer_code,omitempty"`
 	ResultCode string   `json:"result_code,omitempty"`
+	Round      uint32   `json:"round,omitempty"`
 }
 
 type patchResult struct {
+	Invitation string           `json:"invitation,omitempty"`
 	State      string           `json:"state"`
 	ReviewCode string           `json:"review_code,omitempty"`
 	AnswerCode string           `json:"answer_code,omitempty"`
@@ -49,6 +51,7 @@ type patchResult struct {
 	Changes    []stagedChange   `json:"changes,omitempty"`
 	Nearby     bool             `json:"nearby,omitempty"`
 	Files      []patchFileState `json:"files,omitempty"`
+	Round      uint32           `json:"round,omitempty"`
 }
 
 func validPatchText(text string, files []string) bool {
@@ -83,10 +86,30 @@ func (in patchInput) validFields(op string, f historyFields) bool {
 	if !validStagedFiles(in.Files) {
 		return false
 	}
+	if _, present := f["round"]; present {
+		if in.Round < 2 {
+			return false
+		}
+		switch op {
+		case "recheck":
+			return len(f) == 4 && f.only("files", "result_code", "round", "text") && validPatchCode(in.ResultCode, "PFR-")
+		case "read", "next":
+			return len(f) == 3 && f.only("files", "review_code", "round") && validPatchCode(in.ReviewCode, "PFP-")
+		case "reply":
+			return len(f) == 6 && f.only("files", "review_code", "answer_code", "round", "text", "verdict") &&
+				validPatchCode(in.ReviewCode, "PFP-") && validPatchCode(in.AnswerCode, "PFA-") && validPatchVerdict(in.Verdict)
+		case "result", "compare":
+			return len(f) == 3 && f.only("files", "result_code", "round") && validPatchCode(in.ResultCode, "PFR-")
+		}
+		return false
+	}
 	switch op {
 	case "ask":
 		return len(f) == 2 && f.only("files", "text")
-	case "read":
+	case "status":
+		return len(f) == 2 && (f.only("files", "result_code") && validPatchCode(in.ResultCode, "PFR-") ||
+			f.only("files", "review_code") && validPatchCode(in.ReviewCode, "PFP-"))
+	case "read", "next":
 		return len(f) == 2 && f.only("files", "review_code") && validPatchCode(in.ReviewCode, "PFP-")
 	case "reply":
 		return len(f) == 4 && f.only("files", "answer_code", "text", "verdict") &&
@@ -101,26 +124,44 @@ func (in patchInput) validFields(op string, f historyFields) bool {
 // A missing approval must not even consume stdin.
 func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) < 2 || args[len(args)-1] != "--approved" || in == nil || out == nil ||
-		!slices.Contains([]string{"ask", "invite", "read", "reply", "result", "compare", "forget"}, args[0]) {
+		!slices.Contains([]string{"ask", "invite", "status", "next", "recheck", "read", "reply", "result", "compare", "forget"}, args[0]) {
 		return errPatchInput
 	}
 	op := args[0]
 	var wait time.Duration
-	var nearby bool
-	if op == "invite" {
+	var nearby, sharePaths bool
+	var invitationLang string
+	if op == "ask" {
+		// Validate the complete request before touching stdin, Git or
+		// storage. Never save a question if a requested invite is invalid.
+		flags := args[1 : len(args)-1]
+		if len(flags) > 0 && flags[0] == "--nearby" {
+			nearby = true
+			flags = flags[1:]
+		}
+		if len(flags) > 0 {
+			if (len(flags) != 2 && len(flags) != 3) || flags[0] != "--invite" ||
+				(flags[1] != "en" && flags[1] != "zh") || len(flags) == 3 && flags[2] != "--share-paths" {
+				return errPatchInput
+			}
+			invitationLang = flags[1]
+			sharePaths = len(flags) == 3
+		}
+	} else if op == "invite" {
 		if (len(args) != 4 && len(args) != 5) || args[1] != "--lang" || (args[2] != "en" && args[2] != "zh") ||
 			len(args) == 5 && args[3] != "--share-paths" {
 			return errPatchInput
 		}
-	} else if len(args) == 3 && (op == "ask" || op == "read") && args[1] == "--nearby" {
+		sharePaths = len(args) == 5
+	} else if len(args) == 3 && (op == "recheck" || op == "read") && args[1] == "--nearby" {
 		nearby = true
-	} else if len(args) == 4 && op == "result" && args[1] == "--wait" {
+	} else if len(args) == 4 && (op == "result" || op == "next") && args[1] == "--wait" {
 		n, err := strconv.Atoi(args[2])
 		if err != nil || n < 1 || n > 300 || strconv.Itoa(n) != args[2] {
 			return errPatchInput
 		}
 		wait = time.Duration(n) * time.Second
-	} else if len(args) != 2 {
+	} else if len(args) != 2 || op == "next" {
 		return errPatchInput
 	}
 	if ctx.Err() != nil {
@@ -146,20 +187,40 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			}
 		}
 	}
-	if (op == "ask" || op == "reply") && !validPatchText(input.Text, input.Files) {
+	if (op == "ask" || op == "recheck" || op == "reply") && !validPatchText(input.Text, input.Files) {
 		return errPatchText
 	}
 	var paths string
-	if op == "invite" && len(args) == 5 {
+	if sharePaths {
 		paths, err = patchInvitePaths(input.Files)
 		if err != nil {
 			return err
 		}
 	}
 	scope := patchScope{actor: actor, workspace: workspace, nearby: nearby}
+	if op == "status" || op == "next" {
+		status, err := scope.status(ctx, input, wait)
+		if err != nil {
+			return err
+		}
+		return writePatchJSON(out, status)
+	}
 	result, err := scope.run(ctx, op, input, wait)
 	if err != nil {
 		return err
+	}
+	if invitationLang != "" {
+		// The initial read already verified the staged snapshot. Emit a
+		// shareable sentence along with the private receipt, without an
+		// extra trip through an on-disk file or shell JSON processor.
+		if result.State != "waiting" || !validPatchCode(result.ReviewCode, "PFP-") || !validPatchCode(result.ResultCode, "PFR-") {
+			return errPatchOutput
+		}
+		if scope.checkHere(ctx) != nil || time.Now().UnixMilli() >= result.ExpiresAt || ctx.Err() != nil {
+			return errPatchOutput
+		}
+		result.Invitation = strings.TrimSuffix(patchInviteSentence(invitationLang, result.ReviewCode, paths, result.Nearby), "\n")
+		result.ReviewCode = ""
 	}
 	if op == "invite" {
 		// A mismatching selection is a non-disclosing state for result.
@@ -182,6 +243,10 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		}
 		return nil
 	}
+	return writePatchJSON(out, result)
+}
+
+func writePatchJSON(out io.Writer, result any) error {
 	if json.NewEncoder(out).Encode(result) != nil {
 		return errPatchOutput
 	}

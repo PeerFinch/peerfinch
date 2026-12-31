@@ -6,11 +6,13 @@ Use ONLY on request. Both chats need fresh owner approval for the root, same 1-4
 
 Visible, regular, nonsensitive UTF-8 only. No scans, working files, staging, edits, tests or project commands. Plaintext question and finding stored locally. Access for 24h. No code, paths, IDs or secrets in text. From the root, JSON on stdin. Never put codes in arguments or URLs.
 
+For a fix in the SAME scope use https://peerfinch.com/recheck.md in A or https://peerfinch.com/recheck-review.md in B. Never widen a recheck.
+
 ## A
 
-Follow https://peerfinch.com/patch.md with a NEW question. Replace only the ask command.
+Follow https://peerfinch.com/patch.md with a NEW question. Add --nearby right after ask.
 
-`P patch ask --nearby --approved`
+`P patch ask --nearby --invite en --approved` (v0.42: `P patch ask --nearby --approved`)
 `{"files":["cart.ts"],"text":"Can the check after the lock skip another update?"}`
 
 Require nearby=true and waiting. Keep result_code in A. Invite and check the result as usual.

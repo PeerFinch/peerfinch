@@ -368,6 +368,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	var request struct {
 		handoffReplyInput
 		ResultCode string   `json:"result_code"`
+		Round      uint32   `json:"round"`
 		Goal       string   `json:"goal"`
 		Context    string   `json:"context"`
 		Next       string   `json:"next"`
@@ -411,11 +412,11 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 				}
 			default:
 				if withPatch {
-					if len(fields) != 5 || !fields.only("goal", "context", "next", "files", "result_code") ||
+					if !validHandoffPatchFields(fields, request.Round) ||
 						!validPatchCode(request.ResultCode, "PFR-") || !validPatchSummary(note, request.Files) {
 						return errHandoffPatch
 					}
-					patch = &handoffPatchRequest{Files: request.Files, ResultCode: request.ResultCode}
+					patch = &handoffPatchRequest{Files: request.Files, ResultCode: request.ResultCode, Round: request.Round}
 				} else if !fields.only("goal", "context", "next", "files") {
 					return errHandoffInput
 				}

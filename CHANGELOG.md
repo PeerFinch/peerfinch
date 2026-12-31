@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.0 · Ask the same reviewer to check the fix
+
+- [Review a staged change](https://peerfinch.com/guide/review-staged-changes/). Get the invitation with your question. Copy only the invitation to your second chat.
+- After an answer, [recheck a fix](https://peerfinch.com/guide/review-staged-changes/#patch-repeat) with one invitation across multiple rounds. The original two identifiable chats approve the same files and scope again. A new staged version and a fresh answer are required. An old pass never applies to a changed selection.
+- Each recheck replaces the previous question and answer on this computer. Save a note first if needed. The original 24-hour limit stays in effect. You can erase the record on request. Use v0.43 or later in both chats.
+- Ask the reviewer to wait up to five minutes for a fix in the open chat. It can flag the next request without opening code or starting a receiver. The reviewer checks the scope with you before reading.
+- When reconnecting an existing chat, the setup guide now offers to resume an interrupted receiver and its saved alerts with permission. A status check leaves them alone.
+
 ## 0.42.0 · Get a second opinion on the commit you will actually ship
 
 - [Choose the changes to review](https://peerfinch.com/guide/review-staged-changes/). Two trusted chats in one local checkout can review one to four staged text files. No account, receiver or background process is needed.

@@ -10,7 +10,7 @@ Only on request after an answered result, while it still matches. Ask once to sa
 `P handoff save --here --patch --approved`
 `{"goal":"Prevent overselling","context":"5 left. Two lines of 3 must fail together.","next":"Check one combined order and the stock after rejection.","files":["stock.ts"],"result_code":"PFR-..."}`
 
-Use A's private result_code and original files. Require saved and has_patch_snapshot. On failure stop. Never send codes or save a fallback without approval.
+Use A's private result_code and original files. Recheck? Add its exact round to save only (v0.43+). Require saved and has_patch_snapshot. On failure stop. Never send codes or save a fallback without approval.
 
 ## Resume in a new chat
 

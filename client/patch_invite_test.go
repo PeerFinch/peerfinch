@@ -198,3 +198,78 @@ func TestPatchInviteInputAndOutput(t *testing.T) {
 		t.Fatal("session changed during input")
 	}
 }
+
+// Both routes must offer the same one-line invitation. No CLI user needs a
+// JSON processor to turn a private receipt into a line for the other chat.
+func TestPatchAskWithInvitation(t *testing.T) {
+	ask := patchFixture(t)
+	for _, tc := range []struct {
+		lang          string
+		nearby, share bool
+	}{
+		{"zh", false, true}, {"en", true, false}, {"zh", true, true}, {"en", false, false},
+	} {
+		t.Setenv("CODEX_THREAD_ID", testChatID)
+		argv := []string{"ask"}
+		readArgs := []string{"read"}
+		if tc.nearby {
+			argv = append(argv, "--nearby")
+			readArgs = append(readArgs, "--nearby")
+		}
+		argv = append(argv, "--invite", tc.lang)
+		if tc.share {
+			argv = append(argv, "--share-paths")
+		}
+		r, err := invokePatch(t.Context(), ask, argv...)
+		must(t, err)
+		if !validPatchCode(r.ResultCode, "PFR-") || r.ReviewCode != "" || r.AnswerCode != "" || r.State != "waiting" || r.Nearby != tc.nearby ||
+			r.ExpiresAt <= time.Now().UnixMilli() || len(r.Changes) != 0 || r.Text != "" || len(r.Files) != 0 {
+			t.Fatal("inline receipt has incorrect scope or redundant private fields")
+		}
+		result := patchInput{Files: ask.Files, ResultCode: r.ResultCode}
+		read := patchInput{Files: ask.Files, ReviewCode: patchReviewCode(r.ResultCode)}
+		if r.Invitation+"\n" != inviteLine(t, result, tc.lang, tc.share, nil) || strings.ContainsAny(r.Invitation, "\r\n") ||
+			strings.Contains(r.Invitation, patchDoc) != tc.share || strings.Count(r.Invitation, read.ReviewCode) != 1 ||
+			strings.Contains(r.Invitation, "PFR-") || strings.Contains(r.Invitation, "PFA-") || strings.Contains(r.Invitation, ask.Text) ||
+			strings.Contains(r.Invitation, "NO_EXPORT staged") || strings.Contains(r.Invitation, "patch-nearby.md") != tc.nearby {
+			t.Fatal("unexpected inline invitation or data disclosure")
+		}
+		t.Setenv("CODEX_THREAD_ID", resumeThread)
+		seen, err := invokePatch(t.Context(), read, readArgs...)
+		must(t, err)
+		if seen.State != "match" || seen.Nearby != tc.nearby || seen.Invitation != "" || !validPatchCode(seen.AnswerCode, "PFA-") {
+			t.Fatal("failed to read matching selection")
+		}
+		expectPatch(t, patchInput{Files: ask.Files, AnswerCode: seen.AnswerCode, Text: patchAnswerText, Verdict: "block"}, patchResult{State: "answered"}, "reply")
+		t.Setenv("CODEX_THREAD_ID", testChatID)
+		expectPatch(t, result, patchResult{State: "answered", Text: patchAnswerText, Verdict: "block", Nearby: tc.nearby}, "result")
+		expectPatch(t, patchInput{ResultCode: r.ResultCode}, patchResult{State: "forgotten"}, "forget")
+	}
+}
+
+func TestPatchAskInvalidInvitationDoesNotSave(t *testing.T) {
+	ask := patchFixture(t)
+	for _, flags := range []string{"ask --invite zh", "ask --invite --approved", "ask --invite fr --approved", "ask --invite zh --nearby --approved",
+		"ask --share-paths --approved", "ask --invite zh --share-paths --share-paths --approved", "ask --invite en --private --approved",
+		"ask --nearby --nearby --invite zh --approved", "ask --lang en --approved", "read --invite en --approved", "recheck --invite zh --approved"} {
+		var out bytes.Buffer
+		if err := patchCommand(t.Context(), strings.Fields(flags), stagedTrapReader{}, &out); err != errPatchInput || out.Len() != 0 {
+			t.Fatalf("accepted %q", flags)
+		}
+	}
+	unsafe := "lib/choose(1).txt"
+	stagedWrite(t, unsafe, "NO_EXPORT\n")
+	stagedGit(t, "add", "--", unsafe)
+	ask.Files = append(ask.Files, unsafe)
+	if _, err := invokePatch(t.Context(), ask, "ask", "--invite", "en", "--share-paths"); err != errPatchInvitePath {
+		t.Fatal("unsafe names require separate confirmation")
+	}
+	if _, err := patchDir(false); err == nil {
+		t.Fatal("an invalid request created a review folder")
+	}
+	r, err := invokePatch(t.Context(), ask, "ask", "--invite", "en")
+	must(t, err)
+	if r.State != "waiting" || r.Invitation == "" || strings.Contains(r.Invitation, unsafe) || strings.Contains(r.Invitation, patchDoc) {
+		t.Fatal("private invitation includes an unapproved name")
+	}
+}

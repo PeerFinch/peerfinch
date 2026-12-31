@@ -35,7 +35,7 @@ const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
 const mirrored = [
   'again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
   'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-nearby', 'patch-review',
-  'patch-tomorrow', 'reconnect', 'send-approval',
+  'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect', 'send-approval',
 ];
 for (const topic of mirrored) {
   files[references + topic + '.md'] = readFileSync('public/' + topic + '.md', 'utf8');

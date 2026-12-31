@@ -12,11 +12,19 @@ import (
 // staged marker as a mail link or mistake it for a working-file hash.
 const handoffPatchGuide = "https://peerfinch.com/patch-tomorrow.md"
 
-var errHandoffPatch = errors.New("save from the original asking chat with a verified answer and the same staged selection, or check the saved selection in the original project folder. Use handoff save --here --patch or handoff check CODE --patch with fresh approval")
+var errHandoffPatch = errors.New("save from the original asking chat with a verified answer and the same staged selection. For a recheck include the matching round. Check the saved selection in the original project folder. Use handoff save --here --patch or handoff check CODE --patch with fresh approval")
 
 type handoffPatchRequest struct {
 	Files      []string
 	ResultCode string
+	Round      uint32
+}
+
+func validHandoffPatchFields(fields historyFields, round uint32) bool {
+	if _, present := fields["round"]; present {
+		return round >= 2 && len(fields) == 6 && fields.only("goal", "context", "next", "files", "result_code", "round")
+	}
+	return len(fields) == 5 && fields.only("goal", "context", "next", "files", "result_code")
 }
 
 // Only the new summary and a snapshot survive independently. No link
@@ -54,7 +62,7 @@ func saveHandoffPatch(ctx context.Context, dir, code string, rec handoffRecord, 
 	if err != nil {
 		return errHandoffPatch
 	}
-	s := patchScope{actor: patchActor(), workspace: rec.Workspace, dir: patches, answer: patchAnswerCode(patchReviewCode(req.ResultCode))}
+	s := patchScope{actor: patchActor(), workspace: rec.Workspace, dir: patches, answer: patchAnswerCode(patchReviewCode(req.ResultCode)), round: req.Round}
 	selection := patchSelection(req.Files)
 	var previous patchRecord
 	for range patchCaptureAttempts {

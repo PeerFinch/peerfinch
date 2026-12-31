@@ -43,6 +43,8 @@ https://peerfinch.com/connect.md
 - [Find the file sent back for a specific request · 只找回复这条请求的文件](https://peerfinch.com/files.md) — Match the reply before saving or sending a new version with the same name.
 - [Find a file version or a whole discussion · 从同名文件或关键词找回往来](https://peerfinch.com/thread.md) — Direct and group searches, linked replies, file versions and unanswered follow-ups. [File example](https://peerfinch.com/guide/find-file-version/) · [同名改稿](https://peerfinch.com/zh/find-file-version/)
 
+- [Ask the original reviewer to check the fix · 原对话复查修复](https://peerfinch.com/recheck.md) — Same two chats and staged file selection. No new invitation.
+- [Review the fix · 接着复核修复](https://peerfinch.com/recheck-review.md) — The original reviewer confirms the scope again before reading the new staged changes.
 - [A new review with surrounding lines · 授权查看改动前后各 40 行](https://peerfinch.com/patch-nearby.md) — Confirm the wider scope in both chats. This can show an entire file.
 - [Compare the reviewed version to files on disk · 核对工作区和暂存版本](https://peerfinch.com/patch-compare.md) — Ask separately in the original chat after the review. No tests or edits.
 - [Resume a staged review · 明天接着做](https://peerfinch.com/patch-tomorrow.md) — Save an approved scenario privately, then compare the selected staged changes from a new chat.

@@ -13,6 +13,13 @@ This can show the entire file. Use both patch ask --nearby --approved
 and patch read --nearby --approved. Keep the other commands unchanged.
 Check nearby=true on creation and matched read. A code grants no consent.
 
+ A   peerfinch patch ask [--nearby] --invite en|zh [--share-paths] --approved
+     {"files":["src/cart.ts"],"text":"Can a retry place two orders?"}
+     v0.43+ creates the question and invitation together. Keep the JSON
+     and result_code private in A. Show only the invitation field to B.
+     Include names only with permission. Never ask twice.
+
+     Or create the question first and get the invitation separately:
  A   peerfinch patch ask --approved
      {"files":["src/cart.ts"],"text":"Can a retry place two orders?"}
      Keep this output private in A. Never forward result_code.
@@ -46,6 +53,42 @@ Check nearby=true on creation and matched read. A code grants no consent.
      Names containing review codes, UUIDs or long hex IDs are refused.
      This checks contents now, excluding file permissions and unsaved
      edits. It cannot tell which copy ran tests.
+Fix staged? Ask the same reviewer again (v0.43+).
+Keep both original identifiable chats, the same files and context.
+After the first answer, a new approved question replaces the previous
+local question and finding. Save a project note before restaging if
+needed. The original deadline holds. Older clients cannot read or
+erase a review once you start a later round. No new invite or wake.
+
+ A/B peerfinch patch status --approved
+     A uses files + result_code. B uses files + review_code.
+     Check state=known for the round, has_answer, nearby and expiry.
+     This checks no Git data and never returns a finding.
+ B   peerfinch patch next --wait 1..300 --approved
+     {"files":["src/cart.ts"],"review_code":"PFP-…"}
+     Only on request after answering, wait once in the foreground.
+     Use the original code and files. After round 2 or later, include
+     the round just answered. Omit round after the first answer.
+     On ready, check the next round, scope and expiry. Get fresh approval
+     before reading. On waiting, changed or error, stop. This never
+     reads Git or claims a round, and nothing runs in the background.
+ A   peerfinch patch recheck [--nearby] --approved
+     {"files":["src/cart.ts"],"result_code":"PFR-…","round":2,"text":"Could two retries still collide?"}
+     Use the next round only after an answer and a staged change.
+     Require waiting and the expected round. Have the owner ask B
+     only if B isn't already waiting for the fix.
+ B   peerfinch patch read [--nearby] --approved
+     {"files":["src/cart.ts"],"review_code":"PFP-…","round":2}
+     Get fresh approval in both chats. Repeat --nearby only if the
+     original scope included it and both owners approve it again.
+ B   peerfinch patch reply --approved
+     {"files":["src/cart.ts"],"review_code":"PFP-…","round":2,"answer_code":"PFA-…","verdict":"pass","text":"Line 6 now checks both requests."}
+     Only use the new answer_code from this exact matched read.
+ A   Include the exact round on result, compare and handoff save
+     --here --patch. Omit round for round one and always on forget.
+     A missing or mismatched round cannot give a verdict.
+     See peerfinch guide recheck or peerfinch guide recheck-review.
+
  A   peerfinch patch forget --approved
      {"result_code":"PFR-…"}
      Delete this local record, including after expiry.

@@ -58,14 +58,16 @@ type patchQuestion struct {
 	Created   int64  `json:"created"`
 	Expires   int64  `json:"expires"`
 	Nearby    bool   `json:"nearby,omitempty"`
+	Round     uint32 `json:"round,omitempty"` // Zero preserves the original record and digest.
 }
 
 type patchRecord struct {
-	Question patchQuestion `json:"question"`
-	Reviewer string        `json:"reviewer,omitempty"`
-	Verdict  string        `json:"verdict,omitempty"`
-	Text     string        `json:"text,omitempty"`
-	Digest   string        `json:"digest,omitempty"`
+	Question  patchQuestion `json:"question"`
+	Reviewer  string        `json:"reviewer,omitempty"`
+	Verdict   string        `json:"verdict,omitempty"`
+	Text      string        `json:"text,omitempty"`
+	RoundRead bool          `json:"round_read,omitempty"`
+	Digest    string        `json:"digest,omitempty"`
 }
 
 // Bind the complete record to the capability, independently of the
@@ -81,7 +83,7 @@ func (r patchRecord) valid(answer string, now int64) bool {
 	actor := func(id string) bool { return id == patchUnbound || validHash.MatchString(id) }
 	if q.Created <= 0 || q.Created > now || q.Expires <= q.Created || q.Expires-q.Created != patchTTL ||
 		!validHash.MatchString(q.Workspace) || !validHash.MatchString(q.Selection) || !validHash.MatchString(q.Version) ||
-		!actor(q.Owner) || !validPatchText(q.Text, nil) || r.Digest != r.digest(answer) {
+		!actor(q.Owner) || !validPatchText(q.Text, nil) || !r.validRound() || r.Digest != r.digest(answer) {
 		return false
 	}
 	if r.Reviewer != "" && (!actor(r.Reviewer) || r.Reviewer == q.Owner && q.Owner != patchUnbound) {
@@ -97,7 +99,10 @@ func (r patchRecord) permits(op, actor string) bool {
 	switch op {
 	case "invite":
 		return actor == r.Question.Owner && r.Reviewer == "" && r.Verdict == ""
-	case "result", "compare", "forget":
+	case "status":
+		return r.Question.Owner != patchUnbound && r.Reviewer != "" && r.Reviewer != patchUnbound &&
+			(actor == r.Question.Owner || actor == r.Reviewer)
+	case "recheck", "result", "compare", "forget":
 		return actor == r.Question.Owner
 	case "read":
 		return (r.Reviewer == "" || actor == r.Reviewer) && (actor == patchUnbound || actor != r.Question.Owner)
@@ -186,7 +191,7 @@ func patchSnapshotLock(ctx context.Context, dir string, create bool) (func(), er
 
 func acquirePatchLock(ctx context.Context, dir string, create, snapshot bool) (func(), error) {
 	contended := false
-	// Invites and comparisons may lock an existing store but never recreate a
+	// Invite, compare and status may lock an existing store but never recreate a
 	// missing lock file, including when the requested review is unknown.
 	flags := os.O_RDONLY
 	if create {
@@ -239,6 +244,7 @@ func acquirePatchLock(ctx context.Context, dir string, create, snapshot bool) (f
 type patchScope struct {
 	actor, workspace, dir, answer string
 	nearby                        bool // Approved in this command, never inferred from a stored record.
+	round                         uint32
 }
 
 func (s patchScope) path() string {
@@ -280,6 +286,9 @@ func (s patchScope) load(ctx context.Context, op string) (patchRecord, error) {
 	if !r.valid(s.answer, now) || r.Question.Workspace != s.workspace || !r.permits(op, s.actor) ||
 		op != "forget" && now >= r.Question.Expires {
 		return patchRecord{}, errPatchUnavailable
+	}
+	if err := s.checkRound(op, r); err != nil {
+		return patchRecord{}, err
 	}
 	return r, nil
 }

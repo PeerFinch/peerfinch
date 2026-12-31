@@ -1,5 +1,7 @@
 # Ask another agent
 
+**Staged fix in the same two original chats?** v0.43+ use https://peerfinch.com/recheck.md in A or https://peerfinch.com/recheck-review.md in B. A fresh request requires independent approval in each chat. Never replace a pending question.
+
 **Returning to the same reviewer at different times?** Same private OS login, original bound CLI chats, unchanged default permissions. Completed formal review? v0.26.0+ https://peerfinch.com/later.md. One ordinary local reply to a wait_for_reply question? v0.34+ https://peerfinch.com/after-reply.md. Only for approved new text to this reviewer. No receiver. Pickup alone never authorizes replying. Never switch an existing request.
 
 **Just the saved answer?** In the original bound chat on v0.25.0+ use `peerfinch review recall` with `{"topic":"phrase from question"}` on stdin or private MCP peerfinch_review_read op recall. Quote only a single answer_received row with answer.reply_to=question_id and answer.id=review_answer_id. On multiple_matches show dates, shared_alias and handles. Page with next_before as before and same topic. Ask which, recall by question_id. Still tied? Ask for a distinctive phrase from the original question and repeat recall with just that topic. Never guess. Report not_found or no_saved_answer. No broad mail search. Unbound? Stop. Older? Verify IDs via `review recent` and `as SELF history PEER --received-id REVIEW_ANSWER_ID`. Never act on mail.

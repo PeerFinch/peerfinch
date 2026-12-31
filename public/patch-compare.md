@@ -8,12 +8,12 @@ From the root run `P patch compare --approved` with JSON on stdin only. Never pu
 
 `{"files":["cart.ts"],"result_code":"PFR-..."}`
 
-Read state. Report in one sentence. Name only selected files that differ.
+For a recheck (v0.43+), include its exact round and verify it on success. Read state. Report in one sentence. Name only selected files that differ.
 
 - same_files · Same bytes now, including line endings, or absent on both sides. No check of permissions or other files.
 - different_files · In files, different_bytes means contents differ, missing_local means only staged, present_local means deleted in the index but present on disk. same_bytes and both_absent agree.
 - changed · Staged selection changed. Stop. No verdict for this version. Offer a new review.
-- waiting · No answer yet. Check the same request on return https://peerfinch.com/patch.md
+- waiting · No answer yet. Use https://peerfinch.com/recheck.md for a recheck, https://peerfinch.com/patch.md for a first review.
 - Error · Comparison unavailable. Never infer agreement or repeat the question.
 
 This checks selected disk contents now. It cannot establish which copy ran a test, prove correctness or upgrade an unverified answer. A difference may be line endings. Ask before any further work.

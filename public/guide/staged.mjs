@@ -4,7 +4,7 @@
 let lastCopy;
 const panels = [document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details')].filter(Boolean);
 const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
-const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow'].includes(panel.id));
+const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat'].includes(panel.id));
 if (linkedPanels.length) {
   const showPanel = () => {
     const panel = linkedPanels.find(item => location.hash === '#' + item.id);
@@ -37,6 +37,9 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       if (!current()) return;
       status.textContent = prompt.id === 'ask-patch'
         ? (zh?'已复制。贴到写代码的对话，再把它给你的邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, then take its invitation to the second chat.')
+        : prompt.id === 'ask-recheck' ? (zh?'已复制。先贴到原对话 A。等 A 确认已发起复查后，再到 B。':'Copied. Send to the original chat A. Wait for A to confirm the new round before going to B.')
+        : prompt.id === 'ask-recheck-review' ? (zh?'已复制。贴到原复核对话 B，核对范围。':'Copied. Paste in the original review chat B and check the scope.')
+        : prompt.id === 'ask-recheck-result' ? (zh?'已复制。回到原对话 A，查看本轮结论。':'Copied. Return to the original chat A for the new result.')
         : prompt.id === 'ask-patch-repeat' ? (zh?'已复制。贴到写代码的对话，确认后把新邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, confirm the details, then share the new invitation privately in the second chat.')
         : prompt.id === 'ask-patch-nearby' ? (zh?'已复制。贴回原对话 A，确认后只把新邀请私下发给 B。':'Copied. Paste in the original chat (A), then share only the new invitation privately with B.')
         : prompt.id === 'ask-patch-compare' ? (zh?'已复制。贴回收到答复的原对话，确认后再比对。':'Copied. Paste in the original chat and confirm the files before comparing.')

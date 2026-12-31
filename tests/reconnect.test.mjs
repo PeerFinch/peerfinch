@@ -23,6 +23,7 @@ test('Returning chats check a trusted client and stop at their own status before
       assert.match(first, /trusted client.*https:\/\/peerfinch\.com\/installed\.md.*Match\? Skip install.*Absent/);
       assert.match(first, /peerfinch current.*invalid\/multiple host_session.*Bound\?.*receiver and alerts only.*Stop/);
       assert(first.includes('Bound? A name confirms it.'));
+      assert.match(first, /Bound\?.*Stop setup.*Either off\? See recovery.*Unbound\?.*Recovery https:\/\/peerfinch\.com\/reconnect\.md/);
       assert.match(first, /Unbound\?.*new.*returning.*https:\/\/peerfinch\.com\/reconnect\.md/i);
       assert.doesNotMatch(first, /peerfinch (?:join|skill install|as SELF (?:start|remember|alerts on))|\/downloads\//);
       assert.match(page.slice(decision), /missing permissions only.*Skip installed.*partial choices.*host prompts/i);
@@ -38,10 +39,32 @@ test('A verified download still checks this chat and restricts the first join to
   for (const source of [join, read('public/connect.md')]) {
     const finish = plain(source.slice(source.indexOf('Extract only')));
     assert.match(finish, /peerfinch current.*Bound\?.*Report only.*Stop.*invalid\/multiple/);
+    assert.match(finish, /Bound\? Report only \(step 1\)/);
     assert.match(finish, /Only if new with background approval.*join --online --brief --here.*can_bind_here: true.*Pre-0\.35 omit --brief.*top-level name as SELF.*Never rejoin/);
     assert.match(finish, /Approved alerts.*alerts status.*Keep scope/);
     assert.match(finish, /in_chat_alerts: true.*[Pp]review consent.*--preview text.*--preview off/);
     assert.match(finish, /No plugin.*peerfinch skill install.*missing and approved/);
+  }
+});
+
+test('An offline return asks once and checks this chat again before restoring only approved alerts', () => {
+  assert.equal(read(skillRoot + 'references/reconnect.md'), recovery);
+  for (const view of [recovery, crlf(recovery), plain(recovery)]) {
+    const page = plain(clip(view, 2048));
+    const [bound, unbound] = page.split('No name?');
+    assert.match(bound, /Private MCP.*peerfinch_contacts\.self.*stop/i);
+    assert.match(bound, /P current.*Stop on errors, conflicts or invalid\/multiple host_session/);
+    assert.match(bound, /name=SELF.*Lookup\? Stop.*P as SELF ready/);
+    const [before, after] = bound.split('Offline?');
+    assert.doesNotMatch(before + unbound, /as SELF (?:start|alerts resume)/);
+    assert.match(after, /Ask once for missing consent.*background receiving.*interrupted alerts.*text and filenames.*model.*quota.*replies.*partial consent/);
+    assert.match(after, /Verify SELF.*Start approved and still offline\? P as SELF start once.*Require ready.*SELF.*this_chat.*endpoint_running.*background_verified true/);
+    assert.match(after, /P as SELF alerts status.*Unless inactive with alerts_resume: "available", stop.*Initially online\? Ask once if undecided/);
+    assert.match(after, /Only with alert consent run P as SELF alerts resume without options.*active and this_chat true.*unchanged from, language, show_aliases and preview/);
+    assert.match(after, /No rejoin, fallback or mail reads/);
+    assert.doesNotMatch(bound, /\b(?:join|remember|send|refresh|alerts (?:on|off|read)|skill install|account login)\b/);
+    assert.equal(page.match(/as SELF start\b/g)?.length, 1);
+    assert.equal(page.match(/as SELF alerts resume\b/g)?.length, 1);
   }
 });
 
@@ -68,6 +91,7 @@ test('All skill readers reach the short setup route and still see the full offli
   for (const view of [skill, crlf(skill), plain(skill)]) {
     const first = plain(clip(view, 2048)).split('## One question')[0];
     assert.match(first, /trusted CLI.*peerfinch current.*Bound\?.*Report only.*peerfinch ready/);
+    assert.match(first, /Off\? See reconnect/);
     assert(first.includes('https://peerfinch.com/connect.md'));
     assert(clip(view, 4096).includes('Ask before saving.'));
   }
@@ -76,6 +100,9 @@ test('All skill readers reach the short setup route and still see the full offli
   const setup = plain(read(skillRoot + route));
   assert.match(setup, /trusted local client.*installed\.md.*before asking.*verified match.*Stop on a mismatch/);
   assert.match(setup, /peerfinch current.*invalid\/multiple.*If bound.*report.*then stop.*Never reinstall, rejoin/);
+  assert.match(setup, /lookup stop here.*either off.*peerfinch guide reconnect.*reconnect\.md.*missing consent.*deliberate stops.*No mail reads/);
+  assert.match(setup, /Receiving alone grants no alert permission.*already online.*only interrupted alerts.*alerts_resume: "available"/);
+  assert.match(setup, /After a restart.*as SELF start.*as SELF ready.*this_chat: true.*endpoint_running: true.*background_verified: true.*alerts status.*inactive.*alerts_resume: "available".*alerts resume without options.*check_saved_mail.*missing flag.*leave alerts alone/);
   assert.match(setup, /recover an existing agent or add a new one.*reconnect\.md.*confirmed identity.*as SELF remember/);
   assert.match(setup, /new agent.*connect\.md.*missing permissions only.*Skip installation.*No duplicate skill.*missing personal copy says nothing about plugins/);
   assert.doesNotMatch(setup, /Read the official setup guide/);

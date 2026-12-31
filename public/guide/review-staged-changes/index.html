@@ -117,8 +117,29 @@
           <p class="note">The note includes the selected filenames and a fingerprint of the staged changes. It leaves out review codes, diffs and the original exchange. Access ends after seven days. The local note stays until you delete it.</p>
         </details>
         <details id="patch-repeat">
-          <summary>Staged the fix? Review it again</summary>
-          <p>In a new chat, <a href="#patch-tomorrow">bring back your saved scenario</a> or describe the failure. Paste only the new invitation into the second chat and approve the files again there. The first review stays separate.</p>
+          <summary>Ask the same reviewer to check a fix</summary>
+          <p>After B answers, stage the fix. With v0.43+, the two original chats can check the new version without a new invitation or receiver. Approve the same files and scope again in each chat.</p>
+          <p class="note">A recheck replaces the previous local question and answer. You can <a href="#patch-tomorrow">save the scenario before restaging</a>. The review still expires 24 hours after the first question.</p>
+          <h3>1 · Coding chat A</h3>
+          <p class="prompt" id="ask-recheck">I’ve staged a fix. Ask the same reviewer if the problem can recur. Let me confirm the files, scope and question first.
+<a href="https://peerfinch.com/recheck.md">https://peerfinch.com/recheck.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-recheck" aria-describedby="copied-recheck" hidden>Copy for A</button>
+          <span id="copied-recheck" role="status"></span>
+          <h3>2 · Reviewer chat B</h3>
+          <p class="note">Fixing it now? Tell B “Wait two minutes and let me know when the next version arrives.” Keep the chat open. When A requests a recheck, B can ask before reading it.</p>
+          <p class="note">If you skipped the wait or it ended, B won’t wake up automatically. Paste both lines in B.</p>
+          <p class="prompt" id="ask-recheck-review">Pick up the staged fix. Confirm the files and scope with me here, then check the same case. Ask before replying.
+<a href="https://peerfinch.com/recheck-review.md">https://peerfinch.com/recheck-review.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-recheck-review" aria-describedby="copied-recheck-review" hidden>Copy for B</button>
+          <span id="copied-recheck-review" role="status"></span>
+          <h3>3 · Back in A after B replies</h3>
+          <p class="prompt" id="ask-recheck-result">Check B’s new answer against what’s staged now. Don’t resend.
+<a href="https://peerfinch.com/recheck.md">https://peerfinch.com/recheck.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-recheck-result" aria-describedby="copied-recheck-result" hidden>Copy for A to get the result</button>
+          <span id="copied-recheck-result" role="status"></span>
+          <h3>When to start a separate review</h3>
+          <p>Start fresh if the review expired or PeerFinch can’t identify both original chats. A different login, file selection or number of surrounding lines also requires a new invitation.</p>
+          <p><a href="#patch-tomorrow">Recall the scenario</a> or describe it in A. Paste just the new invitation in B and approve the files there. The first review stays separate.</p>
           <p class="prompt" id="ask-patch-repeat">I’ve staged a fix. Confirm the files and question with me again, then start a new review. Can the same failure still happen? Wait for the answer and verify it here.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
           <button type="button" class="btn" data-prompt="ask-patch-repeat" aria-describedby="copied-patch-repeat" hidden>Copy for my coding chat</button>

@@ -101,7 +101,7 @@ function privateText(text){
 }
 async function patch(actor,op,input,{fail=false,approve=true,wait,lang,share=false}={}){
   const invite=op==='invite';
-  const args=['patch',op,...invite?['--lang',lang??'en']:[],...share?['--share-paths']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
+  const args=['patch',op,...invite?['--lang',lang??'en']:op==='ask'&&lang?['--invite',lang]:[],...share?['--share-paths']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
   const call=exec(bin,args,{...actor,encoding:'utf8',timeout:35000,windowsHide:true});
   call.child.stdin.on('error',e=>{if(e.code!=='EPIPE')throw e});
   call.child.stdin.end(typeof input==='string'?input:JSON.stringify(input));
@@ -157,6 +157,118 @@ function records(count){
     assert(!/PF[APR]-|\.js|retryKey|@@ |已删除|已添加/i.test(data),'Stored paths, hunks or role codes');
     return JSON.parse(data);
   });
+}
+
+async function recheckFix(cwd,author,reviewer,third){
+  stage(cwd,file,bug);
+  const {state, invitation, result_code, expires_at,...extra}=await patch(author,'ask',{files,text:question},{lang:'zh'});
+  assert(state==='waiting'&&Number.isSafeInteger(expires_at));
+  same(extra,{},'Unexpected data in the inline receipt');
+  fresh(result_code,'PFR-');
+  const review_code=invitation.match(/PFP-[0-9a-f]{32}/)?.[0];
+  fresh(review_code,'PFP-');
+  const first={result:{files,result_code},read:{files,review_code},forget:{result_code}};
+  assert.equal(invitation,await patch(author,'invite',first.result,{lang:'zh'}));
+  assert(!invitation.includes(file)&&!invitation.includes(question)&&!invitation.includes(result_code)&&invitation.includes('暂存'));
+  console.log('PASS A single question creates one paste line without paths, private receipt or an extra JSON step.');
+  await patch(author,'status',first.result,refused);
+  await patch(reviewer,'status',first.read,refused);
+  const originalClaim=await read(reviewer,first.read,[modification(bug)]);
+  same(await patch(reviewer,'reply',{...originalClaim,...block}),answered,'Expected a real first finding');
+  const expiry=records(1)[0].question.expires;
+  // Both original chats should know how to continue without reading any
+  // staged hunks, even when Git is unavailable. Status cannot give a verdict.
+  async function progress(round,has_answer){
+    for (const [chat,input] of [[author,first.result],[reviewer,first.read]]){
+      const actor={...chat,env:{...chat.env,PATH:empty}};
+      same(await patch(actor,'status',input),
+        {state:'known',round,has_answer,nearby:false,expires_at:expiry},
+        'Status must expose only round, context scope, answer readiness and expiry');
+    }
+  }
+  await patch(author,'status',first.result,unapproved);
+  await patch(author,'status',first.read,refused);
+  await patch(reviewer,'status',first.result,refused);
+  await patch(third,'status',first.read,refused);
+  await progress(1,true);
+  const question2='Can orders 1 and 11 still share a retry key?';
+  const recheck={...first.result,text:question2,round:2};
+  await patch(author,'recheck',recheck,refused); // no fix staged
+  const partial='export const retryKey = order => order.id % 10; // 部分修复\n';
+  stage(cwd,file,partial);
+  writeFileSync(join(cwd,file),fixed+'// WORKTREE_ONLY\n');
+  const second={...first.result,round:2},read2={...first.read,round:2};
+  await patch(author,'recheck',recheck,unapproved);
+  await patch(third,'recheck',recheck,refused);
+  await patch(author,'recheck',{...recheck,round:3},refused);
+  same(await patch(author,'recheck',{...recheck,files:[sibling]}),changed,'A recheck must keep the selection');
+  const watcher={...reviewer,env:{...reviewer.env,PATH:empty}};
+  await patch(reviewer,'next',first.read,{wait:1,approve:false,fail:true});
+  await patch(third,'next',first.read,{wait:1,fail:true});
+  await patch(author,'next',first.read,{wait:1,fail:true});
+  same(await patch(watcher,'next',first.read,{wait:1}),waiting,'Timeout must not claim a fix');
+  const [signal,created]=await Promise.all([
+    patch(watcher,'next',first.read,{wait:10}),
+    pause(200).then(()=>patch(author,'recheck',recheck))
+  ]);
+  same(created,{...waiting,round:2,expires_at:expiry},'A new invitation or longer lease was issued');
+  same(signal,{state:'ready',round:2,nearby:false,expires_at:expiry},'A reviewer can wait without Git or a receiver');
+  same(await patch(watcher,'next',first.read,{wait:1}),signal,'An early request must not be missed');
+  assert(!records(1)[0].round_read,'The wait must not claim the new round');
+  console.log('PASS The reviewer can wait once without Git, a receiver or an automatic read, including early arrival.');
+  await progress(2,false);
+  const [current]=records(1);
+  assert(!current.verdict && !current.text && current.question.text===question2,'Expected only the new question');
+  await patch(author,'recheck',recheck,refused);
+  await patch(author,'invite',first.result,refused);
+  await patch(author,'result',first.result,refused);
+  await patch(author,'compare',first.result,refused);
+  await patch(reviewer,'read',first.read,refused);
+  await patch(third,'read',read2,refused);
+  await patch(reviewer,'read',read2,unapproved);
+  await patch(reviewer,'reply',{...originalClaim,...read2,...pass},refused);
+  same(await patch(author,'result',second),{...waiting,round:2},'An old answer escaped into a fresh review');
+  const {answer_code:approval2,...match2}=await patch(reviewer,'read',read2);
+  fresh(approval2,'PFA-');
+  same(match2,{state:'match',round:2,text:question2,changes:[modification(partial)]},'Expected the staged partial fix alone');
+  // Evaluate only our known fixture data, never the contents of a patch.
+  const divisor=Number(/order\.id % (\d+);/.exec(match2.changes[0].patch)?.[1]);
+  assert.equal(new Set([1,11].map(id=>id%divisor)).size,1);
+  assert.equal(divisor,10);
+  await patch(reviewer,'reply',{...originalClaim,...read2,...pass},refused);
+  const remaining={verdict:'block',text:'Line 1 still collapses orders 1 and 11 into one key. Keep the full ID.'};
+  const answer2={...read2,answer_code:approval2,...remaining};
+  const [found,receipt]=await Promise.all([patch(author,'result',second,{wait:10}),
+    pause(200).then(()=>patch(reviewer,'reply',answer2))]);
+  same(receipt,{...answered,round:2},'Unexpected round two receipt');
+  same(found,{...answered,...remaining,round:2},'A missed a partial fix from the original reviewer');
+  await progress(2,true);
+  console.log('PASS One invitation, same two chats, new approvals and a second block on the staged partial fix.');
+
+  stage(cwd,file,fixed);
+  same(await patch(author,'result',second),changed,'A stale answer survived restaging');
+  const thirdResult={...second,round:3},read3={...read2,round:3};
+  same(await patch(author,'recheck',{...thirdResult,text:question2}),{...waiting,round:3,expires_at:expiry},
+    'A third round should keep the first expiry');
+  await patch(watcher,'next',first.read,{wait:1,fail:true});
+  same(await patch(watcher,'next',read2,{wait:1}),{state:'ready',round:3,nearby:false,expires_at:expiry},'Wait for one exact round only');
+  await progress(3,false);
+  const {answer_code:approval3,...match3}=await patch(reviewer,'read',read3);
+  fresh(approval3,'PFA-');
+  same(match3,{state:'match',round:3,text:question2,changes:[modification(fixed)]},'The final fix was not staged');
+  await patch(reviewer,'reply',{...answer2,round:3},refused);
+  await patch(reviewer,'reply',answer2,refused);
+  const final={...read3,answer_code:approval3,...pass};
+  same(await patch(reviewer,'reply',final),{...answered,round:3},'Expected a new reply');
+  same(await patch(author,'result',thirdResult),{...answered,...pass,round:3},'A should see the final pass only');
+  await patch(author,'result',second,refused);
+  await progress(3,true);
+  same(await patch(author,'forget',first.forget),{state:'forgotten'},'The original author must still be able to erase');
+  await patch(reviewer,'status',first.read,refused);
+  await patch(author,'result',thirdResult,refused);
+  await patch(reviewer,'read',read3,refused);
+  records(0);
+  console.log('PASS The final fix has a fresh receipt, rejects both previous replies and expires with the original request.');
 }
 
 try{
@@ -315,6 +427,7 @@ try{
   }
   records(0);
   console.log('PASS The author can erase each review. No paths, hunks or chat codes were saved and no account was created.');
+  await recheckFix(cwd,author,reviewer,third);
 }finally{
   rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:200});
 }

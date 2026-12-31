@@ -921,6 +921,49 @@ try {
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
    }
    await p.locator('#patch-tomorrow > summary').press('Enter');
+   {
+     const original=p.viewportSize(),viewport={width:320,height:568};
+     await p.setViewportSize(viewport);
+     await p.goto(url+stagedPath+'#patch-repeat');
+     const panel=p.locator('#patch-repeat[open]');
+     await panel.waitFor();
+     const prose=await panel.innerText();
+     assert.match(prose,zh?/同一批文件.*相同的复核范围.*v0.43.*无需再贴邀请.*不用启动接收程序/s:/v0.43.*without a new invitation or receiver.*same files and scope again in each chat/s);
+     assert.match(prose,zh?/替换.*重新暂存前.*保存进度.*首次提问 24 小时/s:/replaces.*save the scenario before restaging.*24 hours after the first question/s);
+     assert.match(prose,zh?/等我两分钟.*确认后再看/s:/Wait two minutes.*ask before reading/s);
+     assert.match(prose,zh?/不会自动唤醒.*无法识别.*系统账号.*可见行数/s:/won’t wake up automatically.*can’t identify.*different login.*surrounding lines/s);
+     const plain=await browser.newPage({javaScriptEnabled:false,viewport});
+     await plain.goto(url+stagedPath);
+     await plain.locator('#patch-repeat > summary').press('Enter');
+     await p.bringToFront();
+     for (const [role,guide,chat] of [['recheck','recheck','A'],['recheck-review','recheck-review','B'],['recheck-result','recheck','A']]){
+       const id='ask-'+role,button='button[data-prompt="'+id+'"]',receipt='#copied-'+role;
+       const request=await panel.locator('#'+id).textContent();
+       assert.equal(request.split('\n').length,2);
+       assert(request.endsWith('\nhttps://peerfinch.com/'+guide+'.md'));
+       assert.equal(/\p{Script=Han}/u.test(request),zh);
+       await checkPrompt(plain.locator('#'+id),request);
+       assert(await plain.locator(button).isHidden());
+       assert.equal(await panel.locator(button).getAttribute('aria-describedby'),receipt.slice(1));
+       await panel.locator(button).press('Enter');
+       await panel.locator(receipt+'[role=status]:not(:empty)').waitFor();
+       assert((await panel.locator(receipt).innerText()).includes(chat));
+       assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),request);
+       assert.equal(await panel.locator('[role=status]:not(:empty)').count(),1);
+       await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+       await panel.locator(button).press('Space');
+       assert.equal(await p.evaluate(()=>String(getSelection())),request);
+       assert.match(await panel.locator(receipt).innerText(),zh?/手动复制/:/manually/);
+       await p.evaluate(()=>{delete navigator.clipboard});
+       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     }
+     assert(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await plain.close();
+     await p.bringToFront();
+     await p.locator('#patch-repeat > summary').press('Enter');
+     await p.locator('#copied-recheck-result:empty').waitFor({state:'attached'});
+     await p.setViewportSize(original);
+   }
    for(const role of ['patch','result','patch-repeat']){
      if(role==='patch-repeat'){
        await p.locator('#patch-repeat > summary').press('Enter');

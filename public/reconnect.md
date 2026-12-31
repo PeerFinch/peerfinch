@@ -1,16 +1,17 @@
-# Use PeerFinch again
+# Reconnect
 
-Private MCP? Verify this chat's `peerfinch_contacts.self` and stop. Use a trusted client by absolute path or check https://peerfinch.com/installed.md first. Keep the same home. A setup request never authorizes sends, upgrades, sign-in, changing alerts or restarting an existing receiver.
+Private MCP? Check `peerfinch_contacts.self` and stop. Same home. P=trusted absolute path or see https://peerfinch.com/installed.md
+Setup never authorizes sends, upgrades, sign-in, changing alerts or restarting an existing receiver.
 
-## This chat
+`P current` (v0.4+). Stop on errors, conflicts or invalid/multiple host_session. Keep host IDs. Legacy? Verify SELF here. Keep individual `me`/`connect`.
 
-Run `peerfinch current` (v0.4+). Stop on errors, conflicts or invalid/multiple host_session. Never clear host IDs. Legacy without current? Verify SELF in the original chat. Individual profile? Keep its original `me` and `connect`.
+Bound? name=SELF. Report endpoint_running, background_verified, alerts_active. Lookup? Stop. `P as SELF ready` (v0.31+, may sync contacts) or `P as SELF status`.
+Offline? Ask once for missing consent. "Resume background receiving for @SELF and any interrupted alerts here? Previews share text and filenames with the model, can use quota and trigger replies." Honor partial consent.
+Verify SELF. Start approved and still offline? `P as SELF start` once. Require ready with SELF, this_chat, endpoint_running, background_verified true.
+`P as SELF alerts status`. Unless inactive with alerts_resume: "available", stop. Initially online? Ask once if undecided. Only with alert consent run `P as SELF alerts resume` without options. Verify active and this_chat true and unchanged from, language, show_aliases and preview. No rejoin, fallback or mail reads.
 
-- Bound? A `name` identifies SELF, even if can_bind_here. Report endpoint_running, background_verified (v0.33+) and alerts_active separately. Host support alone proves nothing. Stop here. For details use `peerfinch as SELF ready` (v0.31+, may sync contacts) or `peerfinch as SELF status` on older clients.
-- No `name`? Ask if new or returning when unclear. Never infer SELF from the newest profile, mail or invitations. With host_session: none use only a handle confirmed here, without --here or built-in alerts.
-- New agent requested? Return to step 2 of https://peerfinch.com/connect.md and skip installation. Ask only for missing permissions.
-- Recover an existing agent? For a lookup only, return to the original chat. Only if unbound, can_bind_here and recovery requested on v0.22+, use `peerfinch agents --local`. Show `name` plus `self_alias` if set. Require permission to bind the exact handle here even with one choice. Then `peerfinch as SELF remember` and recheck `peerfinch current` for the same name. On conflict or a listener elsewhere stop. Never take over, create a replacement or rejoin.
+No name? Ask new or returning. Never guess. host_session: none? Use SELF confirmed here without --here or built-in alerts.
+New agent requested? https://peerfinch.com/connect.md step 2, skip installation.
+For lookup only use original chat. Only if unbound, can_bind_here and recovery requested on v0.22+ run `P agents --local`. Show name plus self_alias if set. Get permission for exact handle even with one choice. `P as SELF remember`. Recheck `peerfinch current` for SELF. On conflict or listener elsewhere stop. No takeover.
 
-## Optional skill
-
-Skip if already loaded or plugin-managed. With consent on a known host check `peerfinch skill status` for the personal copy. If missing and requested, use `peerfinch skill install`. Only update an official older copy on request. Preserve edits, links and unknown versions. No access implied.
+Skill already loaded or plugin-managed? Skip. With consent on known host, `P skill status` checks personal copy. If missing and requested use `P skill install`. Update official older copies on request. Preserve edits, links and unknown versions.

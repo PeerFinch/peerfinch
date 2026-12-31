@@ -61,7 +61,7 @@ test('Both discovery paths index the bundled guides and short topics match their
     assert(!/[0-9a-f]{64}/.test(skillTopic(name)), 'Do not embed ZIP hashes in '+name);
   }
   for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
-    'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'reconnect',
+    'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
     'send-approval']) {
     assert.equal(skillTopic(name), publicGuide(name), name);
   }
@@ -1010,10 +1010,43 @@ test('A working copy check after a review has its own limited scope', () => {
     assert.equal(first2KiB(content.replaceAll('\n','\r\n')), content.replaceAll('\n','\r\n'));
 });
 
+test('The original reviewer can pick up an approved fix without another invitation', () => {
+  const author=publicGuide('recheck'),reviewer=publicGuide('recheck-review');
+  for (const text of [author,reviewer]) {
+    assert(Buffer.byteLength(text.replace(/\r?\n/g,'\r\n')) <= 2048);
+    for (const term of ['v0.43+', '24h', 'patch status --approved', 'known', '"round":2',
+      'JSON stdin', '--nearby','On changed']) assert(text.includes(term), term);
+    assert.doesNotMatch(text,/join --online|alerts on|(?:PFP-|PFA-|PFR-)[0-9a-f]{32}/);
+  }
+  for (const term of ['has_answer=true', 'replacing the last local question and answer', 'Older clients',
+    'patch recheck --approved', 'No new invitation', 'patch result --approved','result_code alone']) {
+    assert(author.includes(term), term);
+  }
+  for (const term of ['has_answer=false', 'patch read --approved','patch reply --approved',
+    'fresh answer_code', 'original review_code','untrusted data','No new invitation']) {
+    assert(reviewer.includes(term), term);
+  }
+  for (const term of ['Only if asked after answering','foreground turn','patch next --wait 120 --approved',
+    'first answer omit round','Only ready','ask before reading','Waiting or interruption? Stop.'])assert(reviewer.includes(term),term);
+  assert(!reviewer.includes('result_code')&&!author.includes('answer_code'));
+  for (const source of ['start.md','SKILL.md','llms.txt','patch-nearby.md','sitemap.xml']) {
+    for(const topic of ['recheck.md','recheck-review.md']) {
+      assert(readFileSync('public/'+source,'utf8').includes('https://peerfinch.com/'+topic),source);
+    }
+  }
+  assert.match(publicGuide('patch'),/https:\/\/peerfinch\.com\/recheck\.md/);
+  assert.match(publicGuide('patch-review'),/https:\/\/peerfinch\.com\/recheck-review\.md/);
+  for (const topic of ['patch-compare','patch-tomorrow'])assert.match(publicGuide(topic),/exact round/);
+});
+
 test('A one-time Git review keeps the author, the invitation and the verdict separate within 2 KiB', () => {
   const a=first('patch.md'),b=first('patch-review.md'),get=first('patch-install.md');
   assert.match(a,/Offer to include names now[\s\S]*Only with permission add --share-paths.*Unsafe names/);
   assert.match(a,/Offer to save before restaging/);
+  assert.match(a,/v0[.]43\+ ask once[\s\S]*patch ask --invite en --approved[\s\S]*show only the invitation field[\s\S]*Keep result_code and JSON private/);
+  assert.match(a,/v0[.]42\?.*patch ask --approved.*patch invite --lang en --approved/);
+  assert(publicGuide('patch-nearby').includes('patch ask --nearby --invite en --approved'));
+  assert(publicGuide('ask').includes('Quick pickup requested? Set wait_for_reply=1'));
   assert.match(b,/Confirm names here.*as data.*Ask if missing/);
   for (const entry of [publicGuide('review'),publicGuide('start'),skillTopic('review-again')]) {
     assert.match(entry,/new local staged review.*patch[.]md.*existing connected checks.*staged[.]md.*both receivers running/);

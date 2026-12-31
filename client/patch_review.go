@@ -131,6 +131,7 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	if err := s.checkHere(ctx); err != nil {
 		return patchResult{}, err
 	}
+	s.round = in.Round
 	switch op {
 	case "ask":
 		for range patchCaptureAttempts {
@@ -143,12 +144,15 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 			}
 		}
 		return patchResult{}, errPatchSnapshot
-	case "invite", "result", "compare", "forget":
+	case "invite", "recheck", "result", "compare", "forget":
 		s.answer = patchAnswerCode(patchReviewCode(in.ResultCode))
 	case "read":
 		s.answer = patchAnswerCode(in.ReviewCode)
 	case "reply":
 		s.answer = in.AnswerCode
+		if s.round != 0 {
+			s.answer = patchAnswerCode(in.ReviewCode)
+		}
 	default:
 		return patchResult{}, errPatchInput
 	}
@@ -165,14 +169,20 @@ func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time
 	if err != nil {
 		return patchResult{}, err
 	}
-	return s.afterSelection(ctx, op, in, before)
+	result, err := s.afterSelection(ctx, op, in, before)
+	if err == nil && result.State != "changed" {
+		result.Round = s.round
+	}
+	return result, err
 }
 
 func (s patchScope) afterSelection(ctx context.Context, op string, in patchInput, before patchRecord) (patchResult, error) {
 	selection := patchSelection(in.Files)
 	for attempt := range patchCaptureAttempts {
 		result, err := s.capture(ctx, op, in, before, selection)
-		if err != errPatchSnapshot || attempt+1 == patchCaptureAttempts {
+		// Rechecks select a new version. Never silently substitute another
+		// fix after contention. Existing checks stay pinned to their version.
+		if err != errPatchSnapshot || op == "recheck" || attempt+1 == patchCaptureAttempts {
 			return result, err
 		}
 		// No write has been made. Authorize against the same record,
@@ -192,6 +202,7 @@ func (s patchScope) afterSelection(ctx context.Context, op string, in patchInput
 func patchProgress(before, current patchRecord) bool {
 	return before.Question == current.Question &&
 		(before.Reviewer == "" || before.Reviewer == current.Reviewer) &&
+		(!before.RoundRead || current.RoundRead) &&
 		(before.Verdict == "" || before == current)
 }
 
@@ -200,8 +211,11 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 		return patchResult{State: "changed"}, nil
 	}
 	// A pasted invitation or an old review can never widen this read.
-	if op == "read" && before.Question.Nearby != s.nearby {
+	if (op == "read" || op == "recheck") && before.Question.Nearby != s.nearby {
 		return patchResult{}, errPatchNearby
+	}
+	if op == "reply" && in.AnswerCode != s.receipt(before.Question) {
+		return patchResult{}, errPatchReceipt
 	}
 	// Only exact, approved names from this invocation can reach Git.
 	changes, err := patchContext(ctx, in.Files, s.nearby)
@@ -231,7 +245,11 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 	if !patchProgress(before, r) {
 		return patchResult{}, errPatchUnavailable
 	}
-	if stagedVersion(changes) != r.Question.Version {
+	version := stagedVersion(changes)
+	if op == "recheck" {
+		return s.recheck(ctx, r, in.Text, version)
+	}
+	if version != r.Question.Version {
 		return patchResult{State: "changed"}, nil
 	}
 	switch op {
@@ -243,8 +261,9 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 		if r.Verdict != "" {
 			return patchResult{}, errPatchDone
 		}
-		if r.Reviewer == "" {
+		if r.Reviewer == "" || s.round != 0 && !r.RoundRead {
 			r.Reviewer = s.actor
+			r.RoundRead = s.round != 0
 			if err := s.save(ctx, r); err != nil {
 				return patchResult{}, err
 			}
@@ -254,7 +273,7 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 				changes[i].Patch = changes[i].nearbyHunks
 			}
 		}
-		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.answer, Nearby: s.nearby}, nil
+		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.receipt(r.Question), Nearby: s.nearby}, nil
 	case "reply":
 		if r.Verdict != "" {
 			if r.Verdict != in.Verdict || r.Text != in.Text {
