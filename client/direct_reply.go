@@ -103,7 +103,10 @@ func (p *Profile) sentHistory(peer, id string) (History, error) {
 		return History{}, errSentLookup
 	}
 	row.State = p.deliveryState(row)
-	return p.savedMailStatus(History{Source: Notice, Messages: []View{p.localNames().view(p, row)}}), nil
+	// Keep delivery lookups cheap and scoped. A receipt alone cannot tell
+	// the caller whether anyone has replied, even after successful delivery.
+	const receipt = " This checks delivery only. For requested replies to this message use history PEER --replies-to SENT_ID or peerfinch_history with peer and replies_to. Do not resend."
+	return p.savedMailStatus(History{Source: Notice + receipt, Messages: []View{p.localNames().view(p, row)}}), nil
 }
 
 // A resumed chat might no longer have the receipt ID. Look through this

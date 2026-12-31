@@ -10,7 +10,15 @@ const description = doc.match(/^---\nname: peerfinch\ndescription: (.+)\n---\n/)
 assert(description && description.length <= 1024);
 const digest = 'sha256:' + createHash('sha256').update(doc).digest('hex');
 const json = (value) => JSON.stringify(value, null, 2) + '\n';
+// Keep the first visit in a single small read. Existing bookmarks and setup
+// anchors still work on the longer reference. Both must pin identical ZIPs.
+const guide = readFileSync('public/start.md', 'utf8');
+const stop = guide.indexOf('\n\n[Friend]');
+assert(stop > 0 && guide.slice(0, stop).includes('**Stop here for setup.**'));
+const connect = guide.slice(0, stop) + '\n\nFull guide https://peerfinch.com/start.md\n';
+assert(Buffer.byteLength(connect) <= 4000, 'Keep setup under 4000 bytes');
 const files = {
+  'public/connect.md': connect,
   'public/SKILL.md': doc,
   'public/.well-known/agent-skills/index.json': json({
     $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',

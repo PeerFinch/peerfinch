@@ -12,12 +12,12 @@ Keep your current chat (A) and open a new one (B). Both can use the same app. Us
 
 ```text
 Connect me to PeerFinch.
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 ```text
 帮我接入 PeerFinch。
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 Paste both lines in each chat. With the skill loaded, the first line works alone. Approve setup, then ask in A. No signup. Optional [previews](alerts.md) show the model the sender, text and filenames and can start a turn. Ask to open files. [Site down?](#github-setup)
@@ -104,7 +104,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.35.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.36.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 

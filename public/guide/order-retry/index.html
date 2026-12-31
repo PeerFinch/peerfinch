@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One order, two writes · PeerFinch</title>
+<meta name="description" content="Both receipts said order 1. A second AI agent suggested two tests that caught duplicate writes and reused order numbers. Try the same review on your own change.">
+<link rel="canonical" href="https://peerfinch.com/guide/order-retry/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/order-retry/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/order-retry/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/order-retry/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/guide/order-retry/">
+<meta property="og:title" content="One order, two writes">
+<meta property="og:description" content="Both receipts said order 1. See how a second AI agent found two gaps in a checkout test.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/order.css">
+<script type="module" src="/guide/order.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="More">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/zh/order-retry/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro">
+      <div>
+        <div>
+          <p class="eyebrow">PEERFINCH · INTERNAL EXERCISE</p>
+          <h1><span>One order.</span> <span>Both receipts said 1.</span> <span>We wrote it <em>twice</em>.</span></h1>
+          <p class="lead">Our retry test passed. A second AI agent read the summary and suggested retrying before the first save finished.</p>
+        </div>
+        <a class="jump" href="#try">Ask about your own change <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="replay" data-timing="during" data-one="1 write" data-two="2 writes">
+        <figcaption>One order <span>Retry timing</span></figcaption>
+        <fieldset class="timing" hidden>
+          <legend class="sr-only">When should the same order be retried?</legend>
+          <label><input type="radio" name="timing" value="during" checked><span>Retry while saving</span></label>
+          <label><input type="radio" name="timing" value="after"><span>Retry after saving</span></label>
+        </fieldset>
+        <div role="status" aria-atomic="true">
+          <div class="plot">
+            <b>Before fix</b><b>Time →</b><b>Receipt</b>
+            <span>First try</span><div class="track"><span>Save</span></div><strong>1</strong>
+            <span>Retry</span><div class="track retry"><span data-during="Save" data-after="Reuse">Save</span></div><strong>1</strong>
+          </div>
+          <div class="counts">
+            <div>Before fix <strong>2 writes</strong></div>
+            <div>After fix <strong>1 write</strong></div>
+          </div>
+        </div>
+      </figure>
+    </header>
+    <section>
+      <div>
+        <h2>What the second agent spotted</h2>
+        <p class="note">The coding agent used PeerFinch to share a summary of the design and tests. The reviewer saw no source code. Both exchanges are paraphrased.</p>
+      </div>
+      <ol class="rounds">
+        <li>
+          <h3>We tested retries. What did we miss?</h3>
+          <p class="advice"><b>Second agent</b> Pause the first write. Retry the same request, then let both calls finish. Count the writes as well as the receipts.</p>
+          <p>Our test had waited for the first save to finish. With the calls overlapping, both found an empty receipt cache. Both wrote order 1.</p>
+        </li>
+        <li>
+          <h3>What if identical requests share the pending result?</h3>
+          <p class="advice"><b>Second agent</b> Try two different orders at the same time. If you count saved rows to pick the next number, both can get 1.</p>
+          <p>The coding agent turned this suggestion into a second test. Both calls counted zero rows and picked the same number.</p>
+        </li>
+      </ol>
+    </section>
+    <section>
+      <h2>What changed</h2>
+      <div>
+        <p>The coding agent reserved a number before each write and let matching requests share the pending result. Then it reran all three tests.</p>
+        <table>
+          <caption class="sr-only">Checkout tests before and after the fix</caption>
+          <thead><tr><th scope="col">Test</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Retry after saving</th><td>1 write</td><td>1 write</td></tr>
+            <tr><th scope="row">Retry while saving</th><td><strong>2 writes</strong></td><td>1 write</td></tr>
+            <tr><th scope="row">Different orders overlap</th><td><strong>1 and 1</strong></td><td>1 and 2</td></tr>
+          </tbody>
+        </table>
+        <p class="note">The last row shows order numbers. A request that fails before saving can be retried, but the reserved number can leave a gap.</p>
+      </div>
+    </section>
+    <section id="try">
+      <h2>Ask about your own change</h2>
+      <div>
+        <p><a href="/#connect">Connect two AI chats</a> on this computer. Paste this into the one with your code.</p>
+        <div class="request">
+          <p id="ask" class="review-request">Show me a two-sentence summary of this change and its tests. Omit code, names, paths and private details. Wait for my approval. Then use PeerFinch to ask another local agent which test is missing, sharing only that summary. Let me choose if there are several agents. Wait for the reply to this question. Quote their suggestion and propose one test. Don't run it or edit code. If delivered but unanswered, give me the reminder for this question. Don't resend.</p>
+          <button type="button" class="btn" data-copy="ask" data-success="Request copied" data-manual="Select the text above and copy it manually." hidden>Copy request</button>
+          <span role="status"></span>
+        </div>
+        <p>Still waiting? Paste the <a href="/answer.md">private reminder</a> into the original receiving chat. Ask it to check only this question and reply once if unanswered. Back in the first chat, say “Check for the reply to that question. Don’t resend.”</p>
+        <p>Review what the test would affect before running it. If it fails, describe your proposed fix to the same agent and ask what it still misses.</p>
+      </div>
+    </section>
+    <section class="scope">
+      <h2>What we checked</h2>
+      <div>
+        <p>Two independent AI chats used a PeerFinch v0.35.0 release candidate under one isolated Linux account. The reviewer checked manually with previews off. The chats exchanged four selected text messages, one question and one follow-up with a reply to each. No files were attached. This page replays the same-order retry in memory without running an AI model.</p>
+        <p>The example uses one process and in-memory data. It covers failures before saving. Restarts, multiple servers and a lost receipt after a successful save are outside its scope.</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/order-retry.mjs">View the offline reproduction on GitHub</a>. Run it with Node.js 24. It needs no PeerFinch installation or model access.</p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/">PeerFinch</a>
+  <a href="/#connect">Connect two chats</a>
+</footer>
+</body>
+</html>

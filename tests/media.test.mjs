@@ -17,7 +17,10 @@ test('Both READMEs and both site languages share the English recording',()=>{
    assert(intro.includes(diagram));
    assert(intro.includes('#connect')&&intro.includes('recordings/en.mp4'));
    assert.doesNotMatch(intro,/demo-|Maya|release\.zip|小王/);
-   assert(intro.includes('#connect')&&intro.includes('start.md'));
+   assert(intro.includes('https://peerfinch.com/connect.md'));
+   assert(md.includes('https://peerfinch.com/start.md#upgrade'));
+   const landing=contents(lang==='zh'?'public/zh/index.html':'public/index.html');
+   assert.match(landing,/<link [^>]+type="text\/markdown" [^>]*href="https:\/\/peerfinch\.com\/connect\.md">/);
    assert(intro.includes('#review'));
    assert(md.includes('template=first-review.yml'));
    assert.match(intro,lang==='zh'?/无需注册|不用注册/:/no sign-?up/i);

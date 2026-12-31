@@ -22,8 +22,8 @@ type pickedQuestion struct {
 }
 
 var (
-	errPickup        = errors.New("could not match a saved direct question in this chat. Check the original recipient, @sender, permission and question code. Do not resend")
-	errPickupAnswer  = errors.New("cannot confirm this exact question is eligible for one answer. Read it again with its @sender and code. Never retry as an ordinary send")
+	errPickup        = errors.New("could not match a saved direct question in this chat. Check the original recipient, @sender, permission and question code or incoming ID. Do not resend")
+	errPickupAnswer  = errors.New("cannot confirm this exact question is eligible for one answer. Read it again with its @sender and the original code or incoming ID. Never retry as an ordinary send")
 	errCheckOutgoing = errors.New("a separate message to this contact may already answer the question. Check outgoing history with the owner before replying")
 )
 
@@ -66,15 +66,9 @@ func (p *Profile) answerRef(e Entry) string {
 // Reject partial or ambiguous reads, including a different bound chat.
 // A direct question may be a standalone follow-up. Files, group messages,
 // reviews, historical tasks and answers are never fresh questions here.
-func (p *Profile) pickupRecord(ctx context.Context, target, ref string, send bool) (Entry, error) {
+func (p *Profile) savedDirectQuestion(ctx context.Context, target, id string) (Entry, error) {
 	peer, exact := strings.CutPrefix(target, "@")
-	prefix := pickupPrefix
-	if send {
-		prefix = answerPrefix
-	}
-	suffix, ok := strings.CutPrefix(ref, prefix)
-	id, _, sep := strings.Cut(suffix, ".")
-	if !ok || !sep || !validID.MatchString(id) || !exact || !handle.MatchString(peer) || ctx.Err() != nil || p.checkFollowFolders() != nil || p.followIdentity() != nil {
+	if !validID.MatchString(id) || !exact || !handle.MatchString(peer) || ctx.Err() != nil || p.checkFollowFolders() != nil || p.followIdentity() != nil {
 		return Entry{}, errPickup
 	}
 	c, err := p.get(peer)
@@ -89,7 +83,27 @@ func (p *Profile) pickupRecord(ctx context.Context, target, ref string, send boo
 		!p.outsideReviews(ctx, map[string]bool{id: true}) {
 		return Entry{}, errPickup
 	}
-	expected := pickupCode(e, pin, hash(p.card().Key))
+	return e, nil
+}
+
+// A question selected in this chat and a code carried by the owner use
+// the same identity, sender and eligibility checks. Only the latter has
+// an external code to validate. Both return the same answer reference.
+func (p *Profile) pickupRecord(ctx context.Context, target, ref string, send bool) (Entry, error) {
+	prefix := pickupPrefix
+	if send {
+		prefix = answerPrefix
+	}
+	suffix, ok := strings.CutPrefix(ref, prefix)
+	id, _, sep := strings.Cut(suffix, ".")
+	if !ok || !sep {
+		return Entry{}, errPickup
+	}
+	e, err := p.savedDirectQuestion(ctx, target, id)
+	if err != nil {
+		return Entry{}, err
+	}
+	expected := pickupCode(e, e.PeerFingerprint, hash(p.card().Key))
 	if send {
 		expected = p.answerRef(e)
 	}
@@ -106,6 +120,20 @@ func (p *Profile) readPickup(ctx context.Context, target, code string) (History,
 	if err != nil {
 		return History{}, err
 	}
+	return p.pickupHistory(ctx, target, code, e)
+}
+
+func (p *Profile) readQuestionID(ctx context.Context, target, id string) (History, error) {
+	e, err := p.savedDirectQuestion(ctx, target, id)
+	if err != nil {
+		return History{}, err
+	}
+	// Bind the final reread to the same record even if the folder or
+	// the contact changes while prior answers are being checked.
+	return p.pickupHistory(ctx, target, pickupCode(e, e.PeerFingerprint, hash(p.card().Key)), e)
+}
+
+func (p *Profile) pickupHistory(ctx context.Context, target, code string, e Entry) (History, error) {
 	q := &pickedQuestion{}
 	h := History{Source: Notice, Messages: []View{}, Question: q}
 	switch p.checkPriorAnswer(ctx, e.Message.From, e.PeerFingerprint, e.Message.ID, e.ReceivedAt) {
@@ -123,7 +151,7 @@ func (p *Profile) readPickup(ctx context.Context, target, code string) (History,
 	default:
 		return History{}, errPickup
 	}
-	if _, err = p.pickupRecord(ctx, target, code, false); err != nil {
+	if _, err := p.pickupRecord(ctx, target, code, false); err != nil {
 		return History{}, err
 	}
 	return h, nil

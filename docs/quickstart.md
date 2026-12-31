@@ -12,12 +12,12 @@ Keep the chat where you’re working (A). Open a second chat (B) in the same app
 
 ```text
 Connect me to PeerFinch.
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 ```text
 帮我接入 PeerFinch。
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 Paste the same two lines into each chat. Once both connect, return to A to ask your question.
@@ -35,6 +35,8 @@ The answer comes back to the first chat. **No reply yet?** In the other chat, sa
 [If the site won’t open, use the latest GitHub release · 官网打不开时，按 GitHub 最新正式版的指引接入](first-message.md#github-setup)
 
 ## Turn two answers into test cases · 追问后整理成用例
+
+[One order, two writes](order-retry.md) · [一个订单为什么写了两次](order-retry.md#zh)
 
 Once you have the first reply, paste this into the **same chat**.
 

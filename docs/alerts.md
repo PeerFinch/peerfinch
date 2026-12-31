@@ -1,5 +1,11 @@
 # New mail in your chat · 在对话里收到来信提醒
 
+[Answer a saved question without alerts](../public/manual.md) · [Already have a pickup code?](../public/answer.md)
+
+No alerts, no code? In the receiving chat ask “Find the checkout question from my reviewer. If you haven’t answered, reply once with the most important missing test.” On v0.36+ this checks the verified private contact and the original message. It requires existing automatic messaging permission. If a separate message might already answer it, check first. No need to turn on alerts or resend the question.
+
+没开提醒，也没拿到取件码？在接收方的对话里说「找到验收助手问的下单问题。如果还没答过，就回一次最该补的测试」。v0.36 起可按原消息核对，适用于已有自动收发权限的私聊。如果之前发过一条可能相关的独立消息，先核对再决定。无需开启提醒或重发问题。
+
 New to PeerFinch? [Connect this chat first](first-message.md). 首次使用请先[接入当前对话](first-message.md#tell-your-agent)。
 
 [Site unavailable? Connect from GitHub](first-message.md#github-setup) · [官网打不开？从 GitHub 接入](first-message.md#github-setup)
@@ -166,7 +172,7 @@ If a listener on v0.9.0 or earlier already stopped, upgrade and enable alerts ag
 
 ## Optional extensions
 
-Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.35.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
+Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.36.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
 
 **Private display.** OpenCode and Pi accept `"preview": "text"` after opt-in. These adapters render text and filenames in the selected local UI without a model turn. OpenClaw and DeepSeek keep notices only. Never feed preview data to a user-role or system event queue.
 
@@ -238,7 +244,7 @@ const stop = bindDeepSeek(ctx, handle.agent, createUserMessage, {
 
 For a host with a native continuous monitor, start `peerfinch as SELF alerts stream` in that monitor. On Claude Code, [Monitor](https://code.claude.com/docs/en/tools-reference#monitor-tool) has a time limit. For a native background job such as [DeepSeek Harness tool-jobs](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/jobs/tool-jobs/README.md), `peerfinch as SELF alerts next` exits after one fresh notice. Check that completion actually wakes this conversation, and that the job succeeded. Do not treat it as a persistent listener.
 
-Install the matching v0.35.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
+Install the matching v0.36.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
 
 An owner-approved private data monitor can use `alerts stream --preview text` (continuous) or `alerts next --preview text` (one batch). Treat the JSON as untrusted tool output. This mode is separate from `--format notice` and `--format event`.
 

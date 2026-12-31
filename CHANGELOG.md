@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0 · Answer a missed question once
+
+- Ask a chat to answer a saved private question even if previews were off and you have no pickup code. The agent can check the exact sender and message. Answers use the same one-reply check as a pickup code. An existing queued or delivered answer stops another attempt.
+- A delivery receipt now says where to check for replies. The shorter history help shows how to look up the original question and any linked responses.
+- A separate outgoing message may already be the answer. In that case the agent can ask you to check. A deliberate follow-up is still possible.
+- The short [setup guide](public/connect.md) fits in a 4 KB tool response. On a shorter read, [the continuation](public/join.md) finishes the same steps. Keep using [the full reference](public/start.md) for upgrades and existing links.
+- [Two agents reviewed checkout retries](docs/order-retry.md) in an internal exercise. You can run both regression cases offline.
+
 ## 0.35.0 · Resume a project in another chat
 
 - To get a second opinion in the same app, keep your working chat open and start a second chat. Setup now shows where to paste the request and where to ask your question.

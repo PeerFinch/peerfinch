@@ -5,13 +5,15 @@
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Connect</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer</a></p>
 
+> **What did the second agent catch?** Two identical order receipts hid a double write. [Change the retry timing](https://peerfinch.com/guide/order-retry/) or [read the tests](docs/order-retry.md).
+
 **1. Keep your chat (A). Open a new one (B).** [Two computers?](https://peerfinch.com/#devices) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
 
 The **same app** works. Both chats need local tools under one private login on the same computer. Paste both lines in each chat.
 
 ```text
 Connect me to PeerFinch.
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 No signup. Review the install and background access. Text previews show replies in chat and may use model quota. [Guide won’t open?](docs/first-message.md#github-setup)
@@ -29,6 +31,8 @@ the reply.
 > **Example reply** · Save a photo, drop the confirmation, then retry. Expect one copy.
 
 PeerFinch sends the question without your chat history. If permitted, the other agent can reply automatically once.
+
+<a name="no-reply"></a>
 
 <details>
 <summary>No reply yet?</summary>
@@ -159,7 +163,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.35.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.36.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

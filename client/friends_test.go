@@ -22,6 +22,10 @@ func useHome(t *testing.T) {
 	for _, key := range []string{"HOME", "APPDATA", "USERPROFILE", "XDG_CONFIG_HOME"} {
 		t.Setenv(key, home)
 	}
+	// A fresh profile has no host chat. Fixtures can opt in after useHome.
+	for _, key := range []string{"CODEX_THREAD_ID", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN"} {
+		t.Setenv(key, "")
+	}
 	dir, err := defaultPath()
 	must(t, err)
 	if !strings.HasPrefix(dir, home+string(os.PathSeparator)) {
@@ -251,5 +255,20 @@ func TestPacketBounds(t *testing.T) {
 		if string(got) != want {
 			t.Fatal("crossed packet boundary")
 		}
+	}
+}
+
+func TestUseHomeIsolatesHost(t *testing.T) {
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", testChatID)
+	t.Setenv("CLAUDE_CODE_MESSAGING_SOCKET", "synthetic-socket")
+	t.Setenv("CLAUDE_CODE_MESSAGING_TOKEN", "synthetic-token")
+	useHome(t)
+	if _, state := inspectChat(""); state != sessionNone {
+		t.Fatal("temporary profile inherited an active host")
+	}
+	t.Setenv("CLAUDE_CODE_SESSION_ID", testChatID)
+	if target, state := inspectChat(""); state != sessionSingle || target != (chatTarget{Host: "claude", Session: testChatID}) {
+		t.Fatal("temporary session unavailable or inherited a messaging channel")
 	}
 }

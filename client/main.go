@@ -14,7 +14,29 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.35.0"
+const version = "0.36.0"
+
+const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
+  peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
+    The delivered state confirms storage. A separate reply may exist. Never resend to check.
+  peerfinch as HANDLE history @PEER --question-id ID    Check an incoming text by its saved ID
+  peerfinch as HANDLE history @PEER --question CODE     Check one question using an owner-provided pfq1 code
+    Verify this chat's HANDLE and the exact sender @PEER. Read the question before answering.
+    Only if question.state=open and the owner explicitly asks, send one text reply to @PEER.
+    Use only question.answer_ref for reply_to. Never retry as a plain send.
+    Stop on answered, check_outgoing or any error.
+  peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Show up to 20 messages you initiated with linked reply counts
+    Use next_before for older messages. A zero count does not rule out a plain reply.
+  peerfinch as HANDLE history PEER --outgoing [BEFORE_ID]  Include replies and follow-up questions
+  peerfinch as HANDLE history PEER --sent-files [BEFORE_ID]  List sent files without message text
+  peerfinch as HANDLE history PEER --received [BEFORE_ID]  Read incoming messages, including replies
+  peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
+  peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
+  peerfinch as HANDLE history PEER --tasks [BEFORE]  List up to 12 private task briefs
+  peerfinch as HANDLE history PEER --task TASK_ID     Read one result and its file receipt without opening files
+  peerfinch as HANDLE history PEER --thread MESSAGE_ID [BEFORE]  Read the root and linked replies in both directions
+  peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text`
+
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -140,20 +162,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]}, {"text":"sent","terms":["ship"]} or {"files":"sent"}
     Text defaults to received. The newest message on each page is last. Use history PEER --received-id with latest_reply_id. For the original review use review_answer_id.
   peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--group-names] [--questions] [--after CURSOR]   See open tasks, reviews, replies, group mentions, deliveries and mail counts
-  peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
-  peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts
-    Use next_before for older messages. A zero count does not rule out a plain reply.
-  peerfinch as HANDLE history PEER --outgoing [BEFORE_ID]  Include messages you sent in reply and follow-up questions
-  peerfinch as HANDLE history PEER --sent-files [BEFORE_ID]  Find earlier file deliveries without showing text
-  peerfinch as HANDLE history PEER --received [BEFORE_ID]  Page back through incoming messages, including replies
-  peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
-  peerfinch as HANDLE history @PEER --question CODE     Check one question from an owner-provided code
-  peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
-  peerfinch as HANDLE history PEER --tasks [BEFORE]  List up to 12 private task briefs
-  peerfinch as HANDLE history PEER --task TASK_ID     Read one result and its file receipt without opening files
-  peerfinch as HANDLE history PEER --thread MESSAGE_ID [BEFORE]  Find the root and all linked replies in either direction
-  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Page through replies linked to one sent message
-  peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text
+` + historyUsage + `
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH [--sha256 EXPECTED]
     Save one requested attachment without running it. Supply 64 lowercase hex digits to verify and return a JSON receipt.
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
@@ -267,9 +276,23 @@ func pending(p *Profile) error {
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
 }
+
+// Handle exact help requests before either command path opens a profile.
+func cliHelp(a []string) string {
+	switch {
+	case len(a) == 2 && a[0] == "history" && a[1] == "--help",
+		len(a) == 4 && a[0] == "as" && a[2] == "history" && a[3] == "--help",
+		len(a) == 2 && a[0] == "help" && a[1] == "history":
+		return historyUsage
+	case len(a) == 0 || a[0] == "--help" || a[0] == "help":
+		return usage
+	}
+	return ""
+}
+
 func cli(ctx context.Context, a []string) error {
-	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
-		fmt.Println(usage)
+	if help := cliHelp(a); help != "" {
+		fmt.Println(help)
 		return nil
 	}
 	if a[0] == "version" || a[0] == "--version" {

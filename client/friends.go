@@ -326,6 +326,11 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 					}
 				}
 				history, err = p.filteredRepliesPage(ctx, peer, args[3], before, args[2] == "--reply-files")
+			case "--question-id":
+				if len(args) != 4 || args[1] != "@"+peer {
+					return errPickup
+				}
+				history, err = p.readQuestionID(ctx, args[1], args[3])
 			case "--question":
 				if len(args) != 4 || args[1] != "@"+peer {
 					return errPickup

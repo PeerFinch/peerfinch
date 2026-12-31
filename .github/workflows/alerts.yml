@@ -38,7 +38,7 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+        run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|UseHomeIsolatesHost|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Verify local handoffs and workspace selection
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^TestHandoff' .
@@ -51,6 +51,8 @@ jobs:
         run: node tests/compat/first-handoff.mjs
       - name: Verify one manual answer without automatic previews
         run: node tests/compat/one-answer.mjs
+      - name: Verify one reply per selected question with alerts off
+        run: node tests/compat/answer-by-id.mjs
       - name: Leave a new local question after a direct answer
         run: node tests/compat/later-after-reply.mjs
       - name: Verify a single authorized foreground reply

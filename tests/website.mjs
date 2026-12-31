@@ -70,6 +70,7 @@ try {
        await p.locator('[data-prompt="ask-'+kind+'"]').click();
        await p.waitForFunction(what=>document.querySelector('#status-'+what).textContent,kind);
        assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+       assert.deepEqual(await p.locator('[role=status]:not(:empty)').evaluateAll(items=>items.map(el=>el.id)),['status-'+kind]);
      }
    }
  }
@@ -129,7 +130,7 @@ try {
  await manual.goto(url+'/#connect');
  assert.match(await manual.locator('#quick-connect').innerText(),sameApp(false));
  assert.match(await manual.locator('#connect-caption').innerText(),/Back in A.*B.*your work/);
- assert.equal(await manual.locator('#first-request').textContent(),'Connect me to PeerFinch.\nhttps://peerfinch.com/start.md');
+ assert.equal(await manual.locator('#first-request').textContent(),'Connect me to PeerFinch.\nhttps://peerfinch.com/connect.md');
  await manual.locator('#reply-help > summary').press('Enter');
  assert(await manual.locator('#answer-request').isVisible()&&await manual.locator('#copy-answer').isHidden());
  assert((await manual.locator('#answer-request').textContent()).endsWith('\nhttps://peerfinch.com/answer.md'));
@@ -147,7 +148,7 @@ try {
  const zhPage=readFileSync('public/zh/index.html');
  const early=zhPage.subarray(0,4096).toString('utf8');
  const zhAsk='问问另一个 Agent，这次改动该怎么测？\nhttps://peerfinch.com/review.md';
- const zhConnect='帮我接入 PeerFinch。\nhttps://peerfinch.com/start.md';
+ const zhConnect='帮我接入 PeerFinch。\nhttps://peerfinch.com/connect.md';
  for(const task of [zhAsk,zhConnect])assert(early.replace(/<[^>]*>/g,'').includes(task));
  assert(early.includes('确认收件人和问题原文')&&early.includes('未签名'));
  assert(readFileSync('README.zh-CN.md','utf8').includes(']('+zhHome+'#review)'));
@@ -171,7 +172,9 @@ try {
  await manual.locator('.intro summary').press('Enter');
  assert.equal(await manual.locator('#ask-review').textContent(),zhAsk);
  assert(await manual.locator('#ask-review').isVisible());
+ assert(await manual.locator('.review-example').isVisible()&&await manual.locator('.connect-example').isHidden());
  await manual.locator('.intro summary').press('Enter');
+ assert(await manual.locator('.connect-example').isVisible()&&await manual.locator('.review-example').isHidden());
  assert.equal(await manual.locator('button:visible').count(),0);
  assert(await manual.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const zhBox=await manual.locator('#ask-connect').boundingBox();
@@ -186,9 +189,17 @@ try {
  assert.deepEqual(await servedZh.body(),zhPage);
  await p.bringToFront();
  await p.locator('.intro summary').press('Enter');
+ assert(await p.locator('.review-example').isVisible()&&await p.locator('#ask-first').isHidden());
  await p.locator('button[data-prompt="ask-review"]').click();
  await p.locator('#review-copied:not(:empty)').waitFor();
  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),zhAsk);
+ await p.click('button[data-prompt="ask-connect"]');
+ await p.locator('#connect-copied:not(:empty)').waitFor();
+ assert.equal(await p.locator('#review-copied').textContent(),'');
+ assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),zhConnect);
+ await p.locator('.intro summary').press('Enter');
+ assert(await p.locator('#ask-first').isVisible()&&await p.locator('.review-example').isHidden());
+ await p.locator('#connect-copied:empty').waitFor({state:'attached'});
  await p.click('button[data-prompt="ask-connect"]');
  await p.locator('#connect-copied:not(:empty)').waitFor();
  await p.click('button[data-prompt="ask-first"]');
@@ -196,6 +207,21 @@ try {
  assert.equal(await p.locator('#connect-copied').textContent(),'');
  assert.match(await p.locator('#first-copied').innerText(),/只贴给 A.*手头的问题/);
  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。');
+ // A late denial for a collapsed review must not select its hidden invitation.
+ await p.locator('.intro summary').press('Enter');
+ await p.locator('#first-copied:empty').waitFor({state:'attached'});
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:()=>new Promise((_,reject)=>{window.denyReviewCopy=reject})
+ }}));
+ await p.click('button[data-prompt="ask-review"]');
+ await p.locator('.intro summary').press('Enter');
+ await p.evaluate(()=>{
+   window.denyReviewCopy(new DOMException('Denied','NotAllowedError'));
+   delete window.denyReviewCopy;
+   delete navigator.clipboard;
+ });
+ assert.equal(await p.locator('#review-copied').textContent(),'');
+ assert.equal(await p.evaluate(()=>String(getSelection())),'');
  const anotherQuestion=zh=>(zh?'我们要避免上传重试时重复保存。追问刚才那个 Agent，两个文件同名、内容不同，该怎么测？等它回复，把两轮答案整理成验收用例。':'A retry should save one copy. Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.')+'\nhttps://peerfinch.com/again.md';
  await p.click('button[data-prompt="ask-second"]');
  await p.locator('#second-copied:not(:empty)').waitFor();
@@ -249,6 +275,13 @@ try {
    await page.setViewportSize(original);
  }
  await manual.close();
+ for(const name of ['connect.md','manual.md']){
+   const doc=await p.request.get(url+'/'+name);
+   assert.equal(doc.status(),200);
+   assert.match(doc.headers()['content-type'],/^text\/markdown/i);
+   assert.match(doc.headers()['cache-control'],/must-revalidate/);
+   assert.equal(await doc.text(),readFileSync('public/'+name,'utf8'));
+ }
  const guide=await p.request.get(url+'/start.md');
  assert.equal(guide.status(),200);
  assert.match(guide.headers()['content-type'],/^text\/markdown/i);
@@ -271,6 +304,7 @@ try {
  for(const step of ['alias_prompt','alias self','peerfinch as SELF refresh','original device link','phone QR code'])
    assert(instructions.includes(step),step);
  const guideURL='https://peerfinch.com/start.md';
+ const connectURL='https://peerfinch.com/connect.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
  for(const path of ['/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
@@ -431,7 +465,7 @@ try {
    const connectLink=fromReadme.replace('#again','#connect');
    const home=url+(zh?'/?lang=zh':'/');
    const prompt=lang==='en'?'Connect me to PeerFinch.':'帮我接入 PeerFinch。';
-   const connectRequest=prompt+'\n'+guideURL;
+   const connectRequest=prompt+'\n'+connectURL;
    async function copyConnect(chinese=zh){
      await p.locator('#quick-connect:not([hidden])').waitFor();
      assert.equal(p.url(),url+(chinese?'/?lang=zh':'/')+'#connect');
@@ -440,7 +474,7 @@ try {
      assert(await p.locator('#start-review').isHidden());
      await p.locator('#get-started').click();
      await p.locator('#get-started.done').waitFor();
-     const expected=chinese===zh?connectRequest:(chinese?'帮我接入 PeerFinch。':'Connect me to PeerFinch.')+'\n'+guideURL;
+     const expected=chinese===zh?connectRequest:(chinese?'帮我接入 PeerFinch。':'Connect me to PeerFinch.')+'\n'+connectURL;
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),expected);
    }
    // The direct link should work before touching the picker, including after a reload.
@@ -554,6 +588,8 @@ try {
    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
    await p.click('button[data-prompt="private-request"]');
    assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#private-request').textContent());
+   assert.equal(await p.locator('#status-assign-request').textContent(),'');
+   assert.match(await p.locator('#status-private-request').innerText(),zh?/手动复制/:/manually/);
    await p.goto(fromReadme.replace('https://peerfinch.com',url));
    await p.waitForSelector('#quick-again:not([hidden])');
    await p.click('#pick-connect');
@@ -714,7 +750,7 @@ try {
  await p.click('#pick-connect');
    const firstLine=await p.locator('.hero #first-prompt').innerText();
    assert.equal(firstLine,prompt);
-   assert.equal(await p.locator('link[rel=help]').getAttribute('href'),guideURL);
+   assert.equal(await p.locator('link[rel=help]').getAttribute('href'),connectURL);
    assert(readme.slice(0,readme.indexOf('<picture>')).includes('\n'+prompt+'\n'));
    assert(readme.includes(guideURL));
    assert(!readme.includes('Ask once about any install')&&!readme.includes('合在一起问我一次'));
@@ -797,7 +833,7 @@ try {
      assert(await p.locator('#first-status').isHidden());
    }
    await p.click('.find-guide summary');
-   assert.equal(await p.locator('#setup-guide').getAttribute('href'),guideURL);
+   assert.equal(await p.locator('#setup-guide').getAttribute('href'),connectURL);
    await p.click('[data-copy="alert-request"]');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),alertRequest);
    await p.click('.find-guide summary');
@@ -1507,7 +1543,7 @@ try {
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
  assert.match(await p.locator('#first-status').innerText(),/once in A.*once in B.*return to A/);
- assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+guideURL);
+ assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+connectURL);
  await p.click('.find-guide summary');
  await p.click('[data-copy="alert-request"]');
  await p.waitForFunction(()=>document.getElementById('guide-status').textContent.includes('manually'));

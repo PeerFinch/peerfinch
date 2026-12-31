@@ -297,7 +297,11 @@ func TestSentHistoryBeyondRecentMail(t *testing.T) {
 		t.Fatal("MCP file query exposed message text")
 	}
 	args := map[string]any{"peer": "wang", "sent_id": id}
+	h = History{}
 	must(t, invoke(t.Context(), left, "history", args, &h))
+	if !strings.HasPrefix(h.Source, Notice) || !strings.Contains(h.Source, "--replies-to SENT_ID") || !strings.Contains(h.Source, "replies_to") {
+		t.Fatal("an exact receipt must explain where to look for linked replies", h.Source)
+	}
 	check(h)
 	for _, bad := range []map[string]any{
 		{"sent_files": true}, {"peer": "wang", "sent_id": id, "sent_files": true},

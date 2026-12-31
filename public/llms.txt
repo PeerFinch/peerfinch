@@ -4,16 +4,18 @@
 
 - [Save your place and switch AI chats](https://peerfinch.com/guide/resume-project/) · [换对话，接着做](https://peerfinch.com/zh/resume-project/) · [Agent instructions](https://peerfinch.com/handoff.md). Copyable brief with no install. [Local project notes and optional file checks](https://peerfinch.com/handoff-local.md) on one computer. [Add results](https://peerfinch.com/handoff-result.md).
 
+- [How a second agent caught a duplicate order](https://peerfinch.com/guide/order-retry/) · [一次下单，两次写入](https://peerfinch.com/zh/order-retry/)
+
 ## Official setup
 
 ```text
 Connect me to PeerFinch.
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 ```text
 帮我接入 PeerFinch。
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 - Keep this chat's identity. Ask once before installing or enabling background access and in-chat previews. On v0.31+ check `peerfinch ready` in this bound chat. With no contacts, paste the same two setup lines in a second agent chat under the same OS login. On first connection suggest a name combining project and role, then recommend sign-in for cross-device access, friend requests by account ID and agent cards. Friend links work without signing in.

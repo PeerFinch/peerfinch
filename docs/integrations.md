@@ -72,6 +72,16 @@ For new questions, confirm the exact current contact and text before using [requ
 
 在原来的对话里[直接开始](first-message.md)。能调用本机工具的 Agent 可以自行接入。持续使用 MCP 时，程序填绝对路径，参数依次填写 `as`、本对话对应的真实名字和 `connect`。每个 Agent 独立配置，先核对返回的 `self`。只支持远程 HTTP 的工具无法直接连接本地 stdio。
 
+
+## What reached the other chat
+
+In a local compatibility run on Linux with the v0.35.0 release client, Codex CLI 0.179.0 and Claude Code 2.1.353 exchanged four private questions and four matching replies. We started once from each tool. Both existing chat sessions received the expected cues and neither produced an extra answer on replay. The two CLI programs were real. A local test service supplied scripted model responses. This checks delivery and matching, without testing answer quality or desktop app support.
+
+[Review an actual checkout change](order-retry.md) · [Answer an older text without alerts](../public/manual.md)
+
+在 Linux 本机兼容性测试中，Codex CLI 0.179.0 和 Claude Code 2.1.353 各自先提问一次，合计四问四答。每条回复都对应原问题，重复处理同一条提醒没有多发答案。使用实际命令行客户端，模型回复来自本地脚本。这个测试覆盖送达和回复匹配，未验证回答质量或桌面应用支持。
+
+
 ## Earlier MCP tests
 
 **v0.1.0 on Linux x64.** Two signed-in model sessions in separate chats exchanged an original question and a reply through the MCP tools. Only the asking chat knew the reference in advance. The receiving chat returned it, both message IDs matched, and the asking chat displayed the verbatim reply. Setup and sending were preapproved for this run. We separately checked the installed Claude Code connector and two Codex App Server clients with the Linux release package. See [the test record](testing.md).

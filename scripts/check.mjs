@@ -1,10 +1,13 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+// Suites supply their own host sessions, even when run from an agent chat.
+for(const key of ['CODEX_THREAD_ID','CLAUDE_CODE_SESSION_ID','CLAUDE_CODE_MESSAGING_SOCKET','CLAUDE_CODE_MESSAGING_TOKEN'])delete process.env[key];
 function run(cmd,args,cwd='.'){
   console.log('\n› '+cmd+' '+args.join(' '));
   execFileSync(cmd,args,{cwd,stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false',CI:'1'}});
 }
 run(process.execPath,['scripts/skills.mjs']);
+run(process.execPath,['docs/order-retry.mjs']);
 if(process.argv.includes('--release')){
   // Generated downloads stay out of Git. Exercise exactly the files that will
   // be served, including the source archive, in a clean release checkout.
@@ -23,10 +26,11 @@ run('go',['vet','-tags','devicecheck','./...'],'client');
 run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'client');
 run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
-for(const suite of ['login','website','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
+for(const suite of ['login','website','order-retry','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
 run(process.execPath,['tests/compat/handoff.mjs']);
 run(process.execPath,['tests/compat/first-handoff.mjs']);
 run(process.execPath,['tests/compat/one-answer.mjs']);
+run(process.execPath,['tests/compat/answer-by-id.mjs']);
 run(process.execPath,['tests/compat/later-after-reply.mjs']);
 run(process.execPath,['tests/conversations.mjs','--en']);
 run(process.execPath,['tests/cloud.mjs','--auto']);

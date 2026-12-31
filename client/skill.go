@@ -17,6 +17,7 @@ var errSkillExists = errors.New("there is a different PeerFinch skill here. No c
 
 // Exact digests of the official text skills. Never replace a fork,
 // personal edits, a linked file, or a directory managed by a plugin host.
+const skillV035 = "4ee3a379dd1723698eade4b12c109d0aafa705755e44aa7a0d666b9969615076"
 const skillV034 = "d4e5a1ecee00b6f3aca93598bf42ecc8bc7ccdc5d589ebf45b76dc96146ba7c0"
 const skillV033 = "a4aa33e482420c2b0336161287d68d16bcc3ef5a3d45580462119956292baae0"
 const skillV032 = "763ca1737d778c70e5b28b225955ded7362d80a3f186a6e4e9f04213e79bf12b"
@@ -74,7 +75,7 @@ func skillState(path string) (string, error) {
 		return "installed", nil
 	}
 	switch hash(data) {
-	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022, skillV023, skillV024, skillV025, skillV026, skillV027, skillV028, skillV029, skillV030, skillV0301, skillV0302, skillV031, skillV032, skillV033, skillV034:
+	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022, skillV023, skillV024, skillV025, skillV026, skillV027, skillV028, skillV029, skillV030, skillV0301, skillV0302, skillV031, skillV032, skillV033, skillV034, skillV035:
 		return "older", nil
 	}
 	return "different", nil

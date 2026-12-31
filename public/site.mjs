@@ -203,6 +203,7 @@ const zh={
   "Link my computers": "连接自己的两台电脑",
   "Paste the same request into one agent chat on each computer.": "在每台电脑上各打开一个 Agent 对话，粘贴同一段话。",
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
+  "How a second agent caught a duplicate order": "另一个 Agent 怎么发现订单写了两次？",
   "Switch chats without installing": "换对话接着做 · 免安装",
   "Two devices?": "用两台电脑？",
   "Ask both agents to sync. Then ask a question in just one chat.": "让两边同步，然后只在其中一个对话里提问。",
@@ -634,6 +635,7 @@ function language(){
   $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
+  $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';

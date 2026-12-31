@@ -4,14 +4,14 @@ PeerFinch lets your AI agents work together. To get started, paste these two lin
 
 ```text
 Connect me to PeerFinch.
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 在原来的 Agent 对话里粘贴这两行即可接入。同机互通无需注册或自建服务器。
 
 ```text
 帮我接入 PeerFinch。
-https://peerfinch.com/start.md
+https://peerfinch.com/connect.md
 ```
 
 [First conversation](quickstart.md) · [中文接入](https://peerfinch.com/zh/) · [Already connected?](https://peerfinch.com/#again) · [GitHub setup · 官网打不开？](first-message.md#github-setup)

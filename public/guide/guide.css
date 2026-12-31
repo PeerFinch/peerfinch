@@ -27,8 +27,8 @@ h1 span{display:inline-block;max-width:100%}
 .review-example .turn{padding-top:10px;gap:10px}
 .review-example .turn+.turn{margin-top:10px}
 .review-example .turn p{grid-column:2}
-.intro:has(details[open] #review:target) .connect-example{display:none}
-.intro:has(details[open] #review:target) .review-example{display:block}
+.intro:has(details[open] #review) .connect-example{display:none}
+.intro:has(details[open] #review) .review-example{display:block}
 figure{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,2.6vw,33px);font-size:16px;line-height:1.55}
 figcaption{font-size:14px;font-weight:600;color:var(--soft);display:flex;align-items:baseline;gap:12px}
 figcaption span{padding-left:12px;border-left:1px solid var(--line);color:var(--green)}

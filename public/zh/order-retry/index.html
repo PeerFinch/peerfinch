@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一笔订单，写了两次 · PeerFinch</title>
+<meta name="description" content="两个回执都显示 1，实际却写入了两次。另一个 AI 助手只看了摘要，就建议补两条测试，查出了重复写入和订单号冲突。也拿手头的改动问一次。">
+<link rel="canonical" href="https://peerfinch.com/zh/order-retry/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/order-retry/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/order-retry/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/order-retry/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/zh/order-retry/">
+<meta property="og:title" content="一笔订单，写了两次">
+<meta property="og:description" content="两个回执都显示 1。另一个 AI 助手建议补两条测试，查出了重复写入和订单号冲突。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/order.css">
+<script type="module" src="/guide/order.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/?lang=zh"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="更多">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/guide/order-retry/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro">
+      <div>
+        <div>
+          <p class="eyebrow">PeerFinch · 内部复核记录</p>
+          <h1><span>一笔订单，</span><span>两个回执都显示 1，</span><span>实际写入了<em>两次</em>。</span></h1>
+          <p class="lead">重试测试通过了。另一个 AI 助手只看了摘要，就建议在第一次写完前重试。</p>
+        </div>
+        <a class="jump" href="#try">拿手头的改动问一次 <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="replay" data-timing="during" data-one="写入 1 次" data-two="写入 2 次">
+        <figcaption>同一笔订单 <span>切换重试时机</span></figcaption>
+        <fieldset class="timing" hidden>
+          <legend class="sr-only">什么时候重试同一笔订单？</legend>
+          <label><input type="radio" name="timing" value="during" checked><span>写入时重试</span></label>
+          <label><input type="radio" name="timing" value="after"><span>写完后重试</span></label>
+        </fieldset>
+        <div role="status" aria-atomic="true">
+          <div class="plot">
+            <b>修复前</b><b>时间 →</b><b>回执</b>
+            <span>首次下单</span><div class="track"><span>写入</span></div><strong>1</strong>
+            <span>再次提交</span><div class="track retry"><span data-during="写入" data-after="复用">写入</span></div><strong>1</strong>
+          </div>
+          <div class="counts">
+            <div>修复前 <strong>写入 2 次</strong></div>
+            <div>修复后 <strong>写入 1 次</strong></div>
+          </div>
+        </div>
+      </figure>
+    </header>
+    <section>
+      <div>
+        <h2>另一个助手看出了什么？</h2>
+        <p class="note">开发助手通过 PeerFinch 发去设计和已有测试的摘要，没发源码。以下是两轮对话的要点。</p>
+      </div>
+      <ol class="rounds">
+        <li>
+          <h3>重试已经测过了，还漏了什么？</h3>
+          <p class="advice"><b>验收助手</b> 先暂停第一次写入，再提交一次相同的请求。让两次调用都跑完，除了看回执，还要数数实际写了几次。</p>
+          <p>原来的测试等写完才重试。把重试提前，两次请求都没查到已保存的回执，于是各写了一笔 1 号订单。</p>
+        </li>
+        <li>
+          <h3>让相同请求共用正在处理的结果，还会出什么问题？</h3>
+          <p class="advice"><b>验收助手</b> 同时提交两笔不同的订单试试。如果靠数已写入的行数来分配订单号，两笔都可能拿到 1。</p>
+          <p>开发助手据此补了第二条测试。两次分配号码时都数到零行，两笔订单果然重号了。</p>
+        </li>
+      </ol>
+    </section>
+    <section>
+      <h2>改完再测</h2>
+      <div>
+        <p>开发助手改成先预留订单号，再开始写入。相同的请求共用正在处理的结果。改完重新跑了三条测试。</p>
+        <table>
+          <caption class="sr-only">修复前后的下单测试结果</caption>
+          <thead><tr><th scope="col">测试情形</th><th scope="col">修复前</th><th scope="col">修复后</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">写完后重试</th><td>写入 1 次</td><td>写入 1 次</td></tr>
+            <tr><th scope="row">写入时重试</th><td><strong>写入 2 次</strong></td><td>写入 1 次</td></tr>
+            <tr><th scope="row">同时下两笔不同的订单</th><td><strong>1 和 1</strong></td><td>1 和 2</td></tr>
+          </tbody>
+        </table>
+        <p class="note">最后一行比较的是订单号。写入前失败可以重试，但预留的号码可能会空出来。</p>
+      </div>
+    </section>
+    <section id="try">
+      <h2>拿手头的改动问一次</h2>
+      <div>
+        <p>在这台电脑上<a href="/?lang=zh#connect">接入两个 AI 对话</a>。把下面这段话发给正在写代码的那个。</p>
+        <div class="request">
+          <p id="ask" class="review-request">用两句话概括这次改动的设计和已有测试，去掉代码、人名、路径和敏感信息，先给我看。等我确认后，用 PeerFinch 只把这段摘要发给本机另一个助手，问它最值得补哪条测试。有多个助手时让我选。等这条问题的回复。收到后引用对方的建议，给我一个测试方案。先别运行或改代码。如果已送达但还没回复，给我一句能转给对方的专属提醒，别重发。</p>
+          <button type="button" class="btn" data-copy="ask" data-success="已复制提问" data-manual="请选中上面的文字，手动复制。" hidden>复制提问</button>
+          <span role="status"></span>
+        </div>
+        <p>没等到回复？把<a href="/answer.md">专属提醒</a>私下贴到接收问题的原对话，让它只查这条，没答过就回一次。回到提问的对话说「查这条问题的回复，别重发。」</p>
+        <p>先看清测试会影响什么，再决定是否运行。如果测试失败，带上打算怎么修的想法，追问刚才那位还有什么没覆盖。</p>
+      </div>
+    </section>
+    <section class="scope">
+      <h2>这次验证了什么？</h2>
+      <div>
+        <p>我们在同一个临时 Linux 账户下，让两个独立的 AI 对话通过 PeerFinch v0.35.0 候选版交流。验收助手手动查收，未开启预览。首次提问和一次追问各有一条对应的回复，共传了四条选定的文字消息，没有附件。本页只在内存中演示同一笔订单的重试，不运行模型。</p>
+        <p>这个样例只在单进程的内存里运行，验证了写入前失败的重试。没有覆盖重启、多台服务器，或写入成功后回执丢失的情况。</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/order-retry.mjs">在 GitHub 查看离线复现脚本</a>。用 Node.js 24 就能运行，无需安装 PeerFinch 或连接模型。</p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/?lang=zh">PeerFinch</a>
+  <a href="/?lang=zh#connect">接入两个对话</a>
+</footer>
+</body>
+</html>
