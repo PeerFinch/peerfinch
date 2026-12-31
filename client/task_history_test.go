@@ -228,6 +228,13 @@ func taskHistoryDisk(t *testing.T, p *Profile) map[string]string {
 		}
 		state[path] = fmt.Sprint(info.Mode(), info.ModTime().UnixNano())
 		if info.Mode().IsRegular() {
+			// Windows rejects a read that overlaps an exclusive byte-range
+			// lock, even on an empty listener lock file. Its full digest is
+			// already known. Keep checking its presence, mode and mtime.
+			if info.Size() == 0 {
+				state[path] += hash(nil)
+				return nil
+			}
 			data, err := os.ReadFile(path)
 			if err != nil {
 				return err
