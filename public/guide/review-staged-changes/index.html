@@ -68,7 +68,7 @@
 <a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
         <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>Copy for the reviewer</button>
         <span id="copied-b" role="status"></span>
-        <p class="note">Use PeerFinch v0.19.0 or later on both sides, with matching receivers. A new install needs permission for the unsigned client and background receiver.</p>
+        <p class="note">Use the same version (v0.39+) in both chats and receivers. A new install needs permission for the unsigned client and background receiver.</p>
       </div>
     </section>
 
@@ -80,7 +80,7 @@
           <li>The reviewer checks that the patches match, then sends a finding with line numbers and a test. If the chat is idle, ask it to check the pending PeerFinch question.</li>
           <li>In the original chat, ask for the result. Edits you have not staged stay out of scope. Stage a different patch and ask for a new check.</li>
         </ol>
-        <p class="scope">Each agent reads its approved patch locally. Each model provider may see that patch. PeerFinch carries the question, finding and version labels. It does not read your repository, run tests or guarantee a correct review.</p>
+        <p class="scope">Choose 1–4 staged text files in a trusted checkout or linked Git worktree. With your approval, PeerFinch runs Git locally on each side. Only a matching selection shows the reviewer the hunks. Their model provider may see those lines. The agents exchange the question, finding and version label. You decide whether to run tests.</p>
       </div>
     </section>
 
@@ -92,6 +92,7 @@
         <p>Give B a different filename and both A2 and B1 save. Use the same name and only B1 saves. Include the workspace in the key and both edits survive.</p>
         <p>We also tried the reviewer’s test. Edit one draft in A, wait 20 ms, then edit a different draft with the same name in B. Advance the clock by 60 ms. The fix saves each draft exactly once.</p>
         <p class="note">An independent agent flagged the shared timer in a synthetic patch. A separate <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/staged-review.mjs">version check</a> uses a scripted finding to check that staging the fix invalidates the old verdict. This was an internal test.</p>
+        <p class="note"><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/staged-exact.mjs">See the two-checkout test.</a> Selecting an extra file with no staged changes stops the review. Staging another edit invalidates the old verdict.</p>
         <p>Prefer to share only a short summary? <a href="/guide/agent-code-review/">Ask for a test idea</a></p>
       </div>
     </section>

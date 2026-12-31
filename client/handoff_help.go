@@ -21,6 +21,9 @@ Access lasts 7 days. Plaintext may remain under this login. Keep codes private.
 To link one delivered direct text question in a chat bound to its sender
   peerfinch handoff save --here --reply --approved
   Add "self":"HANDLE","peer":"@PEER","sent_id":"SENT_ID" to the JSON.
+For an exact local review answer use --review in place of --reply on save
+and open. Use question_id and review_answer_id in place of sent_id.
+https://peerfinch.com/handoff-review.md
 For file versions add --files before --approved and "files":["src/file.txt"].
 Up to four approved relative paths. Stores hashes, never the file contents.
 

@@ -274,9 +274,10 @@ test('Known reviews and staged patches resume by the original question within on
   for (const step of ['request --to REVIEWER', 'question_id', 'follow-up', 'question_received',
     'answer --peer PEER --question Q --approved', 'answer.reply_to', 'cancel --peer', 'Never resend'])
     assert(request.includes(step),step);
-  for (const step of ['each', 'working directory', '--git-dir=D --work-tree=E', '--literal-pathspecs',
-    '--no-ext-diff --no-textconv', '--full-index -- FILES', 'peerfinch_check', 'result Q',
-    'reply_to Q', 'unverified', 'Never resend']) assert(staged.includes(step),step);
+  for (const step of ['each chat', 'repository root', 'linked Git worktree', 'staged ask --approved',
+    'peerfinch as SELF contacts', 'staged match Q --approved', 'changes[].patch', 'staged reply Q --approved',
+    'staged result Q --approved', 'staged result Q --wait 20 --approved', 'Only B waits with status',
+    'peerfinch_check MCP tool takes no paths', 'reply_to Q', 'unverified', 'Never resend']) assert(staged.includes(step),step);
 });
 
 test('A returning chat can trace drafts and open follow-ups in one read-only lookup', () => {

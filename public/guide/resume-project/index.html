@@ -106,6 +106,25 @@
         </details>
       </div>
     </section>
+    <section id="saved-review">
+      <h2>Already have a review?</h2>
+      <div>
+        <p>On Friday the reviewer asked you to check for a double charge. On Monday a fresh chat can bring back that exact answer, even if you talked about other things later.</p>
+        <details>
+          <summary>Keep this review for the next chat</summary>
+          <p class="note">PeerFinch v0.39+ on one computer. Both local agents must allow automatic exchange. Each chat needs a session ID. Save in the original chat, then reopen the same folder under the same private login within seven days.</p>
+          <p id="ask-keep-review" class="review-request">Save my project progress locally with PeerFinch and link the formal review answer I just received. Show me the note, question and answer before saving.
+<a href="https://peerfinch.com/handoff-review.md">https://peerfinch.com/handoff-review.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-keep-review" aria-describedby="status-keep-review" hidden>Copy for the original chat</button>
+          <span id="status-keep-review" role="status"></span>
+          <p id="ask-read-review" class="review-request">Find my PeerFinch project note and quote the exact review answer I selected. Read only.
+<a href="https://peerfinch.com/handoff-review.md">https://peerfinch.com/handoff-review.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-read-review" aria-describedby="status-read-review" hidden>Copy for the new chat</button>
+          <span id="status-read-review" role="status"></span>
+          <p class="note">The new model sees the note and the selected answer. It won’t take over your identity or read other mail.</p>
+        </details>
+      </div>
+    </section>
     <section id="result">
       <h2>Leave the result for the first chat</h2>
       <div>

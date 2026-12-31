@@ -31,11 +31,23 @@ try {
       assert.equal(await p.locator('html').getAttribute('lang'),zh?'zh-Hans':'en');
       assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+path);
       assert.equal(await p.locator('nav [hreflang]').getAttribute('href'),zh?'/guide/order-retry/':'/zh/order-retry/');
-      assert.equal(await p.locator('#try a[href$="#connect"]').getAttribute('href'),connect);
+      const trial=p.locator('#try');
+      const contact=trial.locator('details');
+      const summary=contact.locator('summary');
+      const connected=contact.locator('a[href$="#connect"]');
+      const savedPath=(zh?'/zh/':'/guide/')+'resume-project/#saved-review';
+      const saved=trial.locator('a[href$="#saved-review"]');
+      assert.equal(await connected.getAttribute('href'),connect);
+      assert.equal(await saved.getAttribute('href'),savedPath);
+      assert.equal(await connected.isVisible(),false);
+      assert.equal(await trial.locator('a[href="/answer.md"]').isVisible(),false);
       assert.equal(await p.locator('.scope a').getAttribute('href'),'https://github.com/PeerFinch/peerfinch/blob/main/docs/order-retry.mjs');
-      for(const width of [1280,320,360]){
+      async function fits(){
+        assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow at '+p.viewportSize().width);
+      }
+      for(const width of [1280,360,320]){
         await p.setViewportSize({width,height:760});
-        assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow at '+width);
+        await fits();
       }
       const numbers=selector=>p.locator(selector).evaluateAll(cells=>cells.map(el=>el.innerText.match(/\d+/g)?.map(Number)));
       assert.deepEqual(await numbers('tbody td'),[[1],[1],[2],[1],[1,1],[1,2]]);
@@ -46,11 +58,24 @@ try {
         assert.equal(retry.left<first.right,overlap);
       }
       await result(true);
-      const copy=p.locator('[data-copy="ask"]'),prompt=await p.locator('#ask').innerText();
-      assert.match(prompt,/PeerFinch/);
-      assert.match(prompt,zh?/等这条问题的回复.*已送达.*专属提醒.*别重发/:/Wait for the reply to this question.*delivered but unanswered.*reminder.*Don't resend/);
-      assert.match(await p.locator('#try a[href="/answer.md"]').locator('..').innerText(),
-        zh?/私下.*原对话.*没答过就回一次.*别重发/:/original receiving chat.*reply once if unanswered.*Don’t resend/);
+      const copy=trial.locator('[data-copy="ask"]'),ask=trial.locator('#ask');
+      const prompt=await ask.innerText();
+      const review='https://peerfinch.com/review.md';
+      assert(await ask.isVisible());
+      assert.equal(await ask.locator('a').getAttribute('href'),review);
+      assert.equal(await ask.locator('a').evaluate(link=>link.getClientRects().length),1,path+' review URL wraps at 320px');
+      const [request,guide,...extra]=prompt.split('\n');
+      assert.equal(guide,review);
+      assert.deepEqual(extra,[]);
+      assert.match(request,zh?/PeerFinch.*补哪条测试.*改动和已有测试.*确认的文字.*不读文件.*不跑测试/:/PeerFinch.*which test we missed.*change and existing tests.*text I approve.*Don’t read files or run tests/);
+      assert.doesNotMatch(prompt,/answer\.md|connect\.md|reminder|专属提醒/);
+      assert.match(await trial.innerText(),zh?/同一台电脑.*私人系统账号.*本机工具.*无需开启后台接收.*未签名/s:/local tools.*same computer.*private login.*without a background service.*unsigned/s);
+      const steps=await trial.locator('ol li').allInnerTexts();
+      assert.equal(steps.length,3);
+      assert.match(steps[0],zh?/两行.*对话 A/:/both lines.*chat \(A\)/);
+      assert.match(steps[1],zh?/只把 A 的邀请.*对话 B.*工具请求.*15 分钟内接受.*等.*只回复一次/:/only A’s invitation.*chat B.*tool requests.*Accept within 15 minutes.*wait.*reply once/);
+      assert.match(steps[2],zh?/回 A 确认收件人和问题原文.*看 B 的回复/:/Back in A.*approve the recipient and exact question.*Read B’s reply there/);
+      assert.match(await trial.innerText(),zh?/先看 B.*工具授权.*A 暂停.*继续这次复核.*原码.*别重发/:/Check B.*tool request.*A paused.*Continue this review.*same code.*don’t resend/);
       assert.equal(await copy.isVisible(),js);
       assert.equal(await p.getByRole('radio').count(),js?2:0);
       if(js){
@@ -58,18 +83,49 @@ try {
         await result(false);
         await p.keyboard.press('ArrowLeft');
         await result(true);
-        await p.locator('a[href="#try"]').press('Enter');
-        assert.equal(p.url(),url+path+'#try');
-        await copy.press('Enter');
+      }
+      await p.locator('a[href="#try"]').press('Enter');
+      await p.waitForURL(url+path+'#try');
+      async function tabTo(el){
+        await p.keyboard.press('Tab');
+        assert(await el.evaluate(node=>document.activeElement===node && node.matches(':focus-visible')));
+      }
+      await tabTo(ask.locator('a'));
+      if(js){
+        await tabTo(copy);
+        await p.keyboard.press('Enter');
         assert.equal(await p.evaluate(()=>window.copied),prompt);
         const status=p.locator('.request [role=status]');
         assert.equal(await status.innerText(),await copy.getAttribute('data-success'));
-        await p.evaluate(()=>{window.denyCopy=true});
-        await copy.press('Enter');
-        assert.equal(await p.evaluate(()=>String(getSelection())),prompt);
-        assert.equal(await status.innerText(),await copy.getAttribute('data-manual'));
+        await fits();
       }
-      await p.locator('#try a[href$="#connect"]').click();
+      await tabTo(saved);
+      await tabTo(summary);
+      await p.keyboard.press('Enter');
+      assert(await connected.isVisible());
+      await fits();
+      assert.match(await contact.locator('.review-request').innerText(),zh?/等这条问题的回复.*已送达.*专属提醒.*别重发/:/Wait for the reply to this question.*delivered but unanswered.*reminder.*Don't resend/);
+      assert.match(await contact.locator('a[href="/answer.md"]').locator('..').innerText(),
+        zh?/v0\.34.*私下.*原对话.*没答过就回一次.*别重发/:/v0\.34.*original receiving chat.*reply once if unanswered.*Don’t resend/);
+      await p.keyboard.press('Space');
+      assert.equal(await connected.isVisible(),false);
+      if(js){
+        await p.evaluate(()=>{window.denyCopy=true});
+        await copy.press('Space');
+        assert.equal(await p.evaluate(()=>String(getSelection())),prompt);
+        assert.equal(await p.locator('#copy-status').innerText(),await copy.getAttribute('data-manual'));
+        await fits();
+      }else{
+        // The visible, selectable prompt is sufficient without a clipboard API.
+        await ask.selectText();
+        assert.equal(await p.evaluate(()=>String(getSelection())),prompt);
+      }
+      await saved.press('Enter');
+      await p.waitForURL(url+savedPath);
+      await p.locator('#saved-review').waitFor();
+      await p.goto(url+path+'#try');
+      await summary.press('Enter');
+      await connected.press('Enter');
       await p.waitForURL(url+connect);
       await p.locator('#connect').waitFor();
     }
@@ -81,7 +137,7 @@ try {
     await p.close();
   }
   assert.deepEqual(errors,[]);
-  console.log('✓ Order retry · both languages, keyboard timing, receipts, writes, copy fallback and narrow layouts with and without scripts');
+  console.log('✓ Order retry · both languages, keyboard timing, receipts, writes, one-time review, saved reply and regular contacts, clipboard fallback and 320px layouts with and without scripts');
 } finally {
   await browser?.close();
   await close();

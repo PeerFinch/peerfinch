@@ -1,8 +1,9 @@
 # Local project notes · PeerFinch v0.35+
 
-Use the owner’s language. Same computer, private OS login and exact folder. No sign-in, join, send or receiver. Trusted CLI P, absolute path, raw arguments, JSON stdin. Missing? https://peerfinch.com/handoff-install.md
+Owner’s language. Same computer, private OS login and folder. No sign-in, join, send or receiver. Trusted CLI P, absolute path, raw arguments, JSON stdin. Missing? https://peerfinch.com/handoff-install.md
 
-Link a question or read one reply? v0.37+ only. https://peerfinch.com/handoff-reply.md
+Ordinary reply v0.37+ https://peerfinch.com/handoff-reply.md
+Exact review v0.39+ https://peerfinch.com/handoff-review.md
 
 ## Pause
 

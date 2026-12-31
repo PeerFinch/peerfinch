@@ -28,6 +28,8 @@ run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-ru
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
 for(const suite of ['login','website','order-retry','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
 run(process.execPath,['tests/compat/handoff.mjs']);
+run(process.execPath,['tests/compat/project-review.mjs']);
+run(process.execPath,['tests/compat/staged-exact.mjs']);
 run(process.execPath,['tests/compat/first-handoff.mjs']);
 run(process.execPath,['tests/compat/one-answer.mjs']);
 run(process.execPath,['tests/compat/answer-by-id.mjs']);

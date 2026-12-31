@@ -73,7 +73,7 @@ https://peerfinch.com/after-reply.md
 
 - [复核选中的暂存改动](https://peerfinch.com/zh/review-staged-changes/)。
 
-  两边分别授权读取选中的差异，模型可能看到内容。PeerFinch 只传问题、判断和版本标记。[复核指引](../public/staged.md)
+  选 1–4 个暂存的文本文件，分别在两边确认。复核方的模型能看到版本匹配的改动。PeerFinch 只传问题、判断和版本标记。让提问方等这条回复，它会在展示结论前再次核对暂存区。[一次工作区正确、暂存区有误的内部复核](testing.md#staged-changes-across-two-chats)。[复核指引](../public/staged.md)
 - [看中文步骤](https://peerfinch.com/zh/#review)或[跟着交互页操作](https://peerfinch.com/?lang=zh#review)。第一个对话生成邀请。只把邀请复制给第二个对话，即使刷新网页也可以接着做。
 - [核对本地文件](https://peerfinch.com/?lang=zh#local-check)。两边打开同一项目，分别允许只读同一文件，确认能发什么。B 可能会说「第 5 行重试时换了订单号，可能重复扣款。」
 
@@ -383,7 +383,7 @@ https://peerfinch.com/private-tasks.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](../SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.38.0，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.39.0，可能比官网稳定版更新。
 
 ## 文件传输实录
 

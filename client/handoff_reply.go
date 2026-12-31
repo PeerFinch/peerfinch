@@ -18,14 +18,20 @@ const handoffReplyGuide = "https://peerfinch.com/handoff-reply.md"
 var errHandoffReply = errors.New("link one delivered ordinary text with --here --reply in a chat bound to its sender. Use self, peer=@handle and sent_id. Check the exact message and current permission. Never rejoin or resend")
 
 type handoffReplyInput struct {
-	Self   string `json:"self"`
-	Peer   string `json:"peer"`
-	SentID string `json:"sent_id"`
+	Self           string `json:"self"`
+	Peer           string `json:"peer"`
+	SentID         string `json:"sent_id"`
+	QuestionID     string `json:"question_id,omitempty"`
+	ReviewAnswerID string `json:"review_answer_id,omitempty"`
+}
+
+func (q handoffReplyInput) hasPair() bool {
+	peer, ok := strings.CutPrefix(q.Peer, "@")
+	return ok && handle.MatchString(q.Self) && handle.MatchString(peer) && peer != q.Self
 }
 
 func (q handoffReplyInput) valid() bool {
-	peer, ok := strings.CutPrefix(q.Peer, "@")
-	return ok && handle.MatchString(q.Self) && handle.MatchString(peer) && peer != q.Self && validID.MatchString(q.SentID)
+	return q.hasPair() && validID.MatchString(q.SentID) && q.QuestionID == "" && q.ReviewAnswerID == ""
 }
 
 // A separate local reference keeps the v0.35 note and its folder index
@@ -36,6 +42,7 @@ type handoffReplyLink struct {
 	Chat           string `json:"chat"`
 	PeerPin        string `json:"peer_pin"`
 	QuestionDigest string `json:"question_digest"`
+	AnswerDigest   string `json:"answer_digest,omitempty"`
 	Signature      []byte `json:"signature"`
 }
 
@@ -75,7 +82,11 @@ func (l handoffReplyLink) statement(code string, r handoffRecord) []byte {
 	r.Reports = nil
 	l.Signature = nil
 	raw, _ := json.Marshal(l)
-	return append([]byte("PeerFinch local handoff reply v1\n"+r.digest(code)+"\n"), raw...)
+	kind := "reply"
+	if l.ReviewAnswerID != "" {
+		kind = "review"
+	}
+	return append([]byte("PeerFinch local handoff "+kind+" v1\n"+r.digest(code)+"\n"), raw...)
 }
 
 // Only an explicit handle and a delivered ordinary message from this
@@ -98,19 +109,35 @@ func (q handoffReplyInput) question(ctx context.Context, p *Profile) (Entry, boo
 }
 
 func saveHandoffReply(ctx context.Context, dir, code string, rec handoffRecord, q handoffReplyInput) error {
+	invalid := errHandoffReply
+	if q.validReview() {
+		invalid = errHandoffReview
+	}
 	t, s := inspectChat("")
 	if s != sessionSingle || !rec.Here {
-		return errHandoffReply
+		return invalid
 	}
 	p, err := t.identity()
-	if err != nil {
-		return errHandoffReply
+	if err != nil || p == nil || p.self.Name != q.Self || p.followIdentity() != nil {
+		return invalid
 	}
-	e, ok := q.question(ctx, p)
-	if !ok || p.followIdentity() != nil {
-		return errHandoffReply
+	link := handoffReplyLink{handoffReplyInput: q, Chat: t.digest()}
+	if q.validReview() {
+		question, answer, ok := q.reviewPair(ctx, p)
+		if !ok {
+			return invalid
+		}
+		link.QuestionDigest, link.AnswerDigest, link.PeerPin = question.Digest, answer.Digest, question.PeerFingerprint
+	} else {
+		e, ok := q.question(ctx, p)
+		if !ok {
+			return invalid
+		}
+		link.QuestionDigest, link.PeerPin = e.Digest, e.PeerFingerprint
 	}
-	link := handoffReplyLink{handoffReplyInput: q, Chat: t.digest(), PeerPin: e.PeerFingerprint, QuestionDigest: e.Digest}
+	if p.followIdentity() != nil || ctx.Err() != nil {
+		return invalid
+	}
 	link.Signature = ed25519.Sign(p.self.Key, link.statement(code, rec))
 	if err := writeJSON(handoffReplyPath(dir, code), link); err != nil {
 		return errHandoffStore
@@ -121,9 +148,9 @@ func saveHandoffReply(ctx context.Context, dir, code string, rec handoffRecord, 
 // The new host must identify exactly one chat. Reusing an existing,
 // unrelated binding is refused. An unbound reader stays unbound. No
 // changes to its profile, alerts, receiving or directory are needed.
-func (l handoffReplyLink) verify(ctx context.Context, dir, code string) (*Profile, bool) {
+func (l handoffReplyLink) owner(dir, code string) (*Profile, bool) {
 	t, s := inspectChat("")
-	if s != sessionSingle || !l.valid() || !validHash.MatchString(l.PeerPin) || !validHash.MatchString(l.QuestionDigest) {
+	if s != sessionSingle || !validHash.MatchString(l.PeerPin) || !validHash.MatchString(l.QuestionDigest) {
 		return nil, false
 	}
 	current, err := t.identity()
@@ -142,6 +169,17 @@ func (l handoffReplyLink) verify(ctx context.Context, dir, code string) (*Profil
 	p, _, err := loadChatBinding(l.Chat)
 	if err != nil || p == nil || p.self.Name != l.Self || current != nil && !p.card().Key.Equal(current.card().Key) ||
 		!ed25519.Verify(p.card().Key, l.statement(code, r), l.Signature) {
+		return nil, false
+	}
+	return p, true
+}
+
+func (l handoffReplyLink) verify(ctx context.Context, dir, code string) (*Profile, bool) {
+	if !l.valid() || l.AnswerDigest != "" {
+		return nil, false
+	}
+	p, ok := l.owner(dir, code)
+	if !ok {
 		return nil, false
 	}
 	e, ok := l.question(ctx, p)
@@ -302,5 +340,5 @@ func readHandoffReply(ctx context.Context, dir, code string) *handoffReplyResult
 }
 
 func (l handoffReplyLink) same(other handoffReplyLink) bool {
-	return l.handoffReplyInput == other.handoffReplyInput && l.Chat == other.Chat && l.PeerPin == other.PeerPin && l.QuestionDigest == other.QuestionDigest && string(l.Signature) == string(other.Signature)
+	return l.handoffReplyInput == other.handoffReplyInput && l.Chat == other.Chat && l.PeerPin == other.PeerPin && l.QuestionDigest == other.QuestionDigest && l.AnswerDigest == other.AnswerDigest && bytes.Equal(l.Signature, other.Signature)
 }

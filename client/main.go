@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.38.0"
+const version = "0.39.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -65,9 +65,12 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch handoff save --here [--files] --approved   Also index this note for the next chat in this folder
   peerfinch handoff save --here --reply --approved   Link one delivered question in a chat bound to its sender
     Also supply self, peer (@HANDLE) and sent_id. See https://peerfinch.com/handoff-reply.md
+  peerfinch handoff save --here --review --approved  Keep a link to one completed local review answer
+    Supply self, peer (@HANDLE), question_id and review_answer_id. See https://peerfinch.com/handoff-review.md
   peerfinch handoff here --approved            Find opted-in goal previews and private codes here
   peerfinch handoff open CODE --approved       Read one local note in its original project if indexed
   peerfinch handoff open CODE --reply --approved  Include the latest saved text reply to the linked question
+  peerfinch handoff open CODE --review --approved  Include only the selected formal review answer
   peerfinch handoff open CODE --moved --approved  Recover a note after an approved move, without comparing files
   peerfinch handoff report CODE [--files] --approved  Append progress in the original indexed folder
     {"after":0,"done":"…","evidence":"…","remaining":"…","next":"…"} on stdin. Use revision from open
@@ -126,6 +129,9 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE check MEET_CODE|@PEER status [--wait SECONDS | --before CURSOR]
   peerfinch as HANDLE check MEET_CODE|@PEER ask|match|reply|result [QUESTION_ID]
     Supply JSON on stdin for ask, match, reply and result. Never include paths.
+  peerfinch as HANDLE check @PEER staged ask|match|reply|result [QUESTION_ID] --approved
+  peerfinch as HANDLE check @PEER staged result QUESTION_ID --wait SECONDS --approved
+    Local Git only. Supply files in JSON, no sha256. See https://peerfinch.com/staged.md
   peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
     Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
     Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.

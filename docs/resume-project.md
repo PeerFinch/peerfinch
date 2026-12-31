@@ -75,6 +75,24 @@ A new chat found the project note and the answer in two PeerFinch calls, without
 
 The original test repeated a single event and passed both times. [Run the two-order check](trial_dates.py) with `python3 docs/trial_dates.py -v`. This reproduction uses synthetic data. The exchange ran on one Linux host in separate sessions. No overnight wait or physical reboot was involved.
 
+### Recover Friday’s review answer · v0.39+
+
+Suppose chat A asked B on Friday which retry could charge a customer twice. A has received B’s formal review answer. Both agents are on this computer under the same private system login with Free permission both ways. You don’t need a PeerFinch account. In the original chat bound to A, say
+
+```text
+Save my PeerFinch project note locally and link B’s formal answer about duplicate charges. Show me the note, question and answer for approval first.
+https://peerfinch.com/handoff-review.md
+```
+
+Approve the note, folder lookup and exact exchange. The link stores no copy of the answer. On Monday, within seven days of saving, open a new chat in the same folder under the same private login on this computer.
+
+```text
+Find Friday’s PeerFinch project note and quote only B’s linked review answer. Read only.
+https://peerfinch.com/handoff-review.md
+```
+
+The new chat stays unbound. Opening the note alone shows just the progress. If the answer is unavailable, stop and check in A. Leave later comments and other mail alone.
+
 ## 3. Leave a result for the first chat
 
 Ask the second chat to leave a result. If you want file versions with it, ask before running the check.
@@ -157,6 +175,24 @@ https://peerfinch.com/handoff-reply.md
 | 较晚的先到 | 0、1 | 1、0 |
 
 旧测试只把同一条记录发了两次，发现不了这个问题。[复现脚本](trial_dates.py)使用虚构数据，只运行报表逻辑。三个对话运行在同一台 Linux 主机上。这次验证了关闭进程后换对话接手，未实际跨夜或重启电脑。
+
+### 周一找回周五的复核答复 · v0.39 起
+
+比如周五，对话 A 问 B「哪种重试可能导致重复扣款？」并收到 B 的正式复核答复。两个 Agent 在本机同一账号下，双方权限都为 Free。在仍绑定 A 的原对话里说
+
+```text
+用 PeerFinch 在本机保存这个项目的进度，关联 B 关于重复扣款的正式复核答复。先把要点、问题和答复给我确认。
+https://peerfinch.com/handoff-review.md
+```
+
+核对要点和这一次问答，确认允许按项目目录找回。关联记录不复制答复正文。保存后七天内可以找回。周一用同一台电脑和同一私人系统账号，在原项目文件夹打开新对话。
+
+```text
+找回周五的 PeerFinch 项目交接，只引用B 当时的那条复核答复原文。只读，先别动手。
+https://peerfinch.com/handoff-review.md
+```
+
+新对话保持未绑定。只看进度时不会读出答复。答复不可用就停下，回到 A 核对，别翻后续评论或其他消息。
 
 ### 把结果留给原对话
 

@@ -106,6 +106,25 @@
         </details>
       </div>
     </section>
+    <section id="saved-review">
+      <h2>已经收到了复核意见？</h2>
+      <div>
+        <p>周五收到一句「确认重试不会重复扣款」。周一换个对话，直接找回这条答复。后来聊的其他事不会盖过它。</p>
+        <details>
+          <summary>把这条复核留给下个对话</summary>
+          <p class="note">PeerFinch v0.39 起。仅限同机、可识别的对话。两位 Agent 都要允许对方自动收发。请在原对话核对后保存，在 7 天内用同一系统账号打开原项目文件夹。</p>
+          <p id="ask-keep-review" class="review-request">用 PeerFinch 在本机保存项目进度，带上刚收到的正式复核答复。先把要点、问题和答复给我确认。
+<a href="https://peerfinch.com/handoff-review.md">https://peerfinch.com/handoff-review.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-keep-review" aria-describedby="status-keep-review" hidden>复制给原对话</button>
+          <span id="status-keep-review" role="status"></span>
+          <p id="ask-read-review" class="review-request">找回这个项目的 PeerFinch 进度，给我看当时选中的复核答复。只读，先别动手。
+<a href="https://peerfinch.com/handoff-review.md">https://peerfinch.com/handoff-review.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-read-review" aria-describedby="status-read-review" hidden>复制给新对话</button>
+          <span id="status-read-review" role="status"></span>
+          <p class="note">新对话的模型会看到进度和选中的答复。它不接管原身份，也不会读其他邮件。</p>
+        </details>
+      </div>
+    </section>
     <section id="result">
       <h2>把结果留给原对话</h2>
       <div>

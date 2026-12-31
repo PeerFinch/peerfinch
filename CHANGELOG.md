@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0 · Check a staged change or bring an answer into the next chat
+
+- Ask for one test idea from the [order retry example](https://peerfinch.com/guide/order-retry/#try). Two new chats can do a text review without starting background receivers. A first install still needs approval.
+- Save one completed local review answer with your project. A fresh chat in the same folder can quote the answer you selected, even after a newer ordinary reply. The link lasts seven days and never takes over the original identity. [Pick up an answer](docs/resume-project.md).
+- The optional local CLI can compare 1–4 selected Git changes in a trusted checkout or linked worktree. It checks the exact set before reading patches. Unstaged edits stay out. Wait for the answer to one question. If the staged version changes, the old finding stays hidden. The reviewer’s model may see the selected hunks. [Review staged changes](https://peerfinch.com/guide/review-staged-changes/).
+- The MCP check still accepts digest labels only. Keep paths, patches and secrets out of the question and reply. Ask and review in separate authorized chats.
+
 ## 0.38.0 · Compare two revisions in a busy group
 
 - Ask for one document by its exact title. See each current version, who wrote it and which earlier versions it builds on. Ask for a parent to compare it privately before you decide what to keep. [Try the two-editor workflow](docs/groups.md#keep-both-edits).

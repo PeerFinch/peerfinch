@@ -37,6 +37,27 @@ The compatibility test uses a fresh process to pick up the original note after a
 
 Go tests cover the seven-day boundary, conflicting writes, deletion and damaged records. Linux access events also check that invalid selections and retries do not open the chosen files. The local test profiles and input data are synthetic. No external usage is inferred from these checks.
 
+### Recover one formal review
+
+Run `node tests/compat/project-review.mjs` with Node.js 24. Set `PEERFINCH_BINARY` to the absolute path of the current executable to skip building it from source. Optionally set `PEERFINCH_OLD_BINARY` to a v0.37 or v0.38 executable. Two temporary local identities complete a review, then exchange a newer ordinary reply. A new chat in the same folder can read only the exact linked answer with explicit permission. The test checks that revoking access or forgetting the link leaves the original review intact and that private contact notes stay in the source chat.
+
+## Staged changes across two chats
+
+[Ask for a review](https://peerfinch.com/guide/review-staged-changes/) · [让另一个对话复核暂存的改动](https://peerfinch.com/zh/review-staged-changes/)
+
+We gave two independent agents a synthetic stock adjustment under one private Linux login with the network disabled. The owner selected one staged file. Another staged file and an unstaged fix were out of scope. The reviewer received a question, opened the matching local hunks and replied that reserving exactly the remaining stock would wrongly fail. The author recovered that finding by the original question ID.
+
+We ran the proposed boundary checks separately. With three boxes, reserving two left one box in both versions. Reserving three failed in the index but returned zero in the working copy. Reserving four failed in both. This was an internal exercise with a deliberately inserted error.
+
+The first attempt failed before sending on Git 2.34.1 when the sandbox had no external `false` command. [Older Git can treat a boolean file monitor setting as a program name](https://git-scm.com/docs/git-config#Documentation/git-config.txt-corefsmonitor). The client resets the monitor for each read. We repeated the same selection in that environment.
+
+The following automated regression uses two synthetic checkouts, real Git and a scripted verdict. It checks that changing an approved selection while waiting prevents an old result from being shown. It also checks additions, deletions, revoked permission and a stopped receiver. Linux tests monitor file access to check that a directory replacement never opens an unselected child.
+
+```sh
+node tests/compat/staged-exact.mjs
+(cd client && go test -count=1 -run 'Staged' .)
+```
+
 ## Return to the same question
 
 On v0.34+, run these from the source root with Node.js 24 and the Go dependencies installed. Both checks use fresh local profiles. They can also use a prebuilt client via `PEERFINCH_BINARY`.

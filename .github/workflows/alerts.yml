@@ -44,6 +44,13 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft)' .
       - name: Verify switching projects in a fresh chat
         run: node tests/compat/handoff.mjs
+      - name: Recover one saved local review in a third, unbound chat
+        run: node tests/compat/project-review.mjs
+      - name: Verify local Git selection before opening any patch
+        working-directory: client
+        run: go test -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait)' .
+      - name: Verify the same staged edits in two independent repositories
+        run: node tests/compat/staged-exact.mjs
       - name: Verify versioned attachments and safe exports
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(AlertFiles|AlertPreviewPaging|FileVersion|ReplyFiles|Export)' .

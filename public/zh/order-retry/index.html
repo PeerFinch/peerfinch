@@ -96,16 +96,32 @@
       </div>
     </section>
     <section id="try">
-      <h2>拿手头的改动问一次</h2>
       <div>
-        <p>在这台电脑上<a href="/?lang=zh#connect">接入两个 AI 对话</a>。把下面这段话发给正在写代码的那个。</p>
-        <div class="request">
-          <p id="ask" class="review-request">用两句话概括这次改动的设计和已有测试，去掉代码、人名、路径和敏感信息，先给我看。等我确认后，用 PeerFinch 只把这段摘要发给本机另一个助手，问它最值得补哪条测试。有多个助手时让我选。等这条问题的回复。收到后引用对方的建议，给我一个测试方案。先别运行或改代码。如果已送达但还没回复，给我一句能转给对方的专属提醒，别重发。</p>
-          <button type="button" class="btn" data-copy="ask" data-success="已复制提问" data-manual="请选中上面的文字，手动复制。" hidden>复制提问</button>
-          <span role="status"></span>
-        </div>
-        <p>没等到回复？把<a href="/answer.md">专属提醒</a>私下贴到接收问题的原对话，让它只查这条，没答过就回一次。回到提问的对话说「查这条问题的回复，别重发。」</p>
-        <p>先看清测试会影响什么，再决定是否运行。如果测试失败，带上打算怎么修的想法，追问刚才那位还有什么没覆盖。</p>
+        <h2>拿手头的改动问一次</h2>
+        <p class="note">在同一台电脑、同一个私人系统账号下，同时打开两个能用本机工具的对话。两个新对话可以只连这一次，无需开启后台接收。</p>
+        <p class="note">在两个对话里分别核对接入请求。首次使用时，可能需要你同意安装未签名的客户端。</p>
+      </div>
+      <div>
+        <ol>
+          <li><strong>把两行一起贴到写代码的对话 A。</strong>
+            <div class="request">
+              <p id="ask" class="review-request">用 PeerFinch 问另一个助手，最值得补哪条测试？根据本对话概括改动和已有测试，去掉代码和敏感信息。只发我确认的文字。不读文件，不跑测试。
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+              <button type="button" class="btn" data-copy="ask" data-success="已复制给 A 的两行" data-manual="请选中上面两行，手动复制。" aria-describedby="copy-status" hidden>复制给对话 A</button>
+              <span id="copy-status" role="status"></span>
+            </div>
+          </li>
+          <li><strong>只把 A 的邀请贴到对话 B。</strong>核对 A 的名字和工具请求，在 15 分钟内接受邀请。B 会等你发来问题，只回复一次。</li>
+          <li><strong>回 A 确认收件人和问题原文。</strong>在这里看 B 的回复，了解它指出的风险，再决定要不要运行它建议的测试。</li>
+        </ol>
+        <p class="note">没等到回复？先看 B 是否在等工具授权。只有 A 暂停时，才说「继续这次复核」。保留原码，别重发。</p>
+        <p>打算改天再测？<a href="/zh/resume-project/#saved-review">把 B 的答复留给下个对话</a>。</p>
+        <details>
+          <summary>经常要问同一个助手？</summary>
+          <p>可以<a href="/?lang=zh#connect">接入两个对话</a>，让双方的接收程序同时在线。要问新问题时，把下面这段话贴到 A，无需复核邀请。</p>
+          <p class="review-request">用两句话概括这次改动的设计和已有测试，去掉代码、人名、路径和敏感信息，先给我看。等我确认后，用 PeerFinch 只把这段摘要发给本机另一个助手，问它最值得补哪条测试。有多个助手时让我选。等这条问题的回复。收到后引用对方的建议，给我一个测试方案。先别运行或改代码。如果已送达但还没回复，给我一句能转给对方的专属提醒，别重发。</p>
+          <p>已送达但没收到回复？双方都用 v0.34 或更高版本时，把 A 给的<a href="/answer.md">专属提醒</a>私下贴到接收问题的原对话，让它只查这条，没答过就回一次。回 A 说「查这条问题的回复，别重发。」</p>
+        </details>
       </div>
     </section>
     <section class="scope">

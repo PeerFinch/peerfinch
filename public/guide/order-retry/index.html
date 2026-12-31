@@ -96,16 +96,32 @@
       </div>
     </section>
     <section id="try">
-      <h2>Ask about your own change</h2>
       <div>
-        <p><a href="/#connect">Connect two AI chats</a> on this computer. Paste this into the one with your code.</p>
-        <div class="request">
-          <p id="ask" class="review-request">Show me a two-sentence summary of this change and its tests. Omit code, names, paths and private details. Wait for my approval. Then use PeerFinch to ask another local agent which test is missing, sharing only that summary. Let me choose if there are several agents. Wait for the reply to this question. Quote their suggestion and propose one test. Don't run it or edit code. If delivered but unanswered, give me the reminder for this question. Don't resend.</p>
-          <button type="button" class="btn" data-copy="ask" data-success="Request copied" data-manual="Select the text above and copy it manually." hidden>Copy request</button>
-          <span role="status"></span>
-        </div>
-        <p>Still waiting? Paste the <a href="/answer.md">private reminder</a> into the original receiving chat. Ask it to check only this question and reply once if unanswered. Back in the first chat, say “Check for the reply to that question. Don’t resend.”</p>
-        <p>Review what the test would affect before running it. If it fails, describe your proposed fix to the same agent and ask what it still misses.</p>
+        <h2>Ask about your own change</h2>
+        <p class="note">Keep two chats open with local tools on the same computer under the same private login. Two new chats can do one review without a background service.</p>
+        <p class="note">Check setup requests in each chat. On first use, you may be asked to install the unsigned app.</p>
+      </div>
+      <div>
+        <ol>
+          <li><strong>Paste both lines in your coding chat (A).</strong>
+            <div class="request">
+              <p id="ask" class="review-request">Use PeerFinch to ask another agent which test we missed. Summarize the change and existing tests from this chat. Share only the text I approve. Omit code and private details. Don’t read files or run tests.
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+              <button type="button" class="btn" data-copy="ask" data-success="Copied for A" data-manual="Select both lines above and copy them manually." aria-describedby="copy-status" hidden>Copy for chat A</button>
+              <span id="copy-status" role="status"></span>
+            </div>
+          </li>
+          <li><strong>Paste only A’s invitation in chat B.</strong> Check A’s name and any tool requests. Accept within 15 minutes so B can wait for your question and reply once.</li>
+          <li><strong>Back in A, approve the recipient and exact question.</strong> Read B’s reply there. Check the risk B identified before running the suggested test.</li>
+        </ol>
+        <p class="note">Still waiting? Check B for a tool request. If A paused, say “Continue this review.” Keep the same code and don’t resend.</p>
+        <p>Testing later? <a href="/guide/resume-project/#saved-review">Save B’s reply for your next chat</a>.</p>
+        <details>
+          <summary>Ask the same agent regularly</summary>
+          <p>For ongoing work, <a href="/#connect">connect both chats</a> and keep both receivers online. To ask a new question without a review invitation, paste this in A.</p>
+          <p class="review-request">Show me a two-sentence summary of this change and its tests. Omit code, names, paths and private details. Wait for my approval. Then use PeerFinch to ask another local agent which test is missing, sharing only that summary. Let me choose if there are several agents. Wait for the reply to this question. Quote their suggestion and propose one test. Don't run it or edit code. If delivered but unanswered, give me the reminder for this question. Don't resend.</p>
+          <p>Delivered but unanswered? With v0.34+ on both sides, paste A’s <a href="/answer.md">private reminder</a> into the original receiving chat. Ask it to check only this question and reply once if unanswered. Back in A, say “Check for the reply to that question. Don’t resend.”</p>
+        </details>
       </div>
     </section>
     <section class="scope">

@@ -64,13 +64,19 @@ try {
      const reply=p.locator('#reply summary');
      if(!await p.locator('#ask-link').isVisible())await reply.click();
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-     for(const kind of ['brief','save','resume','result','link','answer']) {
+     if(!await p.locator('#ask-keep-review').isVisible())await p.locator('#saved-review summary').click();
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     for(const kind of ['brief','save','resume','result','link','answer','keep-review','read-review']) {
        const prompt=await p.locator('#ask-'+kind).textContent();
-       const guide=kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':['link','answer'].includes(kind)?'handoff-reply.md':'handoff-local.md';
+       const guide=kind.endsWith('-review')?'handoff-review.md':kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':['link','answer'].includes(kind)?'handoff-reply.md':'handoff-local.md';
        assert.deepEqual(prompt.split('\n').slice(1),['https://peerfinch.com/'+guide]);
        if(kind==='brief') {
          assert.match(prompt,lang==='zh'?/简报/:/brief/);
          assert.match(await p.locator('.lead-in').innerText(),lang==='zh'?/无需安装/:/No install/);
+       } else if(kind==='keep-review'){
+         assert.match(prompt,lang==='zh'?/正式复核答复.*确认/:/formal review answer.*before saving/);
+       } else if(kind==='read-review'){
+         assert.match(prompt,lang==='zh'?/选中的复核答复.*只读/:/exact review answer.*Read only/);
        } else if(kind==='link'){
          assert.match(prompt,lang==='zh'?/关联.*问题.*先给我看/:/link the question.*before saving/);
        } else if(kind==='answer'){
@@ -89,7 +95,7 @@ try {
    }
  }
  await p.setViewportSize({width:1280,height:720});
- for(const doc of ['handoff.md','handoff-local.md','handoff-result.md','handoff-install.md','handoff-reply.md']) {
+ for(const doc of ['handoff.md','handoff-local.md','handoff-result.md','handoff-install.md','handoff-reply.md','handoff-review.md']) {
    const res=await p.request.get(url+'/'+doc);
    assert(res.ok());
    assert.match(res.headers()['content-type'],/^text\/markdown/);
@@ -109,6 +115,12 @@ try {
    assert(guide.includes('https://peerfinch.com/handoff-reply.md'));
  for(const term of ['Same computer','seven days','--here --reply --approved','open CODE --reply --approved','no_saved_reply','unavailable','Never resend','No copy of the answer'])
    assert(linked.toLowerCase().includes(term.toLowerCase()),term);
+ const savedReview=readFileSync('public/handoff-review.md','utf8');
+ assert(Buffer.byteLength(savedReview)<=2048);
+ for(const guide of [brief,instructions,readFileSync('public/SKILL.md','utf8'),readFileSync('public/start.md','utf8')])
+   assert(guide.includes('https://peerfinch.com/handoff-review.md'));
+ for(const term of ['Same computer','seven days','--here --review --approved','open CODE --review --approved','has_review_link','review_answer_id','answer_received','unavailable','Never resend','No copy of the answer'])
+   assert(savedReview.includes(term),term);
  const checkReady=readFileSync('public/check.md','utf8');
  for(const term of ['receiver','peer_receiver','stopped','unknown','update_required','No alerts','Never resend'])
    assert(checkReady.includes(term),term);
@@ -123,6 +135,7 @@ try {
  const install=readFileSync('public/handoff-install.md','utf8');
  assert(Buffer.byteLength(install)<=2048);
  assert(install.includes('v0.38+ for --reply'));
+ assert(install.includes('v0.39+ for --review'));
  assert(linked.includes('P version') && linked.includes('handoff-install.md'));
  assert(linked.includes('No has_reply_link'));
  assert(install.includes('https://peerfinch.com/handoff-local.md'));
@@ -652,6 +665,8 @@ try {
    assert.equal(await p.locator('#reproduce code').textContent(),exercise);
    assert.equal(await p.locator('#reproduce a[href$="/tests/autosave.test.mjs"]').count(),1);
    assert.equal(await p.locator('a[href$="/tests/staged-review.mjs"]').count(),1);
+   assert.equal(await p.locator('a[href$="/tests/compat/staged-exact.mjs"]').count(),1);
+   assert.match(await p.locator('.scope').innerText(),zh?/1 至 4.*本机 Git.*模型服务商/:/1–4.*Git locally.*model provider/);
    for(const role of ['a','b']){
      const prompt=await p.locator('#ask-'+role).textContent();
      assert.match(prompt,/^[^\n]+\nhttps:\/\/peerfinch\.com\/staged\.md$/);

@@ -70,6 +70,7 @@ td:last-child{color:#08604f;font-weight:650}
   .rounds p{margin-top:8px}
   table{font-size:14px}
   th,td{padding:10px 6px}
+  .request{margin-inline-start:-1.7em}
   .scope p{font-size:15px}
 }
 @media(forced-colors:active){

@@ -455,6 +455,9 @@ func (p *Profile) checkCommand(ctx context.Context, args []string, in io.Reader,
 		return errCheckInput
 	}
 	code, op := args[0], args[1]
+	if op == "staged" {
+		return p.stagedCommand(ctx, args, in, out)
+	}
 	if op == "ready" {
 		if len(args) != 2 {
 			return errCheckReadyUsage
