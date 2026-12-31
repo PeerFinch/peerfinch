@@ -10,13 +10,30 @@ import (
 )
 
 func TestReadStagedLinkedWorktree(t *testing.T) {
+	testReadStagedLinkedWorktree(t, t.TempDir())
+}
+
+func TestReadStagedLinkedWorktreeAliasedParent(t *testing.T) {
+	if os.PathSeparator == '\\' {
+		t.Skip("Windows symlinks may require elevated permissions")
+	}
+	root := t.TempDir()
+	target := filepath.Join(root, "physical", "extra", "tmp")
+	must(t, os.MkdirAll(target, 0700))
+	alias := filepath.Join(root, "tmp")
+	must(t, os.Symlink(target, alias))
+	testReadStagedLinkedWorktree(t, alias)
+}
+
+func testReadStagedLinkedWorktree(t *testing.T, parent string) {
+	t.Helper()
 	newStagedRepo(t)
 	const name = "cart.go"
 	stagedWrite(t, name, "old\n")
 	stagedCommit(t)
 	stagedWrite(t, name, "PRIVATE_OTHER_WORKTREE\n")
 	stagedGit(t, "add", "--", name)
-	linked := filepath.Join(t.TempDir(), "checkout 2")
+	linked := filepath.Join(parent, "checkout 2")
 	stagedGit(t, "worktree", "add", "--detach", "-q", linked, "HEAD")
 	t.Chdir(linked)
 	// There is no staged change in this worktree yet.
@@ -39,9 +56,22 @@ func TestReadStagedLinkedWorktree(t *testing.T) {
 	// A relative link that really does point back here is accepted too.
 	t.Chdir(linked)
 	dir := strings.TrimSpace(strings.TrimPrefix(string(marker), "gitdir: "))
-	rel, err := filepath.Rel(linked, filepath.FromSlash(dir))
+	// Git resolves the relative marker from the directory on disk. TempDir
+	// may use a shorter alias, such as /var for /private/var on macOS.
+	base, err := filepath.EvalSymlinks(linked)
+	must(t, err)
+	admin := filepath.FromSlash(dir)
+	if !filepath.IsAbs(admin) {
+		admin = filepath.Join(base, admin)
+	}
+	admin, err = filepath.EvalSymlinks(admin)
+	must(t, err)
+	rel, err := filepath.Rel(base, admin)
 	must(t, err)
 	must(t, os.WriteFile(".git", []byte("gitdir: "+filepath.ToSlash(rel)+"\n"), 0600))
+	if stagedGit(t, "show", ":"+name) != "retry" {
+		t.Fatal("Git cannot read this worktree's selected change through the relative marker")
+	}
 	again, err := readStagedChanges(t.Context(), []string{name})
 	must(t, err)
 	if stagedVersion(again) != stagedVersion(changes) {
