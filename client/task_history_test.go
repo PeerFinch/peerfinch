@@ -218,15 +218,17 @@ func TestTaskHistoryFilters(t *testing.T) {
 func taskHistoryDisk(t *testing.T, p *Profile) map[string]string {
 	t.Helper()
 	state := map[string]string{}
-	must(t, filepath.WalkDir(p.path, func(path string, d os.DirEntry, err error) error {
+	must(t, filepath.WalkDir(p.path, func(path string, _ os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		info, err := d.Info()
+		// Compare the current path, independent of the directory listing.
+		// A listener can keep a Windows handle open across both walks.
+		info, err := os.Lstat(path)
 		if err != nil {
 			return err
 		}
-		state[path] = fmt.Sprint(info.Mode(), info.ModTime().UnixNano())
+		state[path] = fmt.Sprintf("%s/%d/%d/", info.Mode(), info.Size(), info.ModTime().UnixNano())
 		if info.Mode().IsRegular() {
 			// Windows rejects a read that overlaps an exclusive byte-range
 			// lock, even on an empty listener lock file. Its full digest is

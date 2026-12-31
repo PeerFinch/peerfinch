@@ -133,12 +133,43 @@ func TestReplyFilesLeavePreviewsAlone(t *testing.T) {
 	must(t, chat.liveProfileCommand(t.Context(), query, nil, &buf))
 	var h History
 	must(t, json.Unmarshal(buf.Bytes(), &h))
-	if !reflect.DeepEqual(before, taskHistoryDisk(t, f.a)) || len(h.Messages) != 1 || h.Messages[0].ID != answer.Message.ID || h.Messages[0].Text != "" || h.Messages[0].ReplyRef != "" {
-		t.Fatal("file lookup changed a preview or exposed message content")
+	after := taskHistoryDisk(t, f.a)
+	for path, original := range before {
+		if now, ok := after[path]; !ok || now != original {
+			t.Errorf("reply file lookup changed %s: present=%t, previous metadata=%s, current=%s, same digest=%t",
+				filepath.Base(path), ok, diskMeta(original), diskMeta(now), diskDigest(original) == diskDigest(now))
+		}
+	}
+	for path := range after {
+		if _, ok := before[path]; !ok {
+			t.Errorf("reply file lookup added %s", filepath.Base(path))
+		}
+	}
+	if len(h.Messages) != 1 {
+		t.Fatalf("file-only page: got %d replies, want one", len(h.Messages))
+	}
+	v := h.Messages[0]
+	if v.ID != answer.Message.ID || v.ReplyTo != id || len(v.Files) != 1 || v.Files[0].Name != "report.txt" {
+		t.Fatal("file-only page did not return the exact attachment reply")
+	}
+	if v.Text != "" || v.ReplyRef != "" {
+		t.Fatalf("file-only lookup exposed reply content: text=%t, reply_ref=%t", v.Text != "", v.ReplyRef != "")
 	}
 	all, err := chat.repliesPage(t.Context(), peer, id, "")
 	must(t, err)
 	if len(all.Messages) != 2 || !strings.Contains(all.Source, "reply_ref") {
 		t.Fatal("ordinary reply lookup lost text or the bound preview reference")
 	}
+}
+
+// Keep message hashes and directory names out of test logs.
+func diskMeta(s string) string {
+	if i := strings.LastIndexByte(s, '/'); i >= 0 {
+		return s[:i]
+	}
+	return ""
+}
+
+func diskDigest(s string) string {
+	return s[strings.LastIndexByte(s, '/')+1:]
 }
