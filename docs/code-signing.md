@@ -1,8 +1,16 @@
 # Code signing policy
 
-[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.36.0](https://github.com/PeerFinch/peerfinch/tree/e7df24fbed752fa3cf4023c9fc695ab24b79b5e2) · [中文](#代码签名政策)
+[Download PeerFinch](https://peerfinch.com/#start) · [Source of v0.37.0](https://github.com/PeerFinch/peerfinch/tree/4c6c3c1a4cf641a6a86c0ec05ea65338b7acbd39) · [中文](#代码签名政策)
+
+## v0.37.0
+
+Check your ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.37.0/SHA256SUMS) before extracting it. Windows and macOS builds have no platform publisher signature. Keep operating system protections enabled.
+
+The [checksum manifest](releases/v0.37.0.SHA256SUMS) has SHA-256 `78922e45fc434bb44977749a96b1ba96e7099a59b95b6f6f2815704d8ad7326c`. Our [manual verification workflow](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.37.0.yml) rebuilds six clients and the source archive from the pinned commit. It checks all seven ZIPs and the manifest before requesting [GitHub build attestations](https://github.com/PeerFinch/peerfinch/attestations).
 
 ## v0.36.0
+
+[Source of v0.36.0](https://github.com/PeerFinch/peerfinch/tree/e7df24fbed752fa3cf4023c9fc695ab24b79b5e2)
 
 Check your ZIP against [SHA256SUMS](https://github.com/PeerFinch/peerfinch/releases/download/v0.36.0/SHA256SUMS) before extracting it. Windows and macOS builds have no platform publisher signature. Keep operating system protections enabled.
 
@@ -390,7 +398,7 @@ Read the [privacy policy](https://peerfinch.com/privacy/) before installing. You
 
 ## 代码签名政策
 
-请在解压前核对 [v0.36.0 校验清单](releases/v0.36.0.SHA256SUMS)。[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.36.0.yml)从固定提交重新构建六个客户端和源码包，逐项核对后才申请 GitHub 构建证明。Windows 和 macOS 安装包尚无系统认可的发行者签名，请保留系统保护。
+请在解压前核对 [v0.37.0 校验清单](releases/v0.37.0.SHA256SUMS)。[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.37.0.yml)从固定提交重新构建六个客户端和源码包，逐项核对后才申请 GitHub 构建证明。Windows 和 macOS 安装包尚无系统认可的发行者签名，请保留系统保护。
 
 v0.4.0 的六个平台安装包均未取得发行者签名。解压前请用 [GitHub 上的 v0.4.0 校验清单](https://github.com/PeerFinch/peerfinch/releases/download/v0.4.0/SHA256SUMS) 核对压缩包，保留操作系统的安全保护。[构建验证](https://github.com/PeerFinch/peerfinch/actions/workflows/attest-v0.4.0.yml)会从固定的源码重新构建，并核对六个安装包和源码包的校验值。GitHub 构建证明与 Windows 和 macOS 的发行者签名作用不同。下方 v0.3.0 的校验记录只适用于旧版。
 
