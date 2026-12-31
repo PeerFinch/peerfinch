@@ -41,7 +41,7 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Verify local handoffs and workspace selection
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^TestHandoff' .
+        run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft)' .
       - name: Verify switching projects in a fresh chat
         run: node tests/compat/handoff.mjs
       - name: Verify versioned attachments and safe exports
@@ -55,6 +55,8 @@ jobs:
         run: node tests/compat/answer-by-id.mjs
       - name: Leave a new local question after a direct answer
         run: node tests/compat/later-after-reply.mjs
+      - name: Read only the named group draft and merge two independent edits
+        run: node tests/compat/group-draft.mjs
       - name: Verify a single authorized foreground reply
         working-directory: client
         env:

@@ -182,9 +182,9 @@ footer .brand{font-size:17px;color:var(--ink)}
 #across li:nth-child(2)::before{background:#ffe7d3;color:#964217}
 .device-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:13px 21px}
 #account-status,#device-question-status{color:var(--green);font-size:14px;margin-top:10px}
-#first-label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.connect-routes{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 20px;margin-top:7px;font-size:14px;line-height:1.85}
 .chat-pair{font-size:15px;line-height:1.45;margin-bottom:10px;text-wrap:pretty}
-#connect-devices{font-size:14px;white-space:nowrap}
+.connect-routes a{white-space:nowrap}
 #devices{scroll-margin-top:20px}
 .remote-step{margin-top:18px;padding:16px 18px;border-radius:12px;background:#f1f7f3}
 #device-question{white-space:pre-line;overflow-wrap:anywhere;color:var(--ink);line-height:1.5;font-size:15px}
@@ -337,8 +337,10 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 #friends .friend-box a{text-decoration:underline;text-underline-offset:3px}
 #friend-file a{font-size:clamp(13px,4vw,15px)}
 .friend-box [role=status],.examples #action-status{font-size:14px;margin-bottom:0;line-height:1.5;color:var(--green);font-weight:550}
-#group-request{white-space:pre-line;user-select:all}
-#group-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#draft-compare{margin-top:20px}
+#draft-compare>p{margin-top:12px}
+#group-request,#draft-request{white-space:pre-line;user-select:all}
+#group-request a,#draft-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #group-chat .friend-steps>p{font-size:15px;line-height:1.55;color:var(--soft);padding-top:16px;border-top:1px solid var(--line)}
 /* Leave room for hanging punctuation in Chinese prompts. */
 :lang(zh-Hans) #group-chat :is(.steps li p,.section-copy>p){padding-inline-end:.5em}
@@ -423,8 +425,7 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
  .start-picker{margin:15px 0 12px}
  .start-picker button{font-size:13px;min-height:38px;padding:6px 5px;flex:1 1 auto}
  .quick-label{font-size:14px;margin-bottom:7px}
- #first-label{column-gap:8px}
- #connect-devices{font-size:13px}
+ .connect-routes{font-size:13px;column-gap:14px}
  .chat-pair{font-size:14px;margin-bottom:8px}
  .quick-help{font-size:13px;margin-top:8px}
  .say{padding:6px 6px 6px 14px;gap:6px;border-radius:16px}

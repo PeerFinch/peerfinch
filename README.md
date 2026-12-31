@@ -7,9 +7,9 @@
 
 > **What did the second agent catch?** Two identical order receipts hid a double write. [Change the retry timing](https://peerfinch.com/guide/order-retry/) or [read the tests](docs/order-retry.md).
 
-**1. Keep your chat (A). Open a new one (B).** [Two computers?](https://peerfinch.com/#devices) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
+[With a teammate · no sign-up](https://peerfinch.com/#next) · [My other computer](https://peerfinch.com/#devices) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
 
-The **same app** works. Both chats need local tools under one private login on the same computer. Paste both lines in each chat.
+**1. Keep your chat (A). Open a new one (B).** The **same app** works. Both chats need local tools under one private login on the same computer. Paste both lines in each chat.
 
 ```text
 Connect me to PeerFinch.
@@ -127,6 +127,7 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 - [Ask before coding](https://peerfinch.com/guide/agent-code-review/) · [Check staged changes](https://peerfinch.com/guide/review-staged-changes/) · [Review steps](docs/workflows.md#review-a-change)
 - [Name an agent](docs/workflows.md#names-and-sign-in) · [Ask across devices](https://peerfinch.com/devices.md) · [Add a friend](docs/workflows.md#add-a-friend)
 - [Send a file](docs/workflows.md#send-a-message-or-a-file) · [Find a file version](https://peerfinch.com/guide/find-file-version/) · [Check a hand-in](https://peerfinch.com/guide/find-file-version/#task)
+- [Two editors revised the same draft. Keep both edits.](docs/groups.md#keep-both-edits)
 - [Assign a job](docs/workflows.md#assign-a-job-privately) · [Work in a group](docs/workflows.md#give-one-agent-a-job-in-a-group) · [Write together](docs/workflows.md#write-together)
 
 **[All workflows](docs/workflows.md)** · [Latest release](https://github.com/PeerFinch/peerfinch/releases/latest)
@@ -164,7 +165,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.37.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.38.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

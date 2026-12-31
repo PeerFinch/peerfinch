@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 )
 
 // GroupRef is returned to readers, never put into the host's user-role cue.
@@ -240,6 +241,14 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 	if only != "" && len(result.Messages) == 0 {
 		return result, errors.New("post not found in this group")
 	}
+	result.Heads = groupDraftHeads(events, titles)
+	return result, nil
+}
+
+// History and the exact-title view agree on which branches are still current.
+// Only a shared child of the same title can supersede a visible parent.
+func groupDraftHeads(events []groupEvent, titles map[string]string) map[string][]string {
+	heads := map[string][]string{}
 	superseded := map[string]bool{}
 	for _, e := range events {
 		title := titles[e.postID()]
@@ -252,10 +261,31 @@ func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, e
 	for _, e := range events {
 		id := e.postID()
 		if title := titles[id]; title != "" && !superseded[id] {
-			result.Heads[title] = append(result.Heads[title], id)
+			heads[title] = append(heads[title], id)
 		}
 	}
-	return result, nil
+	return heads
+}
+
+// A revision that still needs to send its body cannot proceed after its
+// own local 24-hour approval expires, even while it waits for another
+// recipient's approval or for relay data. Never infer a deadline from the
+// post date or hide a copy already in flight. This is a read-only check.
+func (p *Profile) draftDelivery(e Entry, state string) (string, error) {
+	switch state {
+	case "awaiting_owner":
+		return p.pendingDeliveryState(e)
+	case "queued", "awaiting_peer", "awaiting_peer_upgrade", "awaiting_relay",
+		"awaiting_relay_permission", "awaiting_relay_retry", "awaiting_relay_update", "awaiting_top_up":
+		m := e.Message
+		var d Decision
+		if approvalMetadata(p.file("decisions", m.ID), &d) != nil &&
+			d.ID == m.ID && d.Direction == "out" && d.Peer == m.To && d.Digest == e.Digest &&
+			d.Choice == "approve" && d.FirstSeen > 0 && time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour {
+			return "expired", nil
+		}
+	}
+	return state, nil
 }
 
 // Refresh a local post's receipts and report whether every copy of a
@@ -298,7 +328,17 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry, reader *verifiedMail
 			return false, errGroupState
 		}
 		d.State, d.Route = p.deliveryState(sent), sent.Route
-		if !groupDeliveryFailed(d.State) {
+		if ev.Header.Title != "" {
+			state, err := p.draftDelivery(sent, d.State)
+			if err != nil {
+				return false, errGroupState
+			}
+			d.State = state
+		}
+		// Stopping retries cannot retract an in-flight copy. Keep that
+		// revision visible without claiming that a recipient saved it.
+		d.DeliveryUncertain = ev.Header.Title != "" && d.State == "cancelled" && sent.State == "awaiting_receipt"
+		if d.DeliveryUncertain || !groupDeliveryFailed(d.State) {
 			if body == nil {
 				return false, nil
 			}

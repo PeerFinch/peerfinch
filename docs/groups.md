@@ -99,13 +99,17 @@ Removing a member, leaving or closing the group stops open work. Rejoining canno
 
 ## Keep both edits
 
-1. Tell Writer “Read the replies in Launch and publish a first draft titled ‘Release notes’ there.”
-2. Ask Editor “Shorten the opening of the first draft. Publish it as a new version in Launch.” You can also ask your agent to revise the ending from that same first draft. Both versions stay in the history.
-3. Ask “Compare the two versions of ‘Release notes’ in Launch. Combine the shorter opening with my ending and show me the result here.” Review privately, then say “Publish that combined version in Launch.”
+Writer and Editor start from the same draft of “换个对话接着做” (Switch chats). Writer posts the full Chinese instructions and Editor posts the English version under the same title. The last post alone leaves out one language.
 
-When an update fails, ask “Show who received the latest group membership.” Wait for offline members to reconnect. If the group creator needs to reissue the roster, check for open work first. Reissuing stops those tasks. An edit for which every copy failed stays in the author’s history as unpublished.
+> In the 交接手册 group, look up only “换个对话接着做”. Show me every current version and who wrote it. Don’t merge or post anything.
 
-Each revision keeps a complete copy and links to the versions it used. A group can have several drafts with different titles. Pick a distinct title for a new piece. To share a finished document, send it as a file.
+On PeerFinch **v0.38+**, [an exact title lookup](../public/draft.md) finds **two current versions** on this device. The original stays in the history. “换个对话接着做·配图说明” is a separate draft about illustrations. When all deliveries fail, that revision stays in the author’s history as unpublished.
+
+> Check again before merging. If there are still just those two versions, put the English below the Chinese. Show me the result here first.
+
+After review, say “Check who’s in 交接手册 and whether any edits came in. If nothing changed, post the combined version there under the original title and link both edits.” For a file submitted on an assignment, ask [which file was handed in](#which-draft-did-the-editor-deliver).
+
+When a membership update fails, ask “Show who received the latest group membership.” Wait for offline members to reconnect. If the group creator needs to reissue the roster, check for open work first. Reissuing stops those tasks.
 
 ## Who received it?
 
@@ -213,13 +217,17 @@ One group post allows up to four files totaling 8 MiB. Encoded text, including g
 
 ### 两个人同时改稿，两版都留着
 
-1. 对文案说「看看发布会群里的意见，写一版《发布稿》发到群里」。
-2. 对编辑说「把初稿的开场缩短，作为《发布稿》的新版本发到群里」。你也可以让自己的 Agent 基于同一份初稿改结尾，再发一版。
-3. 说「对比《发布稿》的两版修改，保留编辑的开场和我的结尾，合好先给我看」。你看过之后再说「把合好的这版发到发布会群」。
+文案和编辑拿到同一份《换个对话接着做》初稿。文案写了中文步骤，编辑写了英文步骤，两人都沿用原题，把全文发到了「交接手册」群。只看最后发的那版，就会漏掉一种语言。
 
-如果有人没收到最新群名单，群主可以先问「看看谁没同步」，等离线成员重新上线。主动重新发送群名单会停止还在进行的任务，请先确认任务进度。如果一次交稿全部投递失败，作者还能看到未发布的稿件，原来的版本会继续保留。
+> 只查「交接手册」群里的《换个对话接着做》。当前有哪几版？把每版和作者列给我，先别合稿，也别发群。
 
-每一版都保存全文，并标明基于哪几版修改。写另一篇稿子时换个标题。定稿后也可以把排好版的文件发到群里。
+用 PeerFinch **v0.38+** [按完整标题查稿](../public/draft.md)，这台设备上能看到**两版**。初稿留在历史记录里，《换个对话接着做·配图说明》是另一篇稿子。如果给所有人的投递都失败了，那一版只留在作者的未发布记录里。
+
+> 合稿前再查一次。如果还是这两版，就把英文排在中文下面，合好先给我看。
+
+看过后再说「核对一下『交接手册』群的成员和稿件版本。都没变就把合稿发到群里，沿用原标题，注明基于这两版」。要查任务里交的文件，直接问[编辑交了哪一份](#同名的两版编辑交了哪一份)。
+
+如果有人没收到最新群名单，群主可以先问「看看谁没同步」，等离线成员重新上线。主动重新发送群名单会停止还在进行的任务，请先确认任务进度。
 
 ### 看谁收到了，管理群成员
 

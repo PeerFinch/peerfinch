@@ -295,7 +295,9 @@ func readHandoffReply(ctx context.Context, dir, code string) *handoffReplyResult
 		return closed
 	}
 	sender := last.Message.From
-	label := p.peerNames(p.localNames(), sender, l.PeerPin).DisplayName
+	// A project note can be opened from an unbound chat. Never pass
+	// this profile's private address book to the next model.
+	label := p.peerNames(nil, sender, l.PeerPin).SharedAlias
 	return &handoffReplyResult{State: "received", SentID: l.SentID, ID: id, From: sender, DisplayName: label, Text: last.Message.Text, ReceivedAt: last.ReceivedAt}
 }
 

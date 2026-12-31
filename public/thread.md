@@ -24,7 +24,7 @@ Compare dates, versions and senders. Ask if still unclear.
 - Direct `history PEER --thread MESSAGE_ID` or peerfinch_history with peer and thread.
 - Group `group history GROUP --thread POST_ID` or peerfinch_group with action=history, group and thread.
 
-Use one saved ID from anywhere in the exchange. The thread_root and thread_count refer to this local set. Threads follow reply_to. On v0.33+, the asker also sees local follow_up_to links between questions and earlier answers. The recipient sees separate rounds. Other messages and drafts can exist. For parallel drafts check heads in unfiltered group history before drawing conclusions.
+Use one saved ID from anywhere in the exchange. The thread_root and thread_count refer to this local set. Threads follow reply_to. On v0.33+, the asker also sees local follow_up_to links between questions and earlier answers. The recipient sees separate rounds. For parallel edits on v0.38+, [check the exact title](https://peerfinch.com/draft.md).
 
 For either step, copy next_before into before for older pages (inside query for group find, in stdin for find, appended to CLI history). Keep scope, ID and filters. Stop at the requested range or last page. Older pages first. If records are missing, permissions changed or a cursor fails, report that limitation. Never silently broaden the search.
 

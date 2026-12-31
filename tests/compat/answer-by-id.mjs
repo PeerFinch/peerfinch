@@ -270,7 +270,9 @@ async function lateAnswer({asker,left}){
     await pause(150);
   }
   await asker.cli('alias','set',left.peer,'--friend','Jose\u0301','--agent','测试验收');
-  assert.equal((await read()).display_name,'José · 测试验收');
+  const afterNote=await read();
+  assert.equal(afterNote.display_name,'项目验收-2');
+  assert.doesNotMatch(JSON.stringify(afterNote),/José|测试验收/);
   const correction='PRIVATE_修正版 👨‍👧‍👧 \n第二行 <>& ,"files":[{';
   const corrected=await left.cli('send',asker.peer,{reply_to:original.id,text:correction});
   const unrelated=await left.cli('send',asker.peer,{reply_to:other.id,text:'PRIVATE_OTHER_TOPIC'});
@@ -279,7 +281,8 @@ async function lateAnswer({asker,left}){
   await stopAll();
   const final=await read();
   assert.deepEqual([final.id,final.sent_id,final.text,final.display_name],
-    [corrected.id,original.id,correction,'José · 测试验收']);
+    [corrected.id,original.id,correction,'项目验收-2']);
+  assert.doesNotMatch(JSON.stringify(final),/José|测试验收/);
   assert(!JSON.stringify(final).includes(first.id));
   for(const mode of ['send','both','blocked','free']){
     const {stdout,stderr}=await exec(bin,['as',asker.name,'policy',left.name,mode],asker.opts);

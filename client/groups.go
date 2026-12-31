@@ -23,21 +23,22 @@ type groupBody struct {
 	Parents  []string   `json:"parents,omitempty"`
 }
 type GroupInput struct {
-	Task     *GroupTaskInput `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
-	Action   string          `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, send or task."`
-	Group    string          `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
-	Query    *GroupFindQuery `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
-	Name     string          `json:"name,omitempty" jsonschema:"For create and rename."`
-	Members  []string        `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
-	Before   string          `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
-	PostID   string          `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
-	Thread   messageRef      `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Check unfiltered history for draft heads."`
-	Text     string          `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
-	Mentions []string        `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
-	Files    []string        `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
-	ReplyTo  string          `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
-	Title    string          `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
-	Parents  []string        `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
+	Task     *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
+	Action   string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, send or task."`
+	Group    string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
+	Draft    *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft only. Supply the exact title. Read every page of current versions or one earlier version by post_id."`
+	Query    *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
+	Name     string           `json:"name,omitempty" jsonschema:"For create and rename."`
+	Members  []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
+	Before   string           `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
+	PostID   string           `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
+	Thread   messageRef       `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Use action draft for the current versions of one title."`
+	Text     string           `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
+	Mentions []string         `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
+	Files    []string         `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
+	ReplyTo  string           `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
+	Title    string           `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
+	Parents  []string         `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
 }
 
 // An explicitly cleared target must never turn a reply into a standalone
@@ -84,7 +85,7 @@ type GroupChange struct {
 	Deliveries []GroupDelivery `json:"deliveries"`
 }
 
-var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]], or find GROUP, send GROUP or task GROUP with JSON on stdin")
+var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]], draft GROUP, find GROUP, send GROUP or task GROUP with JSON on stdin")
 var errGroupName = errors.New("use a unique group name of 1–32 letters or digits with optional spaces, hyphens, underscores or middle dots")
 var errGroupMember = errors.New("choose 1–15 distinct verified contacts other than yourself")
 var errGroupActive = errors.New("only a current member can post or change this group")
@@ -101,6 +102,18 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 	switch {
 	case cmd.Action == "list" && len(args) == 1:
 	case (cmd.Action == "show" || cmd.Action == "sync" || cmd.Action == "leave" || cmd.Action == "close") && len(args) == 2:
+	case cmd.Action == "draft" && len(args) == 2:
+		if in == nil {
+			return errGroupDraftInput
+		}
+		raw, err := io.ReadAll(io.LimitReader(in, maxDraftInput+1))
+		if err != nil {
+			return errGroupDraftInput
+		}
+		cmd.Draft, err = parseGroupDraft(raw)
+		if err != nil {
+			return err
+		}
 	case cmd.Action == "find" && len(args) == 2:
 		if in == nil {
 			return errGroupFindInput
@@ -271,13 +284,19 @@ func (p *Profile) lockGroups(ctx context.Context) (func(), error) {
 }
 
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
-	if (in.Action == "find") != (in.Query != nil) || (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
+	if (in.Action == "draft") != (in.Draft != nil) || (in.Action == "find") != (in.Query != nil) || (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
 		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
 		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
 		in.Thread != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(string(in.Thread))) ||
 		in.Before != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(in.Before)) || in.Action != "history" && in.PostID != "" || in.PostID != "" && !validID.MatchString(in.PostID) ||
 		in.Action != "send" && (in.Text != "" || len(in.Mentions) > 0 || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
 		return nil, errGroupUsage
+	}
+	if in.Action == "send" && len(in.Parents) > maxGroupMembers {
+		return nil, errors.New("a revision can link at most 16 parents. Ask which versions to merge in stages and keep the others")
+	}
+	if in.Action == "send" && in.Title != "" && !groupLabel(in.Title) {
+		return nil, errDraftTitle
 	}
 	if in.Action == "list" {
 		groups, err := p.groupStates()
@@ -307,13 +326,16 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			return p.localTask(ctx, in.Group, *in.Task)
 		}
 	}
-	if in.Action == "show" || in.Action == "history" || in.Action == "find" {
+	if in.Action == "show" || in.Action == "history" || in.Action == "find" || in.Action == "draft" {
 		g, err := p.findGroup(in.Group)
 		if err != nil {
 			return nil, err
 		}
 		if in.Action == "show" {
 			return p.groupInfo(g), nil
+		}
+		if in.Draft != nil {
+			return p.groupDraft(ctx, g, *in.Draft)
 		}
 		if in.Query != nil {
 			return p.groupFind(ctx, g, *in.Query)

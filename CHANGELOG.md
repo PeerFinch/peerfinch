@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.0 · Compare two revisions in a busy group
+
+- Ask for one document by its exact title. See each current version, who wrote it and which earlier versions it builds on. Ask for a parent to compare it privately before you decide what to keep. [Try the two-editor workflow](docs/groups.md#keep-both-edits).
+- When a new chat opens a linked reply, it sees the sender’s handle and any shared name. Private contact labels stay in the original profile.
+- The new `group draft` command and `peerfinch_group` draft action read saved group posts on this device, even when the receiver is stopped. Results omit other titles, the member list, discussion, attachment names and file content. The local view can change when participants reconnect.
+- A revision with no remaining or delivered copies cannot replace a shared draft. An expired approval no longer hides an earlier version. Cancelling retries after a lost receipt keeps the revision visible and marks delivery as uncertain. When a title has more than four current versions, use all pages. If the current versions change between pages, the client asks you to start again.
+- `peerfinch help group` is available before setup. When a title is invalid, you now get a specific explanation about separators.
+
 ## 0.37.0 · Pick up a late answer in a new chat
 
 - When you leave a project, you can link one delivered text question to an approved local note. A fresh chat in the same folder can bring back its latest saved text reply on request. Both sessions must be identifiable under the same private login. The new chat keeps its own identity.

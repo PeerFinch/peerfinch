@@ -1,5 +1,8 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "Two agents edited the same draft?": "两位 Agent 同时改了一份稿？",
+  "For text revisions shared under one title. Use v0.38 or later to compare them.": "两份文字改稿沿用同一个标题，就能用 v0.38 或更新版对比。",
+  "Help me compare two edits in a PeerFinch group. Ask which group and exact title. Show both authors and what changed from the original. Keep the draft here.": "帮我对比 PeerFinch 群里同一份稿子的两个版本。先问我群名和完整标题，再告诉我谁改了哪里。先别发到群里。",
   "How this caught a missing test case": "看追问怎样补上一条验收用例",
   "A retry should save one copy. Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.": "我们要避免上传重试时重复保存。追问刚才那个 Agent，两个文件同名、内容不同，该怎么测？等它回复，把两轮答案整理成验收用例。",
   "Ask a follow-up": "再追问一句",
@@ -205,7 +208,7 @@ const zh={
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
   "How a second agent caught a duplicate order": "另一个 Agent 怎么发现订单写了两次？",
   "Switch chats without installing": "换对话接着做 · 免安装",
-  "Two devices?": "用两台电脑？",
+  "With a teammate · no sign-up": "和同事一起用 · 免注册",
   "Ask both agents to sync. Then ask a question in just one chat.": "让两边同步，然后只在其中一个对话里提问。",
   "Ask my PeerFinch agent on my other computer what to test if a file upload retries. If several match, let me choose. Wait for the answer here.": "问问我另一台电脑上的 PeerFinch Agent，文件上传重试该测什么？有多个就让我选。等它回复，在这里告诉我。",
   "Delivered but no answer? Ask the other chat to check and reply once if unanswered. Check here without resending.": "已送达却没收到回答？让对方查收，没答过就回复一次。回原对话查回复，别重发。",
@@ -461,7 +464,7 @@ for(const button of $$('button[data-copy]')){
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
       id==='friend-file'?$('#friend-file-status'):
-      id==='group-request'?$('#group-status'):$('#action-status'));
+      id==='draft-request'?$('#draft-status'):id==='group-request'?$('#group-status'):$('#action-status'));
     if(!text)return;
     const attempt=++lastCopy;
     // The setup goes to both chats. A question goes only to A.
@@ -485,6 +488,7 @@ for(const button of $$('button[data-copy]')){
           id==='setup-url'&&mode==='local'?t(
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
+          id==='draft-request'?t('Paste in the chat that received both drafts.','粘贴到收过两版稿子的对话里。'):
           id==='friend-prompt'?t('Paste in your coding chat. Share only the card it gives you.','贴到你写代码的对话。把它给你的名片私下发给朋友。'):
           id==='friend-file'?t('Paste in the chat where you added your friend.','贴回添加这位好友的对话。'):
           id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
@@ -653,6 +657,7 @@ function language(){
   $('#friend-ask-status').textContent='';
   $('#friend-file-status').textContent='';
   $('#group-status').textContent='';
+  $('#draft-status').textContent='';
   $('#account-status').textContent='';
   $('#device-question-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);

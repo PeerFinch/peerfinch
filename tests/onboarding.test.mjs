@@ -805,3 +805,13 @@ test('A short first visit fits 4 KB including CRLF and a 2 KiB reader can verify
     assert.match(text,/join --online --brief[\s\S]*Never rejoin[\s\S]*Never send during setup[\s\S]*Stop here for setup/);
   }
 });
+
+test('A named group draft stays separate from chat history and task attachments', () => {
+  const guide = readFileSync('public/draft.md','utf8');
+  assert.equal(first2KiB(guide),guide);
+  for (const phrase of ['group draft GROUP','"action":"draft"','post_id','next_before','head_count','parents',
+    'never broaden','current','file_count','keep the result private','recheck current versions and group members'])
+    assert(guide.toLowerCase().includes(phrase.toLowerCase()),phrase);
+  for (const file of ['groups.md','thread.md','start.md','SKILL.md','llms.txt'])
+    assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/draft.md'),file);
+});

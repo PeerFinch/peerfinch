@@ -32,6 +32,7 @@ run(process.execPath,['tests/compat/first-handoff.mjs']);
 run(process.execPath,['tests/compat/one-answer.mjs']);
 run(process.execPath,['tests/compat/answer-by-id.mjs']);
 run(process.execPath,['tests/compat/later-after-reply.mjs']);
+run(process.execPath,['tests/compat/group-draft.mjs']);
 run(process.execPath,['tests/conversations.mjs','--en']);
 run(process.execPath,['tests/cloud.mjs','--auto']);
 console.log('\n✓ Local checks complete. No live deployment.');

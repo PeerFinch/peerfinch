@@ -122,7 +122,7 @@ try {
  assert(result.indexOf('check CODE --pin') < result.indexOf('report CODE --files'));
  const install=readFileSync('public/handoff-install.md','utf8');
  assert(Buffer.byteLength(install)<=2048);
- assert(install.includes('v0.37+ for --reply'));
+ assert(install.includes('v0.38+ for --reply'));
  assert(linked.includes('P version') && linked.includes('handoff-install.md'));
  assert(linked.includes('No has_reply_link'));
  assert(install.includes('https://peerfinch.com/handoff-local.md'));
@@ -510,6 +510,18 @@ try {
    await copyConnect();
    const remoteLink='https://peerfinch.com'+(zh?'/?lang=zh':'/')+'#devices';
    assert(readme.split('```')[0].includes(remoteLink));
+   assert(readme.split('```')[0].includes(remoteLink.replace('#devices','#next')));
+   assert.equal(await p.locator('#connect-devices').innerText(),zh?'我的另一台电脑':'My other computer');
+   assert.match(await p.locator('#connect-friend').innerText(),zh?/同事.*免注册/:/teammate.*no sign-up/);
+   await p.locator('#connect-friend').click();
+   assert.equal(p.url(),home+'#next');
+   await p.locator('#friends:not([hidden])').waitFor();
+   assert(await p.locator('#across').isHidden());
+   await p.locator('[data-copy="friend-prompt"]').click();
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),
+     (zh?'把我的 PeerFinch 好友链接给我。':'Show me my PeerFinch friend link.')+'\nhttps://peerfinch.com/friend.md');
+   await p.goBack();
+   await p.locator('#quick-connect:not([hidden])').waitFor();
    await p.locator('#connect-devices').click();
    assert.equal(p.url(),home+'#devices');
    await p.locator('#across:not([hidden])').waitFor();
@@ -1187,6 +1199,15 @@ try {
    assert.equal(await p.locator('#group-request').textContent(),groupRequest);
    assert.equal(await p.locator('#delivery-guide').getAttribute('href'),(lang==='zh'?'/zh/':'/guide/')+'find-file-version/#group');
    assert.match(await p.locator('#delivery-guide').innerText(),lang==='zh'?/简报.md/:/brief.md/);
+   await p.click('#draft-compare summary');
+   const draftPrompt=(lang==='zh'?"帮我对比 PeerFinch 群里同一份稿子的两个版本。先问我群名和完整标题，再告诉我谁改了哪里。先别发到群里。" :
+     "Help me compare two edits in a PeerFinch group. Ask which group and exact title. Show both authors and what changed from the original. Keep the draft here.")+'\nhttps://peerfinch.com/draft.md';
+   assert.equal(await p.locator('#draft-request').textContent(),draftPrompt);
+   await p.click('[data-copy="draft-request"]');
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),draftPrompt);
+   assert.match(await p.locator('#draft-status').innerText(),lang==='zh'?/两版稿子/:/both drafts/);
+   assert(await p.locator('#group-status').isHidden());
+   await p.click('#draft-compare summary');
    const groupExamples=await p.locator('#group-chat .steps').innerText();
    for(const phrase of lang==='zh'?['发布会','产品介绍.pdf','@编辑','全群','发布稿','互评一轮','合好先给我看']:
      ['Launch','launch.pdf','@Editor','Everyone sees','Release notes','Review each','Show me before posting'])assert(groupExamples.includes(phrase),phrase);

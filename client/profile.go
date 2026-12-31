@@ -929,6 +929,14 @@ func (p *Profile) readDeliveryState(e Entry) (string, error) {
 	if state != "awaiting_owner" || !p.directPair(e, "sent", m.ID, m.To, e.PeerFingerprint) {
 		return state, nil
 	}
+	return p.pendingDeliveryState(e)
+}
+
+// Call only for a saved outbound copy still awaiting its owner's decision.
+// A group copy has its own approval clock, independent of other recipients.
+func (p *Profile) pendingDeliveryState(e Entry) (string, error) {
+	const state = "awaiting_owner"
+	m := e.Message
 	var q Pending
 	if ok, err := followDirExists(filepath.Join(p.path, "pending")); err != nil || !ok ||
 		!validID.MatchString(m.ID) || approvalMetadata(p.file("pending", m.ID), &q) == nil ||

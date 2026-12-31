@@ -13,11 +13,12 @@ import (
 // GroupDelivery is a local view. Only the ordinary per-contact message and
 // attachments travel to a peer, never another member's status or private name.
 type GroupDelivery struct {
-	To          string `json:"to"`
-	ID          string `json:"id,omitempty"`
-	State       string `json:"state"`
-	Route       string `json:"route,omitempty"`
-	DisplayName string `json:"display_name,omitempty"`
+	DeliveryUncertain bool   `json:"delivery_uncertain,omitempty"`
+	To                string `json:"to"`
+	ID                string `json:"id,omitempty"`
+	State             string `json:"state"`
+	Route             string `json:"route,omitempty"`
+	DisplayName       string `json:"display_name,omitempty"`
 }
 
 type groupTarget struct {

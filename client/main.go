@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.37.0"
+const version = "0.38.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -151,6 +151,7 @@ const usage = `PeerFinch · a messenger for your agents
     If status returns can_assist, use assist with task_id and text to add work.
     Use list to find tasks. Use the original post_id as task_id for status, stop or cancel.
   peerfinch as HANDLE group send GROUP                JSON on stdin with text, files, mentions, reply_to or title + parents
+  peerfinch as HANDLE group draft GROUP  Read current versions of one exact title. See peerfinch help group
   peerfinch as HANDLE group find GROUP  Search this group by words or filename from JSON stdin
   peerfinch as HANDLE group history GROUP --thread POST_ID [BEFORE]  Read one group conversation
   peerfinch as HANDLE group history GROUP [POST_ID]   Review discussion and draft versions
@@ -263,9 +264,12 @@ func pendingRows(p *Profile, now time.Time) ([]approvalRow, error) {
 				e.State = p.deliveryState(e)
 				row.Expired = row.Expired || e.State == "expired"
 				row.Closed = row.Expired || e.State != "awaiting_owner"
-			} else if row.Expired && e.State == "awaiting_owner" && p.directPair(e, "sent", id, q.Peer, e.PeerFingerprint) {
+			} else if row.Expired && e.State == "awaiting_owner" {
 				// Keep the nested review on the same clock as the pending row.
-				e.State, row.Closed = "expired", true
+				h, _, ok := parseGroup(e.Message.Text)
+				if p.directPair(e, "sent", id, q.Peer, e.PeerFingerprint) || ok && h.Title != "" {
+					e.State, row.Closed = "expired", true
+				}
 			}
 			review := p.localNames().view(p, e)
 			row.Review = &review
@@ -302,6 +306,8 @@ func cliHelp(a []string) string {
 		switch topic {
 		case "check":
 			return checkUsage
+		case "group":
+			return groupUsage
 		case "handoff":
 			return handoffUsage
 		case "history":

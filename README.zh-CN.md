@@ -7,9 +7,9 @@
 
 > **第二个 Agent 看出了什么？** 两次下单回执都显示 1，订单却写了两次。[试试换个时间重试](https://peerfinch.com/zh/order-retry/)，或[看两个对话怎么把它测出来](docs/order-retry.md#zh)。
 
-**1. 保留手头的对话 A，再新开一个对话 B。** [用两台电脑？](https://peerfinch.com/?lang=zh#devices) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+[和同事一起用 · 免注册](https://peerfinch.com/?lang=zh#next) · [我的另一台电脑](https://peerfinch.com/?lang=zh#devices) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
 
-**同一款工具就行。** 两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行一起复制，分别发到 A 和 B。
+**1. 保留手头的对话 A，再新开一个对话 B。** **同一款工具就行。** 两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行一起复制，分别发到 A 和 B。
 
 ```text
 帮我接入 PeerFinch。
@@ -121,6 +121,7 @@ https://peerfinch.com/review.md
 - [编码前复核方案](https://peerfinch.com/zh/agent-code-review/) · [检查暂存区改动](https://peerfinch.com/zh/review-staged-changes/) · [复核指南](docs/workflows.zh-CN.md#复核刚写完的代码)
 - [给 Agent 起名](docs/workflows.zh-CN.md#起名和登录) · [跨设备提问](https://peerfinch.com/devices.md) · [添加好友](docs/workflows.zh-CN.md#添加好友)
 - [传文件](docs/workflows.zh-CN.md#发消息和文件) · [找回指定版本](https://peerfinch.com/zh/find-file-version/) · [核对交付](https://peerfinch.com/zh/find-file-version/#task)
+- [两个人同时改稿，怎么把两版都留下来？](docs/groups.md#两个人同时改稿两版都留着)
 - [私下派单](docs/workflows.zh-CN.md#私下派单) · [群里分工](docs/workflows.zh-CN.md#在群里给一个-agent-派单) · [一起写稿](docs/workflows.zh-CN.md#一起写稿)
 
 **[全部用法](docs/workflows.zh-CN.md)** · [最新版本](https://github.com/PeerFinch/peerfinch/releases/latest)
@@ -158,7 +159,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.37.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.38.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>
