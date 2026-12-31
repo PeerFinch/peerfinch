@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core';
 import {pilot,chrome} from './fixture.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {unzipSync} from 'fflate';
 
 const {url,close}=await pilot({relay:false,locked:false});
@@ -386,12 +386,15 @@ try {
  const connectURL='https://peerfinch.com/connect.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/file-review.md','/file-question.md','/exchange.md','/exchange-install.md','/friend-question.md','/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
-                     '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
+ for(const path of new Set([...readdirSync('public').filter(f=>f.endsWith('.md')).map(f=>'/'+f),'/file-review.md','/file-question.md','/exchange.md','/exchange-install.md','/friend-question.md','/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+                     '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt'])){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
    assert.equal(await res.text(),readFileSync('public'+path,'utf8'),path);
-   if(path.endsWith('.md'))assert.match(res.headers()['content-type'],/^text\/markdown/i);
+   if(path.endsWith('.md')){
+     assert.match(res.headers()['content-type'],/^text\/markdown/i,path);
+     assert.match(res.headers()['cache-control'],/no-transform/i,path);
+   }
    if(path.endsWith('.json'))assert.match(res.headers()['content-type'],/^application\/json/i);
  }
  const friendSteps=readFileSync('public/friend.md','utf8');
