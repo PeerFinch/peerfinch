@@ -61,8 +61,15 @@ function chat(home,cwd,host,pwd=cwd){
   if(host==='claude')env.CLAUDE_CODE_SESSION_ID=randomUUID();
   const run=async(args,body)=>{
     const call=exec(bin,args,{env,cwd,timeout:20000,windowsHide:true});
+    // A bad option can be rejected before the parent writes to the pipe.
+    // Never turn an input error into success or skip the refusal checks below.
+    let inputError;
+    call.child.stdin.on('error',err=>{inputError=err});
     call.child.stdin.end(typeof body==='string'?body:JSON.stringify(body));
-    const {stdout,stderr}=await call;
+    const result=await call.catch(err=>err);
+    if(inputError && !(result.code===1 && ['EPIPE','ECONNRESET'].includes(inputError.code)))throw inputError;
+    if(result instanceof Error)throw result;
+    const {stdout,stderr}=result;
     assert.equal(stderr,'');
     return JSON.parse(stdout||'null');
   };

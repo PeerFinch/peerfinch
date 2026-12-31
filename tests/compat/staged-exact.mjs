@@ -88,8 +88,12 @@ function privateOutput(text){
 const opts=({cwd,env})=>({cwd,env,timeout:30000,windowsHide:true});
 async function cli(agent,args,body,fail=false){
   const call=exec(bin,args,opts(agent));
+  // Invalid flags or an unapproved request can close stdin before our write.
+  let inputError;
+  call.child.stdin.on('error',err=>{inputError=err});
   call.child.stdin.end(typeof body==='string'?body:JSON.stringify(body));
   const result=await call.catch(e=>e);
+  if(inputError && !(fail && result.code===1 && ['EPIPE','ECONNRESET'].includes(inputError.code)))throw inputError;
   if(result instanceof Error && result.code!==1)throw result;
   const {stderr,stdout}=result;
   privateOutput(stderr);
