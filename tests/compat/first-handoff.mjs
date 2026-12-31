@@ -92,6 +92,15 @@ async function recipient(chat,peer){
   return '@'+view.local_agent.name;
 }
 
+function assertConsumed(a){
+  const consumed=a.cli('ready');
+  assert.equal(consumed.preview_status,'read',JSON.stringify({
+    active:consumed.alerts_active,mode:consumed.preview,preview:consumed.preview_status,
+    result:consumed.last_result,receiver:consumed.endpoint_running,
+    resume:consumed.alerts_resume,next:consumed.next_action,cues:cues().length
+  }));
+}
+
 async function preview(index,chat,sender,text,filenames=[]){
   const [thread,cue]=await until('cue '+index,()=>cues()[index]);
   assert.equal(thread,chat.thread);
@@ -141,7 +150,7 @@ try{
   const waitedRef=sent.reply_wait.reply.reply_ref;
   assert(waitedRef && waitedRef.startsWith('ref:'));
   // The original CLI in A consumed just this reply. It is still in history.
-  assert.equal(a.cli('ready').preview_status,'read');
+  assertConsumed(a);
   assert.equal(cues().length,1);
   assert.deepEqual(a.cli('alerts','read').messages,[]);
   assert.equal(a.run('history',toB,'--received-id',reply.id).messages[0].text,answer);
@@ -215,7 +224,7 @@ try{
   assert.equal(follow.reply_wait.reply.id,response.id);
   assert.equal(follow.reply_wait.reply.reply_to,follow.id);
   assert.equal(follow.reply_wait.reply.text,check);
-  assert.equal(a.cli('ready').preview_status,'read');
+  assertConsumed(a);
   const left=a.run('history',toB,'--thread',response.id);
   assert.equal(left.thread_count,5);
   assert.equal(left.thread_root,sent.id);

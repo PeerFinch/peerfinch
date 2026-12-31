@@ -111,7 +111,9 @@ func TestWaitPreviewSlowScan(t *testing.T) {
 			opts := alertOptions{Mode: "on", Names: "on", Preview: "text"}
 			adapter := chatAdapter{result: "queued", emit: func(_ context.Context, s string) error { cues <- s; return nil }}
 			done <- c.observeArrivals(ctx, c.state.ID, opts, target, adapter, &c.state, &idx, func() error {
-				time.Sleep(100 * time.Millisecond)
+				// A slow flush and a temporarily busy destination can push the
+				// first publication past the second poll.
+				time.Sleep(alertPoll + 120*time.Millisecond)
 				return writeJSON(filepath.Join(c.path, alertStateFile), c.state)
 			})
 		}()

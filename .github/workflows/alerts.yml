@@ -62,6 +62,10 @@ jobs:
       - name: Verify versioned attachments and safe exports
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(AlertFiles|AlertPreviewPaging|FileVersion|ReplyFiles|Export)' .
+      - name: Check Windows readers during alert status and cursor writes
+        if: runner.os == 'Windows'
+        working-directory: client
+        run: go test -mod=readonly -count=3 -v -run '^TestWaitPreviewWindowsCheckpoint$' .
       - name: Verify two isolated chats, reply matching, file bytes and name collisions
         run: node tests/compat/first-handoff.mjs
       - name: Verify one manual answer without automatic previews

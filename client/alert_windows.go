@@ -2,14 +2,39 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
+
+// Both checkpoints have a serialized writer but concurrent readers. On
+// Windows, even a read-only status probe may keep MoveFileEx from replacing
+// a file. Losing the status write stops the listener. Losing the cursor
+// write can announce an answer twice. Retry only the final rename of the
+// already synced draft, never the alert, CLI output, or delivery itself.
+func replaceAlertCheckpoint(from, to string) error {
+	err := os.Rename(from, to)
+	for _, delay := range [...]time.Duration{5, 10, 20, 40, 40, 40, 40} {
+		if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) &&
+			!errors.Is(err, windows.ERROR_ACCESS_DENIED) &&
+			!errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
+			return err
+		}
+		dst, e := os.Lstat(to)
+		if e != nil || !dst.Mode().IsRegular() || dst.Mode().Perm()&0200 == 0 {
+			return err
+		}
+		time.Sleep(delay * time.Millisecond)
+		err = os.Rename(from, to)
+	}
+	return err
+}
 
 func hideAlertWindow(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW, HideWindow: true}

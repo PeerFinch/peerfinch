@@ -178,7 +178,7 @@ const items=[
  'client/alert_preview.go','client/alert_handoff.go','client/alert_handoff_test.go',
  'client/alert_preview_test.go','client/ordinary_reply_test.go',
  'client/alert_unix.go',
- 'client/alert_windows.go',
+ 'client/alert_windows.go','client/alert_checkpoint_windows_test.go',
  'client/alerts.go',
  'client/alerts_test.go',
  'client/plugins/peerfinch/.claude-plugin/plugin.json',

@@ -67,8 +67,9 @@ func (p *Profile) commitWaitReply(ctx context.Context, before alertState, pin st
 		return
 	}
 	// An answer may beat the first scan or its durable status write. Allow
-	// one additional poll on a busy machine. Hold no locks while waiting.
-	deadline := time.Now().Add(2 * alertPoll)
+	// a slow scan and one bounded checkpoint retry on Windows. No locks
+	// are held here. A different run or an extra arrival still disqualifies it.
+	deadline := time.Now().Add(3 * alertPoll)
 	for {
 		var state alertState
 		if ctx.Err() != nil || readJSON(filepath.Join(p.path, alertStateFile), &state) != nil || state.ID != before.ID {
@@ -129,7 +130,7 @@ func (p *Profile) commitWaitReply(ctx context.Context, before alertState, pin st
 		return
 	}
 	w.cursor.Through++
-	_ = writeJSON(filepath.Join(p.path, ".alerts-seen.json"), w.cursor)
+	_ = publishJSON(filepath.Join(p.path, ".alerts-seen.json"), w.cursor, replaceAlertCheckpoint)
 }
 
 // Verify the same reference and policy exposed by the bound preview.

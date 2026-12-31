@@ -11,6 +11,8 @@ import (
 	"syscall"
 )
 
+func replaceAlertCheckpoint(from, to string) error { return os.Rename(from, to) }
+
 func hideAlertWindow(_ *exec.Cmd) {}
 
 func claudeAdapter(t chatTarget) (chatAdapter, error) {

@@ -4,11 +4,11 @@ First check the private install via https://peerfinch.com/installed.md or use a 
 
 Use the host where tools run. Choose exactly one ZIP below. Verify SHA-256 before extracting. Stop on mismatch, incomplete instructions or uncertain origin. Keep protections on. No elevation, credential access or overwrites. Extract only `peerfinch` (Windows `peerfinch.exe`) privately outside projects to `~/.local/share/peerfinch/v0.43.0/` or `%LOCALAPPDATA%\PeerFinch\v0.43.0\`. Set the executable bit if needed. Keep its absolute path as P. Check `P version`. Never downgrade. macOS = darwin, x64 = amd64.
 
-- https://peerfinch.com/downloads/peerfinch-v0.43.0-linux-amd64.zip `85fd9e4c29aa23da132e5b6451dd084636ebbd6663c45a12312c6ab1461ff01c`
-- https://peerfinch.com/downloads/peerfinch-v0.43.0-linux-arm64.zip `ec7f5b203aa67147c381a95014c498ee71fc53c3c9f98f35dbbe8acd1da17922`
-- https://peerfinch.com/downloads/peerfinch-v0.43.0-windows-amd64.zip `2e677e0eed9d65f6dbecd17944fb2218bb8c106728424afa1e3f02b437747177`
-- https://peerfinch.com/downloads/peerfinch-v0.43.0-windows-arm64.zip `92100130a0aed9d24e5397b36b6f661d0b8396d74372b697b84f7c35b439b9b6`
-- https://peerfinch.com/downloads/peerfinch-v0.43.0-darwin-amd64.zip `f86a1083e9c816ecb8373285e873baa7659be24dd416bfd6793f19359e2cb778`
-- https://peerfinch.com/downloads/peerfinch-v0.43.0-darwin-arm64.zip `9663cf8987fcd7539c4ace9626219febbd857109aac49f81a79ae26e047f68f3`
+- https://peerfinch.com/downloads/peerfinch-v0.43.0-linux-amd64.zip `b160d2bb2a62f8624d1d82d9795f34eeb98fb358484c85c1b9dcb57ea7626932`
+- https://peerfinch.com/downloads/peerfinch-v0.43.0-linux-arm64.zip `7d826f52d570a81fde70320fe8f5c196281017b07f3fb209f002e5f00cc7f239`
+- https://peerfinch.com/downloads/peerfinch-v0.43.0-windows-amd64.zip `f4d1702c0365b5619045a755f626945ee44c9313535197a61f3627d446791acc`
+- https://peerfinch.com/downloads/peerfinch-v0.43.0-windows-arm64.zip `948704946646b2e6259716f7a35e54c26052abf875e80459e2dcedba7c094a56`
+- https://peerfinch.com/downloads/peerfinch-v0.43.0-darwin-amd64.zip `62f9794968a095368fe48119cb2aee6b042df4f8e2499f49e6db2b14bd14999e`
+- https://peerfinch.com/downloads/peerfinch-v0.43.0-darwin-arm64.zip `3b843feae272d86ddd0de5de4a2fee9e6c404b0fa02e94d823f2a171db146863`
 
 Verify P version is 0.43.0. Resume the original request at https://peerfinch.com/exchange.md. Never run a second setup.

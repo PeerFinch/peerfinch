@@ -2,6 +2,7 @@
 
 ## 0.43.0 · Ask the same reviewer to check the fix
 
+- On Windows, a status check can briefly hold the file an alert listener needs to update. The listener now retries that update without repeating the message or the reply.
 - [Review a staged change](https://peerfinch.com/guide/review-staged-changes/). Get the invitation with your question. Copy only the invitation to your second chat.
 - After an answer, [recheck a fix](https://peerfinch.com/guide/review-staged-changes/#patch-repeat) with one invitation across multiple rounds. The original two identifiable chats approve the same files and scope again. A new staged version and a fresh answer are required. An old pass never applies to a changed selection.
 - Each recheck replaces the previous question and answer on this computer. Save a note first if needed. The original 24-hour limit stays in effect. You can erase the record on request. Use v0.43 or later in both chats.

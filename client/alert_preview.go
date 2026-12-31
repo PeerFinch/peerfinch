@@ -296,7 +296,7 @@ func (p *Profile) readAlerts(out io.Writer) error {
 	}
 	if count > 0 || page.AccountUpdates {
 		cursor.Through += int64(count)
-		if err := writeJSON(filepath.Join(p.path, ".alerts-seen.json"), cursor); err != nil {
+		if err := publishJSON(filepath.Join(p.path, ".alerts-seen.json"), cursor, replaceAlertCheckpoint); err != nil {
 			return err
 		}
 		if w.file != "" && count == len(ids) {

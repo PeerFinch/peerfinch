@@ -687,7 +687,7 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 			return e
 		}
 	}
-	save := func() error { return writeJSON(filepath.Join(p.path, alertStateFile), s) }
+	save := func() error { return publishJSON(filepath.Join(p.path, alertStateFile), s, replaceAlertCheckpoint) }
 	index := arrivalIndex{dir: filepath.Join(p.path, "inbox")}
 	if o.Handoff != nil {
 		if e = p.resumeArrivals(&index, o, target, &s); e != nil {
