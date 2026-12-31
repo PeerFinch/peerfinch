@@ -290,6 +290,21 @@ type taskOffer struct {
 	Actions []string `json:"actions"`
 }
 
+// A queued alert may outlive the question it reports. Read the same
+// live view as task status, without replaying a past roster or changing
+// the separate snapshot used to accept, authorize and claim work.
+func (p *Profile) previewTaskStatus(group, id string) (GroupTaskStatus, error) {
+	g, err := p.findGroup(group)
+	if err != nil {
+		return GroupTaskStatus{}, err
+	}
+	events, err := p.groupPosts(g)
+	if err != nil {
+		return GroupTaskStatus{}, err
+	}
+	return p.liveTaskView(g, id, events)
+}
+
 // Include one current, locally reconstructed status on the group's alerts
 // even when events arrive out of order. Only fresh formal assignments to
 // this member are actionable. No free text or mention can synthesize an offer.
@@ -305,7 +320,7 @@ func (p *Profile) taskOffers(items []previewItem) []taskOffer {
 		key := [2]string{r.ID, r.Task.TaskID}
 		s, ok := snapshots[key]
 		if !ok {
-			_, status, err := p.dispatchSnapshot(key[0], key[1])
+			status, err := p.previewTaskStatus(key[0], key[1])
 			if err != nil || status.Assignee == "" {
 				continue
 			}

@@ -51,11 +51,16 @@ func (p *Profile) resolveReply(peer, pin, ref string) (string, error) {
 // ID from message text or dereference a group post or a private assignment.
 // Project only metadata so looking up a parent never decodes file contents.
 func (p *Profile) directParent(folder, id, peer, pin string) bool {
+	_, ok := p.directParentDigest(folder, id, peer, pin)
+	return ok
+}
+
+func (p *Profile) directParentDigest(folder, id, peer, pin string) (string, bool) {
 	if !p.regularMessage(folder, id) {
-		return false
+		return "", false
 	}
 	row, ok := p.mailHeader(folder, id)
-	return ok && p.directPair(row, folder, id, peer, pin)
+	return row.Digest, ok && p.directPair(row, folder, id, peer, pin)
 }
 
 func (p *Profile) regularMessage(folder, id string) bool {

@@ -261,7 +261,7 @@ func (p *Profile) selectedGroupFile(g *groupState, e groupEvent, book aliasBook,
 // Only explicit local reads use this replay. The state transition,
 // alert and permission paths always use the live group.
 func (p *Profile) readTaskRecord(g *groupState, id string, events []groupEvent) (GroupTaskStatus, error) {
-	live, err := p.taskStatusFromPosts(g, id, events)
+	live, err := p.liveTaskView(g, id, events)
 	if err != nil || live.Reason != "roster_changed" || live.Assignee == "" || g.privatePeer != "" {
 		return live, err
 	}

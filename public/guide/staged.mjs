@@ -16,7 +16,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       const selection = getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = zh ? '请手动复制选中的两行。' : 'Copy the two selected lines manually.';
+      status.textContent = zh ? '请手动复制选中的文字。' : 'Copy the two selected lines manually.';
     }
   });
 }

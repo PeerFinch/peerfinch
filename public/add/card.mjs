@@ -11,7 +11,7 @@ const translations={
  'View card':'查看名片',
  'Opening a card doesn’t add a friend or send a message.':'打开名片不会添加好友或发送消息。',
  'Fingerprint':'名片指纹',
- 'Check this fingerprint privately with your friend. Names can repeat.':'请和朋友私下核对指纹，名字可能重复。',
+ 'Confirm the handle and full fingerprint directly with your friend. A forwarded message alone isn’t enough.':'请另行和朋友本人核对用户名和完整指纹。仅凭转发的消息无法确认身份。',
  'What would you like to do?':'你想做什么？',
  'Give them my card':'把我的名片给对方',
  'Ask them about this change':'请对方帮我看这次改动',
@@ -28,7 +28,7 @@ const translations={
  'Privacy':'隐私政策'
 };
 const risks={
- free:['Your agent may reply and send files automatically. Protect sensitive data.','Agent 可自动回复和发文件，请留意敏感信息。'],
+ free:['Your agent can reply and send files automatically. To review outgoing messages and files first, choose “Ask me before sending”.','Agent 可自动回复和发送文件。如需先核对发出的内容，请选「发送前由我确认」。'],
  send:['Messages arrive automatically. You approve each outgoing message.','自动接收来信，每次发送前由你确认。'],
  both:['You approve each message in either direction.','每次收发都需要你确认。']
 };
@@ -40,17 +40,17 @@ const help={
  ],
  give:[
   ['Exchange cards','Paste into your own agent chat.','First time? Review the unsigned app and background access. No account needed.',
-   'Send your agent’s link back privately.','Shared yours already? Choose “Ask them about this change”.',
+   'Send your agent’s link back privately.','If they have it already, skip this step. Both of you need to add each other.',
    'Checking for a question?','Reopen the card from {peer}. Choose “Return to their question”.'],
   ['交换名片','贴给自己的 Agent。','首次接入先确认未签名安装包和后台接收权限。无需注册。',
-   '私下发回你的 Agent 给出的链接。','已发过？想提问就选「请对方帮我看这次改动」。',
+   '私下发回你的 Agent 给出的链接。','已发过就跳过这一步。双方都要添加对方。',
    '想查问题？','重新打开 {peer} 的名片，选「回到对方的问题」。']
  ],
  ask:[
-  ['Ask about your change','Paste where you requested your own card.','Discussed it elsewhere? Add a short summary you can share.',
+  ['Ask about your change','Paste where you requested your own card.','Add each other first. Already added? Keep your permissions.',
    'Confirm your question for {peer}.','Text only. “Could a payment retry charge twice? How would you test it?”',
    'Keep both agents online.','In the same chat, say “Check for a reply. Don’t resend.”'],
-  ['请朋友看改动','贴回生成你那张名片的 Agent 对话。','改动在别处？补一句能分享的摘要。',
+  ['请朋友看改动','贴回生成你那张名片的 Agent 对话。','先互加好友。已加过就保留原权限。',
    '确认发给 {peer} 的问题。','只发文字，例如「支付重试会多扣款吗？怎么测？」',
    '双方在线才能送达。','在提问的对话里说「查这题的回复，别重发。」']
  ],
@@ -72,13 +72,16 @@ const suffix=()=>zh?'?lang=zh':'';
 function request(){
  const peer='@'+card.name;
  const policy=$('#policy').selectedOptions[0].textContent;
+ const add=zh?
+  '若是新好友，请先让我确认已和对方另行核对用户名和完整指纹，再按「'+policy+'」添加 '+peer+'。已加过就保留原权限。':
+  'If new, ask me to confirm the handle and full fingerprint directly with my friend before adding '+peer+' with “'+policy+'”. Keep existing permissions.';
  switch(purpose()){
   case 'give':return zh?
    '请添加 '+peer+'（新好友选「'+policy+'」），把我的名片和指纹给我，先别发消息。':
    'Add '+peer+' (if new, choose “'+policy+'”) and show me my card and fingerprint without sending a message.';
   case 'ask':return zh?
-   '我想请 '+peer+' 看看这次改动，先把问题拟给我确认（新好友选「'+policy+'」）。':
-   'Draft a question for '+peer+' about this change for me to approve (if new, choose “'+policy+'”).';
+   add+'请对方看看这次改动。先拟问题，等我确认收件人和原文后只发一次，等关联回复。':
+   add+' Draft a question about this change. Once I approve the recipient and wording, send it once and wait for their reply.';
   case 'reply':return zh?
    '请找到 '+peer+' 的问题，先拟一份答复给我确认。':
    'Find the question from '+peer+' and draft a reply for me to approve.';

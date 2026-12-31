@@ -196,3 +196,47 @@ func TestScopedReviewStatusSeparatesReceivers(t *testing.T) {
 		t.Fatal("regular endpoint misreported or displaced")
 	}
 }
+
+func TestReadOnlyForegroundStatusIdentifiesExactInvitation(t *testing.T) {
+	a, b := localReviewers(t)
+	first, second := reviewPair(t, a, b), reviewPair(t, a, b)
+	endpoint, err := b.endpointLock()
+	must(t, err)
+	defer endpoint.Close()
+	lease, err := b.profileLock(foregroundLock(reviewKey(first)))
+	must(t, err)
+	defer lease.Close()
+	for _, file := range []*os.File{endpoint, lease} {
+		must(t, os.Chmod(file.Name(), 0400))
+		defer os.Chmod(file.Name(), 0600)
+	}
+	if got := observeReview(t, a, first, "1"); got.ForegroundStatus != "peer_foreground" || !got.PeerForeground || got.PeerConnectorVersion != version {
+		t.Fatal("read-only observer lost the current foreground review", got.ForegroundStatus, got.PeerForeground, got.PeerConnectorVersion)
+	}
+	if got := observeReview(t, a, second, "1"); got.ForegroundStatus != "peer_busy" || got.PeerForeground {
+		t.Fatal("a different invitation looked active", got)
+	}
+}
+
+func TestForegroundObserverNeverRepresentsALiveReview(t *testing.T) {
+	a, b := localReviewers(t)
+	code := reviewPair(t, a, b)
+	key := reviewKey(code)
+	endpoint, err := b.endpointLock()
+	must(t, err)
+	defer endpoint.Close()
+	lease, err := b.profileLock(foregroundLock(key))
+	must(t, err)
+	must(t, lease.Close())
+	reader, err := os.Open(lease.Name())
+	must(t, err)
+	defer reader.Close()
+	held, err := probeHolder(reader)
+	must(t, err)
+	if held || b.foregroundHeld(key) {
+		t.Fatal("a status reader looked like a live foreground exchange")
+	}
+	if got := observeReview(t, a, code, "1"); got.ForegroundStatus != "peer_busy" || got.PeerForeground {
+		t.Fatal("a status reader displaced an unrelated receiver", got.ForegroundStatus)
+	}
+}

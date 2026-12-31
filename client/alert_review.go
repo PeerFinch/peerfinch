@@ -63,7 +63,7 @@ func (p *Profile) reviewAlerts(page *previewPage) {
 			// A damaged index cannot safely distinguish an active question
 			// from other local direct mail. Keep display and remote mail.
 			if _, local := a.find(item.From); local || a.ID == "" {
-				item.ReplyPolicy, item.ReplyRef, item.ReplyTo = "", "", ""
+				item.ReplyPolicy, item.ReplyRef, item.ReplyTo, item.file = "", "", "", nil
 			}
 			continue
 		}
@@ -73,14 +73,14 @@ func (p *Profile) reviewAlerts(page *previewPage) {
 			// question or answer back into an ordinary auto-reply.
 			if hasMarkers && validID.MatchString(id) {
 				if _, e := os.Lstat(filepath.Join(markers, id)); !os.IsNotExist(e) {
-					item.ReplyPolicy, item.ReplyRef, item.ReplyTo = "", "", ""
+					item.ReplyPolicy, item.ReplyRef, item.ReplyTo, item.file = "", "", "", nil
 				}
 			}
 			continue
 		}
 		// Never turn an ambiguous, stale or already-answered active
 		// question into an ordinary automatic reply.
-		item.ReplyPolicy, item.ReplyRef, item.ReplyTo = "", "", ""
+		item.ReplyPolicy, item.ReplyRef, item.ReplyTo, item.file = "", "", "", nil
 		if match, ok := book.Items[key]; ok && refs[match.Question] == key && p.reviewMarkersMatch(match, key) {
 			item.ReviewRef = p.alertReviewRef(a, match, *item)
 			notice = notice || item.ReviewRef != nil

@@ -424,7 +424,10 @@ type FileView struct {
 	SHA256 string `json:"sha256"`
 }
 type View struct {
-	LocalHandoff bool `json:"local_handoff,omitempty"`
+	// A bound wait or reply lookup for one exact question can match a preview.
+	ReplyRef     string `json:"reply_ref,omitempty"`
+	FollowUpTo   string `json:"follow_up_to,omitempty"`
+	LocalHandoff bool   `json:"local_handoff,omitempty"`
 	// Direct find results only. An offline device may receive a message
 	// hours after its sender recorded it. Existing timeline semantics stay put.
 	SenderCreated int64 `json:"sender_created,omitempty"`
@@ -527,11 +530,9 @@ func validate(m Message) error {
 	return nil
 }
 func (p *Profile) snapshot(files []string) ([]Attachment, error) {
-	if len(files) > 4 {
-		return nil, errors.New("at most four attachments")
-	}
-	if len(files) == 0 {
-		return nil, nil
+	items, err := parseShareItems(files)
+	if err != nil || len(items) == 0 {
+		return nil, err
 	}
 	shareDir := filepath.Join(p.path, "share")
 	before, err := os.Lstat(shareDir)
@@ -549,18 +550,15 @@ func (p *Profile) snapshot(files []string) ([]Attachment, error) {
 	}
 	ret := []Attachment{}
 	budget := int64(MaxFileBytes)
-	for _, name := range files {
-		if !safeName(name) {
-			return nil, errors.New("expected a filename inside share/")
-		}
-		st, err := folder.Lstat(name)
+	for _, item := range items {
+		st, err := folder.Lstat(item.local)
 		if err != nil || !st.Mode().IsRegular() {
 			return nil, errors.New("requires a regular file inside share/ within the size limit")
 		}
 		if st.Size() > budget {
 			return nil, errStream
 		}
-		fp, err := folder.Open(name)
+		fp, err := folder.Open(item.local)
 		if err != nil {
 			return nil, err
 		}
@@ -575,7 +573,10 @@ func (p *Profile) snapshot(files []string) ([]Attachment, error) {
 			return nil, errors.New("file changed or too large")
 		}
 		budget -= int64(len(data))
-		ret = append(ret, Attachment{Name: name, Bytes: data})
+		if item.digest != "" && hash(data) != item.digest {
+			return nil, errFileVersion
+		}
+		ret = append(ret, Attachment{Name: item.base, Bytes: data})
 	}
 	return ret, nil
 }
@@ -679,6 +680,8 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 }
 
 type messageMode struct {
+	asked                                        bool
+	follow                                       *followOrigin
 	check                                        *checkBinding
 	namedReview, foreground, replyOnce, chatSend bool
 }
@@ -687,6 +690,9 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	c, err := p.get(to)
 	if err != nil || c.Policy == Blocked || pin != "" && hash(c.Key) != pin {
 		return Entry{}, errBlocked
+	}
+	if mode.follow != nil && c.Policy != Free {
+		return Entry{}, errFollowQuestion
 	}
 	if mode.replyOnce && c.Policy != Free {
 		return Entry{}, errOnceUnavailable
@@ -737,6 +743,29 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 		if err := p.checkChatChoice(); err != nil {
 			return Entry{}, err
 		}
+	}
+	if mode.asked && p.owner != "" {
+		path, err := p.recordQuestion(entry)
+		if err != nil {
+			return Entry{}, err
+		}
+		defer func() {
+			if !committed {
+				_ = os.Remove(path)
+			}
+		}()
+	}
+	if mode.follow != nil {
+		// Publish the local edge before either sent history or the outbox.
+		path, err := p.saveFollowLink(entry, *mode.follow)
+		if err != nil {
+			return Entry{}, err
+		}
+		defer func() {
+			if !committed {
+				_ = os.Remove(path)
+			}
+		}()
 	}
 	if err = writeJSON(p.file("sent", m.ID), entry); err != nil {
 		return Entry{}, err
@@ -888,6 +917,31 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 // Report the saved review decision while the peer is still offline.
 // Reading history must not start a transfer or create an approval.
 func (p *Profile) deliveryState(e Entry) string {
+	state, _ := p.readDeliveryState(e)
+	return state
+}
+
+// Only an exact pending record can establish expiry. Keep the saved state
+// for legacy history, but let strict readers reject incomplete metadata.
+func (p *Profile) readDeliveryState(e Entry) (string, error) {
+	state := p.savedDeliveryState(e)
+	m := e.Message
+	if state != "awaiting_owner" || !p.directPair(e, "sent", m.ID, m.To, e.PeerFingerprint) {
+		return state, nil
+	}
+	var q Pending
+	if ok, err := followDirExists(filepath.Join(p.path, "pending")); err != nil || !ok ||
+		!validID.MatchString(m.ID) || approvalMetadata(p.file("pending", m.ID), &q) == nil ||
+		q.ID != m.ID || q.Peer != m.To || q.Direction != "out" || q.Digest != e.Digest || q.FirstSeen <= 0 {
+		return state, errFollowData
+	}
+	if time.Since(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour {
+		return "expired", nil
+	}
+	return state, nil
+}
+
+func (p *Profile) savedDeliveryState(e Entry) string {
 	if e.Handoff != nil && e.State != "received" {
 		return p.laterState(e)
 	}
@@ -975,21 +1029,26 @@ func (p *Profile) export(id, name, target string) error {
 	if hash(b) != e.Digest || e.Message.ID != id || validate(e.Message) != nil {
 		return errors.New("corrupt entry")
 	}
-	if e.Message.streamed() {
-		return p.exportStream(e.Message, name, target)
+	return p.writeAttachment(e.Message, name, target)
+}
+func (p *Profile) writeAttachment(m Message, name, target string) error {
+	if m.streamed() {
+		return p.exportStream(m, name, target)
 	}
-	for _, f := range e.Message.Files {
+	for _, f := range m.Files {
 		if f.Name == name {
 			dst, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 			if err != nil {
 				return err
 			}
 			_, err = dst.Write(f.Bytes)
-			ce := dst.Close()
-			if err != nil {
-				return err
+			if closeErr := dst.Close(); err == nil {
+				err = closeErr
 			}
-			return ce
+			if err != nil {
+				_ = os.Remove(target)
+			}
+			return err
 		}
 	}
 	return fmt.Errorf("attachment not found")

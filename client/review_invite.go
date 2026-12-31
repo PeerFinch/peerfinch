@@ -200,12 +200,8 @@ func (b reviewBook) add(self chatOwner, now int64, generate func() string) (stri
 
 // A read-only preview must not create an endpoint lock on either side.
 func reviewRunning(p *Profile) *bool {
-	lock, err := p.openProfileLock(endpointLockFile, os.O_RDWR)
-	if lock != nil {
-		lock.Close()
-	}
-	running := errors.Is(err, errBusy)
-	if err != nil && !running && !os.IsNotExist(err) {
+	running, err := p.receiverRunning()
+	if err != nil {
 		return nil
 	}
 	return &running
@@ -251,7 +247,12 @@ func (req reviewRequest) receiver(p *Profile) (*bool, string, bool) {
 		return running, "", false
 	}
 	release := reviewVersion(p)
-	scoped := req.key != "" && p.foregroundHeld(req.key)
+	// A read-only observer can identify the invitation without trying to
+	// take its lease. The foreground transport runs its own checks.
+	var scoped bool
+	if validHash.MatchString(req.key) {
+		scoped, _ = p.lockHeld(foregroundLock(req.key))
+	}
 	if scoped {
 		release = version
 	}

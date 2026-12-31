@@ -54,6 +54,8 @@ type GroupTaskRef struct {
 }
 
 type GroupTaskStatus struct {
+	ClarificationReply *clarificationReply `json:"clarification_reply,omitempty"`
+
 	Delivery       *groupTaskDelivery `json:"delivery,omitempty"`
 	DeliveryNotice string             `json:"delivery_notice,omitempty"`
 	pendingUpdate  *GroupDelivery

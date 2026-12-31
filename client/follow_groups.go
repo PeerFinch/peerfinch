@@ -29,31 +29,41 @@ func matchesGroupActivity(e Entry, ev groupEvent, from, to, pin string) bool {
 		h.valid(from, ev.Pin, body, len(m.Files))
 }
 
-func (p *Profile) followOwnPost(reader *verifiedMailReader, original groupEvent, sender groupMember) (bool, error) {
-	if original.Historical || original.Header.Task != nil || original.Header.Revision < sender.Since ||
+func (p *Profile) groupPostReceipt(reader *verifiedMailReader, original groupEvent, recipient groupMember) (string, error) {
+	if original.Historical || original.Header.Revision < recipient.Since ||
 		original.Author != p.self.Name || original.Pin != hash(p.card().Key) || original.InboxID != "" {
-		return false, nil
+		return "", nil
 	}
 	var id string
 	for _, d := range original.Deliveries {
-		if d.To != sender.Name {
+		if d.To != recipient.Name {
 			continue
 		}
 		if id != "" || !validID.MatchString(d.ID) {
-			return false, errFollowTask
+			return "", errFollowTask
 		}
 		id = d.ID
 	}
 	if id == "" {
-		return false, nil
+		return "", nil
 	}
 	e, ok := reader.read(p, "sent", id)
-	if !ok || !matchesGroupActivity(e, original, p.self.Name, sender.Name, sender.Pin) {
-		return false, errFollowTask
+	if !ok || !matchesGroupActivity(e, original, p.self.Name, recipient.Name, recipient.Pin) {
+		return "", errFollowTask
 	}
+	return p.deliveryState(e), nil
+}
+
+func (p *Profile) followOwnPost(reader *verifiedMailReader, original groupEvent, sender groupMember) (bool, error) {
+	// A clarification can receive ordinary group replies, even though only a
+	// formal task step can change the assignment.
+	if t := original.Header.Task; t != nil && t.Op != "clarify" {
+		return false, nil
+	}
+	state, err := p.groupPostReceipt(reader, original, sender)
 	// The original can still be waiting for its receipt. A reply is no proof
 	// of a transport acknowledgement and never changes the outgoing record.
-	return e.State == "delivered" || e.State == "awaiting_receipt" || e.State == "queued", nil
+	return state == "delivered" || state == "awaiting_receipt" || state == "queued", err
 }
 
 func (p *Profile) followGroupActivity(ctx context.Context, g *groupState, peer string, events []groupEvent, v *followResult) error {

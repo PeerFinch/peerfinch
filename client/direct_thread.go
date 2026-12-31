@@ -60,12 +60,22 @@ func (p *Profile) directThread(ctx context.Context, peer, seed, before string) (
 			parents[id] = e.Message.ReplyTo
 		}
 	}
+	links, err := p.localFollowLinks(ctx, pin, index, parents, ambiguous)
+	if err != nil {
+		return History{}, err
+	}
 	root, ids, err := threadIDs(ctx, seed, parents)
 	if err != nil {
 		return History{}, err
 	}
+	// Only a new question may still await delivery. Earlier questions and
+	// their incoming answers must have a verified, completed exchange.
+	linked := make(map[string]bool)
 	rows := make([]mailRow, 0, len(ids))
 	for id := range ids {
+		if err := ctx.Err(); err != nil {
+			return History{}, err
+		}
 		if ambiguous[id] {
 			return History{}, errThreadLookup
 		}
@@ -73,7 +83,20 @@ func (p *Profile) directThread(ctx context.Context, peer, seed, before string) (
 		if parent := parents[id]; parent != "" && index[parent].folder == row.folder {
 			return History{}, errThreadLookup
 		}
+		if answer := links[id]; answer != "" {
+			question := parents[answer]
+			if !p.validFollowLink(pin, id, answer, question, index) {
+				return History{}, errThreadLookup
+			}
+			if _, exists := linked[id]; !exists {
+				linked[id] = false
+			}
+			linked[answer], linked[question] = true, true
+		}
 		rows = append(rows, row.mailRow)
+	}
+	if len(linked) > 0 && !p.outsideReviews(ctx, linked) {
+		return History{}, errThreadLookup
 	}
 	slices.SortFunc(rows, mailRow.compare)
 	scope := "direct/" + hash(p.card().Key) + "/" + pin
@@ -85,8 +108,12 @@ func (p *Profile) directThread(ctx context.Context, peer, seed, before string) (
 		}
 	}
 	start := max(0, end-threadPageSize)
+	scopeNotice := " Only saved direct messages connected by explicit replies on this device."
+	if len(linked) > 0 {
+		scopeNotice = " This discussion includes local follow_up_to links between each new independent question and an earlier answer on this device."
+	}
 	out := History{
-		Source:     Notice + " Only saved direct messages connected by explicit replies on this device. Separate messages can exist. Order is local time, not revision order. A newer file may be a different version. Compare filenames and hashes, and confirm which copy to use. For reviews and file checks, verify the original result separately.",
+		Source:     Notice + scopeNotice + " Separate messages can exist. Order is local time, not revision order. A newer file may be a different version. Compare filenames and hashes, and confirm which copy to use. For reviews and file checks, verify the original result separately.",
 		ThreadRoot: root, ThreadCount: len(ids), Messages: make([]View, 0, end-start),
 	}
 	if start > 0 {
@@ -102,6 +129,12 @@ func (p *Profile) directThread(ctx context.Context, peer, seed, before string) (
 		}
 		e, ok := reader.loadRow(p, r)
 		parent := parents[r.id]
+		if links[r.id] != "" {
+			parent = ""
+		}
+		if completed, needed := linked[r.id]; needed && !p.followPlain(e, completed) {
+			return History{}, errThreadLookup
+		}
 		if !ok || !p.directPair(e, r.folder, r.id, peer, pin) || e.Digest != index[r.id].digest ||
 			e.Message.ReplyTo != parent || e.State == "" || r.folder == "sent" && e.State == "received" {
 			return History{}, errThreadLookup
@@ -120,6 +153,7 @@ func (p *Profile) directThread(ctx context.Context, peer, seed, before string) (
 			e.State = p.deliveryState(e)
 		}
 		v := book.view(p, e)
+		v.FollowUpTo = links[r.id]
 		if v.ReplyTo != parent {
 			return History{}, errThreadLookup
 		}

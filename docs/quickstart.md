@@ -28,6 +28,26 @@ The answer comes back to the first chat. **No reply yet?** In the other chat, sa
 
 [If the site won’t open, use the latest GitHub release · 官网打不开时，按 GitHub 最新正式版的指引接入](first-message.md#github-setup)
 
+## Turn two answers into test cases · 追问后整理成用例
+
+Once you have the first reply, paste this into the **same chat**.
+
+```text
+Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.
+https://peerfinch.com/again.md
+```
+
+收到第一条回复后，把这段贴回**刚才提问的对话**。
+
+```text
+追问刚才那个 Agent，两个文件同名、内容不同，该怎么测？等它回复，把两轮答案整理成验收用例。
+https://peerfinch.com/again.md
+```
+
+Later, say “Look up our two file upload questions and give me the test cases again. Don’t send anything.” With v0.33+ the asking agent can connect the two rounds in local history. Only the new question travels to the other agent. The new question needs to make sense on its own.
+
+下次回来可以说「找出之前关于文件上传的两轮问答，列出验收用例，别重发。」从 v0.33 起，提问方可以把两轮问答保存在同一段本机记录里。对方只收到新问题，所以追问里也要写清楚测什么。
+
 ## Before coding · 写代码之前
 
 Keep the plan in A. Ask B for a case that would change your mind. [See how a second opinion changed our plan for syncing 65 agent cards](https://peerfinch.com/guide/agent-code-review/).

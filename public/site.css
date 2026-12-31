@@ -2,6 +2,7 @@ html{scroll-padding:24px}
 /* Keep a selectable first request until the page has working controls. */
 body[data-static] :is(button[data-copy],.modes,#same,.to-desktop,.setup-head,.line-review,#local-check-link){display:none!important}
 body[data-static] #mine .composer{order:-1}
+body[data-static] #next:not(:target)~#friends,body[data-static] #next:target~#mine,body[data-static] #friends .solo{display:none}
 body:not([data-static]) #manual-review{display:none}
 #manual-request{overflow-wrap:anywhere}
 .sprites{position:absolute;width:0;height:0;overflow:hidden}
@@ -40,9 +41,9 @@ summary::marker{color:#518877;font-size:.8em}
 .composer label{display:block;font-size:14px;font-weight:650;margin-bottom:9px}
 textarea{display:block;font:inherit;font-size:17px;color:var(--ink);line-height:1.5;background:#f7f9f5;border:1px solid #bfcec5;padding:14px 16px;border-radius:13px;width:100%;resize:vertical;min-height:5em}
 textarea:focus{outline:3px solid #bfe5d8;border-color:var(--green)}
-.hint,#feedback,#friend-status,#friend-ask-status{font-size:14px;line-height:1.5;color:var(--soft);margin:17px 0 13px}
-#feedback,#friend-status,#friend-ask-status{color:var(--green);font-weight:600;margin:12px 0 0}
-#feedback:empty,#friend-status:empty,#friend-ask-status:empty{display:none}
+.hint,#feedback,#friend-status,#friend-ask-status,#friend-file-status{font-size:14px;line-height:1.5;color:var(--soft);margin:17px 0 13px}
+#feedback,#friend-status,#friend-ask-status,#friend-file-status{color:var(--green);font-weight:600;margin:12px 0 0}
+#feedback:empty,#friend-status:empty,#friend-ask-status:empty,#friend-file-status:empty{display:none}
 .role{gap:15px;border-top:1px solid #e2ebe6;padding:16px 0}
 .role b{flex:none;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;background:#d5f2e5;color:#046b56;font-size:17px}
 .role:nth-child(2) b{background:#ffe4cd;color:#994715}
@@ -175,9 +176,19 @@ footer .brand{font-size:17px;color:var(--ink)}
 #across li::before{content:counter(n);counter-increment:n;position:absolute;left:0;top:-2px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#d8f2e7;color:#00634f;font-size:14px;font-weight:700}
 #across li:nth-child(2)::before{background:#ffe7d3;color:#964217}
 .device-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:13px 21px}
-#account-status{color:var(--green);font-size:14px;margin-top:10px}
+#account-status,#device-question-status{color:var(--green);font-size:14px;margin-top:10px}
+#first-label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+#connect-devices{font-size:14px;white-space:nowrap}
+#devices{scroll-margin-top:20px}
+.remote-step{margin-top:18px;padding:16px 18px;border-radius:12px;background:#f1f7f3}
+#device-question{white-space:pre-line;overflow-wrap:anywhere;color:var(--ink);line-height:1.5;font-size:15px}
+#device-question a{font-size:14px;color:var(--green)}
+#copy-device-question{margin-top:10px}
+#device-question-status{display:block}
+#device-question-status:empty{display:none}
+.remote-step .small{margin:10px 0 0}
 #across details{margin-top:19px;padding:16px 0 0;border-top:1px solid #dbe8de;font-size:14px}
-#account-prompt{margin-top:14px;font-size:15px;line-height:1.5;user-select:all;overflow-wrap:anywhere;color:var(--soft)}
+#account-prompt{white-space:pre-line;margin-top:14px;font-size:15px;line-height:1.5;user-select:all;overflow-wrap:anywhere;color:var(--soft)}
 @media(max-width:1000px){nav{gap:15px;font-size:14px}.navside{gap:12px}}
 @media(max-width:850px){.top nav{display:none}}
 @media(max-width:540px){.navside{gap:13px;font-size:13px}.modes{margin:0 0 17px}.modes button{font-size:13px}.device-buttons{gap:11px}#across li{font-size:15px}.top .navside .get{display:flex;padding:7px 10px;font-size:12px}.top .navside .get .icon{display:none}.top .brand{gap:4px}}
@@ -249,9 +260,13 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .exchange:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#00604524 .8px,transparent 1px) 0 0/17px 17px;mask-image:linear-gradient(33deg,#0005,#000 56%,#0005)}
 .exchange figcaption{color:#396255;font-size:14px;font-weight:600;align-self:flex-start;margin:0 0 16px 2px}
 .bubble{background:#fff;max-width:min(94%,398px);border-radius:19px 19px 19px 5px;box-shadow:0 8px 19px #173e2f08,0 2px 3px #164b3514;padding:16px 22px 19px;align-self:flex-start}
-#saved-thread,#job-thread,#reply-help{align-self:stretch}
-#reply-help{font-size:14px;line-height:1.55;color:#18493e;margin:7px 0 -14px}
-#reply-help summary{padding:11px 0;min-height:44px;font-weight:650;color:var(--green);cursor:pointer;width:fit-content}
+#saved-thread,#job-thread,.next-move{align-self:stretch}
+.next-move{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 18px;justify-content:space-between}
+.next-move details[open]{flex-basis:100%}
+.next-move .bubble{max-width:100%;margin:2px 0 12px}
+#second-question a{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:400;margin-top:5px;color:var(--green)}
+.next-move{font-size:14px;line-height:1.55;color:#18493e;margin:7px 0 -14px}
+.next-move summary{padding:11px 0;min-height:44px;font-weight:650;color:var(--green);cursor:pointer;width:fit-content}
 #reply-help ol{margin:0 0 14px;padding-left:21px}
 #reply-help li+li{margin-top:6px}
 #task-guide{display:inline-block}
@@ -263,10 +278,10 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .request p{text-wrap:balance}
 .ask-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 3px}
 .ask-head strong{margin:0}
-#copy-example{display:inline-flex;align-items:center;gap:5px;color:var(--green);background:transparent;font:inherit;font-size:13px;font-weight:650;padding:6px 8px;border-radius:9px;border:0;cursor:pointer}
-#copy-example:hover,#copy-example.done{background:#e4f4ed}
-#copy-example .icon{width:15px;height:15px}
-#example-status:not(:empty){margin-top:6px;color:var(--green);font-size:13px;line-height:1.4}
+#copy-example,#copy-second{display:inline-flex;align-items:center;gap:5px;color:var(--green);background:transparent;font:inherit;font-size:13px;font-weight:650;padding:6px 8px;border-radius:9px;border:0;cursor:pointer}
+#copy-example:hover,#copy-example.done,#copy-second:hover,#copy-second.done{background:#e4f4ed}
+#copy-example .icon,#copy-second .icon{width:15px;height:15px}
+#example-status:not(:empty),#second-status:not(:empty){margin-top:6px;color:var(--green);font-size:13px;line-height:1.4}
 :lang(zh-Hans) .bubble p{line-height:1.55;letter-spacing:.005em;text-wrap:balance}
 .route{justify-content:space-between;align-self:stretch;gap:11px;margin:31px -8px}
 .agent{flex:none;display:grid;justify-items:center;gap:3px;width:108px}
@@ -294,11 +309,13 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .setup .eyebrow{display:none}
 .friend-box{margin:18px 0 12px}
 .friend-box p{font-size:16px}
-#friend-prompt,#friend-ask{white-space:pre-line}
-.ask-connected{margin:16px 0}
-.ask-connected summary{color:var(--green);font-size:16px;font-weight:650;cursor:pointer}
-.ask-connected .friend-box{margin-top:12px}
-#friend-prompt a,#friend-ask a{text-decoration:underline;text-underline-offset:3px}
+#friends .friend-box p:first-child{white-space:pre-line;user-select:all}
+.connected{margin:16px 0}
+.connected summary{color:var(--green);font-size:16px;font-weight:650;cursor:pointer}
+.connected .friend-box{margin-top:12px}
+.connected .small{color:var(--soft);line-height:1.5;font-size:15px}
+#friends .friend-box a{text-decoration:underline;text-underline-offset:3px}
+#friend-file a{font-size:clamp(13px,4vw,15px)}
 .friend-box [role=status],.examples #action-status{font-size:14px;margin-bottom:0;line-height:1.5;color:var(--green);font-weight:550}
 #group-request{white-space:pre-line;user-select:all}
 #group-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}

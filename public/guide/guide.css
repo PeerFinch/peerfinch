@@ -20,6 +20,13 @@ h1 span{display:inline-block;max-width:100%}
 .review-request a{color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .review-request+.btn{margin-top:12px}
 #review-copied:not(:empty){display:block;margin-top:8px;font-size:14px;color:var(--soft)}
+.intro details #review{scroll-margin-top:4.5rem}
+.intro .review-example{display:none;align-self:end;padding:16px 20px}
+.review-example .turn{padding-top:10px;gap:10px}
+.review-example .turn+.turn{margin-top:10px}
+.review-example .turn p{grid-column:2}
+.intro:has(details[open] #review:target) .connect-example{display:none}
+.intro:has(details[open] #review:target) .review-example{display:block}
 figure{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,2.6vw,33px);font-size:16px;line-height:1.55}
 figcaption{font-size:14px;font-weight:600;color:var(--soft);display:flex;align-items:baseline;gap:12px}
 figcaption span{padding-left:12px;border-left:1px solid var(--line);color:var(--green)}
@@ -30,6 +37,11 @@ figcaption span{padding-left:12px;border-left:1px solid var(--line);color:var(--
 .turn h2{font-size:17px;line-height:1.4;letter-spacing:-.018em;margin:5px 0 7px}
 .turn p{color:#36574f}
 .turn strong{color:var(--ink)}
+.question-title{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.question-title h2{margin:0}
+.turn-copy{border:0;background:transparent;color:#00614e;font:inherit;font-size:14px;font-weight:650;cursor:pointer;min-height:44px;padding:6px 4px}
+.turn-copy:hover{text-decoration:underline}
+#first-copied:empty{display:none}
 .turn p+p{margin-top:10px}
 section{display:grid;grid-template-columns:1fr 2.1fr;gap:clamp(32px,5vw,72px);border-top:1px solid var(--line);padding-block:clamp(36px,4vw,56px)}
 section h2{font-size:clamp(24px,2.1vw,29px);line-height:1.25}

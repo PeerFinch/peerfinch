@@ -112,6 +112,9 @@ func TestRepliesPageInvalidFilters(t *testing.T) {
 		{"history", "wang", "--replies-to", parent, ""}, {"history", "wang", "--replies-to", parent, other},
 		{"history", "wang", "--replies-to", parent, "--sent"}, {"history", "wang", "--received", parent, other},
 		{"history", "wang", "--replies-to", parent, other, other},
+		{"inbox", "wang", "--reply-files", parent}, {"history", "wang", "--reply-files"},
+		{"history", "wang", "--reply-files", ""}, {"history", "wang", "--reply-files", other},
+		{"history", "wang", "--reply-files", parent, ""}, {"history", "wang", "--reply-files", parent, other, other},
 	} {
 		var out bytes.Buffer
 		if err := a.liveProfileCommand(t.Context(), args, nil, &out); err == nil || out.Len() != 0 {
@@ -129,12 +132,16 @@ func TestRepliesPageInvalidFilters(t *testing.T) {
 		}
 	}
 	reject("inbox", map[string]any{"peer": "wang", "replies_to": parent})
+	reject("inbox", map[string]any{"peer": "wang", "replies_to": parent, "received_files": true})
+	reject("history", map[string]any{"peer": "wang", "replies_to": parent, "received_files": true, "received": true})
+	reject("history", map[string]any{"peer": "wang", "replies_to": "", "received_files": true})
 	reject("history", map[string]any{"replies_to": parent})
 	reject("history", map[string]any{"peer": "wang", "repliesTo": parent})
 	for _, raw := range []string{
 		fmt.Sprintf(`{"peer":"other","peer":"wang","replies_to":"%s"}`, parent),
 		fmt.Sprintf(`{"peer":"wang","replies_to":"%s","replies_to":"%s"}`, randomID(), parent),
 		fmt.Sprintf(`{"peer":"wang","replies_to":null,"replies_to":"%s"}`, parent),
+		fmt.Sprintf(`{"peer":"wang","replies_to":"%s","received_files":true,"received_files":true}`, parent),
 	} {
 		if invoke(t.Context(), client, "history", json.RawMessage(raw), new(History)) == nil {
 			t.Fatal("accepted duplicate query fields")
@@ -144,7 +151,7 @@ func TestRepliesPageInvalidFilters(t *testing.T) {
 		reject("history", map[string]any{"peer": "wang", "replies_to": bad})
 		reject("history", map[string]any{"peer": "wang", "replies_to": parent, "before": bad})
 	}
-	for field, v := range map[string]any{"sent": true, "received": true, "sent_id": parent, "received_id": other, "received_files": true, "sent_files": true,
+	for field, v := range map[string]any{"sent": true, "received": true, "sent_id": parent, "received_id": other, "received_files": false, "sent_files": true,
 		"reply_to": parent, "after": other, "limit": 0, "wait_seconds": 0, "mine": false, "wake": false} {
 		reject("history", map[string]any{"peer": "wang", "replies_to": parent, field: v})
 	}

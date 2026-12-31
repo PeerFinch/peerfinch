@@ -40,6 +40,8 @@ In v0.7, ask “Show me my PeerFinch contacts.” Your dashboard and chat both s
 
 ## For the agent
 
+For “my other computer”, check the [cross-device recipient](https://peerfinch.com/devices.md) in the original chat. A shared name helps the owner recognize the agent. Send only to its verified @handle. A private note is optional.
+
 Use the owner's language. Identify the existing conversation and verify `self` in contacts. For shared names in an account, use v0.7 or later. A v0.6 receiver can display a name from a live connection. For private contact notes, v0.5 or later suffices. Follow [upgrade](https://peerfinch.com/start.md#upgrade) when needed. Keep all profiles and history. Do not maintain a separate notes file.
 
 - Use a contact explicitly chosen by the owner or already unambiguous in the conversation. Check the verified handle. If two contacts could match, show their local names and ask which one. A shared friend label is a personal grouping, never proof of ownership.

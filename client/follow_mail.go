@@ -105,27 +105,29 @@ func (p *Profile) followState(e Entry) (string, error) {
 			return "", errFollowData
 		}
 	}
-	state := p.deliveryState(e)
+	state, err := p.readDeliveryState(e)
+	if err != nil {
+		return "", err
+	}
 	switch state {
 	case "cancelled", "interrupted", "expired", "delivered", "refused":
 		return state, nil
-	case "queued", "awaiting_owner", "awaiting_peer", "awaiting_receipt", "awaiting_peer_upgrade", "awaiting_storage":
+	case "queued", "awaiting_owner", "awaiting_peer", "awaiting_receipt", "awaiting_peer_upgrade", "awaiting_storage",
+		"awaiting_relay", "awaiting_relay_permission", "awaiting_relay_retry", "awaiting_relay_update", "awaiting_top_up":
 	default:
 		return "", errFollowData
 	}
 	if observed := p.checkQueueState(e); observed != "" {
 		return observed, nil
 	}
-	if state == "awaiting_owner" {
-		var q Pending
-		if readJSON(p.file("pending", id), &q) != nil || q.ID != id || q.Peer != e.Message.To || q.Direction != "out" || q.Digest != e.Digest {
-			return "", errFollowData
-		}
-		if time.Since(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour {
-			return "expired", nil
-		}
-	}
 	return state, nil
+}
+
+// Stopping retries cannot withdraw an in-flight message. Keep an independently
+// verified reply without claiming a receipt or counting an unsent draft.
+func (e Entry) canHaveFollowReplies(state string) bool {
+	return state == "delivered" || state == "awaiting_receipt" ||
+		e.State == "awaiting_receipt" && (state == "cancelled" || state == "interrupted")
 }
 
 func (r *followContact) record(e Entry, folder, state string) {
@@ -158,6 +160,10 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 	var buf mailBuffer
 	var reader verifiedMailReader
 	var endpointHint string
+	var asked questionIndex
+	if v.Questions != nil {
+		asked = make(questionIndex)
+	}
 	// Collect only the verified, in-window replies. A single pass over sent
 	// then verifies each referenced parent once, even for many replies.
 	replies := map[followLinkKey]*followLinks{}
@@ -169,6 +175,14 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 		if folder == "inbox" {
 			// Keep only the IDs actually scanned, reusing the listing.
 			changes.inbox = ids[:0]
+		} else if asked != nil {
+			exists, err := followDirExists(filepath.Join(p.path, questionFolder))
+			if err != nil {
+				return nil, errFollowData
+			}
+			if !exists {
+				asked = nil
+			}
 		}
 		for _, id := range ids {
 			if err := ctx.Err(); err != nil {
@@ -208,14 +222,20 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 			}
 			earlier := header.Message.Check == nil && header.mailRow(folder).when < v.Since
 			if earlier && (linked == nil || !files && linked.text.count == 0 || header.State != "delivered" && header.State != "awaiting_receipt") {
+				if folder == "inbox" {
+					asked.observe(header, true)
+				}
 				continue
 			}
 			e, ok := reader.read(p, folder, id)
 			if !ok || !p.directPair(e, folder, id, name, pair.pin) || e.Digest != header.Digest || e.mailRow(folder) != header.mailRow(folder) {
 				return nil, errFollowData
 			}
+			if folder == "inbox" {
+				asked.observe(e, false)
+			}
 			state := e.State
-			if !earlier {
+			if !earlier || state == "awaiting_receipt" {
 				state, err = p.followState(e)
 				if err != nil {
 					return nil, err
@@ -237,6 +257,11 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 			when := e.mailRow(folder).when
 			if !earlier {
 				pair.activity.record(e, folder, state)
+				if folder == "sent" && asked != nil {
+					if err := p.addQuestion(ctx, asked, &reader, v, e, state); err != nil {
+						return nil, err
+					}
+				}
 			}
 			if !earlier && e.Handoff != nil {
 				if err := p.addLaterRow(later, e, folder, name, state, a); err != nil {
@@ -259,7 +284,7 @@ func (p *Profile) followMail(ctx context.Context, a ownerAccount, scope string, 
 					group.text.add(e.mailRow(folder))
 				}
 			}
-			if state != "delivered" && state != "awaiting_receipt" {
+			if !e.canHaveFollowReplies(state) {
 				// A prior parent can change state between the header and
 				// the verified read. Never return it as a current delivery.
 				if earlier {

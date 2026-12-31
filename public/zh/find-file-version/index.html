@@ -73,6 +73,17 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">用两个隔离的 Agent 复现这次收发</a></p>
       </div>
     </section>
+    <section id="reply">
+      <h2>直接找回那次改稿</h2>
+      <div>
+        <p>回到提修改意见的对话。两份稿子都不用打开，就能找到对方回复的那一份。</p>
+        <p class="prompt" id="reply-request">只列出对方回复我上次修改意见时发来的文件。不确定是哪次就问我。别打开，也别发送。
+<a href="https://peerfinch.com/files.md">https://peerfinch.com/files.md</a></p>
+        <button class="btn" type="button" data-prompt="reply-request" aria-describedby="status-reply-request" hidden>复制给原对话</button>
+        <span role="status" id="status-reply-request"></span>
+        <p class="note">v0.33 起可跳过其他文件和回复正文。选好后，可以让 Agent 另存一份并核对内容是否一致。</p>
+      </div>
+    </section>
     <section id="task">
       <h2>按任务找交付稿</h2>
       <div>

@@ -348,7 +348,10 @@ func (t *transfer) receive(f frame) error {
 			return errProtocol
 		}
 		if err := t.permit(f, "in"); err != nil {
-			if errors.Is(err, errApproval) {
+			// A full review queue is temporary. Keep the original offer
+			// retryable without accepting its body or creating a decision.
+			// Foreground reviews require a saved request before reporting wait.
+			if errors.Is(err, errApproval) || t.foreground == nil && errors.Is(err, errPendingFull) {
 				return t.send(f.as("wait"))
 			}
 			return t.send(f.as("refused"))

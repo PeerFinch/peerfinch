@@ -29,9 +29,9 @@ func (in SendInput) validQuestion(data []byte, cli bool) bool {
 	peer, exact := strings.CutPrefix(in.To, "@")
 	return exact && handle.MatchString(peer) && strings.TrimSpace(in.Text) != "" &&
 		!bool(in.ReplyOnce) && in.ReplyTo == "" && in.Files == nil &&
-		fields != nil && fields.only("text", "wait_for_reply", "to") && (fields["to"] == nil) == cli &&
+		fields != nil && fields.only("text", "wait_for_reply", "to", "follow_up_to") && (fields["to"] == nil) == cli &&
 		(cli || original.To == in.To) && original.Text == in.Text &&
-		original.WaitForReply == in.WaitForReply
+		original.WaitForReply == in.WaitForReply && original.FollowUpTo == in.FollowUpTo
 }
 
 type replyWait struct {

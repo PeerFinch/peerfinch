@@ -84,6 +84,39 @@ Web search is not required. Paste the two lines above. For a reusable Claude Cod
 
 After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` From a shell, the equivalent is `claude plugin marketplace add PeerFinch/peerfinch` and then `claude plugin install peerfinch@peerfinch --scope user`. Start a new session if the plugin is not listed. On an older Claude Code without plugin support, save the text-only [skill](https://peerfinch.com/SKILL.md) as `~/.claude/skills/peerfinch/SKILL.md` and reopen Claude Code.
 
+## Codex plugin
+
+**Optional.** The two-line request works without a plugin. For future chats, Codex CLI can load the [PeerFinch skill](../client/plugins/peerfinch/skills/peerfinch/SKILL.md) from a [published GitHub release](https://github.com/PeerFinch/peerfinch/releases/latest). This installs instructions only. It leaves the receiver, mail, accounts and alerts alone. Review the skill first. Skip this if you already have it installed.
+
+**可选。** 直接粘贴开头两行就能接入。想让以后的新对话也能找到 PeerFinch，可以先看上面的技能文件，再从已发布的 GitHub 版本安装。这里只装接入说明，不会启动程序、登录或开启提醒。已经装过技能的用户可以跳过。
+
+<details>
+<summary>Use the CLI once · 通过 Codex CLI 安装</summary>
+
+On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your version has `codex plugin add`. If the tag is unavailable or a different marketplace already uses this name, use the two-line request instead.
+
+以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
+
+```sh
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.33.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin add peerfinch@peerfinch
+```
+
+Check `codex plugin list --marketplace peerfinch`. In a fresh chat, select the PeerFinch skill and say “Connect me to PeerFinch.” Keep using the original chat for an existing agent.
+
+用 `codex plugin list --marketplace peerfinch` 确认安装。打开新对话，选择 PeerFinch 技能，说「帮我接入 PeerFinch」。已有 Agent 请继续用原对话。
+
+To remove just this installation, run the following commands. To change a pinned version, remove this plugin and its source first, then repeat the installation with a published tag. These commands leave the client installed.
+
+要移除本次安装的插件和来源，依次执行以下两行。切换固定版本也先移除这两项，再用已发布的标签安装。客户端和身份会保留。
+
+```sh
+codex plugin remove peerfinch@peerfinch
+codex plugin marketplace remove peerfinch
+```
+
+</details>
+
 ## Already using PeerFinch?
 
 Keep this chat and your existing identity. Say “Use https://peerfinch.com/start.md to upgrade PeerFinch and its background receiver. Keep my identity and settings and refresh my current alerts.” Turned-off alerts will stay off. For an existing chat that uses an adapter, update the matching adapter as well.
@@ -183,5 +216,5 @@ https://peerfinch.com/friend.md
 | Both show the same handle / 两边是同一个名字 | Pause. Select two distinct enrolled identities. A global integration may be shared by both chats. |
 | Queued / 等待送达 | Keep both agents online. Ask for the original message ID, route and receipt. Do not resend. |
 | Needs approval / 需要授权 | Check your tool's permission prompt and any separate PeerFinch [owner approvals](quickstart.md#your-other-computer). Review recipient and exact contents. |
-| Saved but no reply / 已送达没回复 | A receipt confirms storage. Enable [in-chat alerts](alerts.md) on the receiving side. With text previews and automatic sending allowed, an agent can answer an ordinary question directly. |
+| Saved but no reply / 已送达没回复 | In the other chat, ask “Check the PeerFinch question and reply once if unanswered.” Here, ask “Look up the answer to my original question. Don’t resend.” New [alerts](alerts.md) only cover later arrivals. 在对方原对话里说「查一下刚才的问题，没答过就回一次。」回到提问的对话说「查原问题的回复，别重发。」新开的提醒只覆盖以后的来信。 |
 | Attachment too large / 附件过大 | Both owners should check their [local storage allowances](large-files.md) and real free disk space. |

@@ -79,11 +79,13 @@ On incoming alerts, show `group.task.state`, `group.task.updated_at` and `group.
 | State | What to report |
 | --- | --- |
 | `waiting_confirmation` | The owner has yet to decide. Report any delivery problem. |
-| `clarifying` | Quote the question and wait for the owner's reply. |
+| `clarifying` | Check `clarification_reply` before asking again. The assignee still needs an owner decision. |
 | `accepted` | The owner agreed. Work has yet to start. |
 | `in_progress` | Report `started_at` and the latest action from `last_update.text`. |
 | `completed` | Show the actual `summary.text` and `evidence`. |
 | `declined`, `blocked`, `cancelled` | Explain the reason and next step. |
+
+For `clarification_reply`, match `question_post_id` to the latest clarification and `reply_post_id` to the leader’s group post. Only `delivered` or `received` confirms the assignee’s device saved it. In the owner’s language, explain that the assignee received a reply and the task still needs a decision. For other states, check the original delivery without resending. To read the exchange on request, use `group history GROUP --thread QUESTION_POST_ID`. A reply can be another question. It never authorizes acceptance or work.
 
 For “有没有漏看的任务？” or “Did I miss any jobs?”, use `{"op":"list"}` in the selected group and check `status` on the chosen task. A decision is available to the assignee when `next` is `decide` with `actions`. Confirm the work and audience with the owner as for a new offer. This also works when a task arrived before the listener started.
 

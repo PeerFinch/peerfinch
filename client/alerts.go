@@ -24,7 +24,7 @@ const (
 	alertBacklog     = 100
 )
 
-var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read, alerts status, alerts resume or alerts off")
+var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read, alerts files FILE_REF, alerts status, alerts resume or alerts off")
 var errAlreadyAlerting = errors.New("another alert binding is already active. Check alerts status and ask the owner before changing it")
 var errNoReceiver = errors.New("this agent is offline. Start its connector before enabling alerts")
 var errAlertsStopped = errors.New("alert listener unavailable. Check alerts status and use the normal inbox")
@@ -136,11 +136,8 @@ type alertState struct {
 }
 
 func (p *Profile) alertRunning() bool {
-	lock, err := p.profileLock(alertLockFile)
-	if err == nil {
-		lock.Close()
-	}
-	return errors.Is(err, errBusy)
+	active, _ := p.lockHeld(alertLockFile)
+	return active
 }
 
 func (p *Profile) alertState() (alertState, bool) {
@@ -249,6 +246,16 @@ func (s alertState) restartArgs() []string {
 func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 1 && args[0] == "status" {
 		return p.printAlerts(out)
+	}
+	if len(args) == 2 && args[0] == "files" {
+		// A committed preview already has a control lock file. Do not
+		// create one or change any saved state for a metadata lookup.
+		control, err := p.openProfileLock(".alerts-control.lock", os.O_RDWR)
+		if err != nil {
+			return errAlertFiles
+		}
+		defer control.Close()
+		return p.alertFiles(ctx, args[1], out)
 	}
 	control, e := p.profileLock(".alerts-control.lock")
 	if e != nil {
@@ -463,16 +470,22 @@ func backgroundAlerts(ctx context.Context, name, id string, in io.Reader) error 
 // Index saved IDs only. A sender-controlled timestamp, an outgoing receipt,
 // a restart or an old file touched after startup cannot generate an alert.
 type arrivalIndex struct {
-	scanned string
-	dir     string
-	seen    map[string]bool
-	stamp   time.Time
-	sweep   time.Time
-	waiting []string
-	recheck time.Time
+	// A failed account snapshot cannot validate or discard this scan.
+	// Retain only the current batch of IDs, never their content.
+	unverified []string
+	scanned    string
+	dir        string
+	seen       map[string]bool
+	stamp      time.Time
+	sweep      time.Time
+	waiting    []string
+	recheck    time.Time
 }
 
 func (a *arrivalIndex) scan(now time.Time) ([]string, error) {
+	if len(a.unverified) > 0 {
+		return a.unverified, nil
+	}
 	stat, e := os.Stat(a.dir)
 	if e != nil || !stat.IsDir() {
 		return nil, errAlertsStopped
@@ -587,6 +600,10 @@ func (p *Profile) noticeFor(o alertOptions, ids []string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
+	return p.noticeForAccount(account, o, ids)
+}
+
+func (p *Profile) noticeForAccount(account ownerAccount, o alertOptions, ids []string) (string, bool) {
 	var first arrival
 	var mixed bool
 	var messages, files int
@@ -626,6 +643,11 @@ func (p *Profile) noticeFor(o alertOptions, ids []string) (string, bool) {
 		}{kind, label.FriendAlias, label.AgentAlias}
 		body, _ := json.Marshal(event)
 		return string(body), true
+	}
+	if o.Mode == "on" && o.Preview == "text" && o.Names == "on" && len(ids) == 1 {
+		if cue := p.groupNotice(account, ids[0], first, label, o.Lang); cue != "" {
+			return cue, true
+		}
 	}
 	return label.batchNotice(o.Lang, file, files > 1 || !file && messages > 1), true
 }
@@ -790,6 +812,11 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				return e
 			}
 			readyIDs := index.readyArrivals(p, o, ids, now)
+			if len(index.unverified) > 0 {
+				// Keep the last verified checkpoint for refresh and retry on
+				// the next poll, using current membership and permissions.
+				continue
+			}
 			if len(readyIDs) > 0 {
 				pending = append(pending, readyIDs...)
 				if !chatPreview && len(pending) > alertBacklog {
@@ -827,6 +854,13 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			if through < notified && now.Before(joinUntil) {
 				continue
 			}
+			// A CLI wait polls every 300ms. Publish the preview immediately,
+			// but give a lone direct answer one tick to be read by that wait.
+			// Only a new arrival can qualify. Never extend a pending batch.
+			if chatPreview && o.Names == "on" && len(readyIDs) == 1 && len(pending) == 1 &&
+				through == s.Arrivals-1 && p.plainWaitAnswer(pending[0]) {
+				continue
+			}
 			if adapter.prepare != nil {
 				if err := adapter.prepare(ctx); err != nil {
 					if err := deferQueue(err); err != nil {
@@ -845,7 +879,12 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				}
 			}
 			trimRead()
-			text, ready := p.noticeFor(o, pending)
+			account, e := p.members()
+			if e != nil {
+				// Keep the batch until we can recheck current permissions.
+				continue
+			}
+			text, ready := p.noticeForAccount(account, o, pending)
 			if !ready {
 				pending = nil
 				if err := clearRetry(); err != nil {

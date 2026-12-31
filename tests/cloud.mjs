@@ -6,7 +6,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {prepaid} from './prepaid.mjs';
-import {randomBytes,createHash} from 'node:crypto';
+import {randomBytes,createHash,randomUUID} from 'node:crypto';
 import {setTimeout as pause} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
@@ -31,6 +31,8 @@ function client(label) {
   const home=join(dir,label);mkdirSync(home);
   const env={HOME:home,USERPROFILE:home,APPDATA:home,XDG_CONFIG_HOME:home,PATH:process.env.PATH,
     SYSTEMROOT:process.env.SYSTEMROOT,PEERFINCH_CONNECT:service.url,PEERFINCH_ROUTE:auto?'auto':'relay',PEERFINCH_ACCOUNT_ORIGIN:origin};
+  // A stable, isolated chat binding. The test never loads a real host profile.
+  if(!published&&label==='desktop')env.CLAUDE_CODE_SESSION_ID=randomUUID();
   function cli(...args) {
     const input=typeof args.at(-1)==='object'?JSON.stringify(args.pop()):undefined;
     return new Promise((accept,reject)=>{
@@ -47,6 +49,20 @@ function client(label) {
   }
   devices.push(cli);
   return cli;
+}
+async function remoteRound(a,b,to,after,text,answer,follow_up_to){
+  const sent=await a('as','builder','send',to,{text,follow_up_to});
+  assert.deepEqual([sent.state,sent.route,sent.follow_up_to],['delivered',auto?'direct':'relay',follow_up_to]);
+  const {messages}=await b('as','review','wait','@builder','5',after);
+  // A follow-up is a standalone question on the wire. The link belongs to A.
+  assert.deepEqual(messages.map(m=>[m.id,m.from,m.text,m.reply_to,m.follow_up_to]),
+    [[sent.id,'builder',text,undefined,undefined]]);
+  const reply=await b('as','review','send','@builder',{text:answer,reply_to:messages[0].id});
+  assert.equal(reply.state,'delivered');
+  const back=await a('as','builder','history',to,'--replies-to',sent.id);
+  assert(!back.next_before);
+  assert.deepEqual(back.messages.map(m=>[m.id,m.from,m.reply_to,m.text]),[[reply.id,'review',sent.id,answer]]);
+  return {id:sent.id,received:messages[0].id,answer:back.messages[0].id};
 }
 async function openAccount(isPasskey) {
   const page=await browser.newPage({viewport:{width:1280,height:900},permissions:['clipboard-read','clipboard-write']});
@@ -91,14 +107,36 @@ async function openAccount(isPasskey) {
   assert.equal(await page.evaluate(()=>Object.keys(localStorage).length+Object.keys(sessionStorage).length),0);
   return page;
 }
-async function approve(page,cli,label,auto=false){
-  const result=await cli('account','login',label);
+// Exercise the shipped clipboard buttons. The fixture performs the subsequent
+// CLI steps and simulates the owner in Playwright, with no model or public login.
+async function checkSetup(page){
+  await page.bringToFront();
+  for(const [lang,request] of [['en','Connect this computer to my PeerFinch account.'],['zh','帮我把这台电脑接入我的 PeerFinch 账号。']]){
+    const expected=request+'\nhttps://peerfinch.com/start.md#cross-device-setup';
+    for(const [path,button] of [['/?lang='+lang+'#devices','#copy-connect'],['/account/?lang='+lang,'#copy-setup']]){
+      await page.goto(origin+path);
+      await page.waitForSelector(button);
+      // An earlier successful copy must not hide a broken second button.
+      await page.evaluate(()=>navigator.clipboard.writeText(''));
+      await page.click(button);
+      await page.waitForFunction(async()=>!!(await navigator.clipboard.readText()));
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),expected);
+    }
+  }
+  console.log('✓ English and Chinese device and account pages copy the same setup request per language');
+}
+async function approve(page,cli,label,{auto=false,pending,zh=false}={}){
+  const result=pending??await cli('account','login',label);
   assert.equal(result.status,'waiting_for_owner');
   assert(!JSON.stringify(result).includes('secret'));
   assert(!JSON.stringify(await cli('account','status')).includes('approval_url'));
   assert(result.approval_url.startsWith(origin+'/account/#link='));
-  await page.goto(result.approval_url);
+  const url=new URL(result.approval_url);
+  if(zh)url.search='?lang=zh';
+  await page.goto(url.href);
   await page.waitForSelector('#approve');
+  assert.match(result.check,/^[A-Z0-9]{6}$/);
+  if(zh)assert.equal(await page.locator('html').getAttribute('lang'),'zh-Hans');
   assert.equal(await page.locator('#label').textContent(),label);
   assert.equal(await page.locator('#check').textContent(),result.check);
   assert.equal((await cli('account','status')).status,'waiting_for_owner');
@@ -108,6 +146,7 @@ async function approve(page,cli,label,auto=false){
   else assert.equal((await cli('account','sync','--wait','10')).status,'connected');
   await page.click('#refresh');
   await page.locator('#app[aria-busy=false]').waitFor();
+  if(zh)await page.click('#lang');
 }
 async function grant(page,link,agent,policy) {
   await page.click('#tab-friends');
@@ -138,8 +177,10 @@ try{
   browser=await chromium.launch({executablePath:chrome(),headless:true});
   const first=await openAccount(true),other=await openAccount(false);
   console.log('✓ Two owners registered, signed out and signed in with a passkey and a private sign-in key');
+  if(!published)await checkSetup(first);
   const a=client('desktop'),b=client('laptop'),c=client('editor');
   const [build,review,friend]=await Promise.all([a('join','builder','--online'),b('join','review','--online'),c('join','editor','--online')]);
+  if(!published)assert.equal((await a('as','builder','remember')).name,'builder');
   const book=async(cli,who)=>cli('as',who,'contacts');
   const contacts=async(cli,who)=>(await book(cli,who)).contacts;
   const sendable=async(cli,who)=>(await contacts(cli,who)).filter(x=>x.can_message);
@@ -153,7 +194,32 @@ try{
   await rename(b,'review','Review room');
   await rename(c,'editor','Art studio');
   const match=async(cli,who,name,mode,mine)=>!!(await contacts(cli,who)).find(x=>x.name===name&&x.policy===mode&&!!x.mine===mine);
-  await approve(first,a,'Desktop',true);await approve(first,b,'Laptop');await approve(other,c,'Editor');
+  let desktopRequest,laptopRequest,approvals=0;
+  if(!published){
+    for(const cli of [a,b])assert.equal((await cli('account','status')).status,'signed_out');
+    [desktopRequest,laptopRequest]=await Promise.all([a('account','login','Desktop'),b('account','login','Laptop')]);
+    assert(desktopRequest.approval_url!==laptopRequest.approval_url);
+    first.on('request',r=>{if(r.url()===origin+'/api/account/pair/approve'&&r.method()==='POST')approvals++});
+  }
+  await approve(first,a,'Desktop',{auto:true,pending:desktopRequest});
+  if(!published){
+    assert.equal(approvals,1);
+    assert.equal((await b('account','status')).status,'waiting_for_owner');
+  }
+  await approve(first,b,'Laptop',{pending:laptopRequest,zh:!published});
+  if(!published){
+    assert.equal(approvals,2);
+    const owner=await first.locator('.hero .mail-id').textContent();
+    const linked=await Promise.all([a('account','sync'),b('account','sync')]);
+    for(const [i,handle] of ['builder','review'].entries()){
+      assert.equal(linked[i].status,'connected');
+      assert.equal('pf_'+linked[i].account,owner);
+      assert.deepEqual(linked[i].enrolled,[handle]);
+    }
+    assert.notEqual(linked[0].device,linked[1].device);
+    console.log('✓ Separate links and owner checks enrolled two distinct devices under the same displayed account');
+  }
+  await approve(other,c,'Editor');
   await until('live discovery',async()=>await match(a,'builder','review','free',true) && await match(b,'review','builder','free',true));
   assert.deepEqual(await contacts(c,'editor'),[]);
   const checkNames=async(page,values)=>{
@@ -170,6 +236,12 @@ try{
   assert.equal(laptopContact.display_name,'Review room');
   assert.equal(laptopContact.device,'Laptop');
   assert(laptopContact.can_message&&laptopContact.mine&&laptopContact.in_account&&!laptopContact.on_device);
+  if(!published){
+    const desktopContact=await entry(b,'review','builder');
+    assert.equal(desktopContact.display_name,'Build desk');
+    assert.equal(desktopContact.device,'Desktop');
+    assert(desktopContact.can_message&&desktopContact.mine&&desktopContact.in_account&&!desktopContact.on_device);
+  }
   await b('as','review','stop');
   const changed=await rename(b,'review','Page checks');
   assert.equal(changed.account_sync,'synced');
@@ -207,7 +279,66 @@ try{
   const reply=await b('as','review','send','builder',{text:'Received'});
   assert.equal(reply.state,'delivered');
   console.log('✓ Browser approval, automatic discovery, live encrypted file, exact bytes, reply and receipt');
-  if(!published)await prepaid({first,other,a,b,dir,build,code,until,auto});
+  if(!published){
+    const card=await a('ready');
+    assert.deepEqual([card.this_chat,card.self,card.endpoint_running,card.account_status],[true,'builder',true,'synced']);
+    const [major,minor]=card.connector_version.split('.').map(Number);
+    const twoRounds=major>0||minor>=33; // Released v0.32 supports neither the hint nor follow_up_to.
+    const named=(await contacts(a,'builder')).filter(x=>x.display_name==='Page checks');
+    assert.deepEqual(named.map(x=>[x.name,x.fingerprint]),[['review',review.fingerprint]]);
+    assert(named[0].mine&&named[0].can_message);
+    await assert.rejects(a('as','builder','alias','resolve','Page checks'),/no verified contact/);
+    if(twoRounds){
+      assert.equal(card.local_agent_count,0);
+      assert.equal(card.remote_agent_count,1);
+      assert(card.remote_agent);
+      assert.deepEqual(card.remote_agent,card.contacts.find(c=>c.name===named[0].name));
+      const peer=card.remote_agent;
+      assert.deepEqual([peer.name,peer.device,peer.display_name,peer.policy],['review','Laptop','Page checks','free']);
+      assert(peer.mine&&!peer.on_device&&peer.can_message);
+    }
+    const to='@'+(twoRounds?card.remote_agent:named[0]).name;
+    const original=await remoteRound(a,b,to,item.id,'What should we test before shipping?','Retry an interrupted upload.');
+
+    // Interleave a separate exchange by private alias. Its newer answer must
+    // not replace the one selected for the follow-up or enter that thread.
+    const alias='发布检查',question='Which upload test? '+randomBytes(8).toString('hex');
+    await a('as','builder','alias','set',to,'--agent',alias);
+    assert.equal((await a('as','builder','alias','resolve',alias)).fingerprint,review.fingerprint);
+    if(twoRounds)assert.equal((await a('ready')).remote_agent.display_name,alias);
+    const asked=await a('as','builder','send',alias,{text:question});
+    assert.deepEqual([asked.state,asked.route],['delivered',auto?'direct':'relay']);
+    const replies=()=>a('as','builder','history','@review','--replies-to',asked.id);
+    assert.deepEqual((await replies()).messages,[]); // Earlier unlinked “Received” is not an answer.
+    const inbox=await b('as','review','wait','@builder','5',original.received);
+    assert.deepEqual(inbox.messages.map(m=>[m.id,m.from,m.text]),[[asked.id,'builder',question]]);
+    const answer='Drop the first receipt and check the retry creates no duplicate.';
+    const answered=await b('as','review','send','@builder',{text:answer,reply_to:inbox.messages[0].id});
+    assert.deepEqual([answered.state,answered.route],['delivered',asked.route]);
+    await a('as','builder','alias','clear','@review');
+    const linked=await replies();
+    assert(!linked.next_before);
+    assert.deepEqual(linked.messages.map(m=>[m.id,m.from,m.reply_to,m.text]),[[answered.id,'review',asked.id,answer]]);
+    console.log('✓ '+asked.route+' · private alias to verified remote contact, exactly one linked answer to the original question');
+    if(twoRounds){
+      assert.equal((await a('ready')).remote_agent.display_name,named[0].display_name);
+      const follow=await remoteRound(a,b,to,inbox.messages[0].id,'How do we verify a resumed upload?','Compare the final file digest.',original.answer);
+      const thread=await a('as','builder','history',to,'--thread',original.id);
+      assert.equal(thread.thread_root,original.id);
+      assert.equal(thread.thread_count,4);
+      assert(!thread.next_before);
+      assert.deepEqual(thread.messages.map(m=>[m.id,m.from,m.reply_to,m.follow_up_to]),[
+        [original.id,'builder',undefined,undefined],[original.answer,'review',original.id,undefined],
+        [follow.id,'builder',undefined,original.answer],[follow.answer,'review',follow.id,undefined]
+      ]);
+      const otherSide=await b('as','review','history','@builder','--thread',follow.id);
+      assert.equal(otherSide.thread_root,follow.id);
+      assert.deepEqual(otherSide.messages.map(m=>m.id),[follow.id,follow.answer]);
+      assert(otherSide.messages.every(m=>!m.follow_up_to));
+      console.log('✓ '+asked.route+' · bound ready remote_agent_count=1, two linked rounds with an unrelated exchange excluded');
+    }else console.log('✓ Earlier client · verified remote handle and single linked answer');
+    await prepaid({first,other,a,b,dir,build,code,until,auto});
+  }
   await grant(first,friend.link,'builder','free');
   await until('friend grant',()=>match(a,'builder','editor','free',false));
   const saved=await b('account','directory');
@@ -253,6 +384,7 @@ try{
   await laptop.getByRole('button',{name:'Resume',exact:true}).waitFor();
   await until('online pause',async()=>(await sendable(a,'builder')).length===0 && (await contacts(b,'review')).length===0);
   assert.equal((await entry(a,'builder','review')).read_only_reason,'paused');
+  if(!published)assert.equal((await a('ready')).remote_agent,undefined);
   assert.equal((await entry(a,'builder','editor')).read_only_reason,'blocked');
   assert.equal((await entry(a,'builder','review')).display_name,'Page checks');
   await assert.rejects(a('as','builder','send','review',{text:note}));

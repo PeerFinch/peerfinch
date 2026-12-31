@@ -24,6 +24,10 @@ func detach(c *exec.Cmd) {
 }
 
 // Omit LOCKFILE_EXCLUSIVE_LOCK so simultaneous readers can probe together.
-func exclusiveHolder(f *os.File) bool {
-	return windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &windows.Overlapped{}) == windows.ERROR_LOCK_VIOLATION
+func probeHolder(f *os.File) (bool, error) {
+	err := windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &windows.Overlapped{})
+	if err == windows.ERROR_LOCK_VIOLATION {
+		return true, nil
+	}
+	return false, err
 }

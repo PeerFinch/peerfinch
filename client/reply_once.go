@@ -57,6 +57,12 @@ func (p *Profile) classifyReplies(page *previewPage, s alertState) {
 }
 
 func (p *Profile) queueSend(ctx context.Context, in SendInput, raw []byte, cli bool) (Entry, error) {
+	if in.FollowUpTo != "" {
+		if !in.validQuestion(raw, cli) {
+			return Entry{}, errFollowQuestion
+		}
+		return p.queueFollowQuestion(ctx, in)
+	}
 	if in.WaitForReply != 0 && !in.validQuestion(raw, cli) {
 		return Entry{}, errWaitQuestion
 	}
@@ -65,7 +71,7 @@ func (p *Profile) queueSend(ctx context.Context, in SendInput, raw []byte, cli b
 		if err != nil {
 			return Entry{}, err
 		}
-		return p.queueDirectMode(ctx, peer, pin, in.Text, in.Files, string(in.ReplyTo), messageMode{chatSend: true})
+		return p.queueDirectMode(ctx, peer, pin, in.Text, in.Files, string(in.ReplyTo), messageMode{chatSend: true, asked: in.WaitForReply > 0})
 	}
 	var original SendInput
 	fields := strictInputFields(raw, MaxText*6+4096, &original)

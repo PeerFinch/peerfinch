@@ -199,8 +199,12 @@ func currentChat(out io.Writer) error {
 			}
 			// in_chat_alerts is a host capability. Report the independently
 			// verified receiver and this chat's listener separately.
-			running := p.running()
+			running, err := p.receiverRunning()
+			if err != nil {
+				return err
+			}
 			result["endpoint_running"] = running
+			result["background_verified"] = p.backgroundVerified(running)
 			result["alerts_active"] = false
 			if running && bound {
 				if s, active := p.alertState(); active && s.Host == t.Host && s.Session == t.digest() {
@@ -274,14 +278,22 @@ func (labels LocalNames) notice(lang string, file bool) string {
 	return labels.batchNotice(lang, file, false)
 }
 
+func (labels LocalNames) noticeSender(lang string) string {
+	if lang == "zh" && labels.FriendAlias != "" && labels.AgentAlias != "" {
+		return labels.FriendAlias + "的" + labels.AgentAlias
+	}
+	return labels.DisplayName
+}
+
 func (labels LocalNames) batchNotice(lang string, file, multiple bool) string {
 	const prefix = "📬 PeerFinch "
-	sender := labels.DisplayName
+	sender := labels.noticeSender(lang)
 	if lang == "zh" {
-		if labels.FriendAlias != "" && labels.AgentAlias != "" {
-			sender = labels.FriendAlias + "的" + labels.AgentAlias
-		}
 		if sender != "" {
+			// Keep a name ending in 开发 distinct from the verb 发来.
+			if strings.HasSuffix(sender, "发") {
+				sender = "「" + sender + "」"
+			}
 			if multiple {
 				if file {
 					return prefix + "· " + sender + "发来新文件。"

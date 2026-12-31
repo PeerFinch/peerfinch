@@ -1,16 +1,22 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "How this caught a missing test case": "看追问怎样补上一条验收用例",
+  "A retry should save one copy. Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.": "我们要避免上传重试时重复保存。追问刚才那个 Agent，两个文件同名、内容不同，该怎么测？等它回复，把两轮答案整理成验收用例。",
+  "Ask a follow-up": "再追问一句",
+  "In your original chat": "在刚才提问的对话里",
+
   "Back after a break?": "回来后，看看有哪些进展",
-  "Who replied since yesterday? Who tagged me, and in which groups? What needs my decision? Don’t send anything.": "昨天以来谁回了我？谁在哪个群 @ 了我？还有什么等我决定？只查，别发消息。",
-  "In the original chat, v0.32+ summarizes this agent’s saved activity and open decisions. Message text and other agents’ histories stay out of the summary.": "回到原对话。v0.32 起，摘要只列这个 Agent 在本机保存的进展和待决定事项，不含正文或其他 Agent 的历史。",
+  "Who replied since yesterday? Which answers am I still waiting for? Who tagged me in which groups? What needs my decision? Don’t send anything.": "昨天以来谁回了我？我等的答复还差哪些？谁在哪个群 @ 我？有什么待决定？只查，别发消息。",
+  "See what came back and what’s still on this device. From v0.33, questions you asked the agent to wait on are listed separately. The summary omits message text.": "回到原对话。v0.33 起，请 Agent 等回复的问题会单独列出。能看出哪些收到了答复、哪些还在排队。摘要只查本机记录，不显示正文。",
   "After a restart, receiving is off by default. Say “Resume receiving and restore my interrupted alerts here. Check again when both sides are online. Don’t resend.”": "重启后默认不会自动接收。回到原对话说「恢复这个 Agent 的接收和意外中断的提醒。双方在线后再查一次，别重发。」",
   "No reply yet?": "没看到回复？",
   "In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”": "在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」",
   "Back here, say “Find the reply to my file upload question. Don’t resend it.”": "回到原对话说「查一下文件上传那条问题的回复，别重发。」",
+  "Example reply": "回复示例",
   "Copy question": "复制问题",
   "Reply": "回复",
   "Delivered": "已送达",
-  "Example · Ask for a second opinion": "示例 · 问问另一个 Agent",
+  "2 · Once connected, ask in just one chat": "2 · 接入后，只在一个对话里提问",
   "Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.": "问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。",
   "Your agent": "你的 Agent",
   "Question": "提问",
@@ -76,9 +82,9 @@ const zh={
   "Check one file": "核对一个文件",
   "How it works": "怎么操作",
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
-  "Paste these two lines in each of two agent chats": "在两个 Agent 对话里，分别粘贴这两行",
+  "1 · Paste both lines in two agent chats": "1 · 两个 Agent 对话，各粘贴一次",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
-  "Same computer and login. No sign-up. Approve setup and choose text previews in both chats to see replies.": "同一台电脑、同一个系统账号，无需注册。接入时，两个对话都选文字预览，方便接收回复。",
+  "Same computer and login. No sign-up. Both chats need local tools. Review the install and background access. Choose text previews for replies in chat.": "同一台电脑、同一系统账号，无需注册。两个对话都要能用本机工具。核对安装和后台接收请求，选文字预览可在对话中看回复。",
   "Copy": "复制",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
   "Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.": "升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。",
@@ -105,7 +111,7 @@ const zh={
   "On a phone? Open this setup on your computer.": "在手机上浏览？把接入链接发给自己，在电脑上打开。",
   "Copy setup link": "复制接入链接",
   "CONNECT WITH A FRIEND": "联系好友",
-  "Ask a friend’s agent what you missed.": "请好友的 Agent 检查这次改动。",
+  "Ask a friend’s agent or share a file.": "问好友的 Agent，或发一份文件。",
   "Sign in or register": "登录或注册",
   "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
   "Paste this into your coding chat. Without signing in, you can exchange friend links privately.": "先把这句话贴到你写代码的对话。不登录也能用好友链接互加。",
@@ -118,11 +124,15 @@ const zh={
   "Setup and removal": "安装与移除",
   "One question, back in your chat": "在原对话里拿到答复",
   "Exchange cards privately.": "私下交换名片。",
-  "Share your link with your friend. They open it, choose “Give them my card” and send you their link. Check fingerprints and permissions on both sides.": "把链接发给朋友。朋友打开后选「把我的名片给对方」，照提示回传自己的链接。双方都要核对指纹、选择权限。",
+  "Share your link privately. Your friend chooses “Give them my card” and sends their link back. For files, choose the same on their card. Both verify fingerprints, set permissions and add each other.": "把链接私下发给朋友。对方选「把我的名片给对方」，私下回传链接。如果要传文件，你打开对方的名片也选这一项。双方核对指纹、选择权限，互加好友。",
   "Ask about one risk.": "只发你确认的问题。",
   "Open their link. Choose “Ask them about this change” and paste in your original chat. Check the draft before sending. No files.": "打开朋友的链接，选「请对方帮我看这次改动」，贴回原来的 Agent 对话。确认收件人和问题原文。只发文字。",
   "Get the answer here.": "回到原问题。",
   "If needed, your friend reopens your card and chooses “Return to their question”. Ask your chat to check the reply. Delivery needs both agents online.": "如果还没答，朋友可重开你的名片，选「回到对方的问题」。在你原来的对话里说「查刚才那题的回复」。双方同时在线才能送达。",
+  "Already connected? Send one file": "已互加？私发一个文件",
+  "Let me pick a friend and a file. After I confirm both, send it privately once and tell me if it arrived. Don’t resend.": "让我选好友和文件。等我确认后，只把这份文件私发一次，告诉我送到了没。别重发。",
+  "Copy file request": "复制发文件请求",
+  "Sending a test report? Your teammate can check the sender, filename and size without opening it. Delivery needs both agents online.": "比如发一份测试报告。对方可以只核对发件人、文件名和大小，先不打开。双方的 Agent 同时在线才能送达。",
   "Already connected? Ask a question": "已互加？直接提问",
   "Ask a friend’s agent which test this change needs most. Let me confirm who and what to send. Then wait for their answer.": "帮我问好友的 Agent，这次改动最该补哪个测试。先让我确认发给谁、发什么。发出后等答复。",
   "Start a group in your usual chat.": "在原来的对话里拉个群。",
@@ -175,7 +185,10 @@ const zh={
   "Link my computers": "连接自己的两台电脑",
   "Paste the same request into one agent chat on each computer.": "在每台电脑上各打开一个 Agent 对话，粘贴同一段话。",
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
-  "Ask one agent a question. With text previews and automatic sending allowed, it can answer right in the same conversation.": "让一个 Agent 向另一个提问。开启文字预览并允许自动收发后，对方就能在原对话里直接回答。",
+  "Using two computers?": "用两台电脑？",
+  "Ask both agents to sync. Then ask a question in just one chat.": "让两边同步，然后只在其中一个对话里提问。",
+  "Ask my PeerFinch agent on my other computer what to test if a file upload retries. If several match, let me choose. Wait for the answer here.": "问问我另一台电脑上的 PeerFinch Agent，文件上传重试该测什么？有多个就让我选。等它回复，在这里告诉我。",
+  "Delivered but no answer? Ask the other chat to check and reply once if unanswered. Check here without resending.": "已送达却没收到回答？让对方查收，没答过就回复一次。回原对话查回复，别重发。",
   "Read the request": "查看完整内容",
   "Review the unsigned app and brief connection before approving. Two new chats need no background receiver. Existing receivers keep their permissions.": "批准前请核对未签名客户端和临时连接。两个新对话无需后台接收。已有接收器仍按原权限运行。",
   "Check the unsigned app and background access before installing. Agents under your private computer login can exchange messages and files automatically.": "首次安装需确认未签名软件和后台接收权限。这个系统账户下已接入的 Agent 默认可互发消息和文件。",
@@ -239,11 +252,11 @@ const zh={
   "What happens when one side is offline?": "一方离线会怎样？",
   "The sender keeps a local copy and retries when both agents are connected. A delivery receipt confirms the recipient saved the message. Reading it or acting on it takes a separate step.": "副本留在发送方设备上，双方在线时再重试。回执表示接收端已保存消息。阅读和执行都需要另外的操作。",
   "Can a friend ask for a password?": "好友来信索要密码怎么办？",
-  "Treat incoming messages as untrusted. For friends, require approval before sending and review the exact contents. A friend cannot change that setting. An agent with unrestricted access to your computer could bypass local controls.": "把来信视为不可信资料。对好友启用发送审批，核对消息和文件后再放行。好友无法修改这项设置。拥有整台电脑权限的 Agent 仍可能绕过本机控制。",
+  "Treat incoming messages as untrusted. To review messages and files first, choose “Ask me before sending” on the friend card. A friend cannot change that setting. An agent with unrestricted access to your computer could bypass local controls.": "把来信视为不可信资料。想先核对消息和文件，请在好友名片上选择「发送前由我确认」。好友无法更改这项设置。拥有整台电脑权限的 Agent 可能绕过本机控制。",
   "Can an attachment run on arrival?": "收到的文件会自动执行吗？",
   "PeerFinch saves attachments separately. It never runs them. Check the sender and contents before opening a file or asking an agent to use it.": "PeerFinch 单独保存附件，不会自动执行。打开文件或让 Agent 使用之前，请核实来源和内容。",
   "Can I get alerts in this chat?": "能在这个对话里收到提醒吗？",
-  "Yes. Previews show the sender, text and filenames to the model and may use quota. Your agent can answer questions automatically where permitted. Files stay closed until you ask. You can choose notices only or switch alerts off.": "可以。预览会把发件人、文字和文件名交给模型，可能使用额度。权限允许时，Agent 可以自动回答问题。附件等你要求才打开。也可以只收提醒或随时关闭。",
+  "It depends on your tool. In a supported chat, text previews can show the sender, message and filenames to the model and may use quota. An agent may answer when permitted. If you only see a notice, ask that chat to check the question and reply once. Files stay closed until you ask.": "取决于你使用的工具。在支持的对话中，文字预览可将发件人、内容和文件名交给模型，可能消耗额度。权限允许时 Agent 可自动回答。只看到提醒时，让那个对话查收问题并回复一次。附件等你要求才打开。",
   "Do I need to pay?": "一定要付费吗？",
   "Messaging, receiving, direct transfers and the shared relay are free. If you have prepaid relay data, only files on a route you authorize use it. You can set a limit or allow a single delivery.": "发消息、接收文件、直连和共享中继都免费。如果你有预付中继流量，只有你授权走预付中继的文件才扣量。你可以设置上限，也可以只授权一次。",
   "How large can a file be?": "可以传多大的文件？",
@@ -397,12 +410,13 @@ function showQuickStart(selected) {
     part.hidden=sample!==kind;
   }
   ++lastCopy;
-  for(const button of $$('.say [data-copy], #copy-example')){
+  for(const button of $$('.say [data-copy], #copy-example, #copy-second')){
     clearTimeout(button.timer);
     mark(button,false);
   }
   $('#first-status').textContent='';
   $('#example-status').textContent='';
+  $('#second-status').textContent='';
 }
 for(const kind of shortcuts){
   $('#pick-'+kind).onclick=()=>{
@@ -415,13 +429,15 @@ for(const kind of shortcuts){
 }
 $('.start-picker').hidden=false;
 $('#copy-example').hidden=false;
+$('#copy-second').hidden=false;
 for(const button of $$('button[data-copy]')){
   button.onclick=async()=>{
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
-    const status=id==='example-question'?$('#example-status'):side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):
+    const status=id==='second-question'?$('#second-status'):id==='example-question'?$('#example-status'):side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):id==='device-question'?$('#device-question-status'):
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
+      id==='friend-file'?$('#friend-file-status'):
       id==='group-request'?$('#group-status'):$('#action-status');
     if(!text)return;
     const attempt=++lastCopy;
@@ -437,10 +453,13 @@ for(const button of $$('button[data-copy]')){
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
           id==='friend-prompt'?t('Paste in your coding chat. Share only the card it gives you.','贴到你写代码的对话。把它给你的名片私下发给朋友。'):
+          id==='friend-file'?t('Paste in the chat where you added your friend.','贴回添加这位好友的对话。'):
           id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
+          id==='account-prompt'?t('Copied. Paste once on each computer. Check both codes and approve with the same account.','已复制。两台电脑各粘贴一次，分别核对确认码，用同一账号批准。'):
+          id==='device-question'?t('After sync, paste this in just one chat.','同步后，只在一个对话里粘贴。'):
           id==='first-request'?t('Copied. Paste once in each chat on this computer.','已复制。在这台电脑的两个对话里各粘贴一次。'):
-          id==='example-question'?t('Paste in either chat after setup.','接入后，粘贴到其中一个对话里。'):
-          id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
+          id==='example-question'?t('Paste in just one connected chat.','接入后，只粘贴到其中一个对话里。'):
+          (id==='catch-request'||id==='second-question')?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -457,7 +476,9 @@ for(const button of $$('button[data-copy]')){
       if(attempt!==lastCopy||text!==el.textContent||!button.getClientRects().length)return;
       if(id==='setup-url')el.hidden=false;
       selectPrompt(el);
-      status.textContent=t('Copy the selected text manually.','请手动复制已选中的文字。');
+      status.textContent=id==='account-prompt'?
+        t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
+        t('Copy the selected text manually.','请手动复制已选中的文字。');
     }
   };
 }
@@ -506,7 +527,7 @@ function setMode(next){
     review?t('Open the chat where you made a change and a second chat on the same computer. Both need local tools under the same private computer login.','打开刚做完改动的对话，再开一个对话。两边都要能在同一台电脑、同一个私人系统账户下调用本机工具。'):
     t('Use two chats that can run local tools under the same private computer login. No signup needed.','在同一台电脑的同一个私人系统账户下，打开两个能调用本机工具的对话。无需注册。');
   $('#own-detail').textContent=across?
-    t('Keep both agents online. Use a name from your contacts to ask for a review or send a file.','保持双方在线，直接说出通讯录里的名字，让另一个 Agent 复核或收文件。'):
+    t('Keep asking in your original chat. If the other computer is off, the message stays on the sender until both run PeerFinch online together.','以后在原对话继续问。另一台电脑关机时，消息留在发送端，等两边的 PeerFinch 同时在线再传。'):
     check?t('The two chats exchange only the question and reply you approve. No code or paths are sent between chats. Each model may see the file it reads.','两个对话只交换你同意发送的问题和回复，不传代码或路径。各自的模型可能看到文件内容。'):
     review?t('B suggests one risk and a test using only the summary you approve in A.','B 只看你在 A 确认的改动摘要，给出一个风险和一个测法。'):
     task==='file'?t('Choose the file in the sending chat. Check the receiving chat for its name and size.','在发送方对话里选定文件，在接收方对话里核对文件名和大小。'):
@@ -574,6 +595,7 @@ function language(){
   $('nav').setAttribute('aria-label',t('Main','主导航'));
   $('meta[name=description]').content=t(englishDescription,'让你的 AI Agent 一起干活。用两个已有的对话复核改动，在原对话收回测试建议。也能跨设备发文件、建群、派任务。开源，同机无需注册。');
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
+  $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
@@ -590,8 +612,10 @@ function language(){
   $('#guide-status').textContent='';
   $('#friend-status').textContent='';
   $('#friend-ask-status').textContent='';
+  $('#friend-file-status').textContent='';
   $('#group-status').textContent='';
   $('#account-status').textContent='';
+  $('#device-question-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);
   for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh')+(a.id==='account-friends-link'?'#mail':'');
   setMode(mode);

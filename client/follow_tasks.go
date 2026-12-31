@@ -13,6 +13,8 @@ import (
 // A role and a possible next step are not a grant to act. Never embed a
 // task listing: even its reason or the participant's role can be free text.
 type followTask struct {
+	ClarificationReply *clarificationReply `json:"clarification_reply,omitempty"`
+
 	Kind      string `json:"kind"`
 	Role      string `json:"role"`
 	ID        string `json:"id"`
@@ -236,6 +238,7 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 	// Partition before reducing. A busy channel should not cost one complete
 	// replay of all unrelated posts for every assignment.
 	threads := make(map[string][]groupEvent)
+	replies := make(map[string][]groupEvent)
 	for _, e := range posts {
 		if e.Historical || e.Header.Task == nil {
 			continue
@@ -243,8 +246,19 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 		key := e.Header.ReplyTo
 		if e.Header.Task.root() {
 			key = e.postID()
+		} else if g.privatePeer == "" && e.Header.Task.Op == "clarify" {
+			replies[e.postID()] = nil
 		}
 		threads[key] = append(threads[key], e)
+	}
+	// Preserve arrival order even if a reply arrived before the question.
+	// Keep unrelated conversation out of the task index.
+	if len(replies) != 0 {
+		for _, e := range posts {
+			if _, ok := replies[e.Header.ReplyTo]; ok && !e.Historical && e.Header.Task == nil {
+				replies[e.Header.ReplyTo] = append(replies[e.Header.ReplyTo], e)
+			}
+		}
 	}
 	var rows []followTask
 	for _, root := range posts {
@@ -307,6 +321,11 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 		}
 		if err != nil {
 			return nil, errFollowTask
+		}
+		if s.State == "clarifying" && s.LastUpdate != nil {
+			p.noteClarificationReply(&g, &s, replies[s.LastUpdate.PostID])
+			row.ClarificationReply = s.ClarificationReply
+			row.Updated = max(row.Updated, s.UpdatedAt)
 		}
 		if row.followStatus(s) {
 			if approval && s.ManualRetry == "" && row.Next != "wait_for_missing_updates" {
@@ -431,7 +450,10 @@ func (r *followTask) followStatus(s GroupTaskStatus) bool {
 	leader := r.Role == "leader"
 	// A reply may have reached a bystander while its copy to the leader
 	// is still queued or has failed. Never treat it as a confirmed handoff.
-	if r.Role == "assignee" {
+	// A verified reply can arrive before the question's own receipt.
+	// Show the answer without changing the original delivery record.
+	answered := s.State == "clarifying" && s.ClarificationReply != nil && s.ClarificationReply.State == "received"
+	if r.Role == "assignee" && !answered {
 		for _, reply := range []*GroupMessage{s.LastUpdate, s.Summary} {
 			if reply != nil && slices.ContainsFunc(reply.Deliveries, func(d GroupDelivery) bool { return d.To == r.Peer && d.State != "delivered" }) {
 				r.Next = "check_delivery"
@@ -460,7 +482,9 @@ func (r *followTask) followStatus(s GroupTaskStatus) bool {
 				r.Next = "check_delivery"
 			}
 		case "clarifying":
-			if leader {
+			if s.ClarificationReply != nil {
+				r.Next = s.NextAction
+			} else if leader {
 				r.Next = "answer_question"
 			}
 		case "accepted":

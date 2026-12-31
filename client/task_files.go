@@ -301,10 +301,8 @@ func (p *Profile) deliverTaskFiles(ctx context.Context, g *groupState, in Privat
 	if !in.Approved || in.Here || in.DeliveryID != "" || in.Text != "" || in.Evidence != "" || !validID.MatchString(in.TaskID) || !validID.MatchString(in.RequestID) || len(in.Files) == 0 || len(in.Files) > 4 {
 		return zero, errTaskFiles
 	}
-	for i, name := range in.Files {
-		if !safeName(name) || slices.Contains(in.Files[:i], name) {
-			return zero, errTaskFiles
-		}
+	if _, err := parseShareItems(in.Files); err != nil {
+		return zero, errTaskFiles
 	}
 	if p.running() && p.connectorVersion() != version {
 		return zero, errors.New("upgrade this agent's receiver before delivering files")
@@ -346,7 +344,8 @@ func (p *Profile) stageTaskFiles(ctx context.Context, g *groupState, in PrivateT
 	}
 	if id != "" {
 		r, request, err := p.taskFile(g, in.TaskID, id, true)
-		if err != nil || request != in.RequestID || !slices.EqualFunc(r.Files, in.Files, func(f FileView, n string) bool { return f.Name == n }) {
+		items, parseErr := parseShareItems(in.Files)
+		if err != nil || request != in.RequestID || parseErr != nil || !slices.EqualFunc(r.Files, items, matchesShareItem) {
 			return nil, false, errTaskFileRetry
 		}
 		return r, true, nil

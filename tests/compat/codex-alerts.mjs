@@ -465,6 +465,10 @@ try {
     const messages = obs.filter((x) => x.item.type === 'agentMessage');
     assert.equal(messages.at(-1).item.text, '编辑部\n演示助手\n请看新版提纲\nslides.pptx');
     const cues = obs.filter((x) => x.item.type === 'userMessage').slice(-2);
+    assert.deepEqual(cues.map((x) => x.item.content[0].text), [
+      '📬 PeerFinch · 演示助手把你加入了群聊。' + previewCue,
+      '📬 PeerFinch · 演示助手在群里发了文件。' + previewCue,
+    ]);
     assert(!JSON.stringify(cues).match(/PeerFinch Group|编辑部|请看新版提纲|slides\.pptx/));
     assert(!JSON.stringify(requests).includes('ATTACHMENT_BYTES_NEVER_PREVIEWED'));
     assert(!obs.some((x) => x.threadId === other.id));
@@ -485,6 +489,8 @@ try {
       { text: 'Only a tag', mentions: ['second'], reply_to: task_id });
     assert.equal(marker.deliveries[0].state, 'delivered');
     await until(() => turns.length === 7);
+    assert.equal(obs.filter((x) => x.item.type === 'userMessage').at(-1).item.content[0].text,
+      '📬 PeerFinch · 演示助手在群里 @了你。' + previewCue);
     assert.equal(task('second', { op: 'status', task_id }).next, 'wait');
     const count = obs.filter((x) => x.item.type === 'commandExecution').length;
     assert.equal(task('first', { op: 'contribute', task_id, text: 'Draft for the group' }).deliveries[0].state, 'delivered');

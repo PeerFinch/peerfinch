@@ -11,7 +11,7 @@ import (
 var (
 	errReceivedCursor = errors.New("use the next_before cursor from received history for this contact")
 	errReceivedLookup = errors.New("could not verify received mail for this contact")
-	errRepliesUse     = errors.New("use replies_to only on history with peer, the original sent ID and optionally next_before from the same replies")
+	errRepliesUse     = errors.New("use history PEER --replies-to or --reply-files followed by SENT_ID and optional BEFORE_ID. In MCP use peer, replies_to and optional received_files=true and before")
 	errRepliesCursor  = errors.New("use next_before from replies to this sent message and contact")
 )
 
@@ -92,12 +92,16 @@ func (p *Profile) receivedPage(peer, before string, filesOnly bool) (History, er
 	return p.incomingPage(context.Background(), peer, before, filesOnly, "")
 }
 
-// An empty or malformed reference must never fall back to the whole inbox.
 func (p *Profile) repliesPage(ctx context.Context, peer, sentID, before string) (History, error) {
+	return p.filteredRepliesPage(ctx, peer, sentID, before, false)
+}
+
+// An empty or malformed reference must never fall back to the whole inbox.
+func (p *Profile) filteredRepliesPage(ctx context.Context, peer, sentID, before string, filesOnly bool) (History, error) {
 	if !validID.MatchString(sentID) || before != "" && !validID.MatchString(before) {
 		return History{}, errRepliesUse
 	}
-	return p.incomingPage(ctx, peer, before, false, sentID)
+	return p.incomingPage(ctx, peer, before, filesOnly, sentID)
 }
 
 // Verify the body as well as the pair. A missing or damaged parent must
@@ -182,7 +186,9 @@ func (p *Profile) incomingPage(ctx context.Context, peer, before string, filesOn
 	slices.SortFunc(rows, mailRow.compare)
 	book := p.localNames()
 	out := History{Source: Notice, Messages: []View{}}
-	if sentID != "" {
+	if sentID != "" && filesOnly {
+		out.Source += " Only file metadata from saved replies linked to this sent message. Captions and text-only replies are omitted. Other files may have been sent separately. Match the sender, incoming id and filename before a separately approved export."
+	} else if sentID != "" {
 		out.Source += " Only saved replies linked to this sent message. Separate replies can exist. A later comment can also quote the question. For a short review, use review_answer_id from sent text search to identify the original answer. For a file check, ordinary comments have no verdict. Use check result to verify the current revision."
 	}
 	for i := len(rows) - 1; i >= 0; i-- {
@@ -218,6 +224,12 @@ func (p *Profile) incomingPage(ctx context.Context, peer, before string, filesOn
 			out.Source += " Could not confirm the original delivery state. Do not resend."
 		} else {
 			out.Source += " parent_delivery describes the original send only. A receipt confirms storage. A reply may arrive before the receipt."
+		}
+		if !filesOnly {
+			p.attachReplyRefs(ctx, peer, pin, sentID, &out)
+		}
+		if err := ctx.Err(); err != nil {
+			return History{}, err
 		}
 	}
 	slices.Reverse(out.Messages)

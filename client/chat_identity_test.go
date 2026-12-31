@@ -37,7 +37,7 @@ func currentFields(t *testing.T) map[string]any {
 	must(t, json.Unmarshal(out.Bytes(), &result))
 	for k := range result {
 		switch k {
-		case "host", "host_session", "can_bind_here", "in_chat_alerts", "reason", "name", "self_alias", "endpoint_running", "alerts_active", "preview":
+		case "host", "host_session", "can_bind_here", "in_chat_alerts", "reason", "name", "self_alias", "endpoint_running", "background_verified", "alerts_active", "preview":
 		default:
 			t.Fatalf("unexpected detail in current: %s", k)
 		}
@@ -134,7 +134,7 @@ func TestCurrentHostCapability(t *testing.T) {
 	if result["host_session"] != "single" || result["can_bind_here"] != true || result["name"] != nil {
 		t.Fatal("a valid session alone cannot identify an agent", result)
 	}
-	for _, key := range []string{"endpoint_running", "alerts_active", "preview"} {
+	for _, key := range []string{"endpoint_running", "background_verified", "alerts_active", "preview"} {
 		if _, exists := result[key]; exists {
 			t.Fatal("unidentified chat revealed state", key)
 		}

@@ -37,6 +37,7 @@ group_preview = preview and connector == client  # Legacy connectors predate gro
 group_name = "审稿组"
 preview_cue = "（自动预览）请用本聊天已核验的程序立即运行 `peerfinch alerts read`。"
 launch_cue = "📬 PeerFinch · 有已接单任务待启动。" + preview_cue
+direct_cue = "📬 PeerFinch · 演示助手发来一条消息。" + preview_cue
 approval = "Approve this draft task"
 task_commands = {op: "fixture-" + op for op in ("accept", "claim", "work", "begin", "complete")}
 reply_grant = "Answer the two addition questions from @first once each using only the text previews."
@@ -50,7 +51,7 @@ if preview:
     command += " --preview text"
     if group_preview:
         command = command.replace(" --from first", "")
-        cues.append("📬 PeerFinch · 演示助手发来一条消息。")
+        cues.append("📬 PeerFinch · 演示助手在群里发了一条消息。")
     cues = [cue + preview_cue for cue in cues]
 requests = []
 
@@ -94,7 +95,7 @@ class Fixture(BaseHTTPRequestHandler):
         requests.append((interactive, messages))
         text = next((s for s in cues if s in str(messages[-1])), "Receiver ready.")
         action = command if len(messages) == 1 else None
-        if preview and (text in cues or launch_cue in str(messages[-1])):
+        if preview and (text in cues or direct_cue in str(messages[-1]) or launch_cue in str(messages[-1])):
             action = read_command
         if assignment and any(part.get("text") == approval for part in messages[-1]["content"] if isinstance(part, dict)):
             action = task_commands["accept"]
@@ -358,13 +359,21 @@ subprocess.run(["peerfinch", "as", "second", "send", peer], input=json.dumps(bod
             def task(**msg):
                 return pf("as", "first", "group", "task", group_id, msg=msg)
 
+            # Claude can drop identical consecutive cues. Two ordinary posts
+            # still need a local sequence even though task alerts now differ.
+            again = pf("as", "first", "group", "send", group_id, msg={"text": "再看第四页"})
+            wait_for(lambda: group_name + "演示助手再看第四页" in visible())
+            assert cues[-1] + " #4" in str(turns()[-2][-1])
+            assert "再看第四页" not in str(turns()[-2][-1])
+            assert pages[-1]["messages"][0]["group"]["post_id"] == again["post_id"]
+
             brief = "Write a draft in the isolated project"
             offer = task(op="assign", assignee="second", text=brief)
             task_id = offer["post_id"]
             assert all(re.fullmatch(r"[0-9a-f]{32}", key) for key in (group_id, task_id))
             assignment.update(group_id=group_id, task_id=task_id)
             wait_for(lambda: "Writeadraftintheisolatedproject" in visible())
-            assert cues[-1] + " #4" in str(turns()[-2][-1])
+            assert direct_cue in str(turns()[-2][-1]) and "#5" not in str(turns()[-2][-1])
             assert pages[-1]["task_offers"] == [{**assignment, "actions": ["accept", "decline", "clarify"]}]
             assert not pages[-1].get("executions")
             assert task(op="status", task_id=task_id)["state"] == "waiting_confirmation"

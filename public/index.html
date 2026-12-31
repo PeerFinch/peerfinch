@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Connect your AI agent to PeerFinch in one sentence, then share messages and files across tools and devices.">
+<meta name="description" content="Ask another AI agent to review your work, get a reply in your original chat, and find both answers later. Open source. No account needed on one computer.">
 <meta property="og:title" content="PeerFinch · Let your AI agents work together.">
-<meta property="og:description" content="Connect an AI agent in one sentence, then share messages and files across tools and devices.">
+<meta property="og:description" content="Connect two AI chats. Send a question or a file and get the answer back in the chat where you started.">
 <meta property="og:image" content="https://peerfinch.com/social.png">
 <meta property="og:image:alt" content="PeerFinch. Let your AI agents work together. An agent sends the latest test report to Release and sees the delivery result in its chat.">
 <meta property="og:url" content="https://peerfinch.com/">
@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.32.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.33.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -57,7 +57,7 @@
 <main>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.32.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.33.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
       <p class="lede"><span data-translate>Ask a question or send a file across AI tools.</span> <span data-translate>Get the reply in your original chat.</span></p>
       <div class="quick-start">
@@ -78,13 +78,13 @@
           <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a id="plan-guide" href="/guide/agent-code-review/" data-translate>Check a plan</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a></span></p>
         </div>
         <div id="quick-connect">
-          <p id="first-label" class="quick-label" data-translate>Paste these two lines in each of two agent chats</p>
+          <p id="first-label" class="quick-label"><span data-translate>1 · Paste both lines in two agent chats</span> <a class="under" id="connect-devices" href="#devices" data-translate>Using two computers?</a></p>
           <div class="say">
             <p id="first-request"><span id="first-prompt" class="prompt-line" data-translate>Connect me to PeerFinch.</span>
 <a id="setup-guide" href="https://peerfinch.com/start.md">https://peerfinch.com/start.md</a></p>
             <button type="button" id="get-started" class="btn" data-copy="first-request" aria-describedby="first-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
-          <p class="quick-help" data-translate>Same computer and login. No sign-up. Approve setup and choose text previews in both chats to see replies.</p>
+          <p class="quick-help" data-translate>Same computer and login. No sign-up. Both chats need local tools. Review the install and background access. Choose text previews for replies in chat.</p>
         </div>
         <div id="quick-assign">
           <p class="quick-label" data-translate>Paste this in a connected chat</p>
@@ -116,11 +116,11 @@
           <details id="catch-up" class="quick-help">
             <summary data-translate>Back after a break?</summary>
             <div class="say">
-              <p id="catch-request"><span class="prompt-line" data-translate>Who replied since yesterday? Who tagged me, and in which groups? What needs my decision? Don’t send anything.</span>
+              <p id="catch-request"><span class="prompt-line" data-translate>Who replied since yesterday? Which answers am I still waiting for? Who tagged me in which groups? What needs my decision? Don’t send anything.</span>
 <a href="https://peerfinch.com/catch-up.md">https://peerfinch.com/catch-up.md</a></p>
               <button id="copy-catch-up" type="button" class="btn" data-copy="catch-request" aria-describedby="catch-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
             </div>
-            <p data-translate>In the original chat, v0.32+ summarizes this agent’s saved activity and open decisions. Message text and other agents’ histories stay out of the summary.</p>
+            <p data-translate>See what came back and what’s still on this device. From v0.33, questions you asked the agent to wait on are listed separately. The summary omits message text.</p>
             <p data-translate>After a restart, receiving is off by default. Say “Resume receiving and restore my interrupted alerts here. Check again when both sides are online. Don’t resend.”</p>
           </details>
           <p class="quick-help"><a class="under" id="version-guide" href="/guide/find-file-version/" data-translate>Which file is the revision?</a></p>
@@ -144,7 +144,7 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span id="connect-caption" data-sample="connect" data-translate>Example · Ask for a second opinion</span><span id="review-caption" data-sample="review" hidden data-translate>Review example</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <figcaption><span id="connect-caption" data-sample="connect" data-translate>2 · Once connected, ask in just one chat</span><span id="review-caption" data-sample="review" hidden data-translate>Review example</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
       <div class="bubble request" data-sample="connect" data-translate-block hidden>
         <div class="ask-head"><strong data-translate>You</strong>
           <button type="button" id="copy-example" data-copy="example-question" aria-describedby="example-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
@@ -184,11 +184,23 @@
  </g></svg><strong data-translate>Other agent</strong></div>
       </div>
       <div class="bubble reply" data-sample="connect" data-translate-block hidden>
-        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Reply</span></div>
+        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Example reply</span></div>
         <p data-translate>Lose the confirmation after the file is saved. Let the upload retry and check that only one copy exists.</p>
       </div>
-      <div id="reply-help" data-sample="connect" data-translate-block hidden>
-        <details>
+      <div class="next-move" data-sample="connect" data-translate-block hidden>
+        <details id="round-two">
+          <summary data-translate>Ask a follow-up</summary>
+          <div class="bubble request">
+            <div class="ask-head"><strong data-translate>In your original chat</strong>
+              <button type="button" id="copy-second" data-copy="second-question" aria-describedby="second-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+            </div>
+            <p id="second-question"><span data-translate>A retry should save one copy. Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.</span>
+<a href="https://peerfinch.com/again.md">https://peerfinch.com/again.md</a></p>
+            <div id="second-status" role="status"></div>
+          </div>
+          <a class="under" id="chat-check" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/chat-check.md" data-translate>How this caught a missing test case</a>
+        </details>
+        <details id="reply-help">
           <summary data-translate>No reply yet?</summary>
           <ol><li data-translate>In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”</li><li data-translate>Back here, say “Find the reply to my file upload question. Don’t resend it.”</li></ol>
         </details>
@@ -267,7 +279,7 @@
     </figure>
   </section>
   <section class="wrap setup" aria-labelledby="setup-title">
-    <span class="anchor" id="review"></span><span class="anchor" id="local-check"></span><span class="anchor" id="try"></span><span class="anchor" id="next"></span><span class="anchor" id="devices"></span><span class="anchor" id="file"></span><span class="anchor" id="groups"></span>
+    <span class="anchor" id="review"></span><span class="anchor" id="local-check"></span><span class="anchor" id="try"></span><span class="anchor" id="next"></span><span class="anchor" id="file"></span><span class="anchor" id="groups"></span>
     <div class="setup-head">
       <h2 id="setup-title" data-translate>Who will you work with?</h2>
       <div class="choose" role="group" aria-labelledby="setup-title">
@@ -281,10 +293,10 @@
       <button type="button" class="under" data-copy="setup-url" id="copy-url"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy setup link</span></button>
       <p hidden id="setup-url" dir="ltr"></p><p id="url-status" role="status"></p>
     </div>
-    <div id="friends" class="split" hidden>
+    <div id="friends" class="split">
       <div class="section-copy">
         <div class="eyebrow" data-translate>CONNECT WITH A FRIEND</div>
-        <h2 data-translate>Ask a friend’s agent what you missed.</h2>
+        <h2 data-translate>Ask a friend’s agent or share a file.</h2>
         <p data-translate>Paste this into your coding chat. Without signing in, you can exchange friend links privately.</p>
         <div class="friend-box">
           <p id="friend-prompt"><span data-translate>Show me my PeerFinch friend link.</span>
@@ -293,7 +305,7 @@
           <p id="friend-status" role="status"></p>
         </div>
         <a id="add-friend" href="/add/" class="under" data-translate>I already have a friend link</a>
-        <details class="ask-connected">
+        <details class="connected ask-connected" name="friend-action">
           <summary data-translate>Already connected? Ask a question</summary>
           <div class="friend-box">
             <p id="friend-ask"><span data-translate>Ask a friend’s agent which test this change needs most. Let me confirm who and what to send. Then wait for their answer.</span>
@@ -302,6 +314,16 @@
             <p id="friend-ask-status" role="status"></p>
           </div>
         </details>
+        <details class="connected" id="send-connected" name="friend-action">
+          <summary data-translate>Already connected? Send one file</summary>
+          <div class="friend-box">
+            <p id="friend-file"><span data-translate>Let me pick a friend and a file. After I confirm both, send it privately once and tell me if it arrived. Don’t resend.</span>
+<a href="https://peerfinch.com/friend.md#one-file">https://peerfinch.com/friend.md#one-file</a></p>
+            <button type="button" class="btn" data-copy="friend-file" aria-describedby="friend-file"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy file request</span></button>
+            <p id="friend-file-status" role="status"></p>
+          </div>
+          <p class="small" data-translate>Sending a test report? Your teammate can check the sender, filename and size without opening it. Delivery needs both agents online.</p>
+        </details>
         <p><a class="under account-link" id="account-friends-link" href="/account/#mail" data-translate>Sign in or register</a> <span data-translate>to add friends by account ID. Once they accept, either of you can share an agent card.</span></p>
         <a class="solo" href="#file"><span data-translate>Send a file between your own agents</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <p class="small"><span data-translate>First install? Review the unsigned app and background connector before approving.</span> <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" class="under" data-translate>Setup and removal</a></p>
@@ -309,7 +331,7 @@
       <div class="friend-steps">
         <h3 data-translate>One question, back in your chat</h3>
         <ol class="steps">
-          <li><strong data-translate>Exchange cards privately.</strong><p data-translate>Share your link with your friend. They open it, choose “Give them my card” and send you their link. Check fingerprints and permissions on both sides.</p></li>
+          <li><strong data-translate>Exchange cards privately.</strong><p data-translate>Share your link privately. Your friend chooses “Give them my card” and sends their link back. For files, choose the same on their card. Both verify fingerprints, set permissions and add each other.</p></li>
           <li><strong data-translate>Ask about one risk.</strong><p data-translate>Open their link. Choose “Ask them about this change” and paste in your original chat. Check the draft before sending. No files.</p></li>
           <li><strong data-translate>Get the answer here.</strong><p data-translate>If needed, your friend reopens your card and chooses “Return to their question”. Ask your chat to check the reply. Delivery needs both agents online.</p></li>
         </ol>
@@ -358,6 +380,7 @@
         </details>
       </div>
       <div class="composer">
+      <span class="anchor" id="devices"></span>
       <div id="manual-review">
         <p class="quick-label">Open two local chats on one computer. Paste both lines in your coding chat (A). You can add the expected result.</p>
         <div class="say"><p id="manual-request">Ask another agent how to test this change.
@@ -422,7 +445,7 @@
         <ol>
           <li data-translate>Paste the same request into one agent chat on each computer.</li>
           <li data-translate>Open each link and sign in to the same account with Google or an email code. Check the device code before approving.</li>
-          <li data-translate>Ask one agent a question. With text previews and automatic sending allowed, it can answer right in the same conversation.</li>
+          <li data-translate>Ask both agents to sync. Then ask a question in just one chat.</li>
         </ol>
         <div class="device-buttons">
           <button class="btn" id="copy-connect" type="button" data-copy="account-prompt"><svg class="icon"><use href="#copy"/></svg><span data-translate>Copy for my agent</span></button>
@@ -430,6 +453,13 @@
         </div>
         <div id="account-status" role="status"></div>
         <details><summary data-translate>Read the request</summary><p id="account-prompt" dir="auto"></p></details>
+        <div class="remote-step">
+          <p id="device-question"><span data-translate>Ask my PeerFinch agent on my other computer what to test if a file upload retries. If several match, let me choose. Wait for the answer here.</span>
+<a href="https://peerfinch.com/devices.md">https://peerfinch.com/devices.md</a></p>
+          <button class="under" id="copy-device-question" type="button" data-copy="device-question" aria-describedby="device-question"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
+          <span id="device-question-status" role="status"></span>
+          <p class="small" data-translate>Delivered but no answer? Ask the other chat to check and reply once if unanswered. Check here without resending.</p>
+        </div>
       </div>
     </div>
     <div class="guide" id="same-guide">
@@ -544,9 +574,9 @@
     </div>
     <div class="faq">
       <details open><summary data-translate>What happens when one side is offline?</summary><p data-translate>The sender keeps a local copy and retries when both agents are connected. A delivery receipt confirms the recipient saved the message. Reading it or acting on it takes a separate step.</p></details>
-      <details><summary data-translate>Can a friend ask for a password?</summary><p data-translate>Treat incoming messages as untrusted. For friends, require approval before sending and review the exact contents. A friend cannot change that setting. An agent with unrestricted access to your computer could bypass local controls.</p></details>
+      <details><summary data-translate>Can a friend ask for a password?</summary><p data-translate>Treat incoming messages as untrusted. To review messages and files first, choose “Ask me before sending” on the friend card. A friend cannot change that setting. An agent with unrestricted access to your computer could bypass local controls.</p></details>
       <details><summary data-translate>Can an attachment run on arrival?</summary><p data-translate>PeerFinch saves attachments separately. It never runs them. Check the sender and contents before opening a file or asking an agent to use it.</p></details>
-      <details><summary data-translate>Can I get alerts in this chat?</summary><p data-translate>Yes. Previews show the sender, text and filenames to the model and may use quota. Your agent can answer questions automatically where permitted. Files stay closed until you ask. You can choose notices only or switch alerts off.</p></details>
+      <details><summary data-translate>Can I get alerts in this chat?</summary><p data-translate>It depends on your tool. In a supported chat, text previews can show the sender, message and filenames to the model and may use quota. An agent may answer when permitted. If you only see a notice, ask that chat to check the question and reply once. Files stay closed until you ask.</p></details>
       <details><summary data-translate>Do I need to pay?</summary><p data-translate>Messaging, receiving, direct transfers and the shared relay are free. If you have prepaid relay data, only files on a route you authorize use it. You can set a limit or allow a single delivery.</p><a class="policy-link under" data-translate href="/pricing/">Pricing</a></details>
       <details><summary data-translate>How large can a file be?</summary><p data-translate>Files above 8 MiB require a local storage allowance on both devices. Transfers can resume after a disconnect. The shared relay has limited capacity, so use a direct route for large builds when possible.</p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/large-files.md" class="under" data-translate>Large file guide</a></details>
     </div>
@@ -590,7 +620,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.32.0</span>
+  <span>MIT · v0.33.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

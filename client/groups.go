@@ -34,7 +34,7 @@ type GroupInput struct {
 	Thread   messageRef      `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Check unfiltered history for draft heads."`
 	Text     string          `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
 	Mentions []string        `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
-	Files    []string        `json:"files,omitempty" jsonschema:"Up to four filenames from share, at most 8 MiB total."`
+	Files    []string        `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
 	ReplyTo  string          `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
 	Title    string          `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
 	Parents  []string        `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`

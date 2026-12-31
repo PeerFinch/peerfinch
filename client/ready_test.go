@@ -16,6 +16,9 @@ func readReady(t *testing.T, args ...string) readyStatus {
 	must(t, selectAgent(t.Context(), args, nil, &out))
 	var got readyStatus
 	must(t, json.Unmarshal(out.Bytes(), &got))
+	if bytes.Contains(out.Bytes(), []byte(`"receiver_notice":`)) != (got.ThisChat && !got.EndpointRunning) {
+		t.Fatal("receiver notice outside its expected scope", got)
+	}
 	for _, s := range []string{testChatID, "profile", "fingerprint", "share_directory", "pin", "session_hash", "peerfinch.com/add", "private-message", "untrusted content"} {
 		if strings.Contains(out.String(), s) {
 			t.Fatalf("unexpected %q in ready", s)
@@ -187,5 +190,107 @@ func TestReadyShowsPartialDirectoryAndRealAvailability(t *testing.T) {
 	got := row(peers...)
 	if !got.More || len(got.Contacts) != readyLimit || got.Contacts[0].Name != "my-agent" || got.Contacts[1].Name != "friend" || got.ConnectedCount != 2 || got.ContactCount != len(peers) {
 		t.Fatal(got)
+	}
+}
+
+func TestReadyStoppedReceiverNotice(t *testing.T) {
+	target := identityChat(t)
+	p := newOwned(t, "writer")
+	_ = newOwned(t, "editor")
+	if got := readReady(t, "as", "writer", "ready"); got.ThisChat || got.ReceiverNotice != "" {
+		t.Fatal("unbound chat received restart guidance", got)
+	}
+	must(t, target.remember(p))
+	got := readReady(t, "ready")
+	for _, term := range []string{"saved history", "Never resend", "verify the @handle", "wait_for_reply", "temporary receiver", "start_receiver only if asked"} {
+		if !strings.Contains(got.ReceiverNotice, term) {
+			t.Fatalf("missing %q in %q", term, got.ReceiverNotice)
+		}
+	}
+	if got.Next != "start_receiver" || got.EndpointRunning || got.AlertsActive || got.LocalAgentCount != 1 ||
+		got.LocalAgent != nil || got.RemoteAgent != nil || p.running() || len(names(filepath.Join(p.path, "sent"))) != 0 {
+		t.Fatal("notice changed readiness, chose a peer or sent mail", got)
+	}
+	lock, err := p.endpointLock()
+	must(t, err)
+	defer lock.Close()
+	defer p.markVersion()()
+	if got := readReady(t, "ready"); !got.EndpointRunning || got.LocalAgent == nil || got.ReceiverNotice != "" {
+		t.Fatal("running receiver still reported stopped", got)
+	}
+}
+
+func TestChatStatusDoesNotCreateReceiverLocks(t *testing.T) {
+	target := identityChat(t)
+	a := newOwned(t, "writer")
+	must(t, target.saveIdentity(a))
+	lock := filepath.Join(a.path, endpointLockFile)
+	if _, err := os.Lstat(lock); !os.IsNotExist(err) {
+		t.Fatal("fixture created a receiver")
+	}
+	if currentFields(t)["endpoint_running"] != false || readReady(t, "ready").EndpointRunning {
+		t.Fatal("a new identity has no running receiver")
+	}
+	must(t, a.describe(&bytes.Buffer{}))
+	if _, err := os.Lstat(lock); !os.IsNotExist(err) {
+		t.Fatal("a status check created a lock file")
+	}
+}
+
+func TestReadOnlyChatSeesReceiverAndAlerts(t *testing.T) {
+	useHome(t)
+	a := newOwned(t, "writer")
+	bindTaskChat(t, a, testChatID)
+	for _, name := range []string{endpointLockFile, alertLockFile} {
+		path := filepath.Join(a.path, name)
+		must(t, os.Chmod(path, 0400))
+		t.Cleanup(func() { _ = os.Chmod(path, 0600) })
+	}
+	c := currentFields(t)
+	if c["endpoint_running"] != true || c["alerts_active"] != true {
+		t.Fatal("a read-only observer lost an active connection", c)
+	}
+	if got := readReady(t, "ready"); !got.EndpointRunning || !got.AlertsActive || got.ConnectorVersion != version || got.Next == "start_receiver" {
+		t.Fatal("a read-only observer suggested a restart", got)
+	}
+	if active := reviewRunning(a); active == nil || !*active {
+		t.Fatal("history lost the active receiver")
+	}
+}
+
+func TestReceiverCheckDistinguishesReadersAndUnknown(t *testing.T) {
+	target := identityChat(t)
+	a := newOwned(t, "writer")
+	must(t, target.saveIdentity(a))
+	path := filepath.Join(a.path, endpointLockFile)
+	must(t, os.WriteFile(path, nil, 0600))
+	r, err := os.Open(path)
+	must(t, err)
+	defer r.Close()
+	if exclusiveHolder(r) {
+		t.Fatal("unexpected receiver")
+	}
+	if currentFields(t)["endpoint_running"] != false || readReady(t, "ready").EndpointRunning {
+		t.Fatal("a second status check mistook a reader for a receiver")
+	}
+	if active := reviewRunning(a); active == nil || *active {
+		t.Fatal("a history lookup mistook a reader for a receiver")
+	}
+	must(t, r.Close())
+	must(t, os.Remove(path))
+	must(t, os.Mkdir(path, 0700))
+	for _, command := range []func(*bytes.Buffer) error{
+		func(out *bytes.Buffer) error { return currentChat(out) },
+		func(out *bytes.Buffer) error { return chatReady(t.Context(), nil, out) },
+		func(out *bytes.Buffer) error { return a.describe(out) },
+	} {
+		var out bytes.Buffer
+		err := command(&out)
+		if err == nil || !strings.Contains(err.Error(), "cannot check receiver") || out.Len() != 0 {
+			t.Fatal("unverifiable receiver should not be reported offline", err, out.String())
+		}
+	}
+	if active := reviewRunning(a); active != nil {
+		t.Fatal("unverifiable receiver in history")
 	}
 }

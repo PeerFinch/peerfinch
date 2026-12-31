@@ -69,12 +69,19 @@ func localLink(ctx context.Context, p *Profile, c Contact) error {
 	return runFramed(ctx, tunnel, p, c, "local", messageFeatures(tunnel))
 }
 
-func (p *Profile) running() bool {
-	f, err := p.endpointLock()
-	if err == nil {
-		f.Close()
+var errReceiverCheck = errors.New("cannot check receiver status here. Check the existing identity in the original chat. Do not rejoin or restart")
+
+func (p *Profile) receiverRunning() (bool, error) {
+	running, err := p.lockHeld(endpointLockFile)
+	if err != nil {
+		return false, errReceiverCheck
 	}
-	return errors.Is(err, errBusy)
+	return running, nil
+}
+
+func (p *Profile) running() bool {
+	active, _ := p.receiverRunning()
+	return active
 }
 
 const managedLockFile = ".background-live.lock"
@@ -104,6 +111,13 @@ func (p *Profile) publishVersion() (func(), error) {
 // Attached listeners predate version reporting. Preserve best-effort reporting
 // for these listeners, which never advertise a background readiness flag.
 func (p *Profile) markVersion() func() {
+	// An interrupted managed listener already has this exact version marker.
+	// Borrow it under the endpoint lock so a temporary send or MCP connection
+	// cannot erase the owner's option to resume on the next managed start.
+	// Only liveManagedRun can establish that a managed receiver is running.
+	if _, ok := p.interruptedScope(); ok {
+		return func() {}
+	}
 	clear, _ := p.publishVersion()
 	return clear
 }
@@ -131,6 +145,15 @@ func (p *Profile) hasRunID(name, id string) bool {
 	return validID.MatchString(id) && readJSON(filepath.Join(p.path, name), &actual) == nil && actual == id
 }
 
+// A foreground listener or a bounded wait also sets endpoint_running.
+// Only a matching live managed process can confirm background receiving
+// for this client version. This observation says nothing about auto-start.
+func (p *Profile) backgroundVerified(running bool) bool {
+	return running && p.liveManagedRun(p.resumeReceiver())
+}
+
+var errStartOccupied = errors.New("this agent is in use. Could not confirm background receiving. Keep the existing receiver unchanged. After a temporary wait ends, retry start with the same handle")
+
 // Start only on an explicit local request. No system service, login item,
 // scheduled task, new shell or agent is installed. A boot needs a new start.
 func (p *Profile) start(ctx context.Context) error {
@@ -141,6 +164,9 @@ func (p *Profile) start(ctx context.Context) error {
 		return err
 	}
 	lock, err := p.profileLock(".start.lock")
+	if errors.Is(err, errBusy) {
+		return errors.New("a receiver change is in progress. Check the same agent's status when it finishes")
+	}
 	if err != nil {
 		return err
 	}
@@ -148,8 +174,15 @@ func (p *Profile) start(ctx context.Context) error {
 	return p.startLocked(ctx)
 }
 func (p *Profile) startLocked(ctx context.Context) error {
-	if p.running() {
-		return nil
+	// Temporary waits and attached listeners own the endpoint lock and
+	// publish a version too. Only a live managed child proves persistence.
+	if running, err := p.receiverRunning(); err != nil {
+		return err
+	} else if running {
+		if p.backgroundVerified(running) {
+			return nil
+		}
+		return errStartOccupied
 	}
 	bin, err := os.Executable()
 	if err != nil {
@@ -179,7 +212,7 @@ func (p *Profile) startLocked(ctx context.Context) error {
 	wait, stop := context.WithTimeout(ctx, 10*time.Second)
 	defer stop()
 	for {
-		if p.hasRunID(readyFile, id) && p.connectorVersion() == version {
+		if p.hasRunID(readyFile, id) && p.running() && p.liveManagedRun(id) {
 			return nil
 		}
 		select {
@@ -188,8 +221,8 @@ func (p *Profile) startLocked(ctx context.Context) error {
 			return wait.Err()
 		case <-done:
 			_ = os.Remove(path)
-			if p.connectorVersion() == version {
-				return nil
+			if p.running() {
+				return errStartOccupied
 			}
 			return errors.New("endpoint did not start. Check that the agent can write its receiver version and readiness files")
 		case <-time.After(60 * time.Millisecond):

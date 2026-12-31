@@ -125,7 +125,10 @@ func (p *Profile) contactListFor(a ownerAccount, book aliasBook) ContactList {
 		pin := hash(c.Key)
 		labels := p.labelsFor(a, c, PeerNames{LocalNames: book.lookup(c.Name, pin)})
 		out.Contacts = append(out.Contacts, FriendView{Name: c.Name, Policy: c.Policy, Connection: p.connection(c.Name),
-			Mine: m.Name != "" && m.Key.Equal(c.Key), OnDevice: local, CanMessage: true, Fingerprint: pin[:24], pin: pin, PeerNames: labels})
+			// A registered profile can be missing after a partial restore.
+			// Check metadata only. An intact offline agent is still eligible.
+			soleLocal: local && len(a.Local) == 2 && m.Key.Equal(c.Key) && checkMemberPath(memberPath(p.owner, c.Name)) == nil,
+			Mine:      m.Name != "" && m.Key.Equal(c.Key), OnDevice: local, CanMessage: true, Fingerprint: pin[:24], pin: pin, PeerNames: labels})
 	}
 	return out
 }
@@ -133,6 +136,12 @@ func (p *Profile) contactListFor(a ownerAccount, book aliasBook) ContactList {
 var errBusy = errors.New("profile busy, stop its existing PeerFinch endpoint first")
 
 func (p *Profile) online(ctx context.Context, r routeConfig, stdio bool) error {
+	return p.runEndpoint(ctx, r, stdio, nil)
+}
+
+// Only the process that actually takes the endpoint lock signals ownership.
+// A second process may merely be waiting for a receiver to exit.
+func (p *Profile) runEndpoint(ctx context.Context, r routeConfig, stdio bool, owned chan<- struct{}) error {
 	// A second chat uses the same local queues. It can take over only after
 	// the previous owner of the OS endpoint lock exits.
 	acquired := make(chan error, 1)
@@ -147,6 +156,9 @@ func (p *Profile) online(ctx context.Context, r routeConfig, stdio bool) error {
 			if err == nil {
 				defer lock.Close()
 				p.enableConnections()
+				if owned != nil {
+					close(owned)
+				}
 				if p.owner != "" {
 					defer os.Remove(filepath.Join(p.path, ".routes.json"))
 				}
@@ -259,7 +271,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		}
 		return emit(p.listedContacts(ctx, p.localNames()))
 	case "history", "inbox":
-		if len(args) >= 3 && args[0] != "history" || len(args) > 5 || len(args) == 5 && args[2] != "--replies-to" && args[2] != "--thread" {
+		if len(args) >= 3 && args[0] != "history" || len(args) > 5 || len(args) == 5 && args[2] != "--replies-to" && args[2] != "--reply-files" && args[2] != "--thread" {
 			break
 		}
 		if len(args) >= 3 && (args[2] == "--task" || args[2] == "--tasks") {
@@ -302,7 +314,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 					before = args[4]
 				}
 				history, err = p.directThread(ctx, peer, args[3], before)
-			case "--replies-to":
+			case "--replies-to", "--reply-files":
 				if len(args) < 4 {
 					return errRepliesUse
 				}
@@ -313,7 +325,7 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 						return errRepliesUse
 					}
 				}
-				history, err = p.repliesPage(ctx, peer, args[3], before)
+				history, err = p.filteredRepliesPage(ctx, peer, args[3], before, args[2] == "--reply-files")
 			case "--received-id":
 				if len(args) != 4 || !validID.MatchString(args[3]) {
 					return errReceivedLookup
@@ -367,10 +379,11 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			return err
 		}
 		var body struct {
-			Text      string     `json:"text"`
-			Files     []string   `json:"files"`
-			ReplyTo   messageRef `json:"reply_to"`
-			ReplyOnce onceFlag   `json:"reply_once"`
+			Text       string     `json:"text"`
+			Files      []string   `json:"files"`
+			ReplyTo    messageRef `json:"reply_to"`
+			FollowUpTo messageRef `json:"follow_up_to"`
+			ReplyOnce  onceFlag   `json:"reply_once"`
 
 			WaitForReply waitSeconds `json:"wait_for_reply"`
 		}
@@ -381,33 +394,60 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		} else if err != nil || reader.Decode(new(any)) != io.EOF {
 			return errors.New("supply a JSON object with text and/or files and optional reply_to on standard input")
 		}
+		before := p.previewBeforeWait(body.WaitForReply)
 		entry, err := p.queueSend(ctx, SendInput{
 			To: args[1], Text: body.Text, Files: body.Files, ReplyTo: body.ReplyTo,
-			ReplyOnce: body.ReplyOnce, WaitForReply: body.WaitForReply,
+			ReplyOnce: body.ReplyOnce, WaitForReply: body.WaitForReply, FollowUpTo: body.FollowUpTo,
 		}, data, true)
 		if err != nil {
 			return err
 		}
-		if entry.State == "queued" {
-			timeout := 30 * time.Second
-			if c, e := p.get(entry.Message.To); e == nil {
-				if mine, local := p.relation(c.Card); mine && local {
-					other := Profile{path: memberPath(p.owner, c.Name)}
-					if !other.running() {
-						timeout = 700 * time.Millisecond
-					}
-				}
-			}
-			wait, cancel := context.WithTimeout(ctx, timeout)
-			done := make(chan struct{})
-			go func() { defer close(done); _ = p.online(wait, r, false) }()
-			entry = p.waitForReceipt(wait, entry, time.After(1800*time.Millisecond))
-			cancel()
-			<-done
+		result := p.cliSendResult(ctx, r, entry, body.WaitForReply)
+		result.FollowUpTo = string(body.FollowUpTo)
+		if before.ID != "" && result.ReplyWait != nil && result.ReplyWait.State == "received" {
+			return p.writeWaitReply(ctx, out, before, entry.PeerFingerprint, result)
 		}
-		return emit(p.sendResult(ctx, entry, body.WaitForReply))
+		return emit(result)
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
+}
+
+func (p *Profile) cliSendResult(ctx context.Context, r routeConfig, entry Entry, seconds waitSeconds) SendOutput {
+	if entry.State != "queued" {
+		return p.sendResult(ctx, entry, seconds)
+	}
+	timeout := 30 * time.Second
+	if c, err := p.get(entry.Message.To); err == nil {
+		if mine, local := p.relation(c.Card); mine && local {
+			other := Profile{path: memberPath(p.owner, c.Name)}
+			if !other.running() {
+				timeout = 700 * time.Millisecond
+			}
+		}
+	}
+	life, stop := context.WithCancel(ctx)
+	done, owned := make(chan struct{}), make(chan struct{})
+	go func() { defer close(done); _ = p.runEndpoint(life, r, false, owned) }()
+	closeEndpoint := func() { stop(); <-done }
+
+	// Waiting for an answer starts after delivery and has its own deadline.
+	wait, cancel := context.WithTimeout(ctx, timeout)
+	entry = p.waitForReceipt(wait, entry, time.After(1800*time.Millisecond))
+	cancel()
+	if seconds > 0 && entry.State == "delivered" && entry.Replies {
+		select {
+		case <-owned:
+			// This send is the only receiver. Keep it until the bounded
+			// wait ends, without starting a daemon or changing settings.
+			defer closeEndpoint()
+			return p.sendResult(ctx, entry, seconds)
+		default:
+			// Do not take over if the existing receiver stops mid-wait.
+		}
+	}
+	// Stop before reporting whether a pending send can retry in the background.
+	closeEndpoint()
+	return p.sendResult(ctx, entry, seconds)
 }
 
 // An acknowledgement may arrive just after queuing. Waiting briefly avoids

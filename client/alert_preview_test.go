@@ -411,6 +411,18 @@ func TestAlertPreviewRevalidatesSenderAndFiles(t *testing.T) {
 
 func TestAlertPreviewPaging(t *testing.T) {
 	useHome(t)
+	checkMore := func(page previewPage, want bool) {
+		t.Helper()
+		data, err := json.Marshal(page)
+		must(t, err)
+		var out struct {
+			More *bool `json:"more"`
+		}
+		must(t, json.Unmarshal(data, &out))
+		if out.More == nil || *out.More != want {
+			t.Fatalf("expected explicit more=%t", want)
+		}
+	}
 	a, p := newOwned(t, "first"), newOwned(t, "second")
 	var ids []string
 	for i := 0; i < 15; i++ {
@@ -421,11 +433,16 @@ func TestAlertPreviewPaging(t *testing.T) {
 	if n != 12 || len(page.Messages) != 12 || !page.More {
 		t.Fatal("page limit", page)
 	}
+	checkMore(page, true)
 	page, n, err = p.previewPage(alertOptions{}, ids[n:], true)
 	must(t, err)
 	if n != 3 || len(page.Messages) != 3 || page.More {
 		t.Fatal("page remainder", page)
 	}
+	checkMore(page, false)
+	page, _, err = p.previewPage(alertOptions{}, nil, true)
+	must(t, err)
+	checkMore(page, false)
 }
 
 func TestAlertPreviewGroupIndexRace(t *testing.T) {

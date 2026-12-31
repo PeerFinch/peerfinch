@@ -143,16 +143,20 @@ func (p *Profile) resumeExact(file string, expected any) bool {
 	return err == nil && bytes.Equal(actual, data)
 }
 
-// Called under the start lock before publishing a fresh receiver ID. Only
-// an unclean exit leaves both matching background markers. stop removes the
-// request, off removes the alert request and a clean exit withdraws readiness.
-// Never start a listener, inspect the inbox or reuse an old receiver ID here.
-func (p *Profile) carryInterruptedScope(next string) {
+// Only an unclean exit leaves both matching background markers. stop removes
+// the request, off removes the alert request and a clean exit withdraws readiness.
+func (p *Profile) interruptedScope() (alertState, bool) {
 	if p.resumeReceiver() == "" {
-		return
+		return alertState{}, false
 	}
 	s, _ := p.alertState()
-	if p.resumeRecorded(s, s.ID) {
+	return s, p.resumeRecorded(s, s.ID)
+}
+
+// Called under the start lock before publishing a fresh receiver ID.
+// Never start a listener, inspect the inbox or reuse an old receiver ID here.
+func (p *Profile) carryInterruptedScope(next string) {
+	if s, ok := p.interruptedScope(); ok {
 		p.saveResumeScope(s, next)
 	}
 }
@@ -200,21 +204,31 @@ func (p *Profile) verifyResume(id string, o alertOptions, t chatTarget) error {
 }
 
 func (p *Profile) resumePlan(s alertState) (chatTarget, alertOptions, error) {
+	return p.checkResume(s, true)
+}
+
+func (p *Profile) checkResume(s alertState, forStart bool) (chatTarget, alertOptions, error) {
 	t, err := detectChat("")
 	if err != nil || !p.running() || !p.liveManagedRun(p.resumeReceiver()) || !p.resumeRecorded(s, s.ID) {
 		return t, alertOptions{}, errAlertResume
 	}
-	lk, err := p.openProfileLock(alertLockFile, os.O_RDWR)
-	if err != nil {
+	// Status readers must never impersonate the listener. Both paths
+	// require its existing lock file. Only an explicit resume tests write access.
+	if forStart {
+		lk, err := p.openProfileLock(alertLockFile, os.O_RDWR)
+		if err != nil {
+			return t, alertOptions{}, errAlertResume
+		}
+		lk.Close()
+	} else if held, err := p.probeLock(alertLockFile, os.O_RDONLY, false); err != nil || held {
 		return t, alertOptions{}, errAlertResume
 	}
-	lk.Close()
 	opt, err := p.resumeOptions(s, t)
 	return t, opt, err
 }
 
 func (p *Profile) resumeStatus(s alertState) string {
-	_, _, err := p.resumePlan(s)
+	_, _, err := p.checkResume(s, false)
 	switch err {
 	case nil:
 		return "available"

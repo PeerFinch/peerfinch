@@ -14,15 +14,19 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.32.0"
+const version = "0.33.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
-  peerfinch join --online --with HANDLE PRINT   Confirm a sibling before creating a new identity
+  peerfinch join --online --with HANDLE PRINT [--here]  Verify another agent on this computer
+    In the receiving chat run peerfinch current first. Reuse its verified identity. Stop on conflicts
+    or invalid/multiple host sessions. For a new chat with background approval, join once.
+    Add --here if can_bind_here is true, even with alerts off. Without a session, keep the returned name.
   peerfinch agents                               List your own agents and fingerprints
   peerfinch agents --local                       List only verified local handles and chosen names, without syncing or binding
   peerfinch current                              Check this chat's identity, receiver and alerts
   peerfinch ready                                See who is reachable and the next step for this bound chat
+    For "my other local agent" require this_chat and local_agent. Verify contacts if local_agent is missing.
   peerfinch as HANDLE ready                      Same check with an already verified handle
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
@@ -112,7 +116,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
   peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]}, {"text":"sent","terms":["ship"]} or {"files":"sent"}
     Text defaults to received. The newest message on each page is last. Use history PEER --received-id with latest_reply_id. For the original review use review_answer_id.
-  peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--group-names] [--after CURSOR]   See open tasks, reviews, replies, group mentions, deliveries and mail counts
+  peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--group-names] [--questions] [--after CURSOR]   See open tasks, reviews, replies, group mentions, deliveries and mail counts
   peerfinch as HANDLE history PEER SENT_ID        Check the original delivery without resending
   peerfinch as HANDLE history PEER --sent [BEFORE_ID]  Review up to 20 messages you initiated and their linked reply counts
     Use next_before for older messages. A zero count does not rule out a plain reply.
@@ -125,10 +129,13 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE history PEER --task TASK_ID     Read one result and its file receipt without opening files
   peerfinch as HANDLE history PEER --thread MESSAGE_ID [BEFORE]  Find the root and all linked replies in either direction
   peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Page through replies linked to one sent message
-  peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH    Save one requested attachment without running it
+  peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text
+  peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH [--sha256 EXPECTED]
+    Save one requested attachment without running it. Supply 64 lowercase hex digits to verify and return a JSON receipt.
   peerfinch as HANDLE alerts on [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off]
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
   peerfinch alerts read                         Show new text, filenames and task prompts in this opted-in chat
+  peerfinch alerts files FILE_REF               Show attachment metadata here only on owner request
   peerfinch as HANDLE alerts resume              Restore interrupted alerts here with the exact saved settings
   peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
   peerfinch as HANDLE alerts stream|next [--preview text]    Notice or private JSON data
@@ -150,8 +157,13 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch listen                     Stay online in a terminal without MCP
   peerfinch contacts                   Show your friends and policies
   peerfinch send HANDLE                JSON on stdin with text or files. To reply, add reply_to with the incoming ID
+    For a new version with the original name, stage share/pf-HEX-NAME and use files ["sha256:HEX:NAME"].
+    HEX is the exact lowercase SHA-256. Only send an approved file. Never overwrite a copy already in share/.
   peerfinch as HANDLE send '@PEER'     With an approved plain question add wait_for_reply (1-60 seconds)
     Check reply_wait.state and keep the sent id. To resume use history PEER --replies-to ID. Never resend to check.
+    To ask the same agent another approved question with free permission, use @PEER and self-contained text.
+    Set follow_up_to to reply_wait.reply.id from the earlier exchange. Use history PEER --thread ID for both rounds.
+    This link stays on your device. Never use reply_ref, reply_to, files or reply_once for the new question.
     For a permitted automatic answer use @from, text, reply_once:true and reply_to from the bound alert's
     reply_ref only when can_reply_once is true. Never retry a refused answer via ordinary send.
   peerfinch inbox [HANDLE]             Check incoming messages on this device
@@ -173,7 +185,7 @@ Additional tools and custom profiles
   peerfinch approve DIR ID             Accept one pending message
   peerfinch deny DIR ID                Refuse one pending message
   peerfinch cancel DIR ID              Stop local retries, cannot recall in-flight data
-  peerfinch export DIR ID NAME PATH    Save one received attachment without running it
+  peerfinch export DIR ID NAME NEW_PATH [--sha256 EXPECTED]  Save one received attachment without running it
   peerfinch mcp DIR                    Connect local stdio tools and run the peer endpoint
   peerfinch version
 
@@ -210,6 +222,9 @@ func pendingRows(p *Profile, now time.Time) ([]approvalRow, error) {
 				e.State = p.deliveryState(e)
 				row.Expired = row.Expired || e.State == "expired"
 				row.Closed = row.Expired || e.State != "awaiting_owner"
+			} else if row.Expired && e.State == "awaiting_owner" && p.directPair(e, "sent", id, q.Peer, e.PeerFingerprint) {
+				// Keep the nested review on the same clock as the pending row.
+				e.State, row.Closed = "expired", true
 			}
 			review := p.localNames().view(p, e)
 			row.Review = &review
@@ -239,10 +254,7 @@ func cli(ctx context.Context, a []string) error {
 	}
 	switch a[0] {
 	case "alerts":
-		if len(a) != 2 || a[1] != "read" {
-			return errAlertUsage
-		}
-		return readChatAlerts(ctx, os.Stdout)
+		return boundAlertCommand(ctx, a[1:], os.Stdout)
 	case "review":
 		if len(a) == 2 && a[1] == "recall" {
 			return reviewRecallCommand(ctx, os.Stdin, os.Stdout)
@@ -296,7 +308,7 @@ func cli(ctx context.Context, a []string) error {
 		if len(a) < 2 || len(a) > 3 {
 			return errors.New("usage: peerfinch storage DIR [0-300|prune]")
 		}
-	} else if len(a) != sizes[a[0]] {
+	} else if len(a) != sizes[a[0]] && !(a[0] == "export" && len(a) == 7) {
 		return errors.New("unexpected arguments. Run peerfinch help")
 	}
 	if a[1] == "@me" {
@@ -348,7 +360,7 @@ func cli(ctx context.Context, a []string) error {
 	case "cancel":
 		return p.cancel(a[2])
 	case "export":
-		return p.export(a[2], a[3], a[4])
+		return p.exportCommand(a[2:], os.Stdout)
 	case "mcp":
 		lock, err := p.endpointLock()
 		if err != nil {

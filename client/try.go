@@ -33,17 +33,22 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 	}
 	// An outgoing message ID selects one question, not a position in the
 	// inbox. Pin the whole wait to the contact that received that question.
-	var pin string
+	var pin, digest string
 	dir := filepath.Join(p.path, "inbox")
 	if replyTo != "" {
 		if peer == "" || owned || after != "" {
 			return empty, errReplyWait
 		}
 		c, err := p.get(peer)
-		if err != nil || c.Policy == Blocked || !p.directParent("sent", replyTo, peer, hash(c.Key)) {
+		if err != nil || c.Policy == Blocked {
 			return empty, errReplyWait
 		}
 		pin = hash(c.Key)
+		var ok bool
+		digest, ok = p.directParentDigest("sent", replyTo, peer, pin)
+		if !ok {
+			return empty, errReplyWait
+		}
 	}
 	var last mailRow
 	if after != "" {
@@ -57,6 +62,37 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 	defer timer.Stop()
 	tick := time.NewTicker(300 * time.Millisecond)
 	defer tick.Stop()
+	// A resumed wait can time out while the original send is still queued.
+	// Read its current receipt once at the end, including on an empty result.
+	// A send-and-wait already has its own receipt and receiver checks.
+	finish := func(h History) (History, error) {
+		if replyTo != "" && expectedPin == "" {
+			parent, err := p.replyParent(peer, pin, replyTo)
+			if err != nil || parent.Digest != digest {
+				return empty, errReplyWait
+			}
+			h = p.savedMailStatus(h)
+			h.ParentDelivery = p.replyDelivery(parent)
+			if h.ParentDelivery == nil {
+				h.ReceiverNotice += " Could not confirm the original delivery state. Do not resend."
+			}
+			if err := ctx.Err(); err != nil {
+				return empty, err
+			}
+			c, err := p.get(peer)
+			if err != nil || c.Policy == Blocked || hash(c.Key) != pin {
+				return empty, errBlocked
+			}
+		}
+		// The chat can choose a different agent while waiting. Check before
+		// returning either an answer or the original delivery status.
+		if len(h.Messages) > 0 || replyTo != "" && expectedPin == "" {
+			if err := p.checkChatChoice(); err != nil {
+				return empty, err
+			}
+		}
+		return h, nil
+	}
 	// Index filenames once, then check only arrivals. The cursor is an inbox
 	// message ID, so a sender's own clock cannot move the waiting window.
 	match := func(e Entry) bool {
@@ -80,7 +116,7 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 			case <-ctx.Done():
 				return empty, ctx.Err()
 			case <-timer.C:
-				return empty, nil
+				return finish(empty)
 			default:
 			}
 			if checked[id] || !validID.MatchString(id) || id == after {
@@ -108,7 +144,7 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 			case <-ctx.Done():
 				return empty, ctx.Err()
 			case <-timer.C:
-				return empty, nil
+				return finish(empty)
 			default:
 			}
 			e, ok := r.load(p)
@@ -128,18 +164,13 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 			if replyTo != "" && v.ReplyTo != replyTo {
 				continue
 			}
-			// A wait may have started before this chat chose an agent.
-			// Withhold the reply only. sendResult keeps any existing receipt.
-			if err := p.checkChatChoice(); err != nil {
-				return empty, err
-			}
-			return History{Source: Notice, Messages: []View{v}}, nil
+			return finish(History{Source: Notice, Messages: []View{v}})
 		}
 		select {
 		case <-ctx.Done():
 			return empty, ctx.Err()
 		case <-timer.C:
-			return empty, nil
+			return finish(empty)
 		case <-tick.C:
 		}
 	}
@@ -176,9 +207,31 @@ func (p *Profile) waitCommand(ctx context.Context, args []string, out io.Writer)
 	if len(args) > 3 {
 		return errors.New("use wait [--mine|PEER] [1..300 seconds] [AFTER_INBOX_ID] or wait PEER [SECONDS] --reply-to SENT_ID")
 	}
+	// Only a CLI wait for one exact question can share a text preview.
+	// Plain inbox reads, MCP, and saved mail without a live binding stay read-only.
+	var before alertState
+	var pin string
+	if replyTo != "" {
+		before = p.previewBeforeWait(waitSeconds(seconds))
+		if c, e := p.get(peer); e == nil && c.Policy == Free {
+			pin = hash(c.Key)
+		}
+	}
 	history, err := p.awaitInbox(ctx, peer, owned, after, replyTo, seconds)
 	if err != nil {
 		return err
 	}
-	return json.NewEncoder(out).Encode(history)
+	if pin == "" || len(history.Messages) != 1 {
+		return json.NewEncoder(out).Encode(history)
+	}
+	p.attachReplyRefs(ctx, peer, pin, replyTo, &history)
+	m := &history.Messages[0]
+	if err := writeWaitOutput(out, history); err != nil {
+		return err
+	}
+	if before.ID != "" && m.ReplyRef != "" && !slices.Contains(before.Recent, m.ID) {
+		r := questionReply{ID: m.ID, From: peer, ReplyTo: replyTo, ReplyRef: m.ReplyRef, Text: m.Text}
+		p.commitWaitReply(ctx, before, pin, r)
+	}
+	return nil
 }

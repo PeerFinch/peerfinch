@@ -35,11 +35,10 @@ func (p *Profile) foregroundHeld(key string) bool {
 	if !validHash.MatchString(key) {
 		return false
 	}
-	f, err := p.openProfileLock(foregroundLock(key), os.O_RDWR)
-	if f != nil {
-		_ = f.Close()
-	}
-	return errors.Is(err, errBusy)
+	// Keep the transport's read/write access check, but never treat a
+	// concurrent status reader as the owner of this invitation.
+	held, err := p.probeLock(foregroundLock(key), os.O_RDWR, false)
+	return err == nil && held
 }
 
 func (s *foregroundReview) acquire(ctx context.Context) (func(), error) {

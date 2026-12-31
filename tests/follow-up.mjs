@@ -80,9 +80,9 @@ try{
   const comment=cli(as(a,'send',b),{text:'A later comment.',reply_to:question.id});
   assert.equal(comment.state,'delivered');
   const original='Keep the identifier?';
-  const same=cli(as(a,'send',b),{text:original});
+  const same=cli(as(a,'send','@'+b),{text:original,wait_for_reply:1});
   assert.equal(same.state,'delivered');
-  const again=cli(as(a,'send',b),{text:original});
+  const again=cli(as(a,'send','@'+b),{text:original,wait_for_reply:1});
   assert.equal(again.state,'delivered');
   const sha256=createHash('sha256').update('private revision').digest('hex');
   const q=cli(as(a,'check',b,'ask'),{text:original,sha256});
@@ -105,6 +105,12 @@ try{
   const follow=(...args)=>cli(as(a,'follow-up',...args));
   const saved=follow(),peer='@'+b;
   assert.deepEqual(saved.replied_sends.map(x=>[x.sent_id,x.latest_reply_id]),[[again.id,answer.id]]);
+  assert.equal(saved.questions,undefined);
+  const tracked=follow(peer,'--questions');
+  assert.deepEqual([tracked.totals.questions,tracked.totals.questions_with_linked_reply,tracked.totals.delivered_without_linked_reply],[2,1,1]);
+  assert.deepEqual(tracked.questions.map(r=>[r.sent_id,r.state,r.linked_reply_count,r.latest_reply_id]),
+    [[again.id,'delivered',1,answer.id],[same.id,'delivered',0,undefined]]);
+  assert.doesNotMatch(JSON.stringify(tracked),/PRIVATE_|Keep the identifier/);
   const since=saved.replied_sends[0].updated;
   const recent=follow(peer,'--since',String(since));
   assert.equal(recent.since,since);
@@ -156,6 +162,7 @@ try{
   assert(!replies.next_before);
   await withMcp(a,async call=>{
     assert.deepEqual(await call('follow_up',{}),saved);
+    assert.deepEqual(await call('follow_up',{peer,questions:true}),tracked);
     assert.deepEqual(await call('follow_up',{peer,since}),recent);
     assert.deepEqual(await call('follow_up',{peer,since,group_names:true}),labeled);
     assert.deepEqual(await call('find',{terms}),incoming);

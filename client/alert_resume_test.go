@@ -290,6 +290,49 @@ func TestAlertsResumeRejectsForegroundAfterCrash(t *testing.T) {
 	}
 }
 
+func TestAlertsResumeAfterTemporarySend(t *testing.T) {
+	for _, action := range []string{"interrupted", "stop", "off", "missing version", "legacy version", "missing record"} {
+		t.Run(action, func(t *testing.T) {
+			f := interruptedAlerts(t)
+			must(t, f.managed.Close())
+			must(t, f.receiver.Close())
+			switch action {
+			case "stop":
+				must(t, f.stop(t.Context()))
+			case "off":
+				must(t, f.stopAlerts(t.Context()))
+			case "missing version":
+				must(t, os.Remove(filepath.Join(f.path, connectorFile)))
+			case "legacy version":
+				must(t, writeJSON(filepath.Join(f.path, connectorFile), "other-version"))
+			case "missing record":
+				must(t, os.Remove(filepath.Join(f.path, alertResumeFile)))
+			}
+			for range 2 {
+				attached, err := f.endpointLock()
+				must(t, err)
+				cleanup := f.markVersion()
+				if f.connectorVersion() != version || f.resumeStatus(f.state) != "" {
+					t.Fatal("temporary endpoint must identify its version but never authorize resume")
+				}
+				cleanup()
+				must(t, attached.Close())
+				if f.running() || f.connectorVersion() != "" || f.alertRunning() {
+					t.Fatal("temporary send left a receiver or listener")
+				}
+			}
+			f.startReceiver(t)
+			want := ""
+			if action == "interrupted" {
+				want = "available"
+			}
+			if got := f.resumeStatus(f.state); got != want || f.alertRunning() {
+				t.Fatalf("manual resume status %q, want %q without starting alerts", got, want)
+			}
+		})
+	}
+}
+
 func TestAlertsResumeInterruptedWhileStarting(t *testing.T) {
 	f := interruptedAlerts(t)
 	old := f.state
@@ -347,5 +390,56 @@ func TestAlertsResumeAttemptIsInertWithoutMatchingRequest(t *testing.T) {
 				t.Fatal("invalid attempt restored")
 			}
 		})
+	}
+}
+
+func TestInterruptedAlertStatusWithAnotherReader(t *testing.T) {
+	f := interruptedAlerts(t)
+	path := filepath.Join(f.path, alertLockFile)
+	reader, err := os.Open(path)
+	must(t, err)
+	defer reader.Close()
+	held, err := probeHolder(reader)
+	must(t, err)
+	if held {
+		t.Fatal("unexpected live listener")
+	}
+	check := func() {
+		t.Helper()
+		if got := readReady(t, "ready"); got.AlertsActive || got.AlertsResume != "available" || got.Next != "check_alerts" {
+			t.Errorf("another reader hid an interrupted listener: %+v", got)
+		}
+		if got := previewStatusFields(t, f.Profile); got["active"] != false || got["alerts_resume"] != "available" {
+			t.Errorf("inconsistent alert status: %v", got)
+		}
+	}
+	check()
+	// Status can share the existing reader's lock. Starting a replacement
+	// still requires exclusive, writable access.
+	if _, _, err = f.resumePlan(f.state); !errors.Is(err, errAlertResume) {
+		t.Fatal("actual resume skipped the exclusive check", err)
+	}
+	must(t, reader.Close())
+	must(t, os.Chmod(path, 0400))
+	defer os.Chmod(path, 0600)
+	check()
+	if !f.hasRunID(alertRequestFile, f.state.ID) || f.alertRunning() {
+		t.Fatal("a status read changed the interrupted subscription")
+	}
+	must(t, f.stopAlerts(t.Context()))
+	if got := readReady(t, "ready"); got.AlertsActive || got.AlertsResume != "" {
+		t.Fatal("explicitly disabled alerts became resumable", got)
+	}
+}
+
+func TestInterruptedAlertStatusRequiresExistingLock(t *testing.T) {
+	f := interruptedAlerts(t)
+	path := filepath.Join(f.path, alertLockFile)
+	must(t, os.Remove(path))
+	if got := readReady(t, "ready"); got.AlertsActive || got.AlertsResume != "" {
+		t.Fatal("missing listener lock offered recovery", got)
+	}
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		t.Fatal("status created a listener lock", err)
 	}
 }

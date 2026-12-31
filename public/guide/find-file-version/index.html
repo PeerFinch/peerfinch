@@ -71,6 +71,17 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">Reproduce this test with two isolated agents</a> (use <code>--en</code>).</p>
       </div>
     </section>
+    <section id="reply">
+      <h2>Find the reply to one edit</h2>
+      <div>
+        <p>Return to the chat where you requested the change. You can identify the file without opening either copy.</p>
+        <p class="prompt" id="reply-request">Find only the files sent in reply to my last edit request. Ask me if the request is unclear. Leave files closed and send nothing.
+<a href="https://peerfinch.com/files.md">https://peerfinch.com/files.md</a></p>
+        <button class="btn" type="button" data-prompt="reply-request" aria-describedby="status-reply-request" hidden>Copy the lookup</button>
+        <span role="status" id="status-reply-request"></span>
+        <p class="note">On v0.33 or later, your agent can skip unrelated files and message text. Ask it to save the chosen version separately and verify it.</p>
+      </div>
+    </section>
     <section id="task">
       <h2>Find a file by assignment</h2>
       <div>

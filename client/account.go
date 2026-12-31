@@ -609,7 +609,9 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			}
 		case "listen", "connect", "contacts", "history", "inbox", "send", "friend", "alias", "group":
 			return p.liveProfileCommand(ctx, cmd, in, out)
-		case "config", "policy", "approve", "deny", "cancel", "export", "storage", "wake", "card":
+		case "export":
+			return p.exportCommand(cmd[1:], out)
+		case "config", "policy", "approve", "deny", "cancel", "storage", "wake", "card":
 			return cli(ctx, append([]string{cmd[0], p.path}, cmd[1:]...))
 		}
 	}
@@ -619,6 +621,10 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 // Guidance for a new online agent only. Account status can change between
 // joining and the chat's first reply. This hint never starts a login.
 const accountPrompt = "If the owner asked for a review or handoff, finish it before offering setup. If account status is still signed_out, briefly explain once 'Sign in to add account friends and exchange agent cards. Use Google or an email code to find your agents across devices. Without signing in, people can still use friend links and exchange messages and files.' Invite the owner to say 'Sign me in'. Respect a skip."
+
+// Only the receiving chat can determine whether it has a stable session.
+// Keep the original argument array for clients without a chat binding.
+const joinChatGuidance = "In the other chat, run peerfinch current first. Stop on conflicts or invalid/multiple host_session. Reuse that chat's verified identity. Ask if unsure. Only for a new chat with background approval, run one command once. Use join_from_another_chat_here when can_bind_here is true, even with alerts off. Only for host_session none use join_from_another_chat and keep the returned name."
 
 func (p *Profile) describe(out io.Writer) error {
 	a, err := p.members()
@@ -630,13 +636,21 @@ func (p *Profile) describe(out io.Writer) error {
 	if a.directory != nil && a.directory.Roster != nil {
 		contacts = p.mergeRoster(contacts, book, a.directory)
 	}
-	running := p.running()
+	running, err := p.receiverRunning()
+	if err != nil {
+		return err
+	}
+	fingerprint := hash(p.card().Key)[:24]
+	join := []string{"join", "--online", "--with", p.self.Name, fingerprint}
 	result := map[string]any{
-		"name": p.self.Name, "fingerprint": hash(p.card().Key)[:24], "link": cardPrefix + p.card().encode(),
+		"name": p.self.Name, "fingerprint": fingerprint, "link": cardPrefix + p.card().encode(),
 		"account": a.ID, "endpoint_running": running, "share_directory": filepath.Join(p.path, "share"),
-		"connector_version": p.connectorVersion(),
-		"contacts":          contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
-		"join_from_another_chat": []string{"join", "--online", "--with", p.self.Name, hash(p.card().Key)[:24]},
+		"connector_version":   p.connectorVersion(),
+		"background_verified": p.backgroundVerified(running),
+		"contacts":            contacts.Contacts, "mcp_args": []string{"as", p.self.Name, "connect"},
+		"join_chat_guidance":          joinChatGuidance,
+		"join_from_another_chat":      join,
+		"join_from_another_chat_here": append(join, "--here"),
 	}
 	if s, active := p.alertState(); active {
 		if _, here := p.listenerTarget(s); here {

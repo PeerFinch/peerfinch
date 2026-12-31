@@ -169,12 +169,7 @@ func (a ownerAccount) receiverRenewalHint(dir string) string {
 		if checkMemberPath(q.path) != nil {
 			continue
 		}
-		lock, err := q.openProfileLock(endpointLockFile, os.O_RDWR)
-		if err == nil {
-			lock.Close()
-			continue
-		}
-		if !errors.Is(err, errBusy) {
+		if !q.running() {
 			continue
 		}
 		var marker string

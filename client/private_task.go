@@ -108,7 +108,7 @@ func isPrivateTask(text string) bool {
 
 type PrivateTaskInput struct {
 	RetryOf    string   `json:"retry_of,omitempty" jsonschema:"CLI begin or progress only. Exact refused update ID, with fresh approval and a new request ID."`
-	Files      []string `json:"files,omitempty" jsonschema:"CLI deliver only. One to four approved basenames in this agent's share directory."`
+	Files      []string `json:"files,omitempty" jsonschema:"CLI deliver only. One to four approved basenames from share/ or sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
 	Approved   bool     `json:"approved,omitempty" jsonschema:"CLI only. Explicit approval for this delivery, replacing a refused update or resuming this job in the original chat."`
 	DeliveryID string   `json:"delivery_id,omitempty" jsonschema:"CLI complete only. Exact ID of this task's delivered file message."`
 	Op         string   `json:"op" jsonschema:"assign, list, status, decline, clarify, cancel or verify with one trusted peer. Accept, claim, begin, progress, block, resume, deliver, complete and stop require this chat's CLI."`

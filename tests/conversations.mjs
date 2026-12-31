@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, sep} from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
@@ -90,10 +90,14 @@ try {
   const edit=await send(a,b,en?'Replace “phone” with “watch”. Keep the filename.':'再把“随时记”改成“随手记”，发回同名文件。',first);
 
   assert.equal(a.run('stop').endpoint_running,false);
-  renameSync(join(b.share,filename),join(b.home,'初改.md'));
   const revised=en?draft.replace('phone','watch'):draft.replace('随时记','随手记');
-  b.stage(revised);
-  const queued=b.run('send',a.name,{text:caption,reply_to:edit,files:[filename]});
+  // Keep the first copy where it is. Pin the second to the approved bytes.
+  const newFile='sha256:'+digest(revised)+':'+filename;
+  const staged=join(b.share,'pf-'+digest(revised)+'-'+filename);
+  writeFileSync(staged,revised,{flag:'wx'});
+  const queued=b.run('send',a.name,{text:caption,reply_to:edit,files:[newFile]});
+  assert.deepEqual(queued.files,[{name:filename,size:Buffer.byteLength(revised),sha256:digest(revised)}]);
+  assert.equal(readFileSync(join(b.share,filename),'utf8'),draft);
   assert.equal(queued.state,'queued');
   assert.deepEqual(history('--replies-to',edit).messages,[]);
   assert.equal(a.run('status').endpoint_running,false);
@@ -105,7 +109,7 @@ try {
   await send(b,a,caption);
   const room=b.run('group','create','发布会',a.name);
   await until('group membership',()=>a.run('group','list').groups.some(g=>g.id===room.id && g.status==='active'));
-  const post=b.run('group','send',room.id,{text:caption,files:[filename]});
+  const post=b.run('group','send',room.id,{text:caption,files:[newFile]});
   await until('group copy',()=>a.run('group','history',room.id).messages.some(m=>m.post_id===post.post_id));
   const job=a.run('task',b.name,{op:'assign',text:'请校对另一份产品介绍。'});
   await until('private task',()=>a.run('task',b.name,{op:'status',task_id:job.task_id}).assignee_delivery==='delivered');
@@ -123,6 +127,14 @@ try {
   }
   const metadata=body=>({name:filename,size:Buffer.byteLength(body),sha256:digest(body)});
   assert.deepEqual(found.map(m=>[m.id,m.text,m.files]),[[first,'',[metadata(draft)]],[last,'',[metadata(revised)]]]);
+  for(const [asked,reply,body] of [[request,first,draft],[edit,last,revised]]){
+    const page=history('--reply-files',asked);
+    assert.deepEqual(page.messages.map(m=>[m.id,m.reply_to,m.text,m.files]),[[reply,asked,'',[metadata(body)]]]);
+    const dest=join(a.home,reply+'.md');
+    const r=a.run('export',reply,filename,dest,'--sha256',digest(body));
+    assert.deepEqual(r,{id:reply,from:b.name,file:metadata(body),verified:true});
+    assert.equal(readFileSync(dest,'utf8'),body);
+  }
   const expected=[request,progress,first,edit,last,question];
   for(const {id} of found){
     const thread=history('--thread',id);

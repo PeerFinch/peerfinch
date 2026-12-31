@@ -38,7 +38,10 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait)' .
+        run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+      - name: Verify versioned attachments and safe exports
+        working-directory: client
+        run: go test -mod=readonly -count=1 -run '^Test(AlertFiles|AlertPreviewPaging|FileVersion|ReplyFiles|Export)' .
       - name: Verify two isolated chats, reply matching, file bytes and name collisions
         run: node tests/compat/first-handoff.mjs
       - name: Verify a single authorized foreground reply

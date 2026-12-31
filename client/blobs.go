@@ -89,6 +89,37 @@ func (p *Profile) endpointLock() (*os.File, error) {
 	return p.profileLock(endpointLockFile)
 }
 
+// A status read needs no write access. Shared probes see the exclusive
+// writer, never another reader. Only the actual owner creates the file.
+func (p *Profile) lockHeld(filename string) (bool, error) {
+	return p.probeLock(filename, os.O_RDONLY, true)
+}
+
+func (p *Profile) probeLock(filename string, flags int, allowMissing bool) (bool, error) {
+	path := filepath.Join(p.path, filename)
+	st, err := os.Lstat(path)
+	if allowMissing && os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil || !st.Mode().IsRegular() {
+		return false, errBlocked
+	}
+	f, err := os.OpenFile(path, flags, 0)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+	if opened, err := f.Stat(); err != nil || !os.SameFile(st, opened) {
+		return false, errBlocked
+	}
+	return probeHolder(f)
+}
+
+func exclusiveHolder(f *os.File) bool {
+	held, _ := probeHolder(f)
+	return held
+}
+
 func (p *Profile) profileLock(filename string) (*os.File, error) {
 	return p.openProfileLock(filename, os.O_RDWR|os.O_CREATE)
 }
@@ -285,7 +316,8 @@ func (p *Profile) readIndex(m Message) ([]byte, error) {
 }
 
 func (p *Profile) streamSnapshot(id string, files []string) ([]Attachment, error) {
-	if len(files) == 0 || len(files) > 4 {
+	items, err := parseShareItems(files)
+	if err != nil || len(items) == 0 {
 		return nil, errProtocol
 	}
 	path := filepath.Join(p.path, "share")
@@ -304,13 +336,8 @@ func (p *Profile) streamSnapshot(id string, files []string) ([]Attachment, error
 	}
 	var size int64
 	var info []os.FileInfo
-	seen := map[string]bool{}
-	for _, name := range files {
-		if !safeName(name) || seen[name] {
-			return nil, errProtocol
-		}
-		seen[name] = true
-		s, err := root.Lstat(name)
+	for _, item := range items {
+		s, err := root.Lstat(item.local)
 		if err != nil || !s.Mode().IsRegular() || s.Size() < 0 || s.Size() > maxStreamBytes-size {
 			return nil, errQuota
 		}
@@ -337,8 +364,8 @@ func (p *Profile) streamSnapshot(id string, files []string) ([]Attachment, error
 	}()
 	ret := make([]Attachment, 0, len(files))
 	table := &blockTable{h: sha256.New()}
-	for i, name := range files {
-		src, err := root.Open(name)
+	for i, item := range items {
+		src, err := root.Open(item.local)
 		if err != nil {
 			return nil, err
 		}
@@ -354,7 +381,11 @@ func (p *Profile) streamSnapshot(id string, files []string) ([]Attachment, error
 		if copyErr != nil || statErr != nil || closeErr != nil || after.Size() != n || n != current.Size() || !after.ModTime().Equal(current.ModTime()) {
 			return nil, errors.New("file changed while making private snapshot or disk is full")
 		}
-		ret = append(ret, Attachment{Name: name, Size: n, SHA256: hex.EncodeToString(h.Sum(nil))})
+		sum := hex.EncodeToString(h.Sum(nil))
+		if item.digest != "" && item.digest != sum {
+			return nil, errFileVersion
+		}
+		ret = append(ret, Attachment{Name: item.base, Size: n, SHA256: sum})
 	}
 	if err := dst.Truncate(size); err != nil {
 		return nil, err
