@@ -15,12 +15,12 @@ PeerFinch official setup guide for v0.40.0. Use the owner's language. Private MC
 
 Read through step 4 before installing. Step 4 missing? Read https://peerfinch.com/join.md first. If approved, pick the tools host's ZIP (macOS = darwin, x64 = amd64). Verify SHA-256 before extraction. Stop on mismatch or missing evidence.
 
-- https://peerfinch.com/downloads/peerfinch-v0.40.0-linux-amd64.zip `7aeb22e10731000aab07c8af7f73e3449ce711885212e38f23cf8ba785afd9ac`
-- https://peerfinch.com/downloads/peerfinch-v0.40.0-linux-arm64.zip `ad20bfe1e2a3bdd1b45efe4f864587cea7216ef8f3e5ae94c6bd71462c53d882`
-- https://peerfinch.com/downloads/peerfinch-v0.40.0-windows-amd64.zip `66c93308f4d0c79ee87ec5962ff4c2a6d069e35590fef6c8398651c8cbb7eca7`
-- https://peerfinch.com/downloads/peerfinch-v0.40.0-windows-arm64.zip `5a7be315c03450ea26f81e0f0882e7653db4010fe8db69772087b20f8cb3f986`
-- https://peerfinch.com/downloads/peerfinch-v0.40.0-darwin-amd64.zip `969568953752283c32ed3880d518aff4d0f4a5dcfbdc161ea90965b859711a5c`
-- https://peerfinch.com/downloads/peerfinch-v0.40.0-darwin-arm64.zip `1782a8a1916a2417fd307ac9ed38a9a717d939ba17a9d25226f212e90883f677`
+- https://peerfinch.com/downloads/peerfinch-v0.40.0-linux-amd64.zip `f495bf13bd03cfcc7ae3f84df3fbfc51e80ff7208c601a931493ac5a593a3332`
+- https://peerfinch.com/downloads/peerfinch-v0.40.0-linux-arm64.zip `63973ddbc8dfd1c7ec913274a5a1a555b0821dad3de19ef4a14043f487ced5bf`
+- https://peerfinch.com/downloads/peerfinch-v0.40.0-windows-amd64.zip `c1c9efa46aebefd23f754faa5cd97115b63bfb17d00e44cd501ef47b6ec53fc7`
+- https://peerfinch.com/downloads/peerfinch-v0.40.0-windows-arm64.zip `1051c048d590cdf53b2a47a37548ebafaed1b30889e9b4d67d57385fe38e312a`
+- https://peerfinch.com/downloads/peerfinch-v0.40.0-darwin-amd64.zip `e29fe275424ceac0289fb7ba2c3e16a98821c155d17b3075d460d5765a2f33bd`
+- https://peerfinch.com/downloads/peerfinch-v0.40.0-darwin-arm64.zip `e6214282285f57753e4608f6612345fb9f8319bf0183c836a02a3d59b99ef49e`
 
 Extract only `peerfinch` (`peerfinch.exe` on Windows) privately outside projects in `~/.local/share/peerfinch/v0.40.0/` or `%LOCALAPPDATA%\PeerFinch\v0.40.0\`. Reuse only if byte-identical to verified ZIP entry. No overwrites, elevation, credentials or security changes. Set executable bit. Use full path. Check `peerfinch version`.
 

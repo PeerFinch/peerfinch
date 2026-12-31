@@ -4,8 +4,11 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Readiness describes the ordinary receivers only. No mail, aliases, project
@@ -76,15 +79,50 @@ func (p *Profile) checkGrants(pair checkPair) [2]string {
 	return p.followReviewPolicies(a, chatOwner{Name: pair.peer, Pin: pair.pin})
 }
 
+// Sending can hold the owner and outbox locks. Never wait for startup there.
+func (p *Profile) checkReceivers(pair checkPair) (checkReadiness, error) {
+	return p.probeCheckReceivers(context.Background(), pair, 0)
+}
+
+// Foreground connect owns its endpoint lock before it publishes the version.
+// Only the read-only ready command waits for a missing marker. Its two probes
+// share one deadline. An existing marker, even a bad one, needs no wait.
+func waitCheckMarker(ctx context.Context, p *Profile, until time.Time) error {
+	path := filepath.Join(p.path, connectorFile)
+	for p.running() {
+		_, err := os.Lstat(path)
+		left := time.Until(until)
+		if !os.IsNotExist(err) || left <= 0 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return errWriteCanceled
+		case <-time.After(min(left, 25*time.Millisecond)):
+		}
+	}
+	return nil
+}
+
 // Confirm local membership, keys and both grants before probing the peer and
 // again before returning. A changed approval requirement invalidates this read.
-func (p *Profile) checkReceivers(pair checkPair) (checkReadiness, error) {
+func (p *Profile) probeCheckReceivers(ctx context.Context, pair checkPair, grace time.Duration) (checkReadiness, error) {
 	grants := p.checkGrants(pair)
 	if grants[0] == "" {
 		return checkReadiness{}, errCheckPair
 	}
+	other := &Profile{path: memberPath(p.owner, pair.peer)}
+	if grace > 0 {
+		until := time.Now().Add(grace)
+		for _, q := range []*Profile{p, other} {
+			if err := waitCheckMarker(ctx, q, until); err != nil {
+				return checkReadiness{}, err
+			}
+		}
+	}
+	// A lock or marker observed before the wait is never proof of readiness.
 	self := checkReceiver(p)
-	peer := checkReceiver(&Profile{path: memberPath(p.owner, pair.peer)})
+	peer := checkReceiver(other)
 	if p.checkGrants(pair) != grants {
 		return checkReadiness{}, errCheckPair
 	}
@@ -125,7 +163,7 @@ func (p *Profile) checkReady(ctx context.Context, target string) (checkReadiness
 	if err != nil {
 		return none, err
 	}
-	v, err := p.checkReceivers(pair)
+	v, err := p.probeCheckReceivers(ctx, pair, time.Second)
 	if err != nil {
 		return none, err
 	}

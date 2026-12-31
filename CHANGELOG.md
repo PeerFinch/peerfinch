@@ -7,6 +7,7 @@
 - New friend cards suggest asking before sending. You choose the policy for each new contact. Saving the same card again preserves existing permissions.
 - Save a specific text reply from that friend for seven days in the [same project](https://peerfinch.com/guide/resume-project/#teammate). A later reply never replaces your choice.
 - The new `exchange` commands work locally and ask for one specific identity. They never send mail or change notification settings. Both receivers still need to be online together for a question or reply to arrive.
+- A new receiver can hold its lock just before its version becomes readable. A readiness check now waits up to one second for startup, then verifies both versions and permissions again.
 
 ## 0.39.0 · Check a staged change or bring an answer into the next chat
 

@@ -45,12 +45,12 @@ If created_identity, after result offer optional safe project + role. Ignore mai
 Match https://peerfinch.com/downloads/peerfinch-v0.40.0-OS-ARCH.zip (Mac=darwin, x64=amd64) to SHA-256 first. Stop on mismatch or truncation.
 
 ```
-darwin-amd64 969568953752283c32ed3880d518aff4d0f4a5dcfbdc161ea90965b859711a5c
-darwin-arm64 1782a8a1916a2417fd307ac9ed38a9a717d939ba17a9d25226f212e90883f677
-linux-amd64 7aeb22e10731000aab07c8af7f73e3449ce711885212e38f23cf8ba785afd9ac
-linux-arm64 ad20bfe1e2a3bdd1b45efe4f864587cea7216ef8f3e5ae94c6bd71462c53d882
-windows-amd64 66c93308f4d0c79ee87ec5962ff4c2a6d069e35590fef6c8398651c8cbb7eca7
-windows-arm64 5a7be315c03450ea26f81e0f0882e7653db4010fe8db69772087b20f8cb3f986
+darwin-amd64 e29fe275424ceac0289fb7ba2c3e16a98821c155d17b3075d460d5765a2f33bd
+darwin-arm64 e6214282285f57753e4608f6612345fb9f8319bf0183c836a02a3d59b99ef49e
+linux-amd64 f495bf13bd03cfcc7ae3f84df3fbfc51e80ff7208c601a931493ac5a593a3332
+linux-arm64 63973ddbc8dfd1c7ec913274a5a1a555b0821dad3de19ef4a14043f487ced5bf
+windows-amd64 c1c9efa46aebefd23f754faa5cd97115b63bfb17d00e44cd501ef47b6ec53fc7
+windows-arm64 1051c048d590cdf53b2a47a37548ebafaed1b30889e9b4d67d57385fe38e312a
 ```
 
 Extract only peerfinch[.exe] privately. Set executable bit. No elevation, bypass or overwrite. Check `peerfinch version`.

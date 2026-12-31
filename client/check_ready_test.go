@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 func readyCheckCLI(t *testing.T, p *Profile, target, state, self, peer string) checkReadiness {
@@ -122,6 +125,112 @@ func TestCheckReadyReceiverEvidence(t *testing.T) {
 	}
 	must(t, writeJSON(marker, connectorMarker))
 	readyCheckCLI(t, a, peer, "ready", "ready", "ready")
+}
+
+func TestCheckReadyForegroundPublication(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := localChecks(t)
+		t.Setenv("CLAUDE_CODE_SESSION_ID", entryB)
+		must(t, f.b.rememberHere(t.Context(), io.Discard))
+		// Foreground connect holds the endpoint lock before serve publishes
+		// its marker. This is exactly what current can observe in that gap.
+		must(t, os.Remove(filepath.Join(f.b.path, connectorFile)))
+		var out bytes.Buffer
+		must(t, currentChat(&out))
+		var current struct {
+			Running bool `json:"endpoint_running"`
+		}
+		must(t, json.Unmarshal(out.Bytes(), &current))
+		if !current.Running || reviewVersion(f.b) != "unknown" {
+			t.Fatal("expected a held lock with no published version")
+		}
+
+		t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+		published := make(chan error, 1)
+		go func() {
+			time.Sleep(100 * time.Millisecond)
+			_, err := f.b.publishVersion()
+			published <- err
+		}()
+		defer func() { must(t, <-published) }()
+		readyCheckCLI(t, f.a, "@"+f.b.self.Name, "ready", "ready", "ready")
+	})
+}
+
+func TestCheckReadyMissingMarkerBudget(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := localChecks(t)
+		for _, p := range []*Profile{f.a, f.b} {
+			must(t, os.Remove(filepath.Join(p.path, connectorFile)))
+		}
+		start := time.Now()
+		rejectCheckCLI(t, f.a, errCheckUnknown, f.code, "ask")
+		if time.Since(start) != 0 {
+			t.Fatal("send waited under its write lock")
+		}
+		readyCheckCLI(t, f.a, f.code, "unknown", "unknown", "unknown")
+		if time.Since(start) != time.Second {
+			t.Fatal("receivers did not share a bounded startup wait")
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+		v, err := f.a.checkReady(ctx, f.code)
+		if !errors.Is(err, errWriteCanceled) || v != (checkReadiness{}) || time.Since(start) != 1050*time.Millisecond {
+			t.Fatal("readiness did not stop on cancellation", v, err)
+		}
+	})
+}
+
+func TestCheckReadyRevalidatesDuringPublication(t *testing.T) {
+	for _, change := range []string{"lock", "marker", "policy"} {
+		t.Run(change, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				a, b := localReviewers(t)
+				self, err := a.endpointLock()
+				must(t, err)
+				defer self.Close()
+				defer a.markVersion()()
+				peer, err := b.endpointLock()
+				must(t, err)
+				defer peer.Close()
+
+				var v checkReadiness
+				done := make(chan error, 1)
+				go func() {
+					var e error
+					v, e = a.checkReady(t.Context(), "@"+b.self.Name)
+					done <- e
+				}()
+				synctest.Wait()
+				switch change {
+				case "lock":
+					must(t, self.Close())
+				case "marker":
+					must(t, writeJSON(filepath.Join(a.path, connectorFile), version+"/groups-6"))
+				case "policy":
+					must(t, a.policy(b.self.Name, Both))
+				}
+				clear, err := b.publishVersion()
+				must(t, err)
+				defer clear()
+				err = <-done
+				if change == "policy" {
+					if !errors.Is(err, errCheckPair) || v != (checkReadiness{}) {
+						t.Fatal("changed approval requirement accepted", v, err)
+					}
+					return
+				}
+				must(t, err)
+				want := "unknown"
+				if change == "lock" {
+					want = "stopped"
+				}
+				if v.State != want || v.Receiver != want || v.PeerReceiver != "ready" {
+					t.Fatal("returned stale receiver evidence", v)
+				}
+			})
+		})
+	}
 }
 
 func TestCheckReadyUnknownLockAndRemote(t *testing.T) {
