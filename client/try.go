@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -34,7 +36,6 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 	// An outgoing message ID selects one question, not a position in the
 	// inbox. Pin the whole wait to the contact that received that question.
 	var pin, digest string
-	dir := filepath.Join(p.path, "inbox")
 	if replyTo != "" {
 		if peer == "" || owned || after != "" {
 			return empty, errReplyWait
@@ -101,7 +102,7 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 			(peer == "" || e.Message.From == peer && !groupOnly(e.Message.Text)) &&
 			(replyTo == "" || e.Message.ReplyTo == replyTo && e.PeerFingerprint == pin)
 	}
-	checked := map[string]bool{}
+	index := waitIndex{match: match, after: last}
 	for {
 		if pin != "" {
 			c, err := p.get(peer)
@@ -110,34 +111,12 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 				return empty, errBlocked
 			}
 		}
-		var found []mailRow
-		for _, id := range names(dir) {
-			select {
-			case <-ctx.Done():
-				return empty, ctx.Err()
-			case <-timer.C:
-				return finish(empty)
-			default:
-			}
-			if checked[id] || !validID.MatchString(id) || id == after {
-				continue
-			}
-			e, ok := p.mailHeader("inbox", id)
-			if !ok {
-				continue
-			}
-			checked[id] = true
-			if !match(e) {
-				continue
-			}
-			r := e.mailRow("inbox")
-			if after == "" || r.compare(last) > 0 {
-				found = append(found, r)
-			}
+		found, err := index.scan(ctx, p, timer.C)
+		if err == errWaitElapsed {
+			return finish(empty)
 		}
-		slices.SortFunc(found, mailRow.compare)
-		if after == "" {
-			slices.Reverse(found)
+		if err != nil {
+			return empty, err
 		}
 		for _, r := range found {
 			select {
@@ -175,7 +154,75 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 		}
 	}
 }
+
+var errWaitElapsed = errors.New("inbox wait elapsed")
+
+// Receipts are published by atomic rename. Index headers once per wait, then
+// load only possible matches. Starting a connection requires a complete scan,
+// unlike a best-effort local read which can skip unreadable records.
+type waitIndex struct {
+	match   func(Entry) bool
+	after   mailRow
+	checked map[string]bool
+	strict  bool
+}
+
+func (s *waitIndex) scan(ctx context.Context, p *Profile, timer <-chan time.Time) ([]mailRow, error) {
+	files, err := os.ReadDir(filepath.Join(p.path, "inbox"))
+	if err != nil && s.strict {
+		return nil, errReceivedLookup
+	}
+	if s.checked == nil {
+		s.checked = make(map[string]bool)
+	}
+	var found []mailRow
+	var buf mailBuffer
+	for _, file := range files {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-timer:
+			return nil, errWaitElapsed
+		default:
+		}
+		id, jsonFile := strings.CutSuffix(file.Name(), ".json")
+		if !jsonFile || s.checked[id] || id == s.after.id || !validID.MatchString(id) {
+			continue
+		}
+		if !file.Type().IsRegular() {
+			if s.strict {
+				return nil, errReceivedLookup
+			}
+			continue
+		}
+		e, _, ok := buf.summary(p, "inbox", id)
+		if !ok {
+			if s.strict {
+				return nil, errReceivedLookup
+			}
+			continue
+		}
+		match := s.match(e)
+		// A deadline can interrupt a strict scan after seeing the header but
+		// before verifying the body. Keep that candidate for the final read.
+		s.checked[id] = !s.strict || !match
+		if match {
+			if r := e.mailRow("inbox"); s.after.id == "" || r.compare(s.after) > 0 {
+				found = append(found, r)
+			}
+		}
+	}
+	slices.SortFunc(found, mailRow.compare)
+	if s.after.id == "" {
+		slices.Reverse(found)
+	}
+	return found, nil
+}
+
 func (p *Profile) waitCommand(ctx context.Context, args []string, out io.Writer) error {
+	if slices.Contains(args, "--foreground") {
+		return p.foregroundWaitCommand(ctx, args, out)
+	}
 	var peer, after, replyTo string
 	owned := true
 	seconds := 90

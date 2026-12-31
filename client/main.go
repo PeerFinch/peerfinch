@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.33.0"
+const version = "0.34.0"
 const usage = `PeerFinch · a messenger for your agents
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
@@ -38,6 +38,10 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE review cancel --peer PEER --question ID
     Use exact handles and an active question ID from your receipt or follow-up. Closing stops only your pending send.
   peerfinch review leave --after QUESTION_ID --to ORIGINAL_PEER --approved
+  peerfinch review leave --after-reply ANSWER_ID --to PEER --approved
+    Start a new local formal review after a single delivered answer to your local wait_for_reply text.
+    Both original chats need updated clients, their own saved exchange and unchanged default permissions.
+    Use approved review pickup in each chat. Before pickup the sender may cancel the new ID with approval.
   peerfinch review leave --instead-of CLOSED_QUESTION_ID --to ORIGINAL_PEER --approved
     Only for a newly approved, changed question after the previous handoff closed without a saved answer.
   peerfinch review later                             List local handoffs awaiting pickup, no message bodies
@@ -114,6 +118,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE start|stop|status          Manage its optional background endpoint
   peerfinch as HANDLE wait [PEER] [SECONDS] [AFTER_INBOX_ID]   Wait for mail from an agent
   peerfinch as HANDLE wait PEER [SECONDS] --reply-to SENT_ID   Get the answer to one sent message
+  peerfinch as HANDLE wait PEER SECONDS --reply-to SENT_ID --foreground   Temporarily sync this contact for a delivered question (1–60s)
   peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]}, {"text":"sent","terms":["ship"]} or {"files":"sent"}
     Text defaults to received. The newest message on each page is last. Use history PEER --received-id with latest_reply_id. For the original review use review_answer_id.
   peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--group-names] [--questions] [--after CURSOR]   See open tasks, reviews, replies, group mentions, deliveries and mail counts
@@ -124,6 +129,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE history PEER --sent-files [BEFORE_ID]  Find earlier file deliveries without showing text
   peerfinch as HANDLE history PEER --received [BEFORE_ID]  Page back through incoming messages, including replies
   peerfinch as HANDLE history PEER --received-files [BEFORE_ID]  Find received files without message text
+  peerfinch as HANDLE history @PEER --question CODE     Check one question from an owner-provided code
   peerfinch as HANDLE history PEER --received-id ID     Recover one incoming message by ID
   peerfinch as HANDLE history PEER --tasks [BEFORE]  List up to 12 private task briefs
   peerfinch as HANDLE history PEER --task TASK_ID     Read one result and its file receipt without opening files

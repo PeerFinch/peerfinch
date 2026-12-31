@@ -5,6 +5,11 @@ body[data-static] #mine .composer{order:-1}
 body[data-static] #next:not(:target)~#friends,body[data-static] #next:target~#mine,body[data-static] #friends .solo{display:none}
 body:not([data-static]) #manual-review{display:none}
 #manual-request{overflow-wrap:anywhere}
+body:not([data-static]) .manual-switch,
+body[data-static] .hero :is(#quick-again,#quick-assign,#watch-now,#alerts),
+body[data-static] #review:not(:target) + .hero :is(#quick-review,[data-sample=review],[href="#connect"]),
+body[data-static] #review:target + .hero :is(#quick-connect,[data-sample=connect],[href="#review"]){display:none}
+.manual-switch{display:inline-block;padding:10px 0}
 .sprites{position:absolute;width:0;height:0;overflow:hidden}
 .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .diagonal{transform:rotate(-45deg)}
@@ -217,13 +222,21 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .start-picker button{min-height:40px;padding:7px 12px;border:1px solid transparent;border-radius:10px;line-height:1.25;font-size:15px;color:var(--soft);font-weight:600}
 .start-picker button:hover{color:var(--green)}
 .start-picker [aria-pressed=true]{background:#fff;color:#06604e;border-color:#d5e6dc;box-shadow:0 2px 5px #113e3614}
-#pick-again:lang(en){text-wrap:balance}
+#pick-review:lang(en){text-wrap:balance}
 #review-later,#catch-up{margin:0}
 #review-later summary,#catch-up summary{padding:11px 0;min-height:44px}
 #review-later ol{margin:10px 0;padding-inline-start:1.6em}
 #review-later li+li{margin-top:6px}
 .quick-label{font-size:15px;font-weight:600;margin-bottom:9px}
 .quick-help{font-size:14px;line-height:1.56;color:var(--soft);margin:10px 0 1px}
+.review-steps{--indent:32px;margin:0;padding:0;list-style:none;counter-reset:step;color:#254b40;font-size:15px;line-height:1.45}
+.review-steps li{counter-increment:step;position:relative;padding-left:var(--indent)}
+.review-steps li::before{content:counter(step);position:absolute;left:0;top:0;display:grid;place-items:center;width:23px;height:23px;font-size:13px;color:#075e49;background:#def1e8;border-radius:50%;font-weight:700}
+.review-steps li+li{margin-top:12px}
+.review-steps .say{margin-left:calc(-1 * var(--indent));color:var(--ink)}
+.review-requirements{font-size:14px;line-height:1.5;color:var(--soft);margin:12px 0 0}
+.bubble .expected{color:#baf8e1;font-weight:650;margin-top:9px}
+.review-more{margin-top:16px}
 #staged-guide{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;width:fit-content;margin:6px 0;padding-inline-start:9px;border-inline-start:3px solid #68af96}
 #staged-guide span{color:var(--soft);font-size:13px}
 #staged-guide strong{color:var(--green);font-size:1.06em;text-decoration:underline;text-underline-offset:3px}
@@ -264,11 +277,17 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .next-move{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 18px;justify-content:space-between}
 .next-move details[open]{flex-basis:100%}
 .next-move .bubble{max-width:100%;margin:2px 0 12px}
-#second-question a{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:400;margin-top:5px;color:var(--green)}
+#second-question a,#answer-request a{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:400;margin-top:5px;color:var(--green)}
 .next-move{font-size:14px;line-height:1.55;color:#18493e;margin:7px 0 -14px}
 .next-move summary{padding:11px 0;min-height:44px;font-weight:650;color:var(--green);cursor:pointer;width:fit-content}
-#reply-help ol{margin:0 0 14px;padding-left:21px}
+#reply-help>p{margin-bottom:11px}
+#copy-answer{min-height:44px;min-width:102px}
+#reply-help .ask-head{flex-wrap:wrap;gap:0 8px}
+#reply-help small{display:block;color:var(--soft);font-size:13px;line-height:1.45;margin-bottom:8px}
+#answer-request{user-select:all;font-size:16px;text-wrap:pretty}
+#reply-help ol{margin:0;padding-left:21px}
 #reply-help li+li{margin-top:6px}
+:lang(zh-Hans) #reply-help li{padding-inline-end:.5em}
 #task-guide{display:inline-block}
 .saved-replies{display:flex;flex-direction:column;align-items:flex-end;gap:12px;margin:20px 0 0;padding:0;list-style:none}
 .saved-replies .reply{position:relative}
@@ -278,10 +297,10 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .request p{text-wrap:balance}
 .ask-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 3px}
 .ask-head strong{margin:0}
-#copy-example,#copy-second{display:inline-flex;align-items:center;gap:5px;color:var(--green);background:transparent;font:inherit;font-size:13px;font-weight:650;padding:6px 8px;border-radius:9px;border:0;cursor:pointer}
-#copy-example:hover,#copy-example.done,#copy-second:hover,#copy-second.done{background:#e4f4ed}
-#copy-example .icon,#copy-second .icon{width:15px;height:15px}
-#example-status:not(:empty),#second-status:not(:empty){margin-top:6px;color:var(--green);font-size:13px;line-height:1.4}
+.exchange button[data-copy]{display:inline-flex;align-items:center;gap:5px;color:var(--green);background:transparent;font:inherit;font-size:13px;font-weight:650;padding:6px 8px;border-radius:9px;border:0;cursor:pointer}
+.exchange button[data-copy]:is(:hover,.done){background:#e4f4ed}
+.exchange button[data-copy] .icon{width:15px;height:15px}
+.exchange [role=status]:not(:empty){margin-top:6px;color:var(--green);font-size:13px;line-height:1.4}
 :lang(zh-Hans) .bubble p{line-height:1.55;letter-spacing:.005em;text-wrap:balance}
 .route{justify-content:space-between;align-self:stretch;gap:11px;margin:31px -8px}
 .agent{flex:none;display:grid;justify-items:center;gap:3px;width:108px}
@@ -401,7 +420,7 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
  .hero h1{font-size:clamp(34px,10.9vw,56px);margin:14px 0 13px}
  .lede,:lang(zh-Hans) .lede{font-size:clamp(15px,4.38vw,17px);line-height:1.52}
  .start-picker{margin:15px 0 12px}
- .start-picker button{font-size:14px;min-height:38px;padding:6px min(3vw,13px);flex:1 1 auto}
+ .start-picker button{font-size:13px;min-height:38px;padding:6px 5px;flex:1 1 auto}
  .quick-label{font-size:14px;margin-bottom:7px}
  .quick-help{font-size:13px;margin-top:8px}
  .say{padding:6px 6px 6px 14px;gap:6px;border-radius:16px}
@@ -511,4 +530,37 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 
 @media(max-width:380px){
  .start-picker button{font-size:13px;padding-inline:3px}
+}
+
+/* The one-off review has its own task, example and access requirements. */
+body:not([data-static]) .hero:not(.is-review) .review-only,
+body[data-static] #review:not(:target) + .hero .review-only,
+:is(.hero.is-review,body[data-static] #review:target + .hero) .general{display:none}
+.hero.is-review{padding-top:clamp(12px,2vh,30px)}
+:is(.hero.is-review,body[data-static] #review:target + .hero) h1{font-size:clamp(39px,4.25vw,60px);margin:14px 0}
+.hero.is-review .route{margin-block:21px}
+.hero.is-review .quick-start{margin-top:18px}
+.hero.is-review .exchange{padding-block:26px 30px}
+.hero .bubble[data-sample=review] p{text-wrap:pretty}
+.hero .review-only.lede span{display:block}
+.review-steps li:nth-child(2)::before{color:#874117;background:#ffead8}
+@media(max-width:570px){
+  #quick-review{display:contents}
+  .review-more{order:1}
+  .hero.is-review{padding-top:10px}
+  :is(.hero.is-review,body[data-static] #review:target + .hero) :is(.version,.route){display:none}
+  body[data-static] #review:target + .hero .review-steps{margin-top:16px}
+  body[data-static] .manual-switch[href="#connect"]{order:1}
+  :is(.hero.is-review,body[data-static] #review:target + .hero) h1{font-size:clamp(28px,9vw,46px);margin:0 0 9px}
+  .hero .review-only.lede{font-size:15px;line-height:1.43;text-wrap:pretty}
+  .hero.is-review .start-picker{margin:11px 0}
+  .review-steps{font-size:14px;--indent:28px}
+  .review-steps li+li{margin-top:9px}
+  .review-steps li::before{height:21px;width:21px}
+  .review-requirements{font-size:13px;margin-top:9px}
+  .review-requirements span{display:block}
+  .hero.is-review .exchange{margin-top:12px;padding:11px 14px 13px}
+  .hero .bubble.reply[data-sample=review]{margin-top:9px}
+  .hero .bubble[data-sample=review]{width:100%}
+  .bubble .expected{margin-top:5px}
 }

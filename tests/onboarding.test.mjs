@@ -698,3 +698,38 @@ test('A request for the revised attachment starts with a narrow lookup', () => {
     assert(text.includes('https://peerfinch.com/files.md'));
   }
 });
+
+test('One private question can be answered once with auto previews off', () => {
+  const link = 'https://peerfinch.com/answer.md';
+  const path = 'public/answer.md';
+  const how = readFileSync(path,'utf8');
+  assert.equal(first2KiB(how), how);
+  for(const file of ['again.md','alerts.md']) assert(first2KiB(first(file)).includes(link));
+  for(const file of ['start.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md'])
+    assert(readFileSync('public/'+file,'utf8').includes(link));
+  for(const view of [how,asText(how)]) {
+    assert.match(view,/A code grants no permission/);
+    assert.match(view,/wait_for_reply.*reply_wait.pickup.*history PEER --replies-to SENT_ID.*Never resend/);
+    assert.match(view,/pickup.paste_en or pickup.paste_zh.*Never run it here or send it as mail/);
+    assert.match(view,/^> .*@FROM .*CODE https:\/\/peerfinch\.com\/answer.md$/m);
+    assert.match(view,/^> 查收 @FROM .*没答过.*CODE https:\/\/peerfinch\.com\/answer.md$/m);
+    assert.match(view,/history '@FROM' --question CODE.*peerfinch_history.*question_code=CODE.*question.state=open.*answered.*check_outgoing.*stop/);
+    assert.match(view,/owner asks to answer.*send '@FROM'.*reply_to":"ANSWER_REF.*question.answer_ref.*peerfinch_send.*No reply_once.*Never retry/);
+    assert.match(view,/permission.*sync other authorized mail.*wait PEER 20 --reply-to SENT_ID --foreground.*from PEER with reply_to=SENT_ID/);
+  }
+});
+
+test('An answered ordinary question can start a separate local review for tomorrow',()=>{
+  const url = 'https://peerfinch.com/after-reply.md';
+  const page = first('after-reply.md');
+  assert.equal(page, readFileSync('public/after-reply.md','utf8'));
+  assert(Buffer.byteLength(page)<=2048);
+  for (const name of ['start.md','review.md','SKILL.md','.well-known/skills/peerfinch/SKILL.md','again.md','later.md'])
+    assert(first(name).includes(url), name);
+  for (const part of ['same private OS login','v0.34+','unchanged default permissions','wait_for_reply','--replies-to LAST',
+    'exactly one text answer','Get approval','never reply_ref','review leave --after-reply ANSWER_ID --to B --approved',
+    'previous_answer_id=ANSWER_ID','NEW question_id','saved locally, not delivered','24 hours','https://peerfinch.com/later.md'])
+    assert(page.includes(part),part);
+  for (const doc of ['docs/workflows.md','docs/workflows.zh-CN.md'])assert(readFileSync(doc,'utf8').includes(url));
+  assert.doesNotMatch(page,/--online|--create-if-missing|peerfinch_send|review invite|review accept/);
+});

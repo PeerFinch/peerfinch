@@ -227,6 +227,9 @@ func (p *Profile) incomingPage(ctx context.Context, peer, before string, filesOn
 		}
 		if !filesOnly {
 			p.attachReplyRefs(ctx, peer, pin, sentID, &out)
+			if before == "" && len(out.Messages) == 0 && out.ParentDelivery != nil {
+				out.Pickup = p.offerPickup(ctx, parent)
+			}
 		}
 		if err := ctx.Err(); err != nil {
 			return History{}, err

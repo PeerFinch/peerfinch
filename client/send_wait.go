@@ -35,8 +35,9 @@ func (in SendInput) validQuestion(data []byte, cli bool) bool {
 }
 
 type replyWait struct {
-	State string         `json:"state"`
-	Reply *questionReply `json:"reply,omitempty"`
+	Pickup *questionPickup `json:"pickup,omitempty"`
+	State  string          `json:"state"`
+	Reply  *questionReply  `json:"reply,omitempty"`
 }
 
 type questionReply struct {
@@ -79,6 +80,7 @@ func (p *Profile) sendResult(ctx context.Context, e Entry, seconds waitSeconds) 
 			// A changed identity or policy cannot authorize this reply.
 		case len(h.Messages) == 0:
 			w.State = "timeout"
+			w.Pickup = p.offerPickup(ctx, e)
 		default:
 			m := h.Messages[0]
 			reply := &questionReply{Source: h.Source + " A chat alert may carry this answer too. Show it once per reply_ref, even when two answers have the same text.", ID: m.ID, ReplyRef: p.previewRef(e.PeerFingerprint, m.ID), From: m.From, ReplyTo: m.ReplyTo, Text: m.Text}

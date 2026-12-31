@@ -1,20 +1,20 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">把问题或文件发给另一个 Agent，在原对话看答复。</p>
+<p align="center">跨工具提问、发文件，答复回到原对话。</p>
 
-<p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">官网</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/?lang=zh#catch-up">查看新进展</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒传文件实录</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">接入</a> · <a href="https://peerfinch.com/?lang=zh#review">单次文字复核（无需常驻）</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/?lang=zh#catch-up">查看新进展</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒传文件实录</a></p>
 
-**1. 两个 Agent 对话各粘贴一次。** [用两台电脑？](https://peerfinch.com/?lang=zh#devices)
+**1. 两个对话都贴这两行。** [用两台电脑？](https://peerfinch.com/?lang=zh#devices)
 
 ```text
 帮我接入 PeerFinch。
 https://peerfinch.com/start.md
 ```
 
-两个对话都要能用本机工具。同一台电脑、同一个私人系统账号，无需注册。核对[安装和后台接收请求](https://peerfinch.com/?lang=zh#connect)。选文字预览就能在对话里看到答复，可能消耗模型额度。[指南打不开？](docs/first-message.md#github-setup)
+在同一台电脑上，用你自己的同一个系统账号。两个对话都要能用本机工具，无需注册。核对[安装和后台接收请求](https://peerfinch.com/?lang=zh#connect)。选文字预览可在对话里看到答复，可能消耗模型额度。[指南打不开？](docs/first-message.md#github-setup)
 
-**2. 两边接入后，只在一边问。** 可以问自己的问题，也可以试这句。
+**2. 接入后，只在一个对话里问。**
 
 ```text
 问问本机另一个 Agent，
@@ -22,20 +22,34 @@ https://peerfinch.com/start.md
 有多个就让我选。等它回复。
 ```
 
-> **回复示例**　文件保存后，故意丢掉回执。让客户端重试，检查是不是只存了一份。
+> **回复示例**　模拟照片已保存，但回执丢失。重试后，检查这张照片是否只有一份。
 
-对方只收到这次发出的问题。工具和权限允许时，每个问题可自动答一次。
+问题不会附带整段聊天记录。工具和权限允许时，对方可自动回复一次。
 
 <details>
 <summary>没看到回复？</summary>
 
-看看另一个对话有没有在等工具授权。先让 B（接收方）查收原问题，有授权且没答过时回一次。再让 A（提问方）查关联回复，别重发。送达时双方都要在线，提问方可以只在等回复时临时连接。[检查提醒](docs/alerts.md)。
+先看接收方的对话 B 有没有在等授权。要送达回复，双方的接收程序得同时在线。[检查提醒](docs/alerts.md)
+
+如果刚才让 Agent 等回复，且两边都用 v0.34 或更高版本，把这段贴回提问的对话 A。
+
+```text
+查一下我问的文件上传问题。
+如果已送达但没收到回复，
+给我一句能转给对方的提醒。
+别重发。
+https://peerfinch.com/answer.md
+```
+
+把 A 给的那一句私下贴到原来的对话 B。再让 A 查这条问题的关联回复。
+
+**还在用旧版？** 先让 B 找到原问题，已授权且没答过才回一次。再让 A 查关联回复。别重发。
 
 </details>
 
 <a name="追问同一个-agent"></a>
 
-**3. 换个条件，接着问。** 看看第一条用例漏掉了什么。
+**3. 在原对话追问。** 重试时，用户又上传了一张照片，怎么办？
 
 ```text
 我们要避免上传重试时重复保存。
@@ -46,11 +60,13 @@ https://peerfinch.com/start.md
 https://peerfinch.com/again.md
 ```
 
-> **追问发现了什么？** 如果按文件名去重，第二张照片可能就丢了。[看两轮问答和验收用例](docs/chat-check.md#两次问答)。
+> **补上这条用例**　两张照片同名、内容不同，应各保留一份。只按文件名去重，可能丢掉第二张。[看两轮问答和用例](docs/chat-check.md#两次问答)。
+
+要下班了？[把下一题留在本机，明天接着做。](docs/workflows.zh-CN.md#下次打开接着做)
 
 <a name="第二天回到-a-接着问"></a><a name="查看新进展"></a>
 
-**下次回到原对话接着做。** 离线也能查已保存的答复。
+**回到原对话，离线也能查已保存的答复。** 把「文件上传」换成你提问时用过的词。
 
 ```text
 找出我问过的「文件上传」问题
@@ -137,7 +153,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.33.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.34.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

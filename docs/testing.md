@@ -8,6 +8,23 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## Return to the same question
+
+On v0.34+, run these from the source root with Node.js 24 and the Go dependencies installed. Both checks use fresh local profiles. They can also use a prebuilt client via `PEERFINCH_BINARY`.
+
+```sh
+node tests/compat/one-answer.mjs
+node tests/compat/later-after-reply.mjs
+```
+
+1. **Delivered, no answer.** Two questions have identical text. The owner takes a [one-line reminder](../public/answer.md) to the other chat. A manual answer can race an authorized preview. Check the parent ID, one saved answer, unchanged preview settings and no repeat after restart. An offline sender can ask for a bounded wait. A timeout alone cannot prove that there is no answer.
+2. **Reply saved, nobody online.** Reuse a completed local question and its one reply. Stop both receivers. [Leave a new question](../public/after-reply.md). Close the answering chat right after saving its answer. Reopen that chat before and after the asker picks up. Both reads must point to the same answer. Only the second may confirm pickup. The original two messages must still match.
+3. **Upgrade in place.** For the second check, optionally set `PEERFINCH_OLD_BINARY` to a verified v0.33.0 executable. The older reviewer can still pick up a standard review, even when the same list also includes a question left after an ordinary answer. Only the updated reviewer can open that newer type. Check cancellation and the earlier history too.
+
+In a Linux development check, we used two agent chats under a temporary login to review this very workflow. The reviewer asked what the user would see after reopening B before A collected the answer. We ran that sequence with no receivers, then added distinct wording for “waiting for pickup” and “picked up”. The test above checks both. This is an internal exercise with synthetic identities.
+
+在这次内部复核中，B 刚存好答复就退出，A 过后才单独取回答案。我们分别在取答前后回到 B，确认同一条回复先显示“已回复，等对方取走”，后来才显示“对方已取走”。两次都无需重新作答。关闭接收程序后可以错时交接的是这道新复核题，普通私信送达仍需要双方接收程序同时在线。
+
 ## A morning after shutdown
 
 Run `node tests/follow-up.mjs` with local Go dependencies available, or set `PEERFINCH_BINARY` to the executable you want to test. This also runs in the local release suite.

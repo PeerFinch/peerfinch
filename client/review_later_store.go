@@ -49,7 +49,7 @@ func (p *Profile) pruneLater(a ownerAccount, book *laterIndex) {
 // Reserve a single continuation per original question before publication.
 // Retrying after an interruption may only complete the identical letter.
 // A different text, recipient or parent cannot take its place.
-func (p *Profile) reserveLater(l laterLetter, text, replaces string) (laterHeader, bool, error) {
+func (p *Profile) reserveLater(l laterLetter, text, replaces string, origin *followOrigin) (laterHeader, bool, error) {
 	var h laterHeader
 	first := "after-" + l.Previous
 	if l.Answer != "" {
@@ -73,16 +73,40 @@ func (p *Profile) reserveLater(l laterLetter, text, replaces string) (laterHeade
 		if l != h.laterLetter {
 			return laterHeader{}, false, errLaterReuse
 		}
+		if origin != nil {
+			nonce, err := p.laterNonce(h.Question)
+			if err != nil || nonce == "" || origin.laterID(l, nonce) != h.Question {
+				return laterHeader{}, false, errLaterData
+			}
+		}
 		return h, true, nil
 	}
 	if !os.IsNotExist(err) {
 		return h, false, err
+	}
+	var nonce string
+	if origin != nil {
+		nonce = randomID()
+		l.Question = origin.laterID(l, nonce)
 	}
 	l.Digest = laterBodyDigest(l.message(text))
 	if !l.valid() {
 		return h, false, errLaterMissing
 	}
 	h = laterHeader{l, ed25519.Sign(p.self.Key, l.data("leave"))}
+	// Persist the nonce before the reservation. A crash cannot publish
+	// any mail without both. Replays never replace missing metadata.
+	if origin != nil {
+		name := p.laterPath(l.Question + ".origin")
+		if _, err := os.Lstat(name); !os.IsNotExist(err) || writeJSON(name, nonce) != nil {
+			return laterHeader{}, false, errLaterData
+		}
+		if err := writeJSON(path, h); err != nil {
+			_ = os.Remove(name)
+			return laterHeader{}, false, err
+		}
+		return h, false, nil
+	}
 	return h, false, writeJSON(path, h)
 }
 
@@ -129,7 +153,7 @@ func (p *Profile) saveLaterEntry(h laterHeader, m Message, own bool) (Entry, boo
 	return e, false, writeJSON(path, e)
 }
 
-func (p *Profile) leaveLetter(ctx context.Context, a ownerAccount, peer Card, book laterIndex, l laterLetter, text string, v laterResult) (laterResult, error) {
+func (p *Profile) leaveLetter(ctx context.Context, a ownerAccount, peer Card, book laterIndex, l laterLetter, text string, v laterResult, origin *followOrigin) (laterResult, error) {
 	var none laterResult
 	if err := os.Mkdir(p.laterPath(""), 0700); err != nil && !os.IsExist(err) {
 		return none, err
@@ -138,7 +162,7 @@ func (p *Profile) leaveLetter(ctx context.Context, a ownerAccount, peer Card, bo
 		return none, errLaterData
 	}
 	p.pruneLater(a, &book)
-	h, reused, err := p.reserveLater(l, text, v.Replaces)
+	h, reused, err := p.reserveLater(l, text, v.Replaces, origin)
 	if err != nil {
 		return none, err
 	}
@@ -369,6 +393,9 @@ func (p *Profile) pickedAnswer(ctx context.Context, a ownerAccount, q string, v 
 		return none, err
 	}
 	if !got {
+		if _, err := p.laterPrior(ctx, a, peer, h, true); err != nil {
+			return none, err
+		}
 		// A crash can separate the local inbox write and its receipt.
 		// This authorized retry acknowledges already saved bytes only.
 		// It cannot read any unpublished or expired body from the shelf.

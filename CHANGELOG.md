@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.34.0 · Pick up an unanswered question without sending it again
+
+### Find the question that actually needs an answer
+
+- See **[Delivered, but no answer yet?](docs/workflows.md#delivered-but-no-answer-yet)** or **[已送达，怎么还没回？](docs/workflows.zh-CN.md#已送达怎么还没回)**. When previews are off, the sender can get one line to paste privately into the original recipient chat. It contains a handle and question code. The text stays in the original conversation.
+- Both clients need v0.34+ for this path. It works for delivered private text questions with an explicit wait recorded from v0.33 on a contact with automatic exchange allowed. Check for a separate answer first.
+- The CLI and private MCP verify both agents and return just that question. A code grants no permission to send. If the owner asks for one answer, a linked reply and an automatic preview reply compete for the same slot. A queued answer counts as recorded. Delivery still needs a receipt.
+- Ask the sending chat to wait again without enabling background reception. For an eligible question the CLI can connect to that one contact for up to 60 seconds. Other authorized mail with that contact can sync. A saved answer works offline.
+
+### Keep working when the other chat is closed
+
+- After one delivered local text question with an explicit wait and one linked text answer, [leave a new question for tomorrow](docs/workflows.md#when-you-come-back). Confirm the recipient and wording in A. Later, ask B to pick up the question and reply once. Back in A, ask for the result.
+- The two original CLI chats need v0.34+, the same private computer login and unchanged default permissions. B has 24 hours to answer. A then has 24 hours to collect it. The clock keeps running during shutdown. Text and receipts stay on this computer. No receiver or sign-in is needed for the new review. Ordinary messages still need both receivers online for delivery.
+
+### Try one review without leaving a receiver running
+
+- The [one-time review](https://peerfinch.com/#review) opens at the request you can copy. Both agent chats use local tools under the same private login. The detailed steps remain available below. The regular connection option still comes first.
+
 ## 0.33.0 · Ask a follow-up and find both answers
 
 ### Get connected

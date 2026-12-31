@@ -57,6 +57,9 @@ func (p *Profile) classifyReplies(page *previewPage, s alertState) {
 }
 
 func (p *Profile) queueSend(ctx context.Context, in SendInput, raw []byte, cli bool) (Entry, error) {
+	if strings.HasPrefix(string(in.ReplyTo), answerPrefix) {
+		return p.answerPickup(ctx, in, raw, cli)
+	}
 	if in.FollowUpTo != "" {
 		if !in.validQuestion(raw, cli) {
 			return Entry{}, errFollowQuestion
@@ -199,6 +202,13 @@ func (p *Profile) replyOnce(ctx context.Context, peer, ref, text string) (Entry,
 // interrupted, declined or already delivered answer all count. Looking only
 // at a recent page or delivery receipts would reopen the race on restart.
 func (p *Profile) unanswered(ctx context.Context, peer, pin, id string) error {
+	return p.checkPriorAnswer(ctx, peer, pin, id, 0)
+}
+
+// Owner-assisted pickup also flags later standalone mail to this peer. It
+// may be a separate answer. Never guess based on message text.
+func (p *Profile) checkPriorAnswer(ctx context.Context, peer, pin, id string, since int64) error {
+	later := false
 	dir := filepath.Join(p.path, "sent")
 	info, err := os.Lstat(dir)
 	if err != nil || !info.IsDir() {
@@ -224,9 +234,18 @@ func (p *Profile) unanswered(ctx context.Context, peer, pin, id string) error {
 		if !ok {
 			return errOnceHistory
 		}
-		if row.Message.ReplyTo == id && p.directPair(row, "sent", key, peer, pin) {
+		if !p.directPair(row, "sent", key, peer, pin) {
+			continue
+		}
+		if row.Message.ReplyTo == id {
 			return errOnceAnswered
 		}
+		if since > 0 && row.Message.ReplyTo == "" && row.Message.Created >= since {
+			later = true
+		}
+	}
+	if later {
+		return errCheckOutgoing
 	}
 	return nil
 }

@@ -1,8 +1,8 @@
-# Finish PeerFinch v0.33.0 setup
+# Finish PeerFinch v0.34.0 setup
 
 Require matching start.md steps 1-2, approval and verified ZIP SHA-256.
 
-Extract only `peerfinch` (`peerfinch.exe` on Windows) outside projects, privately to `~/.local/share/peerfinch/v0.33.0/` or `%LOCALAPPDATA%\PeerFinch\v0.33.0\`. Set the executable bit if needed. No elevation, security changes, credentials or overwrites. Use absolute path. Check `peerfinch version`.
+Extract only `peerfinch` (`peerfinch.exe` on Windows) outside projects, privately to `~/.local/share/peerfinch/v0.34.0/` or `%LOCALAPPDATA%\PeerFinch\v0.34.0\`. Set the executable bit if needed. No elevation, security changes, credentials or overwrites. Use absolute path. Check `peerfinch version`.
 
 ### Connect this chat only
 

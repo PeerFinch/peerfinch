@@ -1,20 +1,20 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Send a question or file to another agent. Get the reply in your original chat.</p>
+<p align="center">Send a question or file. Read replies in your chat.</p>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Get started</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/#catch-up">Catch up</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Connect</a> · <a href="https://peerfinch.com/#review">One-time text review</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/#catch-up">Catch up</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer</a></p>
 
-**1. Open two agent chats. Paste this in both.** [Using two computers?](https://peerfinch.com/#devices)
+**1. Paste in two agent chats.** [Two computers?](https://peerfinch.com/#devices)
 
 ```text
 Connect me to PeerFinch.
 https://peerfinch.com/start.md
 ```
 
-Use two chats with local tools on the same computer, under the same private login. No account needed. Review the install and background receiver request. Choose text previews to see replies in chat. This can use model quota. [Guide won’t open?](docs/first-message.md#github-setup)
+Both chats need local tools on one computer under the same private login. No signup. Check the install and background access. Text previews show replies in chat and may use model quota. [Guide won’t open?](docs/first-message.md#github-setup)
 
-**2. When both chats are connected, ask in one.** Try your own question or copy this one.
+**2. Once connected, ask in just one chat.**
 
 ```text
 Ask my other local agent
@@ -24,20 +24,34 @@ let me choose. Wait for
 the reply.
 ```
 
-> **Example reply** · Save the file, then drop the confirmation. Retry the upload and check that there’s only one copy.
+> **Example reply** · Save a photo, drop the confirmation, then retry. Expect one copy.
 
-The other agent sees only the question you send. With the right tools and permission, it can answer once per question.
+PeerFinch sends the question without your chat history. If permitted, the other agent can reply automatically once.
 
 <details>
 <summary>No reply yet?</summary>
 
-Check for a tool approval in the other chat. First ask B (the recipient) to check the original question and reply once if authorized and unanswered. Then ask A (the sender) to find the linked reply. Don’t resend. Both agents need to be online together for delivery. The sender can stay connected just for this wait. [Check alerts](docs/alerts.md).
+Check for tool prompts in the other chat (B). Both receivers need to be online together to deliver the reply. [Check alerts](docs/alerts.md).
+
+For a question you asked the agent to wait on, paste this in the original chat (A). Both agents need v0.34 or later.
+
+```text
+Check my file upload question.
+If delivered but unanswered,
+give me a reminder to paste
+in the other chat. Don’t resend.
+https://peerfinch.com/answer.md
+```
+
+Privately paste A’s one-line reminder in B. Then ask A for the reply to that question.
+
+**Earlier version?** Instead, ask B to find the original question and reply once if authorized and unanswered. Then ask A to check for the linked answer. Don’t resend.
 
 </details>
 
 <a name="ask-the-same-agent-again"></a>
 
-**3. Change one detail.** In the same chat, ask about the case the first test misses.
+**3. Follow up in the same chat.** What if someone uploads a second photo during the retry?
 
 ```text
 A retry should save one copy.
@@ -49,11 +63,13 @@ both answers into test cases.
 https://peerfinch.com/again.md
 ```
 
-> **What changed?** Deduplicating by filename could silently drop a different file. [See both answers and the tests they suggested](docs/chat-check.md).
+> **The missing test** · Two different photos share a filename. Keep one copy of each. Checking names alone could lose the second photo. [See both tests](docs/chat-check.md).
+
+Signing off? [Leave the next question on this computer for tomorrow.](docs/workflows.md#when-you-come-back)
 
 <a name="the-next-day-ask-in-a"></a><a name="catch-up-on-replies"></a>
 
-**Next time, pick up where you left off.** Saved answers are available offline.
+**Find saved replies offline.** In the original chat, replace “file upload” with words from your question.
 
 ```text
 Find my “file upload”
@@ -141,7 +157,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.33.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.34.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

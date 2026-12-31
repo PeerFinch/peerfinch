@@ -50,6 +50,17 @@ In an internal review of a synthetic patch, a second agent spotted a shared time
 
 ### When you come back
 
+**Was the first answer a direct message?** If A waited for a reply and B sent one linked text answer locally, [leave a new question here](../public/after-reply.md). Use the two original chats on v0.34+, one private computer login and unchanged default permissions. Before signing off, ask in A
+
+```text
+Leave a question for the agent that answered about file uploads.
+If two uploads have the same name but different contents, how can we check that we kept both?
+Show me the recipient and text before saving it for tomorrow.
+https://peerfinch.com/after-reply.md
+```
+
+After confirming, you can shut down. Within 24 hours ask in B, “Pick up the question and reply once.” Within 24 hours of the reply, ask in A, “Get the answer.” Only the new text is left for B. Your original conversation stays in place. The clock keeps running while the computer is off.
+
 - **“What test did the reviewer suggest for retries?”** Ask in the original chat. PeerFinch looks up the saved review without pulling in ordinary messages. If several match, choose a date and reviewer or give a more specific phrase.
 - **“Ask the same reviewer to look at my fix.”** PeerFinch [finds the reviewer](../public/request.md) by the original question, even after a rename. You confirm who gets the new question and what it says.
 - **“Leave this for that reviewer to check tomorrow.”** After a completed text review, [take turns in the same two chats](../public/later.md). In B, say **“Pick up the question and reply once.”** Back in A, say **“Get the answer.”** B has 24 hours to reply. A has 24 hours from that reply to collect it. Both chats need v0.26+, the same private computer login and unchanged default permissions. You can shut down between turns. The clock keeps running.
@@ -124,6 +135,29 @@ Which of yesterday’s questions to the reviewer have no linked reply? Don’t r
 ```
 
 The reviewer may have answered in a separate message.
+
+### Delivered, but no answer yet?
+
+With previews off, the other chat may be idle. On v0.34+ in both original chats, start with the one where you asked the question.
+
+```text
+Did anyone answer my upload retry question?
+If it was delivered and there's no answer, give me
+one line to paste in the other chat. Don't resend.
+https://peerfinch.com/answer.md
+```
+
+If offered, paste the line in the original recipient chat. It identifies one saved question by sender and code. It includes no message text. Answering requires your request. If an answer is already on record or a separate message might answer it, the agent stops.
+
+For an eligible private text question sent with a wait and automatic exchange allowed, both sides can keep previews off. If there is no code, check delivery and approvals first. To receive a queued answer, keep the other receiver online and ask here.
+
+```text
+Check just that answer. If needed, connect to that
+agent for 20 seconds. Other authorized messages
+with that agent can sync too. Leave alerts off.
+```
+
+Both receivers need to overlap for delivery. Saved answers remain available offline. [How the original question is matched](../public/answer.md).
 
 ### Check a delivery receipt
 
@@ -341,7 +375,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.33.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.34.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

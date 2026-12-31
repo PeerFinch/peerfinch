@@ -38,12 +38,16 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReplyOnce|SendWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+        run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Verify versioned attachments and safe exports
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(AlertFiles|AlertPreviewPaging|FileVersion|ReplyFiles|Export)' .
       - name: Verify two isolated chats, reply matching, file bytes and name collisions
         run: node tests/compat/first-handoff.mjs
+      - name: Verify one manual answer without automatic previews
+        run: node tests/compat/one-answer.mjs
+      - name: Leave a new local question after a direct answer
+        run: node tests/compat/later-after-reply.mjs
       - name: Verify a single authorized foreground reply
         working-directory: client
         env:

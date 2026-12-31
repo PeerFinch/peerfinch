@@ -65,6 +65,11 @@ func (p *Profile) outsideReviews(ctx context.Context, ids map[string]bool) bool 
 }
 
 func (p *Profile) followRecord(folder, id, peer, pin string) (Entry, bool) {
+	e, ok := p.smallDirectRecord(folder, id, peer, pin)
+	return e, ok && p.followPlain(e, true)
+}
+
+func (p *Profile) smallDirectRecord(folder, id, peer, pin string) (Entry, bool) {
 	other := "sent"
 	if folder == "sent" {
 		other = "inbox"
@@ -79,8 +84,7 @@ func (p *Profile) followRecord(folder, id, peer, pin string) (Entry, bool) {
 	if st, err := os.Lstat(p.file(folder, id)); err != nil || !st.Mode().IsRegular() || st.Size() > MaxText*6+8192 {
 		return Entry{}, false
 	}
-	e, ok := p.directRecord(folder, id, peer, pin)
-	return e, ok && p.followPlain(e, true)
+	return p.directRecord(folder, id, peer, pin)
 }
 
 func (p *Profile) queueFollowQuestion(ctx context.Context, in SendInput) (Entry, error) {

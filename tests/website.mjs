@@ -48,10 +48,19 @@ try {
  const firstReview=await manual.locator('#invite-request').textContent();
  assert.equal(await manual.locator('#manual-request').textContent(),firstReview);
  assert.equal(await manual.locator('[data-copy]:visible').count(),0);
+ const initialBox=await manual.locator('#invite-request').boundingBox();
+ assert(initialBox&&initialBox.y>=0&&initialBox.y+initialBox.height<=568);
+ assert(await manual.locator('#first-request').isHidden());
+ await manual.locator('.review-link').click();
+ await manual.waitForURL('**#review-steps');
  const manualBox=await manual.locator('#manual-request').boundingBox();
  assert(manualBox && manualBox.y>=0 && manualBox.y+manualBox.height<=568);
  for(const path of ['/guide/agent-code-review/','/zh/agent-code-review/'])
    assert(await manual.locator('#manual-review a[href="'+path+'"]').isVisible());
+ await manual.goto(url+'/#connect');
+ await manual.locator('#reply-help > summary').press('Enter');
+ assert(await manual.locator('#answer-request').isVisible()&&await manual.locator('#copy-answer').isHidden());
+ assert((await manual.locator('#answer-request').textContent()).endsWith('\nhttps://peerfinch.com/answer.md'));
  // Without the module, #next should still offer the friend request rather than a local invitation.
  const friendFileURL='https://peerfinch.com/friend.md#one-file';
  await manual.goto(url+'/#next');
@@ -170,7 +179,7 @@ try {
  const guideURL='https://peerfinch.com/start.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/friend.md','/review.md','/setup.md','/again.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -358,13 +367,12 @@ try {
    await p.reload();
    await copyConnect();
    await p.click('#pick-review');
-   assert.equal(p.url(),home);
+   assert.equal(p.url(),home+'#review');
    await p.reload();
-   await p.locator('#quick-connect:not([hidden])').waitFor();
-   await p.click('#pick-review');
    await p.locator('#quick-review:not([hidden])').waitFor();
+   assert.equal(await p.locator('#pick-review').getAttribute('aria-pressed'),'true');
    await p.click('#pick-connect');
-   assert.equal(p.url(),home);
+   await copyConnect();
    await p.goto(home+'#catch-up');
    await p.locator('#quick-again:not([hidden]) #catch-up[open]').waitFor();
    assert.equal(await p.locator('#catch-request').textContent(),catchUp);
@@ -403,7 +411,7 @@ try {
    await p.reload();
    await p.waitForSelector('#quick-assign:not([hidden])');
    await p.click('#pick-review');
-   assert.equal(await p.evaluate(()=>location.hash),'');
+   assert.equal(await p.evaluate(()=>location.hash),'#review');
    await p.click('#pick-assign');
    assert.equal(await p.evaluate(()=>location.hash),'#assign');
    assert(readme.includes(fromReadme));
@@ -524,10 +532,38 @@ try {
    assert.equal(homeExamples[1],firstQuestion);
    assert.equal(homeExamples[3],linked);
    assert(!example.includes('release.zip')&&!example.includes('Release')&&!example.includes('发布助手'));
-   const help=p.locator('#reply-help');
-   await help.locator('summary').press('Enter');
-   assert.match(await help.innerText(),zh?/另一个对话.*没答过.*一次.*原对话.*别重发/s:/other chat.*haven’t answered.*once.*Back here.*Don’t resend/s);
-   await help.locator('summary').press('Enter');
+   // Only the request to A is copied here. The private reminder comes from A.
+   const help=p.locator('#reply-help'),toggleHelp=p.locator('#reply-help > summary');
+   const reminder=Array.from(readme.matchAll(/^```text\n([^`]*?)\n```$/gm),match=>match[1])
+     .find(text=>text.endsWith('\nhttps://peerfinch.com/answer.md')).replace(/\n(?!https:)/g,zh?'':' ');
+   assert.equal(await p.locator('#answer-request').textContent(),reminder);
+   assert.equal(await help.locator('input,textarea,form').count(),0);
+   assert(await p.locator('#copy-answer').isHidden());
+   const previousSize=p.viewportSize(),helpRequests=[];
+   const observeHelp=req=>helpRequests.push(req.url());
+   p.on('request',observeHelp);
+   for(const size of [{width:320,height:568},{width:390,height:844},{width:1366,height:768}]){
+     await p.setViewportSize(size);
+     await toggleHelp.press('Enter');
+     await p.waitForFunction(()=>{
+       const r=document.querySelector('#copy-answer').getBoundingClientRect();
+       return r.height>=44&&r.top>=0&&r.bottom<=innerHeight;
+     });
+     assert(await help.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&document.documentElement.scrollWidth<=innerWidth));
+     await p.locator('#copy-answer').press('Enter');
+     await p.locator('#answer-status:not(:empty)').waitFor();
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),reminder);
+     assert.match(await p.locator('#answer-status').innerText(),zh?/贴回 A.*提醒.*B/:/Paste in A.*reminder.*B/);
+     await toggleHelp.press('Enter');
+   }
+   p.off('request',observeHelp);
+   assert.deepEqual(helpRequests,[]);
+   await p.setViewportSize(previousSize);
+   await toggleHelp.press('Enter');
+   assert.match(await help.innerText(),zh?/同时在线.*原对话 A.*等回复.*v0\.34.*私下.*B 的原对话.*只答原问题.*没答过才回一次.*回 A.*别重发/s:/online together.*Original chat \(A\).*wait.*v0\.34.*privately.*B’s original chat.*reply once.*unanswered.*Back in A.*Don’t resend/s);
+   await p.locator('#reply-legacy summary').press('Enter');
+   assert.match(await p.locator('#reply-legacy').innerText(),zh?/另一个对话.*没答过.*一次.*原对话.*别重发/s:/other chat.*haven’t answered.*once.*Back here.*Don’t resend/s);
+   await toggleHelp.press('Enter');
    await p.click('#copy-example');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),firstQuestion);
    assert.match(await p.locator('#example-status').innerText(),zh?/只粘贴到其中一个对话/:/just one connected chat/);
@@ -549,11 +585,12 @@ try {
    await p.click('#pick-review');
    assert.equal(await p.locator('#example-status').textContent(),'');
    assert.equal(await p.locator('#second-status').textContent(),'');
+   assert.equal(await p.locator('#answer-status').textContent(),'');
    assert(await follow.isHidden());
    assert(await p.locator('#copy-example').isHidden());
    assert(await help.isHidden());
    const reviewExample=await p.locator('.exchange').innerText();
-   assert.match(reviewExample,zh?/复核示例.*支付.*原对话.*一次款/s:/Review example.*Pay.*Back in your chat.*charged once/s);
+   assert.match(reviewExample,zh?/复核示例.*确认的改动摘要.*上传超时.*A 收到 B 的回复.*文件名.*丢照片/s:/Review example.*Approved summary.*Photo uploads.*B’s reply in A.*duplicate names.*lose a photo/s);
    await p.click('#pick-connect');
    assert(!await p.locator('.hero textarea').count());
    const alertRequest=(lang==='en'?'Upgrade PeerFinch here. Show new messages by sender name and list filenames automatically.':'升级这个对话的 PeerFinch。新消息按别名直接显示，文件只列文件名。')+'\n'+alertURL;
@@ -564,10 +601,7 @@ try {
    assert(header.includes('\n'+quickRequest+'\n'));
    assert.equal(await p.locator('#invite-request').textContent(),quickRequest);
    assert.equal(await p.locator('.start-picker button').count(),4);
-   const handoff=await p.locator('#quick-review').innerText();
-   assert.match(handoff,zh?/对话 B.*接入提示.*回 A/s:/second chat \(B\).*Check B’s prompts.*Back in A/s);
-   assert.match(handoff,zh?/对话 A.*无需注册.*邀请.*本机工具.*对话 B.*回 A 确认发给谁、问什么/s:/coding chat \(A\).*No signup.*invite.*second chat \(B\).*local tools.*Back in A.*confirm the recipient and question/s);
-   assert(!handoff.includes(resume));
+   assert.equal(await p.locator('#pick-review').innerText(),zh?'复核改动':'Review a change');
  assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'true');
  assert(await p.locator('#first-request').isVisible());
  assert(await p.locator('#get-started').isVisible());
@@ -593,11 +627,13 @@ try {
    for(const [width,height] of [[320,568],[375,667],[390,844],[1024,600],[1280,720]]){
      await p.setViewportSize({width,height});
      await p.evaluate(()=>scrollTo(0,0));
+     const entry=await p.locator('#pick-review').boundingBox();
+     assert(entry&&entry.y>=0&&entry.y+entry.height<=height&&entry.x>=0&&entry.x+entry.width<=width);
      await p.click('#pick-review');
      assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'false');
      const reviewCTA=await p.locator('#start-review').boundingBox();
      assert(reviewCTA.y>=0 && reviewCTA.y+reviewCTA.height<=height && reviewCTA.x+reviewCTA.width<=width);
-     const nextStep=await p.locator('#quick-review .quick-help > span').first().boundingBox();
+     const nextStep=await p.locator('.review-steps li').last().boundingBox();
      assert(nextStep.y>=reviewCTA.y+reviewCTA.height && nextStep.y+nextStep.height<=height,
        lang+' '+width+'x'+height+' review instructions below the fold');
      const oldPair=await p.locator('#prompt-a').textContent();
@@ -614,7 +650,7 @@ try {
      assert(box.y>=0 && box.y+box.height<=height && box.x+box.width<=width);
      await p.click('#get-started');
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),connectRequest);
-     assert.equal(await p.evaluate(()=>location.hash),'');
+     assert.equal(await p.evaluate(()=>location.hash),'#connect');
      assert(await p.locator('#first-status').isVisible());
      assert(!/connected|已连接/i.test(await p.locator('#first-status').innerText()));
      assert.match(await p.locator('#first-status').innerText(),zh?/两个对话/:/each chat/);
@@ -653,7 +689,7 @@ try {
      await p.locator('#first-status[data-owner="again-request"]').waitFor();
      assert.match(await p.locator('#first-status').innerText(),zh?/当初提问/:/original chat/);
      assert.equal(await p.locator('#prompt-a').textContent(),oldPair);
-     assert.equal(await p.evaluate(()=>location.hash),'');
+     assert.equal(await p.evaluate(()=>location.hash),'#again');
      await p.click('#pick-connect');
      assert(await p.locator('#saved-thread').isHidden());
      assert(await p.locator('#first-status').isHidden());
@@ -671,9 +707,11 @@ try {
    await p.focus('#pick-review');
    await p.keyboard.press('Enter');
    assert(await p.locator('.hero .review-link').isVisible());
-   assert.equal(await p.locator('.hero .review-link').getAttribute('href'),'#review');
+   assert.equal(await p.locator('.hero .review-link').getAttribute('href'),'#review-steps');
    await p.click('.hero .review-link');
-   await p.waitForURL('**#review');
+   await p.waitForURL('**#review-steps');
+   const detailed=await p.locator('#copy-a').boundingBox();
+   assert(detailed&&detailed.y>=0&&detailed.y+detailed.height<=830);
    const reqs=[];
    const audit=r=>reqs.push(r.url()+' '+(r.postData()??''));
    p.on('request',audit);
@@ -743,7 +781,42 @@ try {
        return draw(array);
      };
    });
-   await fresh.goto(reviewLink.replace('https://peerfinch.com',url));
+   // A direct link must show the real task and complete example before a click can scroll it.
+   for(const viewport of [{width:390,height:844},{width:1366,height:768}]){
+     await fresh.setViewportSize(viewport);
+     await fresh.goto('about:blank');
+     await fresh.goto(reviewLink.replace('https://peerfinch.com',url));
+     await fresh.locator('body:not([data-static])').waitFor();
+     await fresh.evaluate(()=>document.fonts.ready);
+     assert.equal(await fresh.locator('#pick-review').getAttribute('aria-pressed'),'true');
+     assert(await fresh.locator('#get-started').isHidden());
+     assert.equal(await fresh.locator('#invite-request').textContent(),quickRequest);
+     assert.match(await fresh.locator('h1').innerText(),zh?/请另一个 Agent\s*复核这次改动/:/Ask another agent\s+to review this change/);
+     assert.match(await fresh.locator('.review-only.lede').innerText(),zh?/一次文字复核.*无需常驻后台.*只发送你确认的改动摘要/s:/One text-only review.*No background service needed.*only the summary you approve/s);
+     const handoff=await fresh.locator('#quick-review').innerText();
+     assert.match(handoff,zh?/两行.*对话 A.*邀请.*对话 B.*接入和工具请求.*回 A 确认收件人和摘要原文.*B 的回复/s:/both lines.*original chat \(A\).*A’s invite in chat B.*setup and tools.*In A.*recipient and exact text.*B’s reply/s);
+     assert.match(handoff,zh?/同一台电脑.*同一个系统账号.*本机工具.*无需注册/s:/same private login.*one computer.*local tools.*No signup/s);
+     assert(!handoff.includes(resume));
+     const answer=await fresh.locator('.reply[data-sample=review]').innerText();
+     assert.match(answer,zh?/照片已保存.*回执丢失.*重试时.*同名但内容不同的照片.*两张照片.*各一份/s:/Save a photo.*drop its confirmation.*During the retry.*different photo with the same name.*one copy of each photo/s);
+     const firstScreen=async()=>{
+       const outside=await fresh.evaluate(()=>{
+         const selectors=['#heading','.review-only.lede','#pick-review','#start-review','#invite-request',
+           '.review-steps','.review-requirements','.exchange','.request[data-sample=review]','.reply[data-sample=review] .expected'];
+         return selectors.filter(selector=>{
+           const {top,bottom,left,right,width,height}=document.querySelector(selector).getBoundingClientRect();
+           return !width||!height||top<0||bottom>innerHeight||left<0||right>innerWidth;
+         });
+       });
+       assert.deepEqual(outside,[],lang+' review at '+viewport.width);
+       assert(await fresh.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     };
+     await firstScreen();
+     await fresh.click('#start-review');
+     await fresh.locator('#start-review.done').waitFor();
+     assert.equal(await fresh.evaluate(()=>navigator.clipboard.readText()),quickRequest);
+     await firstScreen();
+   }
    for(const reload of [false,true]){
      if(reload)await fresh.reload();
      await fresh.locator('#review-note').waitFor();
@@ -1324,6 +1397,11 @@ try {
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#again-request').textContent());
  await p.click('#pick-connect');
+ await p.click('#reply-help > summary');
+ await p.click('#copy-answer');
+ await p.waitForFunction(()=>document.getElementById('answer-status').textContent.includes('manually'));
+ assert.equal(await p.evaluate(()=>String(getSelection())),await p.locator('#answer-request').textContent());
+ await p.click('#reply-help > summary');
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
  assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+guideURL);

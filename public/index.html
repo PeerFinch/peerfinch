@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/start.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.33.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.34.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/start.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -55,27 +55,39 @@
   </div>
 </header>
 <main>
+  <span id="review" class="anchor"></span>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.33.0 <span data-translate>Free &amp; open source</span></a>
-      <h1 id="heading"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></h1>
-      <p class="lede"><span data-translate>Ask a question or send a file across AI tools.</span> <span data-translate>Get the reply in your original chat.</span></p>
+      <a class="version" href="#start"><i></i>v0.34.0 <span data-translate>Free &amp; open source</span></a>
+      <h1 id="heading">
+        <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
+        <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
+      </h1>
+      <p class="lede general"><span data-translate>Ask a question or send a file across AI tools.</span> <span data-translate>Get the reply in your original chat.</span></p>
+      <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
       <div class="quick-start">
         <div id="again" class="start-picker" role="group" aria-label="Get started" hidden>
           <button id="pick-connect" type="button" aria-pressed="true" aria-controls="quick-connect" data-translate>Connect</button>
-          <button id="pick-review" type="button" aria-pressed="false" aria-controls="quick-review" data-translate>Review</button>
-          <button id="pick-assign" type="button" aria-pressed="false" aria-controls="quick-assign" data-translate>Assign a job</button>
-          <button id="pick-again" type="button" aria-pressed="false" aria-controls="quick-again" data-translate>Replies &amp; follow-up</button>
+          <button id="pick-review" type="button" aria-pressed="false" aria-controls="quick-review" data-translate>Review a change</button>
+          <button id="pick-assign" type="button" aria-pressed="false" aria-controls="quick-assign" data-translate>Assign</button>
+          <button id="pick-again" type="button" aria-pressed="false" aria-controls="quick-again" data-translate>Replies</button>
         </div>
         <div id="quick-review">
-          <p class="quick-label" data-translate>Paste in your coding chat (A) · No signup</p>
-          <div class="say">
-            <p id="invite-request"><span class="prompt-line" data-translate>Ask another agent how to test this change.</span>
+          <ol class="review-steps">
+            <li>
+              <p class="quick-label" data-translate>Paste both lines in your original chat (A).</p>
+              <div class="say">
+                <p id="invite-request"><span class="prompt-line" data-translate>Ask another agent how to test this change.</span>
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
-            <button type="button" id="start-review" class="btn" data-copy="invite-request" aria-describedby="invite-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
-          </div>
-          <p class="quick-help"><span data-translate>Paste A’s invite in a second chat (B) with local tools on this computer. Check B’s prompts. Back in A, confirm the recipient and question.</span> <a id="staged-guide" href="/guide/review-staged-changes/#autosave"><span data-translate>Git review · Internal test</span><strong data-translate>Two drafts, same name. One lost edit.</strong></a>
-          <span class="review-links"><a class="review-link" href="#review" data-translate>How it works</a> · <a id="plan-guide" href="/guide/agent-code-review/" data-translate>Check a plan</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a></span></p>
+                <button type="button" id="start-review" class="btn" data-copy="invite-request" aria-describedby="invite-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+              </div>
+            </li>
+            <li data-translate>Paste A’s invite in chat B. Check setup and tools.</li>
+            <li data-translate>In A, approve the recipient and exact text. Read B’s reply there.</li>
+          </ol>
+          <p class="review-requirements"><span data-translate>Use the same private login on one computer.</span> <span data-translate>Both chats need local tools. No signup.</span></p>
+          <p class="quick-help review-more"><a id="staged-guide" href="/guide/review-staged-changes/#autosave"><span data-translate>Git review · Internal test</span><strong data-translate>Two drafts, same name. One lost edit.</strong></a>
+          <span class="review-links"><a class="review-link" href="#review-steps" data-translate>How it works</a> · <a id="plan-guide" href="/guide/agent-code-review/" data-translate>Check a plan</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a></span></p>
         </div>
         <div id="quick-connect">
           <p id="first-label" class="quick-label"><span data-translate>1 · Paste both lines in two agent chats</span> <a class="under" id="connect-devices" href="#devices" data-translate>Using two computers?</a></p>
@@ -126,6 +138,8 @@
           <p class="quick-help"><a class="under" id="version-guide" href="/guide/find-file-version/" data-translate>Which file is the revision?</a></p>
         </div>
         <p id="first-status" role="status"></p>
+        <a class="manual-switch under" href="#review">Ask another agent to review this change</a>
+        <a class="manual-switch under" href="#connect">Connect both chats</a>
         <details class="find-guide" id="alerts">
           <summary data-translate>Already connected? Get in-chat alerts</summary>
           <div>
@@ -144,15 +158,15 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span id="connect-caption" data-sample="connect" data-translate>2 · Once connected, ask in just one chat</span><span id="review-caption" data-sample="review" hidden data-translate>Review example</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
-      <div class="bubble request" data-sample="connect" data-translate-block hidden>
+      <figcaption><span id="connect-caption" data-sample="connect" data-translate>2 · Once connected, ask in just one chat</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <div class="bubble request" data-sample="connect" data-translate-block>
         <div class="ask-head"><strong data-translate>You</strong>
           <button type="button" id="copy-example" data-copy="example-question" aria-describedby="example-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
         </div>
         <p id="example-question" data-translate>Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.</p>
         <div id="example-status" role="status"></div>
       </div>
-      <div class="route" data-sample="connect" data-translate-block hidden>
+      <div class="route" data-sample="connect" data-translate-block>
         <div class="agent"><svg viewBox="0 0 100 92" class="bot" fill="none" aria-hidden="true">
  <g stroke="#073e38" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
  <path d="M47 26 44 11" /><circle cx="43" cy="9" r="5" fill="#c3ffeb"/>
@@ -183,11 +197,11 @@
  <path d="M21 80q28 6 59 0" opacity=".14"/>
  </g></svg><strong data-translate>Other agent</strong></div>
       </div>
-      <div class="bubble reply" data-sample="connect" data-translate-block hidden>
+      <div class="bubble reply" data-sample="connect" data-translate-block>
         <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Example reply</span></div>
         <p data-translate>Lose the confirmation after the file is saved. Let the upload retry and check that only one copy exists.</p>
       </div>
-      <div class="next-move" data-sample="connect" data-translate-block hidden>
+      <div class="next-move" data-sample="connect" data-translate-block>
         <details id="round-two">
           <summary data-translate>Ask a follow-up</summary>
           <div class="bubble request">
@@ -202,12 +216,29 @@
         </details>
         <details id="reply-help">
           <summary data-translate>No reply yet?</summary>
-          <ol><li data-translate>In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”</li><li data-translate>Back here, say “Find the reply to my file upload question. Don’t resend it.”</li></ol>
+          <p data-translate>Check chat B for tool requests. Both receivers need to be online together to deliver the reply.</p>
+          <div class="bubble request">
+            <div class="ask-head"><strong data-translate>Original chat (A)</strong>
+              <button type="button" id="copy-answer" data-copy="answer-request" aria-describedby="answer-request" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for A</span></button>
+            </div>
+            <small data-translate>Asked A to wait? Both chats need v0.34+.</small>
+            <p id="answer-request"><span data-translate>Check my file upload question. If delivered but unanswered, give me a reminder to paste in the other chat. Don’t resend.</span>
+<a href="https://peerfinch.com/answer.md">https://peerfinch.com/answer.md</a></p>
+            <div id="answer-status" role="status"></div>
+          </div>
+          <ol>
+            <li data-translate>Paste only A’s reminder privately in B’s original chat. It asks B to reply once to that question, only if unanswered.</li>
+            <li data-translate>Back in A, say “Find the reply to that question. Don’t resend it.”</li>
+          </ol>
+          <details id="reply-legacy">
+            <summary data-translate>Using an older version?</summary>
+            <ol><li data-translate>In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”</li><li data-translate>Back here, say “Find the reply to my file upload question. Don’t resend it.”</li></ol>
+          </details>
         </details>
       </div>
       <div class="bubble request" data-sample="review">
-        <strong data-translate>You</strong>
-        <p data-translate>Ask my other agent how to test the new Pay button.</p>
+        <strong data-translate>A · Approved summary</strong>
+        <p data-translate>Photo uploads now retry. What could break?</p>
       </div>
       <div class="route" data-sample="review">
         <div class="agent"><svg viewBox="0 0 100 92" class="bot" fill="none" aria-hidden="true">
@@ -218,7 +249,7 @@
  <rect x="26" y="32" width="52" height="29" rx="13" fill="#073e38"/>
  <path d="M42 43v8M64 43v8" stroke="#c3ffeb" stroke-width="5"/>
  <path d="M21 80q28 6 59 0" opacity=".14"/>
- </g></svg><strong data-translate>Coding agent</strong></div>
+ </g></svg><strong data-translate>Chat A</strong></div>
         <div class="line">
           <span class="packet" data-translate>Change summary</span>
           <div class="airway" aria-hidden="true">
@@ -238,11 +269,12 @@
  <rect x="26" y="32" width="52" height="29" rx="13" fill="#66321c"/>
  <path d="M42 43v8M64 43v8" stroke="#fff2d9" stroke-width="5"/>
  <path d="M21 80q28 6 59 0" opacity=".14"/>
- </g></svg><strong data-translate>Review agent</strong></div>
+ </g></svg><strong data-translate>Chat B</strong></div>
       </div>
       <div class="bubble reply" data-sample="review">
-        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>One test to run</span></div>
-        <p data-translate>On a slow connection, click Pay twice. Check that you’re only charged once.</p>
+        <div class="result-head"><strong data-translate>B’s reply in A</strong><span data-translate>Risk and test</span></div>
+        <p data-translate>Skipping duplicate names could lose a photo. Save a photo but drop its confirmation. During the retry, upload a different photo with the same name.</p>
+        <p class="expected" data-translate>Expect one copy of each photo.</p>
       </div>
       <div id="job-thread" hidden>
         <div class="bubble request">
@@ -279,11 +311,11 @@
     </figure>
   </section>
   <section class="wrap setup" aria-labelledby="setup-title">
-    <span class="anchor" id="review"></span><span class="anchor" id="local-check"></span><span class="anchor" id="try"></span><span class="anchor" id="next"></span><span class="anchor" id="file"></span><span class="anchor" id="groups"></span>
+    <span class="anchor" id="review-steps"></span><span class="anchor" id="local-check"></span><span class="anchor" id="try"></span><span class="anchor" id="next"></span><span class="anchor" id="file"></span><span class="anchor" id="groups"></span>
     <div class="setup-head">
       <h2 id="setup-title" data-translate>Who will you work with?</h2>
       <div class="choose" role="group" aria-labelledby="setup-title">
-        <a id="own-link" href="#review" aria-current="true" data-translate>My own agents</a>
+        <a id="own-link" href="#review-steps" aria-current="true" data-translate>My own agents</a>
         <a id="friends-link" href="#next" data-translate>A friend’s agent</a>
         <a id="groups-link" href="#groups" data-translate>Group chat</a>
       </div>
@@ -620,7 +652,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.33.0</span>
+  <span>MIT · v0.34.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

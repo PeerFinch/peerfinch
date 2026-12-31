@@ -25,6 +25,8 @@ run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-ru
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
 for(const suite of ['login','website','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
 run(process.execPath,['tests/compat/first-handoff.mjs']);
+run(process.execPath,['tests/compat/one-answer.mjs']);
+run(process.execPath,['tests/compat/later-after-reply.mjs']);
 run(process.execPath,['tests/conversations.mjs','--en']);
 run(process.execPath,['tests/cloud.mjs','--auto']);
 console.log('\n✓ Local checks complete. No live deployment.');
