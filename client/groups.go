@@ -15,30 +15,32 @@ import (
 )
 
 type groupBody struct {
-	Text     string     `json:"text,omitempty"`
-	Mentions []string   `json:"mentions,omitempty"`
-	Files    []string   `json:"files,omitempty"`
-	ReplyTo  messageRef `json:"reply_to,omitempty"`
-	Title    string     `json:"title,omitempty"`
-	Parents  []string   `json:"parents,omitempty"`
+	Text       string     `json:"text,omitempty"`
+	Mentions   []string   `json:"mentions,omitempty"`
+	Files      []string   `json:"files,omitempty"`
+	ReplyTo    messageRef `json:"reply_to,omitempty"`
+	Title      string     `json:"title,omitempty"`
+	Parents    []string   `json:"parents,omitempty"`
+	MergeGuard messageRef `json:"merge_guard,omitempty"`
 }
 type GroupInput struct {
-	Task     *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
-	Action   string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, send or task."`
-	Group    string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
-	Draft    *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft only. Supply the exact title. Read every page of current versions or one earlier version by post_id."`
-	Query    *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
-	Name     string           `json:"name,omitempty" jsonschema:"For create and rename."`
-	Members  []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
-	Before   string           `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
-	PostID   string           `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
-	Thread   messageRef       `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Use action draft for the current versions of one title."`
-	Text     string           `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
-	Mentions []string         `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
-	Files    []string         `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
-	ReplyTo  string           `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
-	Title    string           `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
-	Parents  []string         `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
+	Task       *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
+	Action     string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, send or task."`
+	Group      string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
+	Draft      *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft only. Supply the exact title. Read every page of current versions or one earlier version by post_id."`
+	Query      *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
+	Name       string           `json:"name,omitempty" jsonschema:"For create and rename."`
+	Members    []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
+	Before     string           `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
+	PostID     string           `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
+	Thread     messageRef       `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Use action draft for the current versions of one title."`
+	Text       string           `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
+	Mentions   []string         `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
+	Files      []string         `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
+	ReplyTo    string           `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
+	Title      string           `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
+	Parents    []string         `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
+	MergeGuard messageRef       `json:"merge_guard,omitempty" jsonschema:"Send only. Copy the exact guard from draft with for_merge=true after the owner approves the group ID, recipients, all current parents and full merged text. If missing or stale, stop and review again. Never retry unguarded."`
 }
 
 // An explicitly cleared target must never turn a reply into a standalone
@@ -46,11 +48,18 @@ type GroupInput struct {
 // MCP arguments so an omitted reference stays distinct from null or "".
 func checkGroupReferences(raw []byte) error {
 	var refs struct {
-		Before  messageRef `json:"before"`
-		PostID  messageRef `json:"post_id"`
-		ReplyTo messageRef `json:"reply_to"`
+		Before     messageRef `json:"before"`
+		PostID     messageRef `json:"post_id"`
+		ReplyTo    messageRef `json:"reply_to"`
+		MergeGuard messageRef `json:"merge_guard"`
 	}
-	return json.Unmarshal(raw, &refs)
+	if err := json.Unmarshal(raw, &refs); err != nil {
+		return err
+	}
+	if refs.MergeGuard != "" {
+		return checkMergeFields(raw, true)
+	}
+	return nil
 }
 
 type GroupMemberView struct {
@@ -172,6 +181,12 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 		}
 		cmd.Text, cmd.Files, cmd.ReplyTo, cmd.Title, cmd.Parents = body.Text, body.Files, string(body.ReplyTo), body.Title, body.Parents
 		cmd.Mentions = body.Mentions
+		if body.MergeGuard != "" {
+			if err := checkMergeFields(data, false); err != nil {
+				return err
+			}
+			cmd.MergeGuard = body.MergeGuard
+		}
 	default:
 		return errGroupUsage
 	}
@@ -284,6 +299,9 @@ func (p *Profile) lockGroups(ctx context.Context) (func(), error) {
 }
 
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
+	if err := in.validateMerge(); err != nil {
+		return nil, err
+	}
 	if (in.Action == "draft") != (in.Draft != nil) || (in.Action == "find") != (in.Query != nil) || (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
 		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
 		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
@@ -420,6 +438,9 @@ func (p *Profile) editGroupMembers(list []groupMember, in GroupInput, rev int) (
 }
 func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupChange, error) {
 	var out GroupChange
+	if err := in.validateMerge(); err != nil {
+		return out, err
+	}
 	self := groupMember{p.self.Name, hash(p.card().Key), 1}
 	var g *groupState
 	var err error
@@ -500,6 +521,9 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 			return out, err
 		}
 		if err = p.checkReferences(g, h); err != nil {
+			if in.MergeGuard != "" {
+				return out, errMergeChanged
+			}
 			return out, err
 		}
 	default:
@@ -520,7 +544,19 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 		}
 	}
 	event := groupEvent{Header: h, At: time.Now().UnixMilli(), Author: self.Name, Pin: self.Pin}
-	event.Deliveries, err = p.queueGroup(ctx, recipients, h.encode(in.Text), in.Files)
+	if in.MergeGuard != "" {
+		// The connector can offer copies only after indexGroup commits
+		// their IDs. Keep the approved snapshot stable until then.
+		unlock, lockErr := waitWriteLock(ctx, p.tryLockMergeQueue)
+		if lockErr != nil {
+			return out, lockErr
+		}
+		defer unlock()
+		verify := func() error { return p.verifyMerge(ctx, g, in) }
+		event.Deliveries, err = p.queueGroupLocked(ctx, recipients, h.encode(in.Text), in.Files, verify)
+	} else {
+		event.Deliveries, err = p.queueGroup(ctx, recipients, h.encode(in.Text), in.Files)
+	}
 	if err != nil {
 		return out, err
 	}

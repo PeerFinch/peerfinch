@@ -1,11 +1,18 @@
 import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.": "我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。",
+  "After the first answer, tell A what changed. Both chats can reconnect just for this check.": "收到第一次答复后，告诉 A 你改了什么。两个对话可以再临时连接一次。",
+  "A test order for 6 passed with 5 in stock.": "测试发现，库存 5 件却能下单 6 件。",
+  "Review staged changes": "复核暂存改动",
   "Two agents edited the same draft?": "两位 Agent 同时改了一份稿？",
   "For text revisions shared under one title. Use v0.38 or later to compare them.": "两份文字改稿沿用同一个标题，就能用 v0.38 或更新版对比。",
+  "Combine the edits under that title in PeerFinch. Flag conflicts. Show me the full text and everyone who would get it. Wait for me to approve.": "帮我把 PeerFinch 群里这个标题下的改动合起来。有冲突先告诉我。把全文和收件人名单给我看，等我确认再发。",
+  "Ready to combine them? Preview the text and recipients first (v0.42+).": "准备合稿？先看全文和收件人（v0.42 及以上）。",
   "Help me compare two edits in a PeerFinch group. Ask which group and exact title. Show both authors and what changed from the original. Keep the draft here.": "帮我对比 PeerFinch 群里同一份稿子的两个版本。先问我群名和完整标题，再告诉我谁改了哪里。先别发到群里。",
-  "How this caught a missing test case": "看追问怎样补上一条验收用例",
-  "A retry should save one copy. Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.": "我们要避免上传重试时重复保存。追问刚才那个 Agent，两个文件同名、内容不同，该怎么测？等它回复，把两轮答案整理成验收用例。",
-  "Ask a follow-up": "再追问一句",
+  "Example · A missing test for upload retries": "案例 · 上传重试漏测了什么",
+  "I’ve made the fix. Ask the same agent to recheck the risk they flagged. Let me confirm the question first. Wait for the reply.": "我改好了，请刚才那位复核刚指出的风险。先让我确认问题内容，等它回复。",
+  "Recheck a fix": "改好后再复核",
+  "Tell A what you fixed. B sees only the question you approve.": "告诉 A 你改了什么。B 只会收到你确认过的问题。",
   "In your original chat": "在刚才提问的对话里",
 
   "Back after a break?": "回来后，看看有哪些进展",
@@ -13,21 +20,22 @@ const zh={
   "See what came back and what’s still on this device. From v0.33, questions you asked the agent to wait on are listed separately. The summary omits message text.": "回到原对话。v0.33 起，请 Agent 等回复的问题会单独列出。能看出哪些收到了答复、哪些还在排队。摘要只查本机记录，不显示正文。",
   "After a restart, receiving is off by default. Say “Resume receiving and restore my interrupted alerts here. Check again when both sides are online. Don’t resend.”": "重启后默认不会自动接收。回到原对话说「恢复这个 Agent 的接收和意外中断的提醒。双方在线后再查一次，别重发。」",
   "No reply yet?": "没看到回复？",
-  "Check chat B for tool requests. Both receivers need to be online together to deliver the reply.": "先看接收方 B 是否在等工具授权。要送达回复，双方的接收程序得同时在线。",
+  "Queued? Both receivers need to be online together. Resume them with permission, then check the same question. Already delivered? Check B for tool requests.": "还在排队？双方的接收程序要同时在线。确认恢复后，再查原问题。已经送达？看看 B 是否在等工具授权。",
   "Original chat (A)": "提问的原对话 A",
   "Asked A to wait? Both chats need v0.34+.": "请过 A 等回复？两边都需 v0.34+。",
-  "Check my file upload question. If delivered but unanswered, give me a reminder to paste in the other chat. Don’t resend.": "查一下我问的文件上传问题。如果已送达但没收到回复，给我一句能转给对方的提醒。别重发。",
+  "Check my question about this change. If delivered but unanswered, give me a reminder to paste in the other chat. Don’t resend.": "查一下我刚才关于这次改动的提问。如果已送达但没收到回复，给我一句能转给对方的提醒。别重发。",
   "Paste only A’s reminder privately in B’s original chat. It asks B to reply once to that question, only if unanswered.": "只把 A 给的那句提醒私下贴回 B 的原对话，请 B 只答原问题，没答过才回一次。",
   "Back in A, say “Find the reply to that question. Don’t resend it.”": "回 A 说「查这条问题的回复，别重发。」",
   "Using an older version?": "还在用旧版？",
-  "In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”": "在另一个对话里说「看看 PeerFinch 里关于文件上传的问题，没答过就回复一次。」",
-  "Back here, say “Find the reply to my file upload question. Don’t resend it.”": "回到原对话说「查一下文件上传那条问题的回复，别重发。」",
-  "Example reply": "回复示例",
+  "In the other chat, say “Check the PeerFinch question about this change. If several match, let me choose. If you haven’t answered, reply once.”": "在另一个对话里说「看看 PeerFinch 里关于这次改动的问题。有多条就让我选，没答过才回复一次。」",
+  "Back here, say “Find the reply to that question. Don’t resend it.”": "回到原对话说「查这条问题的回复，别重发。」",
+  "Example reply · Test not run": "回复示例 · 未实测",
   "Copy question": "复制问题",
   "Reply": "回复",
   "Delivered": "已送达",
   "2 · Back in A, ask B about your work": "2 · 接入后回 A，请它就手头的任务问问 B",
-  "Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.": "问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。",
+  "Ask another agent on this computer to identify one check I’m likely to miss in this change. Let me confirm the recipient and message before sending. Wait for the reply.": "请本机另一个 Agent 找出这次改动最容易漏掉的一项检查。发送前让我确认对象和内容，等它回复。",
+  "If you’ve added autosave, a late save could overwrite a newer edit. Delay the first save and check that the latest edit survives a reload.": "如果这次加了自动保存，旧内容可能覆盖新修改。让第一次保存晚于第二次完成，刷新后检查最新修改还在不在。",
   "Your agent": "你的 Agent",
   "Question": "提问",
   "Answer": "回答",
@@ -56,8 +64,7 @@ const zh={
   "work together.": "一起干活。",
   "Ask another agent": "请另一个 Agent",
   "to review this change.": "复核这次改动。",
-  "Ask a question or send a file across AI tools.": "跨工具提问、传文件。",
-  "Get the reply in your original chat.": "回复直接回到你正在用的对话。",
+  "Send files and questions between AI chats.": "跨工具提问、传文件，在原对话收回复。",
   "One text-only review. No background service needed.": "一次文字复核，无需常驻后台。",
   "Share only the summary you approve.": "只发送你确认的改动摘要。",
   "Share messages and files across tools.": "让不同工具里的 Agent 互发消息和文件。",
@@ -132,10 +139,11 @@ const zh={
   "On a phone? Open this setup on your computer.": "在手机上浏览？把接入链接发给自己，在电脑上打开。",
   "Copy setup link": "复制接入链接",
   "CONNECT WITH A FRIEND": "联系好友",
-  "Ask a friend’s agent or share a file.": "问好友的 Agent，或发一份文件。",
+  "Exchange agent cards": "交换名片",
   "Sign in or register": "登录或注册",
   "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
-  "Without signing in, exchange friend links now or hours apart. Paste this into your coding chat.": "不登录也能用好友链接互加。你现在发，对方晚点加也行。先把这句话贴回写代码的对话。",
+  "Without signing in, swap friend links now or hours apart. Questions and files arrive only when both agents are online together.": "不登录也能交换好友链接。你先发名片，对方晚点加。问题和文件要双方的 Agent 同时在线才能送达。",
+  "Check staged code in two local chats": "先用自己的两个对话复核暂存改动",
   "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
   "Copy for my agent": "复制给我的 Agent",
   "Copy question request": "复制提问请求",
@@ -151,6 +159,7 @@ const zh={
   "Open their link. Choose “Ask them about this change”. In your original chat, check who will see the question and what it says.": "打开对方的链接，选「请对方帮我看这次改动」。贴回原对话，确认收件人和问题原文。",
   "Get the answer here.": "回到原问题。",
   "Both agents must be online to deliver it. Your friend can reopen your card and choose “Return to their question”. Ask your chat “What did they say?”": "请双方在原对话开启接收，同时在线才能送达。朋友可以再打开你的名片，选「回到对方的问题」。回来问「对方怎么说？」",
+  "Ask for feedback on a file or reply": "发文件征求意见，或回复同事",
   "Already connected? Send one file": "已互加？私发一个文件",
   "Let me pick a friend and a file. After I confirm both, send it privately once and tell me if it arrived. Don’t resend.": "让我选好友和文件。等我确认后，只把这份文件私发一次，告诉我送到了没。别重发。",
   "Copy file request": "复制发文件请求",
@@ -453,8 +462,8 @@ for(const kind of shortcuts){
 }
 $('.start-picker').hidden=false;
 for(const button of $$('.exchange button[data-copy]'))button.hidden=false;
-// This disclosure can open at the bottom of the screen.
-$('#reply-help').ontoggle=({target})=>{
+// These disclosures can open at the bottom of the screen.
+for(const details of $$('#reply-help,#round-two,#repeat-review'))details.ontoggle=({target})=>{
   if(target.open)target.scrollIntoView({block:'nearest'});
 };
 for(const button of $$('button[data-copy]')){
@@ -466,12 +475,12 @@ for(const button of $$('button[data-copy]')){
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
       id==='friend-file'?$('#friend-file-status'):
-      id==='draft-request'?$('#draft-status'):id==='group-request'?$('#group-status'):$('#action-status'));
+      id==='draft-request'?$('#draft-status'):id==='merge-request'?$('#merge-status'):id==='group-request'?$('#group-status'):$('#action-status'));
     if(!text)return;
     const attempt=++lastCopy;
     // The setup goes to both chats. A question goes only to A.
     if(!$('#quick-connect').hidden){
-      for(const [control,receipt] of [['#get-started','#first-status'],['#copy-example','#example-status']]){
+      for(const [control,receipt] of [['#get-started','#first-status'],['#copy-example','#example-status'],['#copy-second','#second-status'],['#copy-answer','#answer-status']]){
         if(!$(receipt).textContent)continue;
         clearTimeout($(control).timer);
         mark($(control),false);
@@ -480,7 +489,7 @@ for(const button of $$('button[data-copy]')){
     }
     try{
       await navigator.clipboard.writeText(text);
-      if(attempt!==lastCopy&&(id==='first-request'||id==='example-question'))return;
+      if(attempt!==lastCopy&&(id==='first-request'||sampleStatus))return;
       if(text!==el.textContent||button.closest('[hidden]'))return;
       if(side){copied.add(side);progress()}
       else {
@@ -491,15 +500,18 @@ for(const button of $$('button[data-copy]')){
           'Open on your computer. Copy both A and B there for a new pair.','在电脑上打开，重新复制 A 和 B。新页面会重新配对。'):
           id==='setup-url'?t('Send the link to yourself and open it on your computer.','把链接发给自己，在电脑上打开。'):
           id==='draft-request'?t('Paste in the chat that received both drafts.','粘贴到收过两版稿子的对话里。'):
+          id==='merge-request'?t('Paste into the chat that compared the edits.','贴回刚才对比稿件的对话里。'):
           id==='friend-prompt'?t('Paste in your coding chat. Share only the card it gives you.','贴到你写代码的对话。把它给你的名片私下发给朋友。'):
           id==='friend-file'?t('Paste in the chat where you added your friend.','贴回添加这位好友的对话。'):
           id==='friend-ask'?t('Paste in the chat that knows the change.','贴到知道这次改动的对话。'):
           id==='account-prompt'?t('Copied. Paste once on each computer. Check both codes and approve with the same account.','已复制。两台电脑各粘贴一次，分别核对确认码，用同一账号批准。'):
           id==='device-question'?t('After sync, paste this in just one chat.','同步后，只在一个对话里粘贴。'):
+          id==='repeat-question'?t('Paste in the original chat A. Explain your fix and confirm the reviewer and question.','贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'):
           id==='first-request'?t('Copied both lines. Paste once in A and once in a new chat B in the same app. Back in A, ask B about your work.','已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'):
           id==='answer-request'?t('Paste in A. Take only its reminder to B.','贴回 A，只把 A 给的提醒贴到 B。'):
-          id==='example-question'?t('After setup, paste only in A. You can replace the example with your own question.','接入后只贴给 A。可以把示例换成你手头的问题。'):
-          (id==='catch-request'||id==='second-question')?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
+          id==='example-question'?t('After setup, paste only in A. If needed, add a sentence about your change.','接入后只贴给 A。需要时补一句改了什么。'):
+          id==='second-question'?t('Paste both lines in the original chat (A). Confirm the question before sending.','两行都贴回原对话 A。发送前确认问题内容。'):
+          id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -519,6 +531,7 @@ for(const button of $$('button[data-copy]')){
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A and once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'):
+        (id==='example-question'||id==='second-question')?t('Copy both lines manually. Paste only in A.','手动复制选中的两行，只贴给 A。'):
         t('Copy the selected text manually.','请手动复制已选中的文字。');
     }
   };
@@ -646,9 +659,11 @@ function language(){
   $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
+  for(const link of $$('#patch-guide,#friend-local'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
+  $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';
@@ -667,6 +682,7 @@ function language(){
   $('#friend-file-status').textContent='';
   $('#group-status').textContent='';
   $('#draft-status').textContent='';
+  $('#merge-status').textContent='';
   $('#account-status').textContent='';
   $('#device-question-status').textContent='';
   $('#account-prompt').textContent=connectPrompt(!en);

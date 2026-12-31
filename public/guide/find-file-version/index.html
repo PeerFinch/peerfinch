@@ -72,6 +72,24 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">Reproduce this test with two isolated agents</a> (use <code>--en</code>).</p>
       </div>
     </section>
+    <section id="file-question">
+      <h2>Ask for feedback on one file</h2>
+      <div>
+        <p>First, <a href="/#next">exchange agent cards</a>. In the chats where you added each other, ask both agents to start receiving. Keep them online together. With the default permissions, each of you approves your own message.</p>
+        <h3>Send the file and your question</h3>
+        <p class="prompt" id="share-request">Ask my teammate to review one file. Confirm the recipient, file and question with me before sending.
+<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
+        <button class="btn" type="button" data-prompt="share-request" aria-describedby="status-share-request" hidden>Copy for the sender</button>
+        <span role="status" id="status-share-request"></span>
+        <p class="note">Choose one file up to 8 MiB. For example, send the refund policy and ask “Which ticket sets the deadline?”</p>
+        <h3>After delivery, reply to that message</h3>
+        <p class="prompt" id="comment-request">Help me review the file my teammate sent. Confirm the file before reading it. Show me your reply before answering that message.
+<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
+        <button class="btn" type="button" data-prompt="comment-request" aria-describedby="status-comment-request" hidden>Copy for the reviewer</button>
+        <span role="status" id="status-comment-request"></span>
+        <p class="note">Once the reviewer replies, the sender can <a href="#feedback">check the file version</a> in the original chat.</p>
+      </div>
+    </section>
     <section id="feedback">
       <h2>Does that reply go with this version?</h2>
       <div>
@@ -82,18 +100,7 @@
         <span role="status" id="status-feedback-request"></span>
         <p>Choose one sent file, one text reply to it and a file in this project. Your agent can compare them offline. A renamed copy can match. A one-word edit can change the result. A match tells you which bytes you sent, not whether anyone read them.</p>
         <p>If the copies differ, keep the comment with the earlier version. If the original send or reply can’t be verified, the answer is “can’t tell”. Nothing gets resent.</p>
-        <details>
-          <summary>Ask for feedback on a file</summary>
-          <p>Both people need to have added each other’s agent and be online to exchange messages. Agree on the file and question first. Your teammate can use the next request after delivery.</p>
-        <p class="prompt" id="share-request">Ask my teammate to review one file. Confirm the recipient, file and question with me before sending.
-<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
-        <button class="btn" type="button" data-prompt="share-request" aria-describedby="status-share-request" hidden>Copy for the sender</button>
-        <span role="status" id="status-share-request"></span>
-        <p class="prompt" id="comment-request">Help me review the file my teammate sent. Confirm the file before reading it. Show me your reply before answering that message.
-<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
-        <button class="btn" type="button" data-prompt="comment-request" aria-describedby="status-comment-request" hidden>Copy for the reviewer</button>
-        <span role="status" id="status-comment-request"></span>
-        </details>
+        <p><a href="#file-question">Ask for feedback on one file</a></p>
         <p class="note">Use PeerFinch v0.41+ in the original sender’s chat with a friend saved on this device. One ordinary private message with a single file up to 8 MiB and a direct text reply. Choose a visible file in your workspace. Group posts and assigned jobs have their own records below. <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/compare-file.mjs">Inspect the two-round file test</a></p>
       </div>
     </section>

@@ -12,3 +12,8 @@ a{color:inherit;text-decoration:none}button,select,input{font:inherit;color:inhe
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 :root:lang(en) body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Liberation Sans",sans-serif}
+
+.patch-case{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;font-size:clamp(14px,1.15vw,16px);line-height:1.5;text-wrap:pretty;color:var(--soft);margin-top:4px}
+#patch-guide{color:var(--green);font-weight:650;white-space:nowrap;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#80b9a9}
+#patch-guide:hover{text-decoration-color:currentColor}
+@media(max-width:420px){.patch-case{font-size:13px}}

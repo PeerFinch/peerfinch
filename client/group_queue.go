@@ -35,6 +35,44 @@ func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text st
 		return nil, err
 	}
 	defer unlock()
+	return p.queueGroupLocked(ctx, targets, text, files, nil)
+}
+
+// A denial can unpublish the last copy of a parent even when the new
+// post needs no approvals. Keep pending through every guarded write.
+// Drop all reservations on contention so the waiting writer never blocks
+// the receiver from saving a newer version or membership change.
+func (p *Profile) tryLockMergeQueue() (func(), error) {
+	outbox, err := p.tryLockOutbox()
+	if err != nil {
+		return nil, err
+	}
+	pending, err := p.tryLockPending()
+	if err != nil {
+		outbox()
+		return nil, err
+	}
+	index, err := p.tryLockDraftIndex()
+	if err != nil {
+		pending()
+		outbox()
+		return nil, err
+	}
+	return func() {
+		index()
+		pending()
+		outbox()
+	}, nil
+}
+
+// The caller holds the outbox lock. A non-nil verify also requires
+// pending and the draft index to remain locked through group publication.
+func (p *Profile) queueGroupLocked(ctx context.Context, targets []groupTarget, text string, files []string, verify func() error) ([]GroupDelivery, error) {
+	if verify != nil {
+		if err := verify(); err != nil {
+			return nil, err
+		}
+	}
 
 	a, err := p.members()
 	if err != nil {
@@ -67,6 +105,9 @@ func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text st
 	// An incomplete task audience could leave peers waiting forever for a
 	// missing contribution. Fail before creating the first outgoing copy.
 	if len(ready) != len(targets) {
+		if verify != nil {
+			return nil, errMergeChanged
+		}
 		if h, _, ok := parseGroup(text); ok && h.Task != nil {
 			return nil, errors.New("every member needs a verified contact and current roster before starting or continuing a group task")
 		}
@@ -77,8 +118,15 @@ func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text st
 	if len(names(filepath.Join(p.path, "outbox")))+len(ready) > outboxLimit {
 		return nil, p.outboxFullError()
 	}
-	if err := p.pendingSpace(ctx, reviews); err != nil {
-		return nil, err
+	if reviews > 0 {
+		if verify != nil {
+			err = p.pendingSpaceLocked(reviews)
+		} else {
+			err = p.pendingSpace(ctx, reviews)
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// Read the owner's files exactly once. Stream snapshots are keyed by
@@ -93,12 +141,19 @@ func (p *Profile) queueGroup(ctx context.Context, targets []groupTarget, text st
 	if err := validate(Message{ID: randomID(), From: p.self.Name, To: targets[ready[0]].Name, Text: text, Files: attachments}); err != nil {
 		return nil, err
 	}
+	// Waiting for approval capacity or reading the selected files can take
+	// time. Check the draft again under the same locks just before writing.
+	if verify != nil && (reviews > 0 || len(files) > 0) {
+		if err := verify(); err != nil {
+			return nil, err
+		}
+	}
 	snapshot := func(string) ([]Attachment, error) { return attachments, nil }
 	for _, i := range ready {
 		target := targets[i]
 		// Recheck current contact policy and pin at the actual write. Each
 		// recipient gets a distinct ID, digest, outbox row and review.
-		e, err := p.queueFromLocked(target.Name, target.Pin, text, "", snapshot, 0)
+		e, err := p.queueMessageMode(target.Name, target.Pin, text, "", snapshot, 0, messageMode{pendingHeld: verify != nil})
 		if err != nil {
 			continue
 		}

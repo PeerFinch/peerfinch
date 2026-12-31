@@ -12,6 +12,34 @@ import (
 	"time"
 )
 
+func TestSendWaitMCPOptIn(t *testing.T) {
+	a, _ := friends(t)
+	client, err := probeClient(t.Context(), a)
+	must(t, err)
+	defer client.Close()
+	list, err := client.ListTools(t.Context(), nil)
+	must(t, err)
+	var description string
+	for _, tool := range list.Tools {
+		if tool.Name == "peerfinch_send" {
+			description = tool.Description
+			break
+		}
+	}
+	for _, part := range []string{"first question or follow-up", "wait_for_reply in this send", "only when asked to wait", "follow_up_to", "resume waiting", "peerfinch_inbox", "sent ID"} {
+		if !strings.Contains(description, part) {
+			t.Fatalf("peerfinch_send guidance missing %q: %s", part, description)
+		}
+	}
+
+	// A question alone must not opt the owner into waiting.
+	var receipt map[string]any
+	must(t, invoke(t.Context(), client, "send", SendInput{To: "@wang", Text: "Which case?"}, &receipt))
+	if _, waiting := receipt["reply_wait"]; waiting || receipt["state"] != "queued" {
+		t.Fatal("unexpected ordinary send receipt", receipt)
+	}
+}
+
 func TestSendWaitStrictInputs(t *testing.T) {
 	a, _ := friends(t)
 	client, err := probeClient(t.Context(), a)

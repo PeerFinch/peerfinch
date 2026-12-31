@@ -1,11 +1,11 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Send a question or file. Read replies in your chat.</p>
+<p align="center">Ask a second agent to spot a missing test. Get its answer in the chat where you’re working.</p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Connect</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer</a></p>
 
-> **What did the second agent catch?** Two identical order receipts hid a double write. [Change the retry timing](https://peerfinch.com/guide/order-retry/) or [read the tests](docs/order-retry.md).
+> **Tests pass, but did you stage the fix?** Ask a second agent to [check the changes going into your commit](https://peerfinch.com/guide/review-staged-changes/). No account or background receiver needed. [How a review caught an oversold order](docs/packing-review.md)
 
 [With a teammate · no sign-up](https://peerfinch.com/#next) · [My other computer](https://peerfinch.com/#devices) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
 
@@ -18,31 +18,34 @@ https://peerfinch.com/connect.md
 
 No signup. Check the unsigned app and background access before installing. Optional text previews can use model quota. [One review without background access](https://peerfinch.com/#review) · [Guide won’t open?](docs/first-message.md#github-setup)
 
-**2. Once both connect, ask in A.** For example, if you just added upload retries, try this.
+**2. Ask in A about the change you just made.** A drafts a short question from this chat. Check the recipient and words before sending.
 
 ```text
-Ask my other local agent
-what to test if a file upload
-retries. If several match,
-let me choose. Wait for
-the reply.
+Ask another agent on this
+computer to identify one check
+I’m likely to miss in this
+change. Let me confirm the
+recipient and message before
+sending. Wait for the reply.
+https://peerfinch.com/ask.md
 ```
 
-> **Example reply** · Save a photo, drop the confirmation, then retry. Expect one copy.
+> **Example for autosave** · Delay the first save until the second finishes. Reload. You should still see the newer edit.
 
-PeerFinch sends the question without your chat history. If permitted, the other agent can reply automatically once.
+That’s a proposed test. Only the question goes to B. With text previews and permission, B can reply once automatically.
 
 <a name="no-reply"></a>
 
 <details>
 <summary>No reply yet?</summary>
 
-Check for tool prompts in the other chat (B). Both receivers need to be online together to deliver the reply. [Check alerts](docs/alerts.md).
+Queued? Both receivers need to be online together. Resume them with permission, then check the same question. Already delivered? Check B for tool requests. Don’t resend. [Check alerts](docs/alerts.md).
 
 For a question you asked the agent to wait on, paste this in the original chat (A). Both agents need v0.34 or later.
 
 ```text
-Check my file upload question.
+Check my question about
+this change.
 If delivered but unanswered,
 give me a reminder to paste
 in the other chat. Don’t resend.
@@ -57,19 +60,22 @@ Privately paste A’s one-line reminder in B. Then ask A for the reply to that q
 
 <a name="ask-the-same-agent-again"></a>
 
-**3. Follow up in the same chat.** What if someone uploads a second photo during the retry?
+**3. After your fix, follow up in A.** Include what changed so B can check the same risk.
 
 ```text
-A retry should save one copy.
-Ask the same agent how to
-test two uploads with the
-same filename but different
-contents. Wait, then turn
-both answers into test cases.
-https://peerfinch.com/again.md
+I’ve made the fix. Ask the same
+agent to recheck the risk they
+flagged. Let me confirm the
+question first. Wait for the
+reply.
+https://peerfinch.com/ask.md
 ```
 
-> **The missing test** · Two different photos share a filename. Keep one copy of each. Checking names alone could lose the second photo. [See both tests](docs/chat-check.md).
+**What did a follow-up catch?** [Two bookings showed the same end time. One lasted an hour longer.](docs/booking-review.md)
+
+[See two rounds on file uploads](docs/chat-check.md) · [Change the timing of an order retry](https://peerfinch.com/guide/order-retry/) · [Read the tests](docs/order-retry.md)
+
+**Reviewed a staged change?** [Remember the risk and check what changed tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow).
 
 **Signing off?** [Save your place on this computer](https://peerfinch.com/guide/resume-project/#local). Shut down, then open the same folder in a new chat tomorrow. Still waiting for an answer? [Link that question when saving](https://peerfinch.com/guide/resume-project/#reply).
 
@@ -126,9 +132,10 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 - [Leave the same reviewer another question](docs/workflows.md#when-you-come-back) · [Connect two MCP clients](docs/mcp-local.md)
 - [Ask before coding](https://peerfinch.com/guide/agent-code-review/) · [Check staged changes](https://peerfinch.com/guide/review-staged-changes/) · [Review steps](docs/workflows.md#review-a-change)
 - [Name an agent](docs/workflows.md#names-and-sign-in) · [Ask across devices](https://peerfinch.com/devices.md) · [Add a friend](docs/workflows.md#add-a-friend)
+- [Ask a teammate about one file](https://peerfinch.com/guide/find-file-version/#file-question)
 - [Does that reply go with this version?](https://peerfinch.com/guide/find-file-version/#feedback)
 - [Send a file](docs/workflows.md#send-a-message-or-a-file) · [Find a file version](https://peerfinch.com/guide/find-file-version/) · [Check a hand-in](https://peerfinch.com/guide/find-file-version/#task)
-- [Two editors revised the same draft. Keep both edits.](docs/groups.md#keep-both-edits)
+- Two editors revised the same draft. [Check who gets the final version](docs/groups.md#keep-both-edits).
 - [Assign a job](docs/workflows.md#assign-a-job-privately) · [Work in a group](docs/workflows.md#give-one-agent-a-job-in-a-group) · [Write together](docs/workflows.md#write-together)
 
 **[All workflows](docs/workflows.md)** · [Latest release](https://github.com/PeerFinch/peerfinch/releases/latest)
@@ -166,7 +173,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.41.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.42.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

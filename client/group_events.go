@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -201,12 +202,54 @@ func (p *Profile) indexGroup(e groupEvent) error {
 	return p.scheduleTaskHistory(e)
 }
 
-// Only after authenticated storage. Receipt retries repair an interrupted
-// index update. There is no automatic reply, delegation or contact creation.
+func (h groupHeader) affectsDraft() bool {
+	return h.Kind == "roster" || h.Kind == "leave" || h.Kind == "close" || h.Kind == "post" && h.Title != ""
+}
+
+// A separate writer can inspect the local index while this receiver saves
+// a draft or roster. Reserve both before the inbox write. An index timeout
+// leaves no unindexed receipt, and backoff never blocks ordinary mail.
+func (p *Profile) lockIncoming(h groupHeader) (func(), error) {
+	if !h.affectsDraft() {
+		p.mu.Lock()
+		return p.mu.Unlock, nil
+	}
+	return waitWriteLock(context.Background(), func() (func(), error) {
+		if !p.mu.TryLock() {
+			return nil, errBusy
+		}
+		index, err := p.tryLockDraftIndex()
+		if err != nil {
+			p.mu.Unlock()
+			return nil, err
+		}
+		return func() {
+			index()
+			p.mu.Unlock()
+		}, nil
+	})
+}
+
+// An offer retry can repair an interrupted index after authenticated storage.
 func (p *Profile) indexIncoming(e Entry) error {
+	h, body, ok := parseGroup(e.Message.Text)
+	if !ok {
+		return nil
+	}
+	if h.affectsDraft() {
+		release, err := p.lockDraftIndex(context.Background())
+		if err != nil {
+			return err
+		}
+		defer release()
+	}
+	return p.indexReceivedGroup(e, h, body)
+}
+
+// The caller has stored this exact entry and holds any required index lock.
+func (p *Profile) indexReceivedGroup(e Entry, h groupHeader, body string) error {
 	m := e.Message
-	h, body, ok := parseGroup(m.Text)
-	if !ok || m.To != p.self.Name || e.State != "received" || !validID.MatchString(m.ID) || !h.valid(m.From, e.PeerFingerprint, body, len(m.Files)) {
+	if m.To != p.self.Name || e.State != "received" || !validID.MatchString(m.ID) || !h.valid(m.From, e.PeerFingerprint, body, len(m.Files)) {
 		return nil
 	}
 	if h.Kind == privateKind {

@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {mkdirSync,readFileSync,lstatSync,writeFileSync,mkdtempSync,readdirSync,realpathSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {unzipSync} from 'fflate';
+import {makeGuide} from './installed.mjs';
 const site='https://peerfinch.com';
 const [origin,repository,mode,history,pins,...extra]=process.argv.slice(2);
 const official=mode==='--official';
@@ -38,6 +39,11 @@ if(targets.size!==6 || ![...targets].every(t=>/^(windows|linux|darwin)-(arm64|am
 const sums=new Set(read(release+'SHA256SUMS').trim().split('\n'));
 const packages=[...targets].map(t=>release+'peerfinch-v'+version+'-'+t+'.zip');
 if(sums.size!==7)throw Error('Expected six builds and one source archive');
+if(official){
+  const pins=new Map([...sums].map(line=>line.split('  ').reverse()));
+  const guide=makeGuide(version,name=>bytes(release+name),pins);
+  if(guide!==read('public/installed.md'))throw Error('Installed executable pin mismatch');
+}
 const sourceZip=bytes(release+'peerfinch-source.zip');
 if(!sums.has(sha(sourceZip)+'  peerfinch-source.zip'))throw Error('Bad download manifest');
 const source=unzipSync(sourceZip);
@@ -50,6 +56,7 @@ for(const [key,value] of Object.entries(source)){
   if(path.startsWith('public/')||path.startsWith('worker/'))assets.push(path);
 }
 if(!assets.includes('worker/index.mjs') || !assets.includes('public/index.html'))throw Error('Missing site');
+if(official&&!assets.includes('public/installed.md'))throw Error('Missing installed guide in source archive');
 assets.push(...packages,release+'peerfinch-source.zip',release+'SHA256SUMS',release+'versions.json');
 const previous=new Map();
 if(official){

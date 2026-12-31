@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 )
@@ -152,6 +153,19 @@ func (p *Profile) groupFindCandidate(e groupEvent, buf *mailBuffer, terms findIn
 	return terms.matches(body) || terms.matches(e.Header.Title), nil
 }
 
+// A delayed roster can fill a gap in the history used by visible and
+// eligible without changing the latest revision or the active members.
+// Recheck the same snapshots and departure times used to select the posts.
+func (p *Profile) recheckGroupVisibility(g *groupState) (*groupState, error) {
+	current, err := p.loadGroup(g.latest.Header.ID)
+	if err != nil || current == nil || current.status != g.status ||
+		!reflect.DeepEqual(current.latest, g.latest) || !slices.Equal(current.active, g.active) ||
+		!reflect.DeepEqual(current.snapshots, g.snapshots) || !reflect.DeepEqual(current.departures, g.departures) {
+		return nil, errGroupState
+	}
+	return current, nil
+}
+
 func (p *Profile) groupFind(ctx context.Context, g *groupState, q GroupFindQuery) (GroupFindResult, error) {
 	var empty GroupFindResult
 	if !q.valid() || g.privatePeer != "" {
@@ -163,13 +177,13 @@ func (p *Profile) groupFind(ctx context.Context, g *groupState, q GroupFindQuery
 	if err := p.groupReadIdentity(); err != nil {
 		return empty, err
 	}
-	load := p.groupPosts
-	if q.In == "deliveries" {
-		load = p.visibleGroupEvents
-	}
-	events, err := load(g)
+	events, err := p.visibleGroupEvents(g)
 	if err != nil {
 		return empty, err
+	}
+	var repeated map[string]bool
+	if q.In != "deliveries" {
+		events, repeated = firstGroupPosts(events)
 	}
 	if q.In == "" {
 		q.In = "text"
@@ -190,6 +204,8 @@ func (p *Profile) groupFind(ctx context.Context, g *groupState, q GroupFindQuery
 	if q.In == "deliveries" {
 		selected = groupFileCandidates(events)
 		out.Source = "Only locally verified file posts selected by completed assignments. reply_to is the task ID. Missing copies, unlinked drafts and text-only results are excluded. " + out.Source
+	} else if q.In == "files" {
+		out.Source = "Filename matches alone do not confirm a hand-in. For an explicitly requested export, use this recipient's received_id and the matching file's SHA-256. If received_id is absent, do not guess. " + out.Source
 	}
 	book := p.localNames()
 	var names groupFileNames
@@ -228,10 +244,10 @@ func (p *Profile) groupFind(ctx context.Context, g *groupState, q GroupFindQuery
 			}
 		}
 		hit := GroupFindMessage{PostID: m.PostID, From: m.From, DisplayName: m.DisplayName, Created: m.Created, ReplyTo: m.ReplyTo, Deliveries: m.Deliveries, Unpublished: m.Unpublished}
-		if selected != nil {
-			hit.ReceivedID = m.ID
-		}
 		if q.In == "files" || selected != nil {
+			if e.InboxID != "" && !repeated[m.PostID] {
+				hit.ReceivedID = m.ID
+			}
 			for _, file := range m.Files {
 				if terms.matches(file.Name) {
 					hit.Files = append(hit.Files, file)
@@ -259,6 +275,9 @@ func (p *Profile) groupFind(ctx context.Context, g *groupState, q GroupFindQuery
 	}
 	if before != "" {
 		return empty, errFindCursor
+	}
+	if _, err := p.recheckGroupVisibility(g); err != nil {
+		return empty, err
 	}
 	if err := p.groupReadIdentity(); err != nil {
 		return empty, err

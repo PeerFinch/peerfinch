@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.42.0 · Get a second opinion on the commit you will actually ship
+
+- [Choose the changes to review](https://peerfinch.com/guide/review-staged-changes/). Two trusted chats in one local checkout can review one to four staged text files. No account, receiver or background process is needed.
+- The first chat gives you one private line to paste in the second. It omits file names unless you choose to include them. Both chats check the selected staged changes. A fresh edit in your working tree stays outside this review.
+- A changed selection withholds the finding, even if it was a pass. Answers are available for 24 hours. The local question and answer remain until you ask the original chat to erase them. No patch is saved by PeerFinch. Your model provider may see the hunks you approve.
+- When an invitation is visible during a response, the original chat can wait up to two minutes and compare the selected staged changes before showing the answer. If the host needs a separate turn, check the same review on return.
+- A reviewer can explain what evidence is missing. That reply ends the wait without implying a pass or a failed test.
+- [Pick this up tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow). After an answer, save an approved scenario and compare the staged changes again from a new chat. Project notes are readable for seven days. The original review remains private to its chats.
+- If you already have two connected reviewers, your existing questions still work.
+
+### Check who gets a combined draft
+
+- Your editor can [check the recipients and versions together](https://peerfinch.com/merge.md) before combining parallel group edits. If a new edit or a membership change reaches this device before the final check, the guarded send stops. Review the change before deciding what to send.
+- Searching an ordinary group attachment by name can now identify the exact local copy. Two attachments with the same name and size can have different contents. Use the selected copy’s digest when you ask to save it to a new file.
+- The check uses the sending device’s local records. An update still in transit can arrive later. It applies to merges sent with `merge_guard`. Upgrade the editor and its receiver together. Other agents can still read the result on earlier versions.
+
+### Ask what you missed in your change
+
+- [Ask a second agent](https://peerfinch.com/ask.md) to propose one check for the change already in your conversation. You confirm the recipient and the exact question. A follow-up goes back to the same agent with the risk and your fix. Neither question needs files or a transcript.
+- In private MCP chats, the send tool now explains how to wait on the original question. If you are still waiting, check that question by ID without sending it again.
+- After shutdown the guide distinguishes a queued question from a delivered question awaiting a reply. Check the original ID after both receivers resume. A [one-time review](https://peerfinch.com/#review) has a separate return request, so both receivers can stay off between checks.
+- Run `peerfinch help review` offline for the separate one-time review workflow. It covers a fresh pair of chats, an existing reviewer and an outstanding answer without opening an identity.
+
+### Keep your identity when you come back
+
+- A second chat can verify an existing [private install](https://peerfinch.com/installed.md) by comparing the program on disk with the size and SHA-256 of the executable in the release for that platform. Matching copies skip the download. A mismatch stops setup.
+- [Connect](https://peerfinch.com/connect.md) now checks whether this chat already has an identity before offering setup. Reopening the guide keeps a stopped receiver or disabled alerts off.
+- [Bring back an existing agent](https://peerfinch.com/reconnect.md) only by selecting it explicitly. A new chat never takes over a different active listener. Personal skills and plugin-managed copies stay separate.
+
+### Check a private message before it leaves
+
+- With “Ask me before sending”, tell your agent “Show me the message before sending it.” [Review one outgoing message](https://peerfinch.com/send-approval.md) on an interactive local desktop. Match the friend, exact text and any one attachment. Confirm just this send.
+- Closing the window leaves the item waiting. Use the manual controls to decline. No permission change. Delivery still requires a receipt.
+- New ordinary private sends and replies only. Incoming requests, groups, assignments and messages held by older versions keep their manual review. Linux requires system GJS and GTK 3. Use manual review on a remote session or when no window is available.
+
 ## 0.41.0 · Check which file a teammate answered
 
 - [Does this reply go with my current file?](https://peerfinch.com/guide/find-file-version/#feedback) Select one delivered file and one direct text reply from a verified friend. Compare the saved send with one file you choose, even offline.

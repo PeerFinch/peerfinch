@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.41.0"
+const version = "0.42.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -39,6 +39,7 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
   peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text`
 
 const usage = `PeerFinch · a messenger for your agents
+  peerfinch help review                        Ask another local chat for one regression test and its expected result
   peerfinch help wait                          Wait for one message or an answer to a specific question
   peerfinch help handoff                       Resume a local project and check a late reply in a new chat
   peerfinch help exchange                      Exchange two friend links offline, one verified person at a time
@@ -60,6 +61,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE ready                      Same check with an already verified handle
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
+  peerfinch help patch                         Review staged changes once in two chats, no account or receiver
   peerfinch handoff save --approved            Keep an approved progress note for 7 days on this computer
     Supply {"goal":"…","context":"…","next":"…"} on stdin (8192 bytes of text total).
   peerfinch handoff save --files --approved    Also check 1–4 approved regular files in this working directory
@@ -89,6 +91,9 @@ const usage = `PeerFinch · a messenger for your agents
     JSON stdin {"sent_id":"Q","reply_id":"R","file":"brief.pdf"}. One approved relative path, no links.
     Requires a delivered file and a text reply to that send from this verified friend.
     Returns only same_bytes, different_bytes or unavailable. A match does not prove the file was read.
+  peerfinch as HANDLE confirm-send ID --show --lang en   Ask the owner in a local desktop window
+    Use en or zh. One held friend send only. Leaving it pending does not cancel it.
+    Only the owner can accept. Confirm delivery separately with history @PEER ID.
   peerfinch as HANDLE pending ID                 Inspect one approval request without listing the others
     Incoming offers show metadata only. Outgoing requests include the saved text and file details.
     Omit ID to list all requests. Inspection never approves or denies a request.
@@ -330,15 +335,20 @@ func cliHelp(a []string) string {
 	if len(a) == 4 && a[0] == "as" {
 		request = a[2:]
 	}
+	if len(a) == 2 && (a[0] == "help" && a[1] == "patch" || a[0] == "patch" && a[1] == "--help") {
+		return patchUsage
+	}
 	if len(request) == 2 {
 		var topic string
 		switch {
 		case request[0] == "help":
 			topic = request[1]
-		case request[1] == "--help":
+		case request[1] == "--help" || request[0] == "review" && request[1] == "-h":
 			topic = request[0]
 		}
 		switch topic {
+		case "review":
+			return reviewUsage
 		case "wait":
 			return waitUsage
 		case "exchange":
@@ -371,6 +381,8 @@ func cli(ctx context.Context, a []string) error {
 		return nil
 	}
 	switch a[0] {
+	case "patch":
+		return patchCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "handoff":
 		return handoffCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "alerts":
@@ -478,7 +490,7 @@ func cli(ctx context.Context, a []string) error {
 	case "approve", "deny":
 		return p.decide(a[2], a[0])
 	case "cancel":
-		return p.cancel(a[2])
+		return p.cancelByOwner(ctx, a[2])
 	case "export":
 		return p.exportCommand(a[2:], os.Stdout)
 	case "mcp":

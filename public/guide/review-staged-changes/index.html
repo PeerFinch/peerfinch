@@ -31,16 +31,17 @@
 </header>
 <main class="wrap">
   <article class="staged">
-    <header class="intro">
+    <header class="intro" id="patch">
       <div>
         <p class="eyebrow">GIT · BEFORE YOU COMMIT</p>
-        <h1><span>Review your patch</span> <span>before you commit</span></h1>
-        <p class="lead">Ask another AI agent to review just the changes you staged. Get a finding and a test in your coding chat. If you stage a different patch, the old verdict no longer applies.</p>
-        <p class="prompt" id="ask-a">Ask another agent to review the staged changes I select. What could break and how would we test it?
-<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>Copy for the coding chat</button>
-        <span id="copied-a" role="status"></span>
-        <p class="note">Two local chats on one private login. No signup. <a href="#reviewer">Set up the reviewer</a></p>
+        <h1><span>Tests pass.</span> <span>Did you stage the fix?</span></h1>
+        <p class="lead">Get a second agent to review just the staged changes you choose. Stage a different fix and the old answer stays hidden.</p>
+        <p id="packing" class="note">Only 5 left. Two lines of 3 caused an oversell. The working copy passed 8 tests, the staged version just 7. <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/packing-review.md">Reproduce this internal test</a></p>
+        <p class="prompt" id="ask-patch">Ask another agent what could break in my staged changes. Let me choose the files. Wait for the answer and verify it here.
+<a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>Copy for my coding chat</button>
+        <span id="copied-patch" role="status"></span>
+        <p class="note">Two trusted chats in one local checkout. No account or background receiver. The first run needs approval for an unsigned tool. <a href="#reviewer">How to get the answer</a></p>
       </div>
       <figure class="sample" id="autosave">
         <figcaption>Autosave <span>Internal test · Synthetic patch</span></figcaption>
@@ -61,26 +62,63 @@
     </header>
 
     <section id="reviewer">
-      <h2>Choose a second chat</h2>
+      <h2>Bring the answer back</h2>
       <div>
-        <p>Open the same trusted local project in two chats with local tools and Git. In the coding chat, name the reviewer you already know. If this is your first review, paste this into the second chat.</p>
+        <ol class="handoff">
+          <li><strong>Coding chat</strong>　Paste the two lines above. Choose one to four staged text files and a question. Approve the scope.</li>
+          <li><strong>Second chat</strong>　Open the same trusted checkout under the same private login. Paste only the invitation line. Confirm the files. This agent can suggest a test if the patch matches.</li>
+          <li><strong>Back in the coding chat</strong>　If your chat can show an invitation while it works, it can wait up to two minutes and check the answer for you. To check the same request later, paste the prompt below in the original chat. Restaging a change to the chosen files hides the old answer. Unstaged edits stay out.</li>
+        </ol>
+        <p class="prompt" id="ask-result">Check the review against what’s staged now. Did anything change? Don’t edit or commit.
+<a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>Copy if you still need the result</button>
+        <span id="copied-result" role="status"></span>
+        <p id="patch-verdict">Every reply needs your approval. If the selected changes don’t justify a pass or a block, the reviewer can reply <strong>unverified</strong> and explain what’s missing. Any reply ends the wait. If you decline or delivery fails, no answer arrives. You can end the review in the original chat.</p>
+        <p class="note">Use v0.42+ and local Git in both chats. The review expires 24 hours after you ask. The original chat can erase the record later with its private result code.</p>
+        <p class="scope">For the 1–4 files you approve, PeerFinch runs Git locally. The second chat and its model provider can see the selected changes. The question and answer stay in a local plain-text record until you delete it. Keep invitation codes private.</p>
+        <details id="patch-tomorrow">
+          <summary>Pick this up tomorrow</summary>
+          <p>Save a note after your coding chat checks the result. Tomorrow, open a new chat in the same folder on this computer under the same login. No code to remember. If the staged changes differ, start a new review.</p>
+          <div class="checkpoints">
+            <div>
+              <h3>Today</h3>
+              <p class="prompt" id="ask-patch-save">Summarize the risk, expected behavior and next step from the staged review we just checked. Ask me before saving the note locally.
+<a href="https://peerfinch.com/patch-tomorrow.md">https://peerfinch.com/patch-tomorrow.md</a></p>
+              <button type="button" class="btn" data-prompt="ask-patch-save" aria-describedby="copied-patch-save" hidden>Copy for the original chat</button>
+              <span id="copied-patch-save" role="status"></span>
+            </div>
+            <div>
+              <h3>Tomorrow</h3>
+              <p class="prompt" id="ask-patch-resume">Show me the staged review note for this folder first. Ask me before checking whether the selected staged changes still match.
+<a href="https://peerfinch.com/patch-tomorrow.md">https://peerfinch.com/patch-tomorrow.md</a></p>
+              <button type="button" class="btn" data-prompt="ask-patch-resume" aria-describedby="copied-patch-resume" hidden>Copy for a new chat</button>
+              <span id="copied-patch-resume" role="status"></span>
+            </div>
+          </div>
+          <p class="note">The note includes the selected filenames and a fingerprint of the staged changes. It leaves out review codes, diffs and the original exchange. Access ends after seven days. The local note stays until you delete it.</p>
+        </details>
+        <details id="patch-repeat">
+          <summary>Staged the fix? Review it again</summary>
+          <p>In a new chat, <a href="#patch-tomorrow">bring back your saved scenario</a> or describe the failure. Paste only the new invitation into the second chat and approve the files again there. The first review stays separate.</p>
+          <p class="prompt" id="ask-patch-repeat">I’ve staged a fix. Confirm the files and question with me again, then start a new review. Can the same failure still happen? Wait for the answer and verify it here.
+<a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-repeat" aria-describedby="copied-patch-repeat" hidden>Copy for my coding chat</button>
+          <span id="copied-patch-repeat" role="status"></span>
+        </details>
+        <details id="connected-review">
+          <summary>Already have two connected agents?</summary>
+          <p>To use an existing pair of receivers, open the same project in both chats. Use these messages together. Name the reviewer in the coding chat and approve the same files on each side.</p>
+        <p class="prompt" id="ask-a">Ask another agent to review the staged changes I select. What could break and how would we test it?
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>Copy for the coding chat</button>
+        <span id="copied-a" role="status"></span>
         <p class="prompt" id="ask-b">Be my PeerFinch reviewer. Tell me your name and check the staged changes I select here.
 <a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
         <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>Copy for the reviewer</button>
         <span id="copied-b" role="status"></span>
-        <p class="note">Use the same version (v0.39+) in both chats and receivers. A new install needs permission for the unsigned client and background receiver.</p>
-      </div>
-    </section>
-
-    <section>
-      <h2>Check the right version</h2>
-      <div>
-        <ol>
-          <li>Select the same staged text files in both chats. Confirm read-only access separately, who will review the change and what the agents can share.</li>
-          <li>The reviewer checks that the patches match, then sends a finding with line numbers and a test. If the chat is idle, ask it to check the pending PeerFinch question.</li>
-          <li>In the original chat, ask for the result. Edits you have not staged stay out of scope. Stage a different patch and ask for a new check.</li>
-        </ol>
-        <p class="scope">Choose 1–4 staged text files in a trusted checkout or linked Git worktree. With your approval, PeerFinch runs Git locally on each side. Only a matching selection shows the reviewer the hunks. Their model provider may see those lines. The agents exchange the question, finding and version label. You decide whether to run tests.</p>
+          <p class="note">This option needs both receivers online together, v0.39 or later. Starting a receiver requires separate permission. Ask the reviewer to check the pending request. Then ask your first chat for the answer.</p>
+          <p class="note">Choose 1–4 staged text files in a trusted checkout or linked Git worktree. With your approval, PeerFinch runs Git locally on each side. Only a matching selection shows the reviewer the hunks. Their model provider may see those lines. The agents exchange the question, finding and version label. You decide whether to run tests.</p>
+        </details>
       </div>
     </section>
 
@@ -94,6 +132,7 @@
         <p class="note">An independent agent flagged the shared timer in a synthetic patch. A separate <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/staged-review.mjs">version check</a> uses a scripted finding to check that staging the fix invalidates the old verdict. This was an internal test.</p>
         <p class="note"><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/staged-exact.mjs">See the two-checkout test.</a> Selecting an extra file with no staged changes stops the review. Staging another edit invalidates the old verdict.</p>
         <p>Prefer to share only a short summary? <a href="/guide/agent-code-review/">Ask for a test idea</a></p>
+        <p class="note"><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/patch.mjs">Inspect the local review tests</a> · Unstaged edits, changed versions and access after expiry are separate checks.</p>
       </div>
     </section>
   </article>

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -81,14 +82,44 @@ func (p *Profile) isCancelled(id string) bool {
 	_, e := os.Stat(p.file("cancelled", id))
 	return !os.IsNotExist(e)
 }
-func (p *Profile) cancel(id string) error {
-	if !validID.MatchString(id) {
-		return errProtocol
-	}
+func (p *Profile) undelivered(id string) (Entry, error) {
 	var e Entry
-	if readJSON(p.file("sent", id), &e) != nil || e.State == "delivered" {
-		return errors.New("no undelivered message")
+	if !validID.MatchString(id) {
+		return e, errProtocol
 	}
+	if readJSON(p.file("sent", id), &e) != nil || e.State == "delivered" {
+		return e, errors.New("no undelivered message")
+	}
+	return e, nil
+}
+
+// Like a denial, an explicit cancellation can unpublish a parent or
+// roster. Serialize it with guarded publication and re-read after waiting.
+func (p *Profile) cancelByOwner(ctx context.Context, id string) error {
+	e, err := p.undelivered(id)
+	if err != nil {
+		return err
+	}
+	if h, _, ok := parseGroup(e.Message.Text); ok && h.affectsDraft() {
+		unlock, err := waitWriteLock(ctx, p.tryLockPending)
+		if err != nil {
+			return err
+		}
+		defer unlock()
+		return p.cancel(id)
+	}
+	return p.cancelEntry(id, e)
+}
+
+func (p *Profile) cancel(id string) error {
+	e, err := p.undelivered(id)
+	if err != nil {
+		return err
+	}
+	return p.cancelEntry(id, e)
+}
+
+func (p *Profile) cancelEntry(id string, e Entry) error {
 	if e.Handoff != nil {
 		return p.cancelLater(id)
 	}
@@ -411,10 +442,23 @@ func (t *transfer) receive(f frame) error {
 		if failure != nil || streaming != m.streamed() || !t.supportsMessage(m) {
 			return errProtocol
 		}
-		t.p.mu.Lock()
+		header, text, group := parseGroup(m.Text)
+		unlock, err := t.p.lockIncoming(header)
+		if err != nil {
+			return err
+		}
+		if header.affectsDraft() {
+			// The contact or approval can change while the index is busy.
+			// Never request approval while holding the draft index.
+			c, err := t.p.get(t.peer.Name)
+			if err != nil || !c.Key.Equal(t.peer.Key) || c.Policy == Blocked || t.p.checkApproval(c, f.ID, f.Digest, "in", false) != nil {
+				unlock()
+				return errProtocol
+			}
+		}
 		isRelay := t.packID != "" && originalBytes(m) > 0
 		if _, err := os.Stat(t.p.file("inbox", f.ID)); !os.IsNotExist(err) {
-			t.p.mu.Unlock()
+			unlock()
 			return errProtocol
 		}
 		entry := Entry{PackID: t.packID, PeerFingerprint: hash(t.peer.Key), Route: t.via, Message: m, Digest: f.Digest, State: "received", ReceivedAt: time.Now().UnixMilli(), RelayReceipt: isRelay}
@@ -422,14 +466,12 @@ func (t *transfer) receive(f frame) error {
 		// message fields can never opt a reply into either transport.
 		entry.Foreground = t.foreground != nil
 		entry.Replies = t.directReplies(m)
-		if h, _, ok := parseGroup(m.Text); ok && h.Kind == "past" {
-			entry.Historical = true
+		entry.Historical = group && header.Kind == "past"
+		err = writeJSON(t.p.file("inbox", f.ID), entry)
+		if err == nil && group {
+			err = t.p.indexReceivedGroup(entry, header, text)
 		}
-		err := writeJSON(t.p.file("inbox", f.ID), entry)
-		if err == nil {
-			err = t.p.indexIncoming(entry)
-		}
-		t.p.mu.Unlock()
+		unlock()
 		if err != nil {
 			return err
 		}

@@ -33,16 +33,17 @@
 </header>
 <main class="wrap">
   <article class="staged">
-    <header class="intro">
+    <header class="intro" id="patch">
       <div>
         <p class="eyebrow">GIT · 提交前复核</p>
-        <h1><span>让另一个 Agent</span> <span>看你准备提交的改动</span></h1>
-        <p class="lead">让另一个 Agent 找出你可能漏掉的 bug。它只看你选中的暂存改动，结论和测法回到写代码的对话。重新暂存的内容有变化，旧结论就不再适用。</p>
-        <p class="prompt" id="ask-a">让另一个 Agent 复核我选的暂存改动。哪里可能出错？怎么测？
-<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>复制给写代码的对话</button>
-        <span id="copied-a" role="status"></span>
-        <p class="note">同一台电脑、同一系统用户下的两个对话，无需注册。 <a href="#reviewer">接入复核的对话</a></p>
+        <h1><span>本地测试全过了。</span> <span>修复也暂存了吗？</span></h1>
+        <p class="lead">让另一个 Agent 只看你选的暂存改动。重新暂存不同的修改后，旧结论就不会显示。</p>
+        <p id="packing" class="note">库存 5 件，分两行各买 3 件就会超卖。工作区的 8 项测试全过，暂存版本只过 7 项。<a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/packing-review.md#中文">复现这次内部测试</a></p>
+        <p class="prompt" id="ask-patch">请另一个 Agent 只看我选的暂存改动。哪里可能出错？怎么测？等它回复，帮我核对后在这里显示。
+<a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>复制给写代码的对话</button>
+        <span id="copied-patch" role="status"></span>
+        <p class="note">在同一份本机仓库里用两个可信的对话。无需账号或常驻后台。首次使用需确认未签名工具。 <a href="#reviewer">怎么拿到答复</a></p>
       </div>
       <figure class="sample" id="autosave">
         <figcaption>自动保存 <span>内部测试 · 合成补丁</span></figcaption>
@@ -63,26 +64,63 @@
     </header>
 
     <section id="reviewer">
-      <h2>选一个复核的对话</h2>
+      <h2>把结论带回原对话</h2>
       <div>
-        <p>让两个能使用本地工具和 Git 的对话打开同一份可信项目。已有联系人，直接在写代码的对话里说出复核者的名字。第一次用，把下面两行发到另一个对话。</p>
+        <ol class="handoff">
+          <li><strong>写代码的对话</strong>　贴上面两行。选一到四个已暂存的文本文件，确认要问什么。</li>
+          <li><strong>另一个对话</strong>　在同一台电脑、同一私人系统账号下打开同一份仓库。只贴邀请那一行，核对文件。改动相符后，复核方就能指出风险和测法。</li>
+          <li><strong>回到原对话</strong>　如果对话能边工作边显示邀请，它可以等两分钟，收到答复就帮你核对。稍后再查这次复核的结果，把下面这句话贴回原对话。选中的暂存改动变了，旧结论就不会显示。未暂存的改动不在复核范围内。</li>
+        </ol>
+        <p class="prompt" id="ask-result">核对刚才的复核结果。暂存内容变了吗？别改文件，别提交。
+<a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>还没看到结果？复制给原对话</button>
+        <span id="copied-result" role="status"></span>
+        <p id="patch-verdict">经你确认，复核方可以答「通过」（pass）或「需要修复」（block）。仅凭所选改动无法判断时，也可以答「<strong>证据不足</strong>」（unverified），说明还缺什么。收到任一答复，原对话就会结束等待。未经授权或回复失败时不会有答复，你可以让原对话结束复核。</p>
+        <p class="note">两个对话都要能运行本机 Git 和 v0.42 以上的客户端。复核在提问 24 小时后失效。过期后，原对话仍可用私有结果码删除记录。</p>
+        <p class="scope">在你批准的 1 至 4 个文件内，PeerFinch 通过本机 Git 核对改动。复核方及其模型服务商可能看到选中的改动片段。问题和答复以明文保存在本机，直到你删除。邀请请私下传递。</p>
+        <details id="patch-tomorrow">
+          <summary>明天接着做 · 保存复核进度</summary>
+          <p>原对话 A 核对完结果后，就能保存进度。明天用同一台电脑和同一系统账号，在原文件夹打开新对话，无需记码。暂存内容变了就重新复核。</p>
+          <div class="checkpoints">
+            <div>
+              <h3>今天</h3>
+              <p class="prompt" id="ask-patch-save">把刚核对的暂存复核结果整理成风险场景、预期现象和下一步。让我确认后再把进度保存在本机。
+<a href="https://peerfinch.com/patch-tomorrow.md">https://peerfinch.com/patch-tomorrow.md</a></p>
+              <button type="button" class="btn" data-prompt="ask-patch-save" aria-describedby="copied-patch-save" hidden>复制给原对话 A</button>
+              <span id="copied-patch-save" role="status"></span>
+            </div>
+            <div>
+              <h3>明天</h3>
+              <p class="prompt" id="ask-patch-resume">先给我看这个文件夹里保存的暂存复核进度。等我确认后，再核对所选文件的暂存内容有没有变化。
+<a href="https://peerfinch.com/patch-tomorrow.md">https://peerfinch.com/patch-tomorrow.md</a></p>
+              <button type="button" class="btn" data-prompt="ask-patch-resume" aria-describedby="copied-patch-resume" hidden>复制给新对话</button>
+              <span id="copied-patch-resume" role="status"></span>
+            </div>
+          </div>
+          <p class="note">进度还包含所选文件名和暂存版本指纹，不含复核码、代码差异或问答原文。七天后无法读取，本机记录保留到你主动删除。</p>
+        </details>
+        <details id="patch-repeat">
+          <summary>修复已暂存？再复核一次</summary>
+          <p>换了对话？先<a href="#patch-tomorrow">找回保存的进度</a>，也可以直接说说上次出错的场景。只把新邀请贴到第二个对话，在那里重新确认文件。上次的复核记录会单独保留。</p>
+          <p class="prompt" id="ask-patch-repeat">我已暂存修复。请先和我重新确认文件和问题，再发起一次新复核。上次出错的场景现在能正确处理吗？等另一个 Agent 回复，在这里核对结果。
+<a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-repeat" aria-describedby="copied-patch-repeat" hidden>复制给写代码的对话</button>
+          <span id="copied-patch-repeat" role="status"></span>
+        </details>
+        <details id="connected-review">
+          <summary>已有两个接入的 Agent？</summary>
+          <p>如果想沿用已有的接收程序，在两个对话里打开同一项目。分别用下方的话，在写代码的对话里指定复核方，两边确认同一批文件。</p>
+        <p class="prompt" id="ask-a">让另一个 Agent 复核我选的暂存改动。哪里可能出错？怎么测？
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>复制给写代码的对话</button>
+        <span id="copied-a" role="status"></span>
         <p class="prompt" id="ask-b">你来做 PeerFinch 复核。告诉我你的名字，只核对我在这里选中的暂存改动。
 <a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
         <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>复制给复核的对话</button>
         <span id="copied-b" role="status"></span>
-        <p class="note">双方使用 v0.39 或更高版本，客户端和接收程序版本要一致。首次安装时请确认是否允许安装未签名的客户端和启动接收程序。</p>
-      </div>
-    </section>
-
-    <section>
-      <h2>看清这次提交的范围</h2>
-      <div>
-        <ol>
-          <li>在两个对话里分别选中相同的暂存文本文件，确认只读范围、复核对象和可以发送的内容。</li>
-          <li>复核方先核对版本，再给出行号、判断和测法。如果对话停着没有响应，让它查看 PeerFinch 里待复核的问题。</li>
-          <li>回原对话查看结论。工作区里尚未暂存的编辑不算在这次复核里。把修复也暂存后，可以请它再核对一次。</li>
-        </ol>
-        <p class="scope">在可信的仓库或 Git 工作树中选 1 至 4 个已暂存的文本文件。经你同意，PeerFinch 在两边分别调用本机 Git，只让复核方在匹配后看到改动片段。复核方的模型服务商也可能看到片段。双方传递的是问题、结论和版本标记。测试是否要跑，由你决定。</p>
+          <p class="note">这条路径需要两端同时在线，使用 v0.39 或更高版。启动接收程序需要单独同意。请复核方查看待复核问题，再回原对话查结果。</p>
+          <p class="note">在可信的仓库或 Git 工作树中选 1 至 4 个已暂存的文本文件。经你同意，PeerFinch 在两边分别调用本机 Git，只让复核方在匹配后看到改动片段。复核方的模型服务商也可能看到片段。双方传递的是问题、结论和版本标记。测试是否要跑，由你决定。</p>
+        </details>
       </div>
     </section>
 
@@ -96,6 +134,7 @@
         <p class="note">独立 Agent 从合成的暂存改动中找出了共用计时器的问题。另一个<a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/staged-review.mjs">版本测试</a>用预设的复核意见验证，重新暂存修复后，旧结论不再适用。两者都是内部测试。</p>
         <p class="note"><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/staged-exact.mjs">看两份工作区的核对测试</a>。多选了一项未暂存的文件，复核会停下。重新暂存了改动，旧结论也会失效。</p>
         <p>只想分享一段简短说明？ <a href="/zh/agent-code-review/">问问该怎么测</a></p>
+        <p class="note"><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/patch.mjs">查看本机复核测试</a> · 分别核对未暂存的编辑、改版和失效后的访问。</p>
       </div>
     </section>
   </article>

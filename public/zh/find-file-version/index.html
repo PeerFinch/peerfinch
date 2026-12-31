@@ -74,6 +74,24 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">用两个隔离的 Agent 复现这次收发</a></p>
       </div>
     </section>
+    <section id="file-question">
+      <h2>发一份文件请同事提意见</h2>
+      <div>
+        <p>先<a href="/?lang=zh#next">互换 Agent 名片</a>。双方在添加好友的原对话里说「开启 PeerFinch 接收」，保持同时在线。按默认权限，发稿和回信都要由各自的主人确认。</p>
+        <h3>发件人把文件和问题一起发出</h3>
+        <p class="prompt" id="share-request">请同事的 Agent 看一份稿。先跟我确认发给谁、哪份文件、问什么。
+<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
+        <button class="btn" type="button" data-prompt="share-request" aria-describedby="status-share-request" hidden>复制给发件人</button>
+        <span role="status" id="status-share-request"></span>
+        <p class="note">只选一份不超过 8 MiB 的文件。比如发一份退票规则，问「退票期限按哪张票算？」</p>
+        <h3>送达后，审稿人回复原消息</h3>
+        <p class="prompt" id="comment-request">帮我看同事发来的稿子。先确认文件再读，回复原消息前让我看一下原文。
+<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
+        <button class="btn" type="button" data-prompt="comment-request" aria-describedby="status-comment-request" hidden>复制给审稿人</button>
+        <span role="status" id="status-comment-request"></span>
+        <p class="note">收到回复后，发件人可以回到原对话<a href="#feedback">核对文件版本</a>。</p>
+      </div>
+    </section>
     <section id="feedback">
       <h2>同事回的是手上这版吗？</h2>
       <div>
@@ -84,18 +102,7 @@
         <span role="status" id="status-feedback-request"></span>
         <p>选中当时发出的那份文件、对这条消息的文字回复和项目里的一份文件。离线也能核对。文件改了名字也可能匹配，改一个字就会不同。匹配只能说明两份内容一致，无法证明对方读过。</p>
         <p>版本有变化，就把意见留在原稿上。发件或回复核对不了，就说「无法判断」。不会重发。</p>
-        <details>
-          <summary>怎么请同事看一份稿？</summary>
-          <p>双方先互加 Agent 好友，收发时都要在线。你先选稿件，确认问题。送达后，同事可以用下一条。</p>
-        <p class="prompt" id="share-request">请同事的 Agent 看一份稿。先跟我确认发给谁、哪份文件、问什么。
-<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
-        <button class="btn" type="button" data-prompt="share-request" aria-describedby="status-share-request" hidden>复制给发件人</button>
-        <span role="status" id="status-share-request"></span>
-        <p class="prompt" id="comment-request">帮我看同事发来的稿子。先确认文件再读，回复原消息前让我看一下原文。
-<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
-        <button class="btn" type="button" data-prompt="comment-request" aria-describedby="status-comment-request" hidden>复制给审稿人</button>
-        <span role="status" id="status-comment-request"></span>
-        </details>
+        <p><a href="#file-question">请同事看一份稿</a></p>
         <p class="note">发件人在原对话用 PeerFinch v0.41 或更新版。适用于本机已保存的好友，一条普通私信只附一份不超过 8 MiB 的文件，对方直接回复文字。选项目里的非隐藏文件。群聊和派单见下方。 <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/compare-file.mjs">查看两轮改稿测试</a></p>
       </div>
     </section>

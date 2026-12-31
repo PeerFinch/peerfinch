@@ -118,6 +118,94 @@ func TestGroupFindProjectionAndScope(t *testing.T) {
 	}
 }
 
+func TestGroupFindFileRevisionExport(t *testing.T) {
+	a, b, c := queueFriends(t)
+	room := newGroupTest(t, a, "Launch", c.self.Name, b.self.Name)
+	copyTaskEvent(t, a, b, room)
+	copyTaskEvent(t, a, c, room)
+	const file = "简报.md"
+	post := func(data []byte) GroupChange {
+		t.Helper()
+		must(t, os.WriteFile(filepath.Join(a.path, "share", file), data, 0600))
+		change := offerChange(t, a, GroupInput{Action: "send", Group: room.ID, Text: "For review", Files: []string{file}})
+		copyTaskEvent(t, a, b, change)
+		copyTaskEvent(t, a, c, change)
+		return change
+	}
+	chosen, other := []byte("Draft A"), []byte("Draft B")
+	first, later := post(chosen), post(other)
+	q := GroupFindQuery{In: "files", Terms: []string{file}}
+	var selected GroupFindMessage
+	for _, p := range []*Profile{a, b, c} {
+		rows := runGroupFind(t, p, room.ID, q).Messages
+		if len(rows) != 2 {
+			t.Fatal("missing same-name revision")
+		}
+		for _, row := range rows {
+			change, data := first, chosen
+			if row.PostID == later.PostID {
+				change, data = later, other
+			}
+			if row.PostID != change.PostID || len(row.Files) != 1 || row.Files[0].Name != file || row.Files[0].SHA256 != hash(data) {
+				t.Fatal("wrong file revision")
+			}
+			if p == a {
+				if row.ReceivedID != "" || len(row.Deliveries) != 2 {
+					t.Fatal("sender got an incoming ID")
+				}
+				continue
+			}
+			if row.ReceivedID != offeredCopy(t, a, change, p).Message.ID || len(row.Deliveries) != 0 {
+				t.Fatal("file lookup did not identify this recipient's own copy")
+			}
+			if p == b && row.PostID == first.PostID {
+				selected = row
+			}
+		}
+	}
+	for _, row := range runGroupFind(t, b, room.ID, GroupFindQuery{Terms: []string{"review"}}).Messages {
+		if row.ReceivedID != "" {
+			t.Fatal("text search exposed an incoming ID")
+		}
+	}
+	if len(runGroupFind(t, b, room.ID, GroupFindQuery{In: "deliveries", Terms: q.Terms}).Messages) != 0 {
+		t.Fatal("review copies are not hand-ins")
+	}
+
+	// Use only the selected filename hit to save an explicitly requested copy.
+	target := filepath.Join(t.TempDir(), "copy")
+	var out bytes.Buffer
+	save := func(digest string) error {
+		out.Reset()
+		return b.exportCommand([]string{selected.ReceivedID, selected.Files[0].Name, target, "--sha256", digest}, &out)
+	}
+	if save(hash(other)) == nil || out.Len() != 0 {
+		t.Fatal("accepted the other revision's digest")
+	}
+	must(t, save(selected.Files[0].SHA256))
+	checkExport(t, &out, selected.ReceivedID, file, target, chosen)
+	if save(selected.Files[0].SHA256) == nil || out.Len() != 0 {
+		t.Fatal("overwrote the saved revision")
+	}
+
+	// Two receipts for a single shared post leave no unique export target.
+	var duplicate Entry
+	must(t, readJSON(b.file("inbox", selected.ReceivedID), &duplicate))
+	duplicate.Message.ID = randomID()
+	duplicate.ReceivedAt++
+	storePageEntry(t, b, "inbox", duplicate)
+	must(t, b.indexIncoming(duplicate))
+	rows := runGroupFind(t, b, room.ID, q).Messages
+	if len(rows) != 2 {
+		t.Fatal("duplicate receipt changed file history")
+	}
+	for _, row := range rows {
+		if (row.PostID == first.PostID) != (row.ReceivedID == "") {
+			t.Fatal("only the ambiguous post should lack a local export ID")
+		}
+	}
+}
+
 func TestGroupFindPagination(t *testing.T) {
 	a, b := friends(t)
 	room := newGroupTest(t, a, "Room", "wang")

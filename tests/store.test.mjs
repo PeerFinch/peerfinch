@@ -11,6 +11,7 @@ import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import worker,{PilotLedger} from '../worker/index.mjs';
 import {digest} from '../worker/paddle.mjs';
 import {PACKS} from '../worker/pricing.mjs';
+import {makeGuide} from '../scripts/installed.mjs';
 import {parseCommand} from '../scripts/operator.mjs';
 
 const origin='https://review.invalid';
@@ -42,14 +43,22 @@ function reviewFixture(t){
     put(file,file);
     source['peerfinch/'+file]=Buffer.from(file);
   }
-  const client=zipSync({peerfinch:Buffer.from('client')});
-  const sums=[];
-  for(const target of [...targets,'source']){
-    const name=target==='source'?'peerfinch-source.zip':'peerfinch-v'+version+'-'+target+'.zip';
-    const data=target==='source'?zipSync(source):client;
+  const packages=new Map(), pins=new Map();
+  for(const target of targets){
+    const name='peerfinch-v'+version+'-'+target+'.zip';
+    const executable=target.startsWith('windows-')?'peerfinch.exe':'peerfinch';
+    const data=zipSync({[executable]:Buffer.from('client '+target)});
+    packages.set(name,data);
+    pins.set(name,sha(data));
     put('public/downloads/'+name,data);
-    sums.push(sha(data)+'  '+name);
   }
+  const guide=makeGuide(version,name=>packages.get(name),pins);
+  put('public/installed.md',guide);
+  source['peerfinch/public/installed.md']=Buffer.from(guide);
+  const archive=zipSync(source);
+  put('public/downloads/peerfinch-source.zip',archive);
+  const sums=[...pins].map(([name,digest])=>digest+'  '+name);
+  sums.push(sha(archive)+'  peerfinch-source.zip');
   put('public/downloads/SHA256SUMS',sums.join('\n')+'\n');
   put('public/downloads/versions.json',JSON.stringify({version,targets}));
   const name='peerfinch-v0.9.0-linux-amd64.zip';
@@ -73,7 +82,7 @@ function reviewFixture(t){
     const dir=join(root,res.stdout.match(/Local review directory (\S+)/)[1]);
     return {dir,config:JSON.parse(readFileSync(join(dir,'wrangler.json'))),output:res.stdout};
   };
-  return {run,official,put,root,config,name,pin,old};
+  return {run,official,put,root,config,name,pin,old,source,sums,guide};
 }
 
 test('official site dry run preserves the repository, issued relay data and verified historical downloads',async t=>{
@@ -106,6 +115,21 @@ test('official site dry run preserves the repository, issued relay data and veri
     const path='public/downloads/'+metadata;
     assert.deepEqual(readFileSync(join(dir,path)),readFileSync(join(root,path)));
   }
+});
+
+test('the official archive must carry the matching installed guide for all six programs',t=>{
+  const {run,official,put,source,sums,guide}=reviewFixture(t);
+  const variant=guide.replace('windows-arm64 ','windows-arm64 0');
+  assert.notEqual(guide,variant);
+  put('public/installed.md',variant);
+  run(official,/Installed executable pin mismatch/);
+  put('public/installed.md',guide);
+  delete source['peerfinch/public/installed.md'];
+  const missing=zipSync(source);
+  put('public/downloads/peerfinch-source.zip',missing);
+  const digest=createHash('sha256').update(missing).digest('hex');
+  put('public/downloads/SHA256SUMS',[...sums.slice(0,-1),digest+'  peerfinch-source.zip'].join('\n')+'\n');
+  run(official,/Missing installed guide/);
 });
 
 test('the three historical alpha releases are validated like stable archives',t=>{

@@ -19,6 +19,10 @@
 .diff ins mark{color:#045346;background:#a0edd4}
 .versions section .prompt{margin-top:20px}
 .versions .note{font-size:14px}
+#file-question h3{font-size:18px;line-height:1.4;margin:24px 0 0}
+#file-question .prompt{margin-top:8px}
+#file-question .note{margin-top:10px}
+#file-question .note+h3{padding-top:20px;border-top:1px solid var(--line)}
 @media(max-width:480px){
   .paper,.versions blockquote{max-width:100%;padding:14px 16px}
   .paper b{flex-basis:100%;font-size:16px}

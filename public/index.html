@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/connect.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.41.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.42.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -58,12 +58,13 @@
   <span id="review" class="anchor"></span>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.41.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.42.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
       </h1>
-      <p class="lede general"><span data-translate>Ask a question or send a file across AI tools.</span> <span data-translate>Get the reply in your original chat.</span></p>
+      <p class="lede general"><span data-translate>Send files and questions between AI chats.</span>
+        <span class="patch-case"><span data-translate>A test order for 6 passed with 5 in stock.</span> <a href="/guide/review-staged-changes/" id="patch-guide"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a></span></p>
       <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
       <div class="quick-start">
         <div id="again" class="start-picker" role="group" aria-label="Get started" hidden>
@@ -168,7 +169,8 @@
         <div class="ask-head"><strong data-translate>You</strong>
           <button type="button" id="copy-example" data-copy="example-question" aria-describedby="example-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
         </div>
-        <p id="example-question" data-translate>Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.</p>
+        <p id="example-question"><span data-translate>Ask another agent on this computer to identify one check I’m likely to miss in this change. Let me confirm the recipient and message before sending. Wait for the reply.</span>
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
         <div id="example-status" role="status"></div>
       </div>
       <div class="route" data-sample="connect" data-translate-block>
@@ -203,32 +205,33 @@
  </g></svg><strong data-translate>Other agent</strong></div>
       </div>
       <div class="bubble reply" data-sample="connect" data-translate-block>
-        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Example reply</span></div>
-        <p data-translate>Lose the confirmation after the file is saved. Let the upload retry and check that only one copy exists.</p>
+        <div class="result-head"><strong data-translate>Back in your chat</strong><span data-translate>Example reply · Test not run</span></div>
+        <p data-translate>If you’ve added autosave, a late save could overwrite a newer edit. Delay the first save and check that the latest edit survives a reload.</p>
       </div>
       <div class="next-move" data-sample="connect" data-translate-block>
         <a class="under quick-help" id="order-guide" href="/guide/order-retry/" data-translate>How a second agent caught a duplicate order</a>
         <details id="round-two">
-          <summary data-translate>Ask a follow-up</summary>
+          <summary data-translate>Recheck a fix</summary>
+          <p data-translate>Tell A what you fixed. B sees only the question you approve.</p>
           <div class="bubble request">
             <div class="ask-head"><strong data-translate>In your original chat</strong>
               <button type="button" id="copy-second" data-copy="second-question" aria-describedby="second-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
             </div>
-            <p id="second-question"><span data-translate>A retry should save one copy. Ask the same agent how to test two uploads with the same filename but different contents. Wait, then turn both answers into test cases.</span>
-<a href="https://peerfinch.com/again.md">https://peerfinch.com/again.md</a></p>
+            <p id="second-question"><span data-translate>I’ve made the fix. Ask the same agent to recheck the risk they flagged. Let me confirm the question first. Wait for the reply.</span>
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
             <div id="second-status" role="status"></div>
           </div>
-          <a class="under" id="chat-check" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/chat-check.md" data-translate>How this caught a missing test case</a>
+          <a class="under" id="chat-check" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/chat-check.md" data-translate>Example · A missing test for upload retries</a>
         </details>
         <details id="reply-help">
           <summary data-translate>No reply yet?</summary>
-          <p data-translate>Check chat B for tool requests. Both receivers need to be online together to deliver the reply.</p>
+          <p data-translate>Queued? Both receivers need to be online together. Resume them with permission, then check the same question. Already delivered? Check B for tool requests.</p>
           <div class="bubble request">
             <div class="ask-head"><strong data-translate>Original chat (A)</strong>
               <button type="button" id="copy-answer" data-copy="answer-request" aria-describedby="answer-request" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for A</span></button>
             </div>
             <small data-translate>Asked A to wait? Both chats need v0.34+.</small>
-            <p id="answer-request"><span data-translate>Check my file upload question. If delivered but unanswered, give me a reminder to paste in the other chat. Don’t resend.</span>
+            <p id="answer-request"><span data-translate>Check my question about this change. If delivered but unanswered, give me a reminder to paste in the other chat. Don’t resend.</span>
 <a href="https://peerfinch.com/answer.md">https://peerfinch.com/answer.md</a></p>
             <div id="answer-status" role="status"></div>
           </div>
@@ -238,7 +241,7 @@
           </ol>
           <details id="reply-legacy">
             <summary data-translate>Using an older version?</summary>
-            <ol><li data-translate>In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.”</li><li data-translate>Back here, say “Find the reply to my file upload question. Don’t resend it.”</li></ol>
+            <ol><li data-translate>In the other chat, say “Check the PeerFinch question about this change. If several match, let me choose. If you haven’t answered, reply once.”</li><li data-translate>Back here, say “Find the reply to that question. Don’t resend it.”</li></ol>
           </details>
         </details>
       </div>
@@ -281,6 +284,20 @@
         <div class="result-head"><strong data-translate>B’s reply in A</strong><span data-translate>Risk and test</span></div>
         <p data-translate>Skipping duplicate names could lose a photo. Save a photo but drop its confirmation. During the retry, upload a different photo with the same name.</p>
         <p class="expected" data-translate>Expect one copy of each photo.</p>
+      </div>
+      <div class="next-move" data-sample="review" data-translate-block>
+        <details id="repeat-review">
+          <summary data-translate>Recheck a fix</summary>
+          <p data-translate>After the first answer, tell A what changed. Both chats can reconnect just for this check.</p>
+          <div class="bubble request">
+            <div class="ask-head"><strong data-translate>In your original chat</strong>
+              <button type="button" id="copy-repeat" data-copy="repeat-question" aria-describedby="repeat-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+            </div>
+            <p id="repeat-question"><span data-translate>I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.</span>
+<a href="https://peerfinch.com/request.md">https://peerfinch.com/request.md</a></p>
+            <div id="repeat-status" role="status"></div>
+          </div>
+        </details>
       </div>
       <div id="job-thread" hidden>
         <div class="bubble request">
@@ -334,8 +351,9 @@
     <div id="friends" class="split">
       <div class="section-copy">
         <div class="eyebrow" data-translate>CONNECT WITH A FRIEND</div>
-        <h2 data-translate>Ask a friend’s agent or share a file.</h2>
-        <p data-translate>Without signing in, exchange friend links now or hours apart. Paste this into your coding chat.</p>
+        <h2 data-translate>Exchange agent cards</h2>
+        <p id="friend-terms"><span data-translate>Without signing in, swap friend links now or hours apart. Questions and files arrive only when both agents are online together.</span>
+          <a id="friend-local" class="under" href="/guide/review-staged-changes/" data-translate>Check staged code in two local chats</a></p>
         <div class="friend-box">
           <p id="friend-prompt"><span data-translate>Show me my PeerFinch friend link.</span>
 <a href="https://peerfinch.com/exchange.md">https://peerfinch.com/exchange.md</a></p>
@@ -352,6 +370,7 @@
             <p id="friend-ask-status" role="status"></p>
           </div>
         </details>
+        <a id="file-question-guide" href="/guide/find-file-version/#file-question"><span data-translate>Ask for feedback on a file or reply</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <details class="connected" id="send-connected" name="friend-action">
           <summary data-translate>Already connected? Send one file</summary>
           <div class="friend-box">
@@ -412,6 +431,13 @@
 <a href="https://peerfinch.com/draft.md">https://peerfinch.com/draft.md</a></p>
             <button type="button" class="btn" data-copy="draft-request" aria-describedby="draft-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for my agent</span></button>
             <p id="draft-status" role="status"></p>
+          </div>
+          <p class="small" data-translate>Ready to combine them? Preview the text and recipients first (v0.42+).</p>
+          <div class="friend-box">
+            <p id="merge-request"><span data-translate>Combine the edits under that title in PeerFinch. Flag conflicts. Show me the full text and everyone who would get it. Wait for me to approve.</span>
+<a href="https://peerfinch.com/merge.md">https://peerfinch.com/merge.md</a></p>
+            <button type="button" class="btn" data-copy="merge-request" aria-describedby="merge-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for my agent</span></button>
+            <p id="merge-status" role="status"></p>
           </div>
         </details>
       </div>
@@ -670,7 +696,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.41.0</span>
+  <span>MIT · v0.42.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

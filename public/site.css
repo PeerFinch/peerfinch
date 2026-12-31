@@ -279,14 +279,15 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .next-move{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 18px;justify-content:space-between}
 .next-move details[open]{flex-basis:100%}
 .next-move .bubble{max-width:100%;margin:2px 0 12px}
-#second-question a,#answer-request a{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:400;margin-top:5px;color:var(--green)}
+#example-question,#second-question,#repeat-question,#answer-request{user-select:all}
+#example-question a,#second-question a,#repeat-question a,#answer-request a{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:400;margin-top:5px;color:var(--green)}
 .next-move{font-size:14px;line-height:1.55;color:#18493e;margin:7px 0 -14px}
 .next-move summary{padding:11px 0;min-height:44px;font-weight:650;color:var(--green);cursor:pointer;width:fit-content}
-#reply-help>p{margin-bottom:11px}
+#round-two>p,#reply-help>p,#repeat-review>p{margin-bottom:11px}
 #copy-answer{min-height:44px;min-width:102px}
 #reply-help .ask-head{flex-wrap:wrap;gap:0 8px}
 #reply-help small{display:block;color:var(--soft);font-size:13px;line-height:1.45;margin-bottom:8px}
-#answer-request{user-select:all;font-size:16px;text-wrap:pretty}
+#answer-request{font-size:16px;text-wrap:pretty}
 #reply-help ol{margin:0;padding-left:21px}
 #reply-help li+li{margin-top:6px}
 :lang(zh-Hans) #reply-help li{padding-inline-end:.5em}
@@ -335,6 +336,8 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 .connected summary{color:var(--green);font-size:16px;font-weight:650;cursor:pointer}
 .connected .friend-box{margin-top:12px}
 .connected .small{color:var(--soft);line-height:1.5;font-size:15px}
+#file-question-guide{display:flex;align-items:center;gap:10px;width:fit-content;min-height:44px;padding:10px 14px;background:var(--mint);border-radius:12px;color:#05604e;font-size:16px;font-weight:650;line-height:1.4;text-wrap:balance}
+#file-question-guide:hover span{text-decoration:underline;text-underline-offset:4px}
 #friends .friend-box a{text-decoration:underline;text-underline-offset:3px}
 #friend-file a{font-size:clamp(13px,4vw,15px)}
 .friend-box [role=status],.examples #action-status{font-size:14px;margin-bottom:0;line-height:1.5;color:var(--green);font-weight:550}
@@ -401,6 +404,7 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
  .lede{max-width:29em;font-size:19px}
  .quick-start{margin-top:21px}
  .exchange{padding:24px 37px 30px}
+ .exchange button[data-copy]{min-height:44px}
  .agent{width:100px}
  #mine{gap:18px}
  #mine .composer{margin:0;grid-column:auto;grid-row:auto;order:1}
@@ -492,7 +496,6 @@ body{background:radial-gradient(ellipse 60vw 39rem at 76% 19rem,#edf8f0,transpar
 @media(max-width:960px){
  .tool-link{display:inline-block;color:var(--green);font-weight:600;font-size:13px;line-height:1.85;margin-left:8px;text-decoration:underline;text-underline-offset:3px}
 }
-:lang(zh-Hans) .lede span{display:block}
 :lang(zh-Hans) .lede{letter-spacing:.01em}
 #copy-url{gap:6px}
 @media(max-width:570px){
@@ -544,9 +547,9 @@ body[data-static] #review:not(:target) + .hero .review-only,
 :is(.hero.is-review,body[data-static] #review:target + .hero) .general{display:none}
 .hero.is-review{padding-top:clamp(12px,2vh,30px)}
 :is(.hero.is-review,body[data-static] #review:target + .hero) h1{font-size:clamp(39px,4.25vw,60px);margin:14px 0}
-.hero.is-review .route{margin-block:21px}
+.hero.is-review .route{margin-block:14px}
 .hero.is-review .quick-start{margin-top:18px}
-.hero.is-review .exchange{padding-block:26px 30px}
+.hero.is-review .exchange{padding-block:22px 24px}
 .hero .bubble[data-sample=review] p{text-wrap:pretty}
 .hero .review-only.lede span{display:block}
 .review-steps li:nth-child(2)::before{color:#874117;background:#ffead8}
@@ -559,14 +562,26 @@ body[data-static] #review:not(:target) + .hero .review-only,
   body[data-static] .manual-switch[href="#connect"]{order:1}
   :is(.hero.is-review,body[data-static] #review:target + .hero) h1{font-size:clamp(28px,9vw,46px);margin:0 0 9px}
   .hero .review-only.lede{font-size:15px;line-height:1.43;text-wrap:pretty}
-  .hero.is-review .start-picker{margin:11px 0}
+  .hero.is-review .start-picker{margin:8px 0}
   .review-steps{font-size:14px;--indent:28px}
-  .review-steps li+li{margin-top:9px}
+  .review-steps li+li{margin-top:7px}
   .review-steps li::before{height:21px;width:21px}
-  .review-requirements{font-size:13px;margin-top:9px}
+  .review-requirements{font-size:13px;margin-top:6px}
   .review-requirements span{display:block}
-  .hero.is-review .exchange{margin-top:12px;padding:11px 14px 13px}
+  .hero.is-review .exchange{margin-top:8px;padding:11px 14px 15px}
+  .hero.is-review #first-status:not(:empty){margin-top:4px}
+  .hero.is-review .next-move{margin-top:0}
   .hero .bubble.reply[data-sample=review]{margin-top:9px}
   .hero .bubble[data-sample=review]{width:100%}
   .bubble .expected{margin-top:5px}
+}
+
+#friend-local{display:block;width:fit-content;margin-top:5px}
+#friend-prompt a{font-size:clamp(13px,4vw,15px)}
+@media(max-width:570px){
+  #friend-terms{font-size:15px;line-height:1.5;margin:12px 0}
+  #friends .section-copy>.friend-box{margin-top:10px}
+  #next:target~.setup-head h2{display:none}
+  #next:target~.to-desktop{margin-top:9px}
+  #next:target~#friends{margin-top:18px}
 }

@@ -55,7 +55,7 @@ func TestCheckHelpScope(t *testing.T) {
 		{"check"}, {"check", "help"}, {"check", "--help", "extra"},
 		{"as", "check", "connect"}, {"as", "help", "check", "@check", "ready"},
 		{"as", "writer", "check", "@reviewer", "status"}, {"as", "writer", "check", "--help", "extra"},
-		{"as", "writer", "check", "@reviewer", "--help"}, {"as", "writer", "review", "--help"},
+		{"as", "writer", "check", "@reviewer", "--help"}, {"as", "writer", "review", "--help", "extra"},
 	} {
 		if cliHelp(args) != "" {
 			t.Errorf("check help intercepted %v", args)

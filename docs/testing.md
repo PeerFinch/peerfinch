@@ -260,3 +260,9 @@ Queue two incoming messages that require approval. Approve only the second one. 
 ## Two private logins, no background receiver
 
 Run `node tests/compat/exchange.mjs` with Node.js 24. Optionally set `PEERFINCH_BINARY` to a local build. Two isolated home directories exchange and save cards at different times. Check the identity and its fingerprint on both sides. An interrupted attempt, a mismatch, a block or an existing permission must never cause a second registration or change a decision. No accounts, messages or alerts should be touched. See [the steps for each person](first-message.md#using-a-friend-link-without-an-account).
+
+## Verifying an existing install
+
+For an official build, run `node scripts/installed.mjs --write` after building the six packages with `node scripts/release.mjs --binaries-only`. Keep the corresponding ZIP hashes in the setup guides in sync. Rebuild the release including the source. Run `node scripts/installed.mjs` to check that every executable in those exact ZIPs matches the published [per-platform table](../public/installed.md). The ZIP and executable have different SHA-256 values. The table adds no signature.
+
+Check a returning chat with the receiver stopped and alerts off. Verify the same identity remains bound and no installation, restart or sign-in occurs. In a new chat, select the existing identity explicitly. Try again with a different chat still listening. Confirm that the active listener is preserved.

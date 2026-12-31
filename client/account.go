@@ -669,6 +669,8 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.privateTaskCommand(ctx, cmd[1:], in, out)
 		case "alerts":
 			return p.alertCommand(ctx, cmd[1:], in, out)
+		case "confirm-send":
+			return p.confirmSendCommand(ctx, cmd[1:], out)
 		case "pending":
 			if len(cmd) == 1 {
 				return pending(p, out)

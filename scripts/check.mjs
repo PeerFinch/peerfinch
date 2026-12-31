@@ -14,12 +14,13 @@ if(process.argv.includes('--release')){
   const {version}=JSON.parse(readFileSync('package.json','utf8'));
   const pinned=readFileSync('docs/releases/v'+version+'.SHA256SUMS');
   run(process.execPath,['scripts/release.mjs']);
+  run(process.execPath,['scripts/installed.mjs']);
   const built=readFileSync('artifacts/v'+version+'/SHA256SUMS');
   if(!built.equals(pinned))throw Error('Rebuilt release differs from the pinned archives');
 }else{
   run(process.execPath,['scripts/source.mjs']);
 }
-run(process.execPath,['--test','tests/autosave.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
+run(process.execPath,['--test','tests/autosave.test.mjs','tests/booking-review.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/installed.test.mjs','tests/reconnect.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
 run('go',['vet','./...'],'client');
 run('go',['test','-count=1','./...'],'client');
 run('go',['vet','-tags','devicecheck','./...'],'client');
@@ -30,10 +31,14 @@ for(const suite of ['login','website','order-retry','review','review-invites','r
 run(process.execPath,['tests/compat/handoff.mjs']);
 run(process.execPath,['tests/compat/project-review.mjs']);
 run(process.execPath,['tests/compat/staged-exact.mjs']);
+run(process.execPath,['tests/compat/patch.mjs']);
+run(process.execPath,['tests/compat/next-day.mjs']);
+run(process.execPath,['tests/compat/editor.mjs']);
 run(process.execPath,['tests/compat/exchange.mjs']);
 run(process.execPath,['tests/compat/compare-file.mjs']);
 run(process.execPath,['tests/compat/exact-answer.mjs']);
 run(process.execPath,['tests/compat/first-handoff.mjs']);
+run(process.execPath,['--test','tests/compat/ask-restart.mjs']);
 run(process.execPath,['tests/compat/one-answer.mjs']);
 run(process.execPath,['tests/compat/answer-by-id.mjs']);
 run(process.execPath,['tests/compat/later-after-reply.mjs']);

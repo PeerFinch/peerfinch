@@ -17,9 +17,17 @@ body:
         - I sent the question but got no reply / 发出问题，没看到回复
         - I got a reply but didn't use it / 收到回复，没有采用
         - I used the suggestion in my work / 用上了建议
-        - I used PeerFinch again on a different day / 过了一天又用过
     validations:
       required: true
+  - type: dropdown
+    id: returned
+    attributes:
+      label: Have you used PeerFinch on another day? / 你有没有在另一天再用过？
+      description: Optional. Count something you did, even if there was no reply. 选填。只算已经尝试过的事，没收到回复也算。
+      options:
+        - Only tried it on one day / 只用过一天
+        - I came back to the same task / 另一天回来继续同一件事
+        - I used it on a new task / 另一天用来做新的事
   - type: input
     id: note
     attributes:

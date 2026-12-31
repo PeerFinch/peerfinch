@@ -681,6 +681,7 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 
 type messageMode struct {
 	asked                                        bool
+	pendingHeld                                  bool // guarded group batch holds .pending.lock through publication
 	follow                                       *followOrigin
 	check                                        *checkBinding
 	namedReview, foreground, replyOnce, chatSend bool
@@ -774,7 +775,12 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	// is durable. A subsequent change to Free must not bypass that review.
 	q := Pending{m.ID, to, entry.Digest, "out", now}
 	if c.Policy != Free {
-		if err = p.pending(q); err != nil {
+		if mode.pendingHeld {
+			err = p.pendingLocked(q)
+		} else {
+			err = p.pending(q)
+		}
+		if err != nil {
 			_ = os.Remove(p.file("sent", m.ID))
 			return Entry{}, err
 		}
@@ -782,7 +788,8 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	// Approvals keep the existing direction. Publish a different queue
 	// direction atomically so even an older general receiver skips this item.
 	q.Direction = entry.outboxDirection()
-	if err = writeJSON(p.file("outbox", m.ID), outboxRecord(q, text, entry.PeerFingerprint)); err != nil {
+	record := p.sendQueueRecord(q, entry, mode, c.Policy)
+	if err = writeJSON(p.file("outbox", m.ID), record); err != nil {
 		if c.Policy != Free {
 			_ = os.Remove(p.file("pending", m.ID))
 		}
@@ -802,6 +809,10 @@ func (p *Profile) pending(q Pending) error {
 		return err
 	}
 	defer unlock()
+	return p.pendingLocked(q)
+}
+
+func (p *Profile) pendingLocked(q Pending) error {
 	// A decision may have appeared while this request waited for the lock.
 	if _, err := os.Lstat(p.file("decisions", q.ID)); !os.IsNotExist(err) {
 		return errBlocked
@@ -857,15 +868,21 @@ func (p *Profile) decide(id, choice string) error {
 			return errors.New("temporary review is no longer available for approval. Check the original delivery or deny to stop retries")
 		}
 	}
-	if err := writeJSON(p.file("decisions", id), Decision{q, choice}); err != nil {
+	return p.writeDecisionLocked(Decision{q, choice}, os.Rename)
+}
+
+// The caller holds the pending lock from validation through publication.
+// The decision must be visible before the pending record can disappear.
+func (p *Profile) writeDecisionLocked(d Decision, publish func(string, string) error) error {
+	if err := publishJSON(p.file("decisions", d.ID), d, publish); err != nil {
 		return err
 	}
-	if choice == "deny" && q.Direction == "out" {
-		if err := p.cancel(id); err != nil {
+	if d.Choice == "deny" && d.Direction == "out" {
+		if err := p.cancel(d.ID); err != nil {
 			return err
 		}
 	}
-	err = os.Remove(p.file("pending", id))
+	err := os.Remove(p.file("pending", d.ID))
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -882,6 +899,13 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 	if err != nil || c.Policy == Blocked {
 		return errBlocked
 	}
+	return p.checkApproval(c, id, digest, direction, true)
+}
+
+// Once an incoming draft holds the index lock it may only recheck an
+// existing grant. A new approval request must wait for another offer.
+func (p *Profile) checkApproval(c Contact, id, digest, direction string, request bool) error {
+	name := c.Name
 	// Writers publish the decision before removing the pending request.
 	// Read in the opposite order so a concurrent expiry can never leave
 	// a gap that would authorize a replay under a free policy.
@@ -906,8 +930,10 @@ func (p *Profile) authorize(name, id, digest, direction string) error {
 		return errBlocked
 	}
 	if c.Policy == Both || (c.Policy == Send && direction == "out") {
-		if err = p.pending(Pending{id, name, digest, direction, time.Now().UnixMilli()}); err != nil {
-			return err
+		if request {
+			if err := p.pending(Pending{id, name, digest, direction, time.Now().UnixMilli()}); err != nil {
+				return err
+			}
 		}
 		return errApproval
 	}

@@ -13,9 +13,10 @@ const (
 )
 
 type GroupDraftQuery struct {
-	Title  string     `json:"title" jsonschema:"Exact case-sensitive title of the document."`
-	PostID messageRef `json:"post_id,omitempty" jsonschema:"Return just this shared version of the same title. Omit before."`
-	Before messageRef `json:"before,omitempty" jsonschema:"Copy next_before from this title for older current versions. Omit post_id."`
+	Title    string     `json:"title" jsonschema:"Exact case-sensitive title of the document."`
+	PostID   messageRef `json:"post_id,omitempty" jsonschema:"Return just this shared version of the same title. Omit before."`
+	Before   messageRef `json:"before,omitempty" jsonschema:"Copy next_before from this title for older current versions. Omit post_id."`
+	ForMerge bool       `json:"for_merge,omitempty" jsonschema:"True only to review the current recipients and all branches for a possible merge. Repeat on every page. Omit post_id. Never send without owner approval and a returned merge_guard."`
 }
 
 // Keep unrelated titles, reply threads, delivery receipts, and the
@@ -41,10 +42,13 @@ type GroupDraftResult struct {
 	VersionCount int                 `json:"version_count"`
 	Versions     []GroupDraftVersion `json:"versions"`
 	NextBefore   string              `json:"next_before,omitempty"`
+	GroupName    string              `json:"group_name,omitempty"`
+	Recipients   []string            `json:"recipients,omitempty"`
+	MergeGuard   string              `json:"merge_guard,omitempty"`
 }
 
 var (
-	errGroupDraftInput = errors.New("use group draft with an exact title and optionally one post_id or before from the same title")
+	errGroupDraftInput = errors.New("use group draft with an exact title and optionally one post_id or before from the same title. Use for_merge=true only with current versions")
 	errDraftTitle      = errors.New("use a title of 1–32 letters or digits with one space, hyphen, underscore or middle dot between words. Avoid ID-like titles and spaces around punctuation")
 	errDraftCursor     = errors.New("unknown or stale draft page. Check the exact title again without before")
 	errDraftVersion    = errors.New("version unavailable for this group and title")
@@ -56,7 +60,7 @@ func (q GroupDraftQuery) validate() error {
 	if !groupLabel(q.Title) {
 		return errDraftTitle
 	}
-	if q.PostID != "" && (q.Before != "" || !validID.MatchString(string(q.PostID))) ||
+	if q.PostID != "" && (q.ForMerge || q.Before != "" || !validID.MatchString(string(q.PostID))) ||
 		q.Before != "" && !validID.MatchString(string(q.Before)) {
 		return errGroupDraftInput
 	}
@@ -66,7 +70,7 @@ func (q GroupDraftQuery) validate() error {
 func parseGroupDraft(raw []byte) (*GroupDraftQuery, error) {
 	var q GroupDraftQuery
 	fields := strictInputFields(raw, maxDraftInput, &q)
-	if fields == nil || !fields.only("title", "post_id", "before") {
+	if fields == nil || !fields.only("title", "post_id", "before", "for_merge") || fields["for_merge"] != nil && !q.ForMerge {
 		return nil, errGroupDraftInput
 	}
 	if err := q.validate(); err != nil {
@@ -99,12 +103,21 @@ func (q GroupDraftQuery) selectVersions(scope string, heads []string) ([]string,
 }
 
 func (p *Profile) groupDraft(ctx context.Context, g *groupState, q GroupDraftQuery) (GroupDraftResult, error) {
+	return p.readGroupDraft(ctx, g, q, nil)
+}
+
+// The same verified, title-scoped scan serves the preview and the final
+// comparison. A merge must include the entire set, even across pages.
+func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraftQuery, parents []string) (GroupDraftResult, error) {
 	var empty GroupDraftResult
 	if err := q.validate(); err != nil {
 		return empty, err
 	}
 	if g.privatePeer != "" {
 		return empty, errGroupDraftInput
+	}
+	if q.ForMerge && g.status != "active" {
+		return empty, errGroupActive
 	}
 	if err := ctx.Err(); err != nil {
 		return empty, err
@@ -123,6 +136,10 @@ func (p *Profile) groupDraft(ctx context.Context, g *groupState, q GroupDraftQue
 		counts[e.postID()]++
 	}
 	byID := map[string]int{}
+	var proofs map[string]string
+	if q.ForMerge {
+		proofs = make(map[string]string)
+	}
 	titles := map[string]string{}
 	book := p.localNames()
 	var reader verifiedMailReader
@@ -145,6 +162,9 @@ func (p *Profile) groupDraft(ctx context.Context, g *groupState, q GroupDraftQue
 			return empty, err
 		}
 		if !m.Unpublished {
+			if q.ForMerge {
+				proofs[id] = draftVersionDigest(m)
+			}
 			titles[id] = q.Title
 			byID[id] = len(drafts)
 			drafts = append(drafts, e)
@@ -164,6 +184,15 @@ func (p *Profile) groupDraft(ctx context.Context, g *groupState, q GroupDraftQue
 		return empty, errGroupState
 	}
 	scope := "draft/" + hash(p.card().Key) + "/" + out.GroupID
+	if q.ForMerge {
+		if parents != nil && !sameMergeParents(parents, heads) {
+			return empty, errMergeChanged
+		}
+		if err := p.prepareMerge(g, &out, heads, proofs); err != nil {
+			return empty, err
+		}
+		scope += "/merge/" + out.MergeGuard
+	}
 	ids, next, err := q.selectVersions(scope, heads)
 	if err != nil {
 		return empty, err
@@ -178,15 +207,24 @@ func (p *Profile) groupDraft(ctx context.Context, g *groupState, q GroupDraftQue
 			return empty, errDraftVersion
 		}
 		m, err := p.readGroupMessage(drafts[i], g, book, &reader)
-		if err != nil || m.Unpublished {
+		if err != nil || m.Unpublished || q.ForMerge && proofs[id] != draftVersionDigest(m) {
 			return empty, errDraftVersion
 		}
 		uncertain := slices.ContainsFunc(m.Deliveries, func(d GroupDelivery) bool { return d.DeliveryUncertain })
+		if q.ForMerge {
+			// Only handles identify authors and recipients in a merge review.
+			m.DisplayName = ""
+		}
 		out.Versions = append(out.Versions, GroupDraftVersion{
 			DeliveryUncertain: uncertain,
 			PostID:            m.PostID, From: m.From, DisplayName: m.DisplayName, Created: m.Created,
 			Text: m.Text, Parents: m.Parents, Current: slices.Contains(heads, id), FileCount: len(m.Files),
 		})
+	}
+	if q.ForMerge {
+		if err := p.checkMergeRoster(g); err != nil {
+			return empty, err
+		}
 	}
 	if err := p.groupReadIdentity(); err != nil {
 		return empty, err
@@ -203,9 +241,13 @@ peerfinch as SELF group draft GROUP   JSON stdin {"title":"Switch chats"}
   Read this title's current versions and authors. For older current versions
   add "before" from next_before. For one revision add "post_id" instead.
   Compare every current version and recheck members before an approved merge.
+  To review a merge, add "for_merge":true on each page. Confirm group_id,
+  group_name, recipients and all versions with the owner. Require merge_guard.
 peerfinch as SELF group find GROUP    JSON stdin {"terms":["switch"]}
 peerfinch as SELF group history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]]
 peerfinch as SELF group send GROUP    JSON stdin. For drafts use title, full text and parents.
+  For an approved merge use the group ID, all current parents and merge_guard.
+  If the guard is absent or stale, stop and review again. Never drop the guard.
   Everyone in the group receives the post. Mentions only label recipients.
 See peerfinch --help for membership and tasks. https://peerfinch.com/draft.md
 `

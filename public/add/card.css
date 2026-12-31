@@ -97,10 +97,11 @@ footer{border-top:1px solid #d1e1d7;display:flex;justify-content:space-between;g
  .top{height:44px}
  main{padding-top:0}
  .contact{padding:10px 12px}
- .identity{padding-block:6px}
+ .identity{padding-block:4px;row-gap:0}
+ .identity code{max-width:100%;font-size:13px}
  #purpose{margin-top:6px}
  #purpose label{min-height:36px;padding-block:6px;margin-top:3px}
  #purpose small{margin-top:0}
  .small{line-height:1.4}
- #name{font-size:22px}
+ #name{font-size:20px;margin-bottom:4px}
 }

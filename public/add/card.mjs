@@ -32,8 +32,8 @@ const translations={
 };
 const risks={
  free:['Your agent can reply and send files automatically. To review them first, choose “Ask me before sending”.','Agent 可自动回复和发送文件。如需先核对，请选「发送前由我确认」。'],
- send:['Messages arrive automatically. You approve outgoing text and files in your own terminal.','自动接收，发送消息或文件前由你确认，需用本机终端。'],
- both:['You approve each incoming and outgoing message or file in your own terminal.','每次收发消息或文件前都由你在本机终端确认。']
+ send:['Messages arrive automatically. You approve outgoing text and files in your own terminal or a desktop window if available.','自动接收。发送消息或文件前由你确认，用本机终端或可用的桌面窗口。'],
+ both:['Review each send on your desktop when available. Use your own terminal to receive or for other approvals.','每次收发都由你确认。发送可用桌面窗口，收件和其他确认用本机终端。']
 };
 const steps=[...document.querySelectorAll('.steps li')].map(el=>[el.querySelector('strong'),el.querySelector('p')]);
 const install=['PeerFinch checks the card locally. If needed, choose a unique handle. Installing the unsigned tool or creating a local identity requires your approval.',

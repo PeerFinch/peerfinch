@@ -17,6 +17,7 @@ type handoffIndex struct {
 }
 
 type handoffChoice struct {
+	HasPatchSnapshot  bool   `json:"has_patch_snapshot,omitempty"`
 	HasReplyLink      bool   `json:"has_reply_link,omitempty"`
 	HasReviewLink     bool   `json:"has_review_link,omitempty"`
 	HasExactReplyLink bool   `json:"has_exact_reply_link,omitempty"`
@@ -129,6 +130,9 @@ func listHandoffs(dir, marker string, now int64) (handoffResult, error) {
 		}
 		row := handoffChoice{Code: code, Goal: string(title), Created: record.Created, Expires: record.Expires, Revision: len(record.Reports)}
 		row.HasReplyLink, row.HasReviewLink, row.HasExactReplyLink = handoffLinks(dir, code)
+		if !row.HasReplyLink && !row.HasReviewLink && !row.HasExactReplyLink {
+			_, row.HasPatchSnapshot = loadHandoffPatch(dir, code, record)
+		}
 		if row.Revision > 0 {
 			row.ReportedAt = record.Reports[row.Revision-1].ReportedAt
 		}

@@ -111,16 +111,24 @@ func (p *Profile) groupPosts(g *groupState) ([]groupEvent, error) {
 }
 
 func uniqueGroupPosts(events []groupEvent) []groupEvent {
-	seen := map[string]bool{}
+	posts, _ := firstGroupPosts(events)
+	return posts
+}
+
+// Preserve history order, but remember repeated IDs so a filename search
+// never picks an export target from competing copies of the same post.
+func firstGroupPosts(events []groupEvent) ([]groupEvent, map[string]bool) {
+	repeated := map[string]bool{}
 	posts := events[:0]
 	for _, e := range events {
 		id := e.postID()
-		if !seen[id] {
-			seen[id] = true
+		_, seen := repeated[id]
+		repeated[id] = seen
+		if !seen {
 			posts = append(posts, e)
 		}
 	}
-	return posts
+	return posts, repeated
 }
 
 // Validate the author and viewer even if the post arrived before the roster.

@@ -16,7 +16,7 @@ jobs:
       matrix:
         host: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       GOTOOLCHAIN: local
       CGO_ENABLED: '0'
@@ -41,16 +41,20 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Verify local handoffs and workspace selection
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft|Exchange|PendingItem|CompareFile|WaitHelp)' .
+        run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft|Exchange|PendingItem|CompareFile|ConfirmSend|SendDialog|WaitHelp)' .
       - name: Verify switching projects in a fresh chat
         run: node tests/compat/handoff.mjs
       - name: Recover one saved local review in a third, unbound chat
         run: node tests/compat/project-review.mjs
       - name: Verify local Git selection before opening any patch
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait)' .
+        run: go test -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch)' .
       - name: Verify the same staged edits in two independent repositories
         run: node tests/compat/staged-exact.mjs
+      - name: Review one local commit without a receiver or an account
+        run: node tests/compat/patch.mjs
+      - name: Resume a checked scenario and distinguish Git staging from the working copy
+        run: node tests/compat/next-day.mjs
       - name: Exchange and verify cards under two private logins without a receiver
         run: node tests/compat/exchange.mjs
       - name: Verify versioned attachments and safe exports
@@ -66,6 +70,11 @@ jobs:
         run: node tests/compat/later-after-reply.mjs
       - name: Read only the named group draft and merge two independent edits
         run: node tests/compat/group-draft.mjs
+      - name: Check merge approval after another edit and after adding an agent
+        run: node tests/compat/editor.mjs
+      - name: Check the group editor's local permissions while waiting for locks
+        working-directory: client
+        run: go test -mod=readonly -count=1 -run '^Test(GroupMerge|GroupFind|GroupVisibility)' .
       - name: Verify a single authorized foreground reply
         working-directory: client
         env:

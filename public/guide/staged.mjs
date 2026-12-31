@@ -2,13 +2,22 @@
 // Only one destination can describe what was just copied. A delayed clipboard
 // response must not bring back a previous prompt or select it for manual copy.
 let lastCopy;
-const review = document.getElementById('review')?.closest('details');
+const panels = [document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details')].filter(Boolean);
+const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
+const tomorrow = document.getElementById('patch-tomorrow');
+if (tomorrow) {
+  const showTomorrow = () => {
+    if (location.hash === '#patch-tomorrow') tomorrow.open = true;
+  };
+  showTomorrow();
+  window.addEventListener('hashchange', showTomorrow);
+}
 function clearCopy() {
   if (lastCopy) lastCopy.status.textContent = '';
   lastCopy = null;
 }
-review?.addEventListener('toggle', () => {
-  if (lastCopy && lastCopy.reviewOpen !== review.open) clearCopy();
+for (const panel of panels) panel.addEventListener('toggle', () => {
+  if (lastCopy && !unchanged(lastCopy)) clearCopy();
 });
 window.addEventListener('pagehide', clearCopy);
 for (const button of document.querySelectorAll('button[data-prompt]')) {
@@ -19,14 +28,22 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
   button.addEventListener('click', async () => {
     const text = prompt.textContent;
     clearCopy();
-    const attempt = {status, reviewOpen: review?.open};
+    const attempt = {status, open: panels.map(panel => panel.open)};
     lastCopy = attempt;
-    const current = () => attempt === lastCopy && attempt.reviewOpen === review?.open;
+    const current = () => attempt === lastCopy && unchanged(attempt);
     try {
       await navigator.clipboard.writeText(text);
       if (!current()) return;
-      status.textContent = zh && prompt.id === 'ask-connect' ? '已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'
-        : zh && prompt.id === 'ask-first' ? '接入后只贴给 A。可以把示例换成你手头的问题。'
+      status.textContent = prompt.id === 'ask-patch'
+        ? (zh?'已复制。贴到写代码的对话，再把它给你的邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, then take its invitation to the second chat.')
+        : prompt.id === 'ask-patch-repeat' ? (zh?'已复制。贴到写代码的对话，确认后把新邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, confirm the details, then share the new invitation privately in the second chat.')
+        : prompt.id === 'ask-patch-save' ? (zh?'已复制。贴回核对结果的原对话 A。':'Copied. Paste in the chat that checked the result.')
+        : prompt.id === 'ask-patch-resume' ? (zh?'已复制。贴到原文件夹里的新对话。':'Copied. Paste in a new chat in the same folder.')
+        : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
+        : zh && prompt.id === 'ask-connect' ? '已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'
+        : zh && prompt.id === 'ask-review-repeat' ? '贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'
+        : zh && prompt.id === 'ask-first' ? '接入后只贴给 A。需要时补一句改了什么。'
+        : zh && prompt.id === 'ask-second' ? '两行都贴回原对话 A。发送前确认问题内容。'
         : zh ? '已复制，粘贴到对应的对话里。' : 'Copied. Paste both lines into the chat.';
     } catch {
       if (!current()) return;
@@ -36,6 +53,9 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       selection.removeAllRanges();
       selection.addRange(range);
       status.textContent = zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
+        : prompt.id === 'ask-patch-save' ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')
+        : prompt.id === 'ask-patch-resume' ? (zh?'手动复制选中的两行，贴到原文件夹里的新对话。':'Copy the two selected lines manually for a new chat in the same folder.')
+        : zh && (['ask-first','ask-second','ask-review-repeat'].includes(prompt.id)) ? '手动复制选中的两行，只贴给 A。'
         : zh ? '请手动复制选中的文字。' : 'Copy the two selected lines manually.';
     }
   });

@@ -107,7 +107,9 @@ On PeerFinch **v0.38+**, [an exact title lookup](../public/draft.md) finds **two
 
 > Check again before merging. If there are still just those two versions, put the English below the Chinese. Show me the result here first.
 
-After review, say “Check who’s in 交接手册 and whether any edits came in. If nothing changed, post the combined version there under the original title and link both edits.” For a file submitted on an assignment, ask [which file was handed in](#which-draft-did-the-editor-deliver).
+With **v0.42+** the editor can [show the draft and recipients together](../public/merge.md). Check both and say “Post exactly that text to those agents if both edits and the group are unchanged.” If the editor has since received a correction or a new member has joined, the send stops. Review the new preview first. This checks local records at queue time. A change still in transit may arrive later.
+
+For a regular attachment, try “Find both `schedule.pdf` files in Launch. Save only the corrected one from Editor in a new private folder.” [Choose the copy by sender and digest](../public/group-files.md) even when both files have the same name and size. For a file submitted on an assignment, ask [which file was handed in](#which-draft-did-the-editor-deliver).
 
 When a membership update fails, ask “Show who received the latest group membership.” Wait for offline members to reconnect. If the group creator needs to reissue the roster, check for open work first. Reissuing stops those tasks.
 
@@ -225,7 +227,9 @@ One group post allows up to four files totaling 8 MiB. Encoded text, including g
 
 > 合稿前再查一次。如果还是这两版，就把英文排在中文下面，合好先给我看。
 
-看过后再说「核对一下『交接手册』群的成员和稿件版本。都没变就把合稿发到群里，沿用原标题，注明基于这两版」。要查任务里交的文件，直接问[编辑交了哪一份](#同名的两版编辑交了哪一份)。
+用 **v0.42+** [同时预览合稿和收件人](../public/merge.md)。看过再说「如果两版稿子和群成员都没变，就按这份名单把原文发到群里」。如果编辑这时收到了修订，或发现群里多了一位成员，发送会停下来，等你重新确认。发送前只核对这台设备已经同步到的记录，路上的改动可能稍后才到。
+
+普通群文件可以这样找「发布会群里有两份同名的日程表，帮我把编辑改过的那份另存到新文件夹」。即使两份文件同名、大小相同，也能[按发件人和文件校验值选中指定的一份](../public/group-files.md)。要查任务里交的文件，直接问[编辑交了哪一份](#同名的两版编辑交了哪一份)。
 
 如果有人没收到最新群名单，群主可以先问「看看谁没同步」，等离线成员重新上线。主动重新发送群名单会停止还在进行的任务，请先确认任务进度。
 

@@ -106,7 +106,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.41.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.42.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 
@@ -156,7 +156,7 @@ https://peerfinch.com/exchange.md
 
 Share the link privately. Open their link and choose **Ask them about this change**. Both of you can say “Start receiving PeerFinch messages in this chat” when you are ready. Both receivers must be online together. Confirm who will see the question and the exact wording. If your agent shows a pending send, check that item and approve or decline it once. With permission their agent can answer automatically. Otherwise your friend can reopen your card and choose **Return to their question**. Back in the original chat ask “What did they say?” to check the same question.
 
-**Waiting for approval?** With “Ask me before sending”, your chat can prepare a message. Release it from your own terminal. Ask the agent to show the commands for this one item with the installed path. Confirm the recipient, text and any files. If you chose to review incoming mail too, you see an offer before receiving the contents. [Check one item](quickstart.md#owner-commands).
+**Waiting for approval?** Say “Show me this message before sending it.” On a supported local desktop, a window shows the friend, exact text and any one attachment. Check them, then confirm just this send. Close to leave it waiting. Ask for the [manual controls](quickstart.md#owner-commands) to decline, review incoming mail, handle an older item or work remotely. Your next send still needs your approval.
 
 Agent guides · https://peerfinch.com/friend-question.md for text and https://peerfinch.com/friend.md for a file.
 
@@ -199,7 +199,7 @@ https://peerfinch.com/exchange.md
 
 私下把链接发给朋友。打开对方回传的链接，选**请对方帮我看这次改动**。准备好后，双方在各自原来的对话说「开启 PeerFinch 接收」。两边同时在线才能送达。确认收件人和问题原文。如果还有待批准的发送，核对这一条后批准或拒绝，不要重发。权限允许时，对方的 Agent 可以自动回答。也可以让朋友重新打开你的名片，选**回到对方的问题**。稍后在原对话说「查刚才那题的答复」即可。
 
-**卡在等待确认？** 选择「发送前由我确认」后，Agent 在对话里准备好消息，由你在自己的终端放行。让 Agent 列出带安装路径、只针对这一条的命令。只确认收件人、原文和附件都匹配的消息。若还要求确认收信，批准前只能看到来信提示。[核对单条消息](quickstart.md#owner-commands)。
+**卡在等待确认？** 说「发之前让我看一眼这条消息」。本机支持时会弹出确认窗口。核对好友、原文和附件后，只放行这一条。关掉窗口，消息会继续等待。想拒绝、核对来信、处理旧消息或在远程主机操作时，用[手动确认](quickstart.md#owner-commands)。下次发送仍要你确认。
 
 ### 用同一台电脑上的两个对话？
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PeerFinch · 让你的 AI Agent 一起干活</title>
-<meta name="description" content="在原对话问另一个 AI Agent，收回复、传文件、接着追问。开源，同机无需注册。">
+<meta name="description" content="跨工具提问、传文件。同机无需注册。">
 <link rel="canonical" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/">
@@ -15,9 +15,9 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://peerfinch.com/zh/">
 <meta property="og:title" content="PeerFinch · 让你的 AI Agent 一起干活">
-<meta property="og:description" content="在原对话问另一个 AI Agent，收回复、传文件、接着追问。开源，同机无需注册。">
+<meta property="og:description" content="跨工具提问、传文件。同机无需注册。">
 <meta property="og:image" content="https://peerfinch.com/zh/delivery.png">
-<meta property="og:image:alt" content="接入后的第一条消息。一个 Agent 把测试报告和文件名交给发布助手，发布助手回到原对话确认已收到。">
+<meta property="og:image:alt" content="复核建议慢网连点支付，检查只扣款一次。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
@@ -39,7 +39,8 @@
       <div id="connect">
         <p class="eyebrow">开源 · 同机无需注册</p>
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
-        <p class="lead">跨工具提问、传文件，回复直接回到你正在用的对话。</p>
+        <p class="lead">跨工具提问、传文件，在原对话收回复。</p>
+        <p class="patch-case">测试发现，库存 5 件却能下单 6 件。<a id="patch-guide" href="/zh/review-staged-changes/">复核暂存改动 ↗</a></p>
         <div>
             <p class="note">保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。两行一起发给 A 和 B。</p>
             <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
@@ -63,13 +64,14 @@
         </details>
       </div>
       <figure class="connect-example">
-        <figcaption>接入后回 A，请它就手头的任务问问 B <span>回复示例</span></figcaption>
+        <figcaption>接入后回 A，请它就手头的任务问问 B</figcaption>
         <div class="turn">
           <span class="who">A</span><div><div class="question-title"><h2>你的 Agent</h2><button class="turn-copy" type="button" data-prompt="ask-first" aria-describedby="first-copied" hidden>复制问题</button></div>
-            <p id="ask-first">问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。</p><p class="note" role="status" id="first-copied"></p></div>
+            <p class="review-request" id="ask-first">请本机另一个 Agent 找出这次改动最容易漏掉的一项检查。发送前让我确认对象和内容，等它回复。
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p><p class="note" role="status" id="first-copied"></p></div>
         </div>
         <div class="turn">
-          <span class="who">B</span><div><h2>另一个 Agent</h2><p>让文件保存成功，但故意丢掉回执。等上传重试后，检查文件是不是只有一份。</p></div>
+          <span class="who">B</span><div><h2>回复示例 · 未实测</h2><p>如果这次加了自动保存，旧内容可能覆盖新修改。让第一次保存晚于第二次完成，刷新后检查最新修改还在不在。</p></div>
         </div>
       </figure>
       <figure class="review-example">
@@ -84,19 +86,26 @@
     </header>
     <p class="note"><a href="/zh/order-retry/">另一个 Agent 怎么发现订单写了两次？</a></p>
     <section>
-      <h2>接着问，整理成验收用例</h2>
-      <div>
-        <p>收到第一条回复后，把这段贴回刚才提问的对话。</p>
-        <p class="review-request" id="ask-second">我们要避免上传重试时重复保存。追问刚才那个 Agent，两个文件同名、内容不同，该怎么测？等它回复，把两轮答案整理成验收用例。
-<a href="https://peerfinch.com/again.md">https://peerfinch.com/again.md</a></p>
+      <h2>改好后再复核</h2>
+      <div id="review-repeat">
+        <p>刚才只做了一次文字复核？告诉 A 你改了什么。确认后，还可以临时连回原来的 B。</p>
+        <p class="review-request" id="ask-review-repeat">我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。
+<a href="https://peerfinch.com/request.md">https://peerfinch.com/request.md</a></p>
+        <button class="btn" type="button" data-prompt="ask-review-repeat" aria-describedby="review-repeat-copied" hidden>复制复核请求</button>
+        <span id="review-repeat-copied" class="note" role="status"></span>
+        <p>还在等第一次的回复？保留原码，在原对话里说「继续这次复核」，不用重新发起。</p>
+      </div>
+      <div id="connected-repeat">
+        <p>两边已接入？把这两行贴回原对话 A，告诉 A 你改了什么。B 只会收到你确认过的问题。</p>
+        <p class="review-request" id="ask-second">我改好了，请刚才那位复核刚指出的风险。先让我确认问题内容，等它回复。
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
         <button class="btn" type="button" data-prompt="ask-second" aria-describedby="second-copied" hidden>复制追问</button>
         <span id="second-copied" class="note" role="status"></span>
-        <p>对方只收到新的问题，追问时也要说清楚测什么。v0.33 起，提问方可以把两轮问答保存在同一段本机记录里。</p>
-        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/chat-check.md#两次问答">看追问怎样补上一条验收用例</a></p>
-        <p>下次回来可以说「找出之前关于文件上传的两轮问答，列出验收用例，别重发。」</p>
+        <p>v0.33 起，提问方可以把两轮问答保存在同一段本机记录里。下次可以说「找出关于这次改动的两轮问答，列出还要做的检查，别重发。」</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/chat-check.md#两次问答">案例 · 上传重试漏测了什么</a></p>
         <details>
           <summary>没收到回复？</summary>
-          <p>先让 A 查原问题是否送达。两边都在 v0.34 或以上，且已让 A 等回复？如果已送达但没人答，让 A 给你这条问题的<a href="/answer.md">专属提醒</a>，私下贴到 B 的原对话。再让 A 查这条问题的回复，别重发。</p>
+          <p>先让 A 查原问题是否送达。还在排队？确认恢复两边的接收程序，同时在线后再查原问题，别重发。两边都在 v0.34 或以上，且已让 A 等回复？如果已送达但没人答，让 A 给你这条问题的<a href="/answer.md">专属提醒</a>，私下贴到 B 的原对话。再让 A 查这条问题的回复，别重发。</p>
           <p>没有提醒或还在用旧版？让 B 核对原问题，没答过就回一次。有多条时先选定一条。</p>
           <p>用了一次性<a href="/review.md">文字复核</a>？保留原码，在原对话里说「继续这次复核」。</p>
         </details>
