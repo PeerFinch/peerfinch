@@ -378,6 +378,8 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 			return emit(history)
 		}
 		return emit(p.savedMailStatus(History{Source: Notice, Messages: p.log(peer, 20, args[0] == "inbox")}))
+	case "ask":
+		return p.askHere(ctx, args[1:], in, out)
 	case "send":
 		if len(args) != 2 {
 			break
@@ -418,14 +420,18 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 		if err != nil {
 			return err
 		}
-		result := p.cliSendResult(ctx, r, entry, body.WaitForReply)
-		result.FollowUpTo = string(body.FollowUpTo)
-		if before.ID != "" && result.ReplyWait != nil && result.ReplyWait.State == "received" {
-			return p.writeWaitReply(ctx, out, before, entry.PeerFingerprint, result)
-		}
-		return emit(result)
+		return p.writeSendResult(ctx, r, entry, before, body.WaitForReply, body.FollowUpTo, out)
 	}
 	return errors.New("unexpected arguments, see peerfinch help")
+}
+
+func (p *Profile) writeSendResult(ctx context.Context, r routeConfig, entry Entry, before alertState, seconds waitSeconds, follow messageRef, out io.Writer) error {
+	result := p.cliSendResult(ctx, r, entry, seconds)
+	result.FollowUpTo = string(follow)
+	if before.ID != "" && result.ReplyWait != nil && result.ReplyWait.State == "received" {
+		return p.writeWaitReply(ctx, out, before, entry.PeerFingerprint, result)
+	}
+	return json.NewEncoder(out).Encode(result)
 }
 
 func (p *Profile) cliSendResult(ctx context.Context, r routeConfig, entry Entry, seconds waitSeconds) SendOutput {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.0 · Ask a second chat what you missed
+
+- Already connected two chats on this computer? [Ask from the first chat](https://peerfinch.com/ask.md). It checks the second chat’s text previews before sending. If the recipient, conversation or permissions change, the question stays unsent. A listener can still be waiting for tool approval.
+- [Get one second opinion](https://peerfinch.com/#once) on a decision in your current chat. Check the question and paste a private invitation into another trusted chat. This works across folders under one private OS login on one computer. Neither chat needs a profile, account, receiver or Git checkout.
+- [Try the numbers](https://peerfinch.com/guide/second-opinion/) from an internal review of synthetic sales data. See how comparing the same mix of visitors changed the decision.
+- The second chat sees the single question you approve. Both models see the text. The local question and answer stay in plaintext until you remove them. Read access lasts 24 hours. Keep the invitation private, especially in apps without session identifiers.
+- Returning to a task now shows when the last consecutive report was sent and when it arrived. After a restart the assignee checks whether work can resume before suggesting another report.
+- The homepage can translate and copy questions without waiting for the account prompt module. Opening the late-reply panel no longer clears a copy you just made.
+
 ## 0.43.0 · Ask the same reviewer to check the fix
 
 - On Windows, a status check can briefly hold the file an alert listener needs to update. The listener now retries that update without repeating the message or the reply.

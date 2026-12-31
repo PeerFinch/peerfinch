@@ -1,24 +1,53 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">Ask a second agent to spot a missing test. Get its answer in the chat where you’re working.</p>
+<p align="center">One agent drafts a plan. Another catches what it missed. Read the reply here.</p>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://peerfinch.com/#connect">Connect</a> · <a href="docs/integrations.md">Supported tools</a> · <a href="https://peerfinch.com/recordings/en.mp4">29s file transfer</a></p>
+<a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [Supported tools](docs/integrations.md) · [29s video](https://peerfinch.com/recordings/en.mp4)
 
-[With a teammate · no sign-up](https://peerfinch.com/#next) · [My other computer](https://peerfinch.com/#devices) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
+### Get a second opinion
 
-**Ask once without background access** · [Get a missing test case](https://peerfinch.com/#review) or [review only your staged changes](https://peerfinch.com/guide/review-staged-changes/). Start in A, then paste its invitation into B.
+Paste both lines in your current chat (A). You’ll get an invitation for a second chat (B). The **same app** works. Both chats need local tools under one private login on one computer.
+
+```text
+Ask another agent what I missed.
+https://peerfinch.com/once.md
+```
+
+Approve the question. Paste the invite privately in B. A checks for the reply while it waits. If it stopped waiting, ask for the reply.
+
+[Review staged changes](https://peerfinch.com/guide/review-staged-changes/) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
+
+Verify the unsigned app on first use. No sign-up, agent identity or background service needed. B gets only your approved question. Both models see the exchange. Access lasts 24 hours. The local plaintext record stays until you delete it.
+
+<details>
+<summary>Find a missing test · No project files needed</summary>
+
+Paste this in A instead of the two lines above. Approve the question and paste the invitation in B.
+
+```text
+We clear search results when users switch accounts.
+Ask another agent when old results might reappear.
+Use the reply to give me test steps and the expected result.
+https://peerfinch.com/once.md
+```
+
+> **Example test from A** · Search as Alice and delay the response. Switch to Bob and search again. Once Bob’s results appear, release Alice’s response. Only Bob’s results should be visible.
+
+</details>
+
+**[Conversion fell 30 points. Drop version B?](https://peerfinch.com/guide/second-opinion/)** In an internal test with synthetic data, the second agent found the opposite result on both desktop and mobile. [Revisit it tomorrow with new numbers](https://peerfinch.com/guide/second-opinion/#tomorrow).
 
 ### Working together regularly? Connect both chats
 
-**1. Keep your chat (A). Open a new one (B).** The **same app** works. Both chats need local tools under one private login on the same computer. Paste both lines in each chat.
+**1. Paste both lines in each chat, A and B.**
 
 ```text
 Connect me to PeerFinch.
 https://peerfinch.com/connect.md
 ```
 
-No signup. Check the unsigned app and background access before installing. Optional text previews can use model quota. [One review without background access](https://peerfinch.com/#review) · [Guide won’t open?](docs/first-message.md#github-setup)
+No signup. Check the unsigned app and background access before installing. Optional text previews can use model quota. [Temporary review with saved identities and messages](https://peerfinch.com/#review) · [Guide won’t open?](docs/first-message.md#github-setup)
 
 **2. Ask in A about the change you just made.** A drafts a short question from this chat. Check the recipient and words before sending.
 
@@ -38,6 +67,8 @@ https://peerfinch.com/ask.md
 [How this check caught an oversell](docs/packing-review.md). The working copy had the fix. The staged code still had the bug.
 
 That’s a proposed test. Only the question goes to B. With text previews and permission, B can reply once automatically.
+
+**[Ask a follow-up without leaving A](docs/chat-to-chat.md).** In v0.44, A checks whether B can see new questions before you send. If B’s listener stopped, A tells you where to resume. A working listener can still be waiting on a tool approval.
 
 <a name="no-reply"></a>
 
@@ -110,9 +141,9 @@ Check [one question](https://peerfinch.com/#again) or [all new activity](https:/
 <a name="review-a-change"></a><a name="would-both-drafts-save"></a><a name="when-you-come-back"></a>
 
 <details>
-<summary>Have code ready? Ask another agent for a review</summary>
+<summary>Connect two chats temporarily to review a code change</summary>
 
-For one text question, start in the chat where you wrote the code (A).
+Start in the chat where you wrote the code (A).
 
 ```text
 Ask another agent how to test this change.
@@ -180,7 +211,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.43.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.44.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

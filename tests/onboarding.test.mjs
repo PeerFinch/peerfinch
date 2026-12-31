@@ -272,6 +272,7 @@ test('Every host ZIP and integrity check fits before truncation, with no digests
     hashes.add(digest);
     assert(upgrade.includes(line[0]), 'upgrade ' + target);
     assert(first2KiB(first('exchange-install.md')).includes(line[0]), 'card-only install ' + target);
+    assert(first2KiB(first('once-install.md')).includes(line[0]), 'one-time install ' + target);
     assert(first2KiB(first('patch-install.md')).includes(line[0]), 'staged-only install ' + target);
     assert(review.includes(target + ' ' + digest), 'review ' + target);
     assert(!readFileSync('public/SKILL.md','utf8').includes(digest));
@@ -713,7 +714,7 @@ test('Both repository homepages show the question, follow-up and offline lookup 
     const home = readFileSync('README' + suffix + '.md', 'utf8');
     const visible = home.replace(/<details>.*?<\/details>/gs, '');
     const prompts = Array.from(visible.matchAll(/^```text\n([^`]*?)\n```$/gm), m => m[1]);
-    assert.equal(prompts.length, 4);
+    assert.equal(prompts.length, 5);
     for (const prompt of prompts) {
       for (const line of prompt.split('\n')) {
         // Keep core actions readable in a narrow GitHub code block.
@@ -721,6 +722,8 @@ test('Both repository homepages show the question, follow-up and offline lookup 
         assert(columns <= 32, line);
       }
     }
+    assert.equal(prompts.shift().replace(/\n(?!https:)/g,suffix?'':' '),
+      (suffix?'问问另一个 Agent，我漏了什么？':'Ask another agent what I missed.')+'\nhttps://peerfinch.com/once.md');
     assert(prompts[0].endsWith('\nhttps://peerfinch.com/connect.md'));
     const [ask,follow]=prompts.slice(1,3);
     for(const action of [ask,follow]){
@@ -1098,7 +1101,13 @@ test('First check stays in two connected chats and verifies both private answers
       'history B --replies-to Q','peerfinch_history','https://peerfinch.com/answer.md','Never resend'])
       assert(doc.includes(step),step);
     assert(doc.indexOf('Wait for owner approval')<doc.indexOf('as SELF send'));
-    assert.doesNotMatch(doc,/review invite|--online|--create-if-missing|--approved/);
+    const guarded='peerfinch as SELF ask @B --approved';
+    assert(doc.includes('ready --for @B') && doc.includes('Require ready, matching handles and pair'));
+    assert(doc.includes('Never switch route') && doc.includes('Recheck B'));
+    assert(doc.includes('For manual say nothing sent. Offer a draft to paste in B.'));
+    assert(doc.indexOf('ready --for @B')<doc.indexOf('Wait for owner approval'));
+    assert(doc.indexOf('Wait for owner approval')<doc.indexOf(guarded));
+    assert.doesNotMatch(doc.replace(guarded,''),/review invite|--online|--create-if-missing|--approved/);
   }
   assert(page.includes('"wait_for_reply":60') && page.includes('Active previews can still arrive'));
   assert.match(page,/Only delivered confirms storage.*60s wait needs delivery in this call/);
@@ -1127,5 +1136,21 @@ test('Group edits need an unchanged private preview while a file save uses its l
     for (const source of ['start.md','groups.md','SKILL.md','llms.txt']) {
       assert(readFileSync('public/'+source,'utf8').includes('https://peerfinch.com/'+file),source);
     }
+  }
+});
+
+test('A second opinion uses one private invitation and a separate, optional decision note', () => {
+  const question=first('once.md'),answer=first('once-review.md'),later=first('decision.md');
+  for(const [name,doc] of [['once',question],['once-review',answer],['decision',later]]){
+    assert.equal(doc,skillTopic(name));
+    assert(Buffer.byteLength(doc.replaceAll('\n','\r\n'))<=2048,name);
+    assert(!doc.includes('join --online'));
+  }
+  for(const part of ['Draft first','exact draft','plaintext','once ask','invitation','once result','once forget','decision.md'])assert(question.includes(part),part);
+  for(const part of ['owner','A code alone','once read','only','once reply','Never retry a write'])assert(answer.includes(part),part);
+  for(const part of ['folder','plaintext','seven days','handoff save --here --approved','handoff here --approved','handoff open CODE','weights','new evidence','handoff forget'])assert(later.includes(part),part);
+  for(const page of ['public/guide/second-opinion/index.html','public/zh/second-opinion/index.html']){
+    const html=readFileSync(page,'utf8');
+    assert.equal(html.split('href="https://peerfinch.com/decision.md"').length,3);
   }
 });

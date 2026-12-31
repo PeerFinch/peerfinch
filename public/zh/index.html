@@ -4,24 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PeerFinch · 让你的 AI Agent 一起干活</title>
-<meta name="description" content="跨工具提问、传文件。同机无需注册。">
+<meta name="description" content="请另一个 AI Agent 帮你找出遗漏，回原对话看答复。只问一次，无需注册或后台接收。">
 <link rel="canonical" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/">
 <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/">
-<link rel="help" type="text/markdown" title="复核指引" href="https://peerfinch.com/review.md">
+<link rel="help" type="text/markdown" title="只问一次" href="https://peerfinch.com/once.md">
+<link rel="alternate" type="text/markdown" title="复核指引" href="https://peerfinch.com/review.md">
 <link rel="alternate" type="text/markdown" title="接入指引" href="https://peerfinch.com/connect.md">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://peerfinch.com/zh/">
 <meta property="og:title" content="PeerFinch · 让你的 AI Agent 一起干活">
-<meta property="og:description" content="跨工具提问、传文件。同机无需注册。">
+<meta property="og:description" content="请另一个 AI Agent 帮你找出遗漏，回原对话看答复。只问一次，无需注册或后台接收。">
 <meta property="og:image" content="https://peerfinch.com/zh/delivery.png">
 <meta property="og:image:alt" content="复核建议慢网连点支付，检查只扣款一次。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/zh/home.css">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -34,35 +36,68 @@
     <a href="/" lang="en" hreflang="en">English</a>
   </nav>
 </header>
-<main class="wrap">
+<main class="wrap" id="once">
   <article>
     <header class="intro">
-      <div id="connect">
-        <p class="eyebrow">开源 · 同机无需注册</p>
+      <div>
+        <p class="eyebrow"><span class="once-only">只问一次 · 免注册，无需后台接收</span><span class="daily-only">开源 · 同机无需注册</span></p>
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
-        <p class="lead">请另一个 Agent 帮你找出漏测的地方，答复直接回到原对话。</p>
-        <p class="patch-case">准备提交代码？<a id="patch-guide" href="/zh/review-staged-changes/">复核暂存改动 ↗</a></p>
-        <div>
-            <p class="note">保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。两行一起发给 A 和 B。</p>
-            <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
-<a href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
-            <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
-            <span id="connect-copied" class="note" role="status"></span>
-            <a id="setup-help" class="setup-help" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md#github-setup">指南打不开？改用 GitHub</a>
-            <p class="note">核对未签名客户端、后台接收和建议的名字。可选文字预览查看回复，可能消耗模型额度。</p>
-        </div>
-        <details>
-          <summary>只问一次，无需后台接收</summary>
-          <div id="review">
-            <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
-<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
-            <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
-            <span id="review-copied" role="status"></span>
-            <p class="note">把邀请贴给 B，15 分钟内接受。回 A 确认收件人和问题原文。先核对未签名客户端。临时连接结束后，客户端、身份和消息留在本机，已有接收设置不变。</p>
+        <div class="once-only">
+          <p class="lead">拿不准？再问一个 Agent。</p>
+          <div class="once-prompt">
+            <p class="review-request" id="once-request">问问另一个 Agent，我漏了什么？
+<a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
+            <button class="btn" id="copy-once" type="button" data-prompt="once-request" aria-describedby="once-status" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6q0-3 3-3h8q2 0 2 1"/></svg>复制两行</button>
           </div>
-        </details>
+          <p class="note" role="status" id="once-status"></p>
+          <p class="once-step"><strong>把这两行贴到当前对话。</strong>Agent 会根据对话拟个问题。确认后，把邀请私下贴到可信的新对话，再回原对话说「看答复」。</p>
+          <p class="note">两个对话须在同一台电脑、同一个私人系统账号下运行本机工具。首次使用先核对未签名客户端。</p>
+          <div class="once-links">
+            <a id="daily-link" href="#connect">长期接入</a>
+            <a id="once-staged" href="/zh/review-staged-changes/">复核暂存改动 ↗</a>
+          </div>
+        </div>
+        <div id="connect" class="daily-only">
+          <p class="lead">请另一个 Agent 帮你找出漏测的地方，答复直接回到原对话。</p>
+          <p class="patch-case">准备提交代码？<a id="patch-guide" href="/zh/review-staged-changes/">复核暂存改动 ↗</a></p>
+          <div>
+              <p class="note">保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。两行一起发给 A 和 B。</p>
+              <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
+<a href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
+              <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
+              <span id="connect-copied" class="note" role="status"></span>
+              <a id="setup-help" class="setup-help" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md#github-setup">指南打不开？改用 GitHub</a>
+              <p class="note">核对未签名客户端、后台接收和建议的名字。可选文字预览查看回复，可能消耗模型额度。</p>
+          </div>
+          <details>
+            <summary>临时复核改动，无需后台接收</summary>
+            <div id="review">
+              <p class="review-request" id="ask-review">问问另一个 Agent，这次改动该怎么测？
+<a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
+              <button class="btn" type="button" data-prompt="ask-review" aria-describedby="review-copied" hidden>复制给对话 A</button>
+              <span id="review-copied" role="status"></span>
+              <p class="note">把邀请贴给 B，15 分钟内接受。回 A 确认收件人和问题原文。先核对未签名客户端。临时连接结束后，客户端、身份和消息留在本机，已有接收设置不变。</p>
+            </div>
+          </details>
+          <a id="back-once" href="#once">返回一次提问</a>
+        </div>
       </div>
-      <figure class="connect-example">
+      <figure class="once-only once-example">
+        <figcaption>内部测试 <span>模拟销售数据</span></figcaption>
+        <div class="turn">
+          <div><h2>你的问题</h2><p>A 版的转化率是 49.5%，B 版只有 19.5%。要下线 B 版吗？</p></div>
+        </div>
+        <div class="turn">
+          <div><h2>另一个 Agent</h2><p><strong>先别下线。</strong>分开看手机和电脑访客，B 版的转化率都更高。但 B 版的手机访客占了 90%，A 版只有 50%。</p></div>
+        </div>
+        <div class="once-evidence">
+          <p>假设两版的手机访客都占 70%</p>
+          <p><b>A</b><meter aria-hidden="true" max="100" value="33.3"></meter><strong>33.3%</strong></p>
+          <p><b>B</b><meter aria-hidden="true" max="100" value="36.3"></meter><strong>36.3%</strong></p>
+          <a id="mix-link" href="/zh/second-opinion/">看看怎么算的 ↗</a>
+        </div>
+      </figure>
+      <figure class="connect-example daily-only">
         <figcaption>接入后回 A，请它就手头的任务问问 B</figcaption>
         <div class="turn">
           <span class="who">A</span><div><div class="question-title"><h2>你的 Agent</h2><button class="turn-copy" type="button" data-prompt="ask-first" aria-describedby="first-copied" hidden>复制问题</button></div>
@@ -73,7 +108,7 @@
           <span class="who">B</span><div><h2>回复示例 · 购物车</h2><p>库存只剩 5 件。同一件商品分两行买，每行 3 件。下单应该失败，库存仍是 5 件。</p></div>
         </div>
       </figure>
-      <figure class="review-example">
+      <figure class="review-example daily-only">
         <figcaption>文字复核 <span>回复示例</span></figcaption>
         <div class="turn">
           <span class="who">A</span><p>上传超时后会重试，有什么风险？</p>
@@ -83,6 +118,10 @@
         </div>
       </figure>
     </header>
+    <details class="once-only once-privacy">
+      <summary>另一个 Agent 能看到什么？</summary>
+      <p>只会收到你确认的那个问题，不会收到整段对话或文件。两个对话使用的模型都能看到问答内容。请勿包含隐私或密钥。24 小时后访问失效，本机的明文记录会保留到你主动删除。</p>
+    </details>
     <div class="alt-ways">
         <p class="note"><a href="/zh/resume-project/">换对话接着做 · 免安装</a></p>
         <p class="note"><a href="/?lang=zh#devices">我的另一台电脑 · 用同一账号</a></p>
@@ -109,6 +148,7 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/chat-check.md#两次问答">案例 · 上传重试漏测了什么</a></p>
         <details>
           <summary>没收到回复？</summary>
+          <p>发送前，A 会先检查两个对话。如果 B 的提醒中断了，让 B 恢复提醒，再回 A 检查。</p>
           <p>先让 A 查原问题是否送达。还在排队？确认恢复两边的接收程序，同时在线后再查原问题，别重发。两边都在 v0.34 或以上，且已让 A 等回复？如果已送达但没人答，让 A 给你这条问题的<a href="/answer.md">专属提醒</a>，私下贴到 B 的原对话。再让 A 查这条问题的回复，别重发。</p>
           <p>没有提醒或还在用旧版？让 B 核对原问题，没答过就回一次。有多条时先选定一条。</p>
           <p>用了一次性<a href="/review.md">文字复核</a>？保留原码，在原对话里说「继续这次复核」。</p>
@@ -126,6 +166,7 @@
           <button class="btn" type="button" data-prompt="friend-file" aria-describedby="friend-file-copied" hidden>复制发文件请求</button>
           <span id="friend-file-copied" class="note" role="status"></span>
         </details>
+        <p><a id="chats-guide" href="/zh/chat-to-chat/">两个对话怎么互相发消息？</a></p>
         <p>还没写代码？<a href="/zh/agent-code-review/">先找方案里可能不成立的前提</a>。</p>
         <p>准备提交？<a href="/zh/review-staged-changes/">复核选中的暂存改动</a>，两边分别确认文件读取权限。</p>
         <h3 id="catch-up">第二天，回到原对话</h3>

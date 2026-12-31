@@ -33,8 +33,8 @@ const files = {
 // Never embed setup manifests or hashes of the program that contains them.
 const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
 const mirrored = [
-  'again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
-  'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-nearby', 'patch-review',
+  'again', 'answer', 'ask', 'decision', 'exchange', 'file-question', 'file-review', 'friend-question',
+  'group-files', 'handoff-local', 'manual', 'merge', 'once', 'once-review', 'patch', 'patch-compare', 'patch-nearby', 'patch-review',
   'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect', 'send-approval',
 ];
 for (const topic of mirrored) {

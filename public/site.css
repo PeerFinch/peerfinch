@@ -7,7 +7,7 @@ body:not([data-static]) #manual-review{display:none}
 #manual-request{overflow-wrap:anywhere}
 body:not([data-static]) .manual-switch,
 body[data-static] .hero :is(#quick-again,#quick-assign,#watch-now,#alerts),
-body[data-static] #review:not(:target) + .hero :is(#quick-review,[data-sample=review],[href="#connect"]),
+body[data-static] #review:not(:target) + .hero :is(#quick-review,[data-sample=review],[href="#connect"]:not(#daily-link)),
 body[data-static] #review:target + .hero :is(#quick-connect,[data-sample=connect],[href="#review"]){display:none}
 .manual-switch{display:inline-block;padding:10px 0}
 .sprites{position:absolute;width:0;height:0;overflow:hidden}
@@ -613,3 +613,42 @@ body[data-static] #review:not(:target) + .hero .review-only,
 /* Reply lookup and delegation each have their own prompt below these tabs. */
 .hero:has(:is(#pick-again,#pick-assign)[aria-pressed=true]) :is(.patch-case,.lede.general){display:none}
 body[data-static] #quick-connect .setup-help{display:block}
+
+/* A single question is the first route. Keep setup and its own example together. */
+/* Let visitors select the same request while the script loads, or without it. */
+body:not([data-static]) .hero:not(.is-once) .once-only,
+body[data-static]:has(:target:not(#once,#home)) :is(.once-only,[data-sample=once]),
+body[data-static]:not(:has(:target:not(#once,#home))) .hero :is(.lede.general,.patch-case,.quick-start,[data-sample=connect]){display:none}
+.hero.is-once :is(.lede.general,.patch-case,.quick-start){display:none}
+.once-start{max-width:505px;margin-top:clamp(20px,3vh,32px)}
+.once-start .quick-label{font-weight:650;color:var(--green)}
+.once-step{margin-top:16px;line-height:1.52;color:#2d5048;text-wrap:pretty}
+.once-step strong{color:var(--ink)}
+.once-links{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px;color:var(--green);font-weight:600;margin-top:8px}
+.once-links a,.once-evidence a{display:inline-flex;align-items:center;min-height:44px}
+#once-status:not(:empty){font-size:14px;margin-top:10px;line-height:1.4;color:var(--green);font-weight:600}
+#once-status:not(:empty)+.once-step{display:none}
+.exchange .reply[data-sample=once]{margin-top:24px}
+.once-evidence{align-self:stretch;display:grid;gap:8px;margin-top:22px;font-size:14px;line-height:1.35}
+.once-evidence p{font-weight:650}
+.once-evidence .mix-row{display:grid;align-items:center;grid-template-columns:14px minmax(32px,1fr) 55px;gap:9px}
+.once-evidence .mix-row b{justify-self:end;font-variant-numeric:tabular-nums}
+.once-evidence .mix-row i{height:9px;background:#bddcd0;border-radius:10px}
+.once-evidence .mix-row i:after{display:block;content:"";height:100%;background:#196854;border-radius:10px;width:33.3%}
+.once-evidence .mix-row+.mix-row i:after{background:#cf531e;width:36.3%}
+.once-evidence .under{gap:6px;justify-self:end;font-weight:600;color:#075b49;margin-bottom:-9px}
+.back-once{color:var(--green);font-size:14px;font-weight:600}
+@media(max-width:680px){
+ .hero.is-once .exchange{margin-top:12px}
+ .once-start{margin-top:15px}
+ .once-step{font-size:15px;margin-top:11px}
+ .once-links{font-size:14px;margin-top:0}
+ .exchange .reply[data-sample=once]{margin-top:12px}
+ .once-evidence{margin-top:14px}
+}
+
+.exchange .request .counts{margin-top:9px;font-size:14px;line-height:1.45;color:#395950}
+#once-request:lang(zh) .prompt-line{word-break:keep-all;text-wrap:wrap}
+
+.hero.is-review .back-once,body[data-static] #review:target+.hero .back-once{display:none}
+.exchange .counts span{display:block}

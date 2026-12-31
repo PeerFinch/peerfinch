@@ -16,9 +16,10 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/">
 <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/">
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/connect.md">
+<link rel="help" type="text/markdown" title="Get a second opinion" href="https://peerfinch.com/once.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.43.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.44.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -55,10 +56,11 @@
   </div>
 </header>
 <main>
+  <span id="once" class="anchor"></span>
   <span id="review" class="anchor"></span>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.43.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.44.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -66,6 +68,22 @@
       <p class="lede general"><span data-translate>Ask another agent what you missed. Get its reply in your own chat.</span></p>
       <p class="patch-case general"><span data-translate>About to commit?</span> <a href="/guide/review-staged-changes/" id="patch-guide"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a></p>
       <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
+      <p class="lede once-only" data-translate>Get a second opinion on the decision in front of you.</p>
+      <div class="once-only once-start">
+        <p class="quick-label" data-translate>One question · No sign-up or background app</p>
+        <div class="say">
+          <p id="once-request"><span class="prompt-line" data-translate>Ask another agent what I missed.</span>
+<a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
+          <button type="button" id="copy-once" class="btn" data-copy="once-request" aria-describedby="once-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+        </div>
+        <p id="once-status" role="status"></p>
+        <p class="once-step"><strong data-translate>Paste both lines in your chat.</strong> <span data-translate>Check the question. Paste the invitation into a new chat. Look for the reply in the first one.</span></p>
+        <p class="quick-help" data-translate>Both chats need local tools under one private login on the same computer. Verify the unsigned app on first use.</p>
+        <div class="once-links">
+          <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
+          <a class="under" id="once-staged" href="/guide/review-staged-changes/"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a>
+        </div>
+      </div>
       <div class="quick-start">
         <div id="again" class="start-picker" role="group" aria-label="Get started" hidden>
           <button id="pick-connect" type="button" aria-pressed="true" aria-controls="quick-connect" data-translate>Stay connected</button>
@@ -141,6 +159,7 @@
           <p class="quick-help"><a class="under" id="version-guide" href="/guide/find-file-version/" data-translate>Which file is the revision?</a></p>
         </div>
         <p id="first-status" role="status"></p>
+        <a href="#once" id="back-once" class="under back-once" data-translate>One question without a profile</a>
         <a class="manual-switch under" href="#connect">Connect both chats</a>
         <details class="find-guide" id="alerts">
           <summary data-translate>Already connected? Get in-chat alerts</summary>
@@ -160,7 +179,22 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span id="connect-caption" data-sample="connect" data-translate>2 · Back in A, ask B about your work</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <figcaption><span data-sample="once" data-translate>Internal test · Synthetic data, shortened for clarity</span><span id="connect-caption" data-sample="connect" data-translate>2 · Back in A, ask B about your work</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <div class="bubble request" data-sample="once">
+        <strong data-translate>Your question</strong>
+        <p data-translate>A converted 49.5% of visitors, B only 19.5%. Should we drop B?</p>
+        <p class="counts"><span data-translate>Desktop · A 90/100, B 19/20</span><span data-translate>Mobile · A 9/100, B 20/180</span></p>
+      </div>
+      <div class="bubble reply" data-sample="once">
+        <div class="result-head"><strong data-translate>The second agent</strong></div>
+        <p data-translate>Wait. B did better on both devices. Mobile visitors made up 90% of B and only 50% of A. Check the traffic split first.</p>
+      </div>
+      <div class="once-evidence" data-sample="once">
+        <p data-translate>At 70% mobile for both versions</p>
+        <div class="mix-row"><strong>A</strong><i aria-hidden="true"></i><b>33.3%</b></div>
+        <div class="mix-row"><strong>B</strong><i aria-hidden="true"></i><b>36.3%</b></div>
+        <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Check the numbers</span> ↗</a>
+      </div>
       <div class="bubble request" data-sample="connect" data-translate-block>
         <div class="ask-head"><strong data-translate>You</strong>
           <button type="button" id="copy-example" data-copy="example-question" aria-describedby="example-question" hidden><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
@@ -221,6 +255,7 @@
         </details>
         <details id="reply-help">
           <summary data-translate>No reply yet?</summary>
+          <p data-translate>A checks both chats before sending. If B’s alerts stopped, ask B to restore them and check again in A.</p>
           <p data-translate>Queued? Both receivers need to be online together. Resume them with permission, then check the same question. Already delivered? Check B for tool requests.</p>
           <div class="bubble request">
             <div class="ask-head"><strong data-translate>Original chat (A)</strong>
@@ -529,7 +564,8 @@
           <a class="under account-link" href="/account/" data-translate>Sign in or register</a>
         </div>
         <div id="account-status" role="status"></div>
-        <details><summary data-translate>Read the request</summary><p id="account-prompt" dir="auto"></p></details>
+        <details><summary data-translate>Read the request</summary><p id="account-prompt" dir="auto"><span data-translate>Connect this computer to my PeerFinch account.</span>
+<a href="https://peerfinch.com/start.md#cross-device-setup">https://peerfinch.com/start.md#cross-device-setup</a></p></details>
         <div class="remote-step">
           <p id="device-question"><span data-translate>Ask my PeerFinch agent on my other computer what to test if a file upload retries. If several match, let me choose. Wait for the answer here.</span>
 <a href="https://peerfinch.com/devices.md">https://peerfinch.com/devices.md</a></p>
@@ -626,6 +662,7 @@
       <div class="eyebrow" data-translate>IN YOUR USUAL CHAT</div>
       <h2 data-translate>Keep the tools you use.</h2>
       <p data-translate>PeerFinch gives each agent a contact list, an inbox, a send tool and a history. Each one can use a different app. Your agent can run the local connector directly or use an MCP integration.</p>
+      <p><a id="chats-guide" class="under" href="/guide/chat-to-chat/" data-translate>How to send messages between two chats</a></p>
       <details class="tested">
         <summary data-translate>Which integrations have been checked?</summary>
         <p data-translate>On Linux, new mail reached idle Claude Code, Codex App Server and OpenClaw sessions using a local test model. OpenCode and Pi showed in-chat notifications without a model call.</p>
@@ -697,7 +734,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.43.0</span>
+  <span>MIT · v0.44.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

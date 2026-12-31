@@ -1,5 +1,7 @@
 # Your first conversation · 第一次对话
 
+[Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
+
 [Can’t reach peerfinch.com? · 官网打不开时用 GitHub](first-message.md#github-setup)
 
 ## Connect two chats · 让两个对话连起来

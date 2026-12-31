@@ -1,3 +1,4 @@
+import {connectPrompt} from '../public/agent-prompt.mjs';
 import {chromium} from 'playwright-core';
 import {pilot,chrome} from './fixture.mjs';
 import assert from 'node:assert/strict';
@@ -8,6 +9,9 @@ import {unzipSync} from 'fflate';
 const {url,close}=await pilot({relay:false,locked:false});
 const browser=await chromium.launch({executablePath:chrome(),headless:true});
 const errors=[];
+function oncePrompt(zh){
+ return (zh?'问问另一个 Agent，我漏了什么？':'Ask another agent what I missed.')+'\nhttps://peerfinch.com/once.md';
+}
 async function english(page){
  const text=await page.evaluate(()=>[
    document.title, document.body.innerText, document.body.textContent,
@@ -44,7 +48,7 @@ try {
    return route.fulfill({response:res});
  });
  await home.goto(origin+'/');
- await home.waitForSelector('#get-started:visible');
+ await home.waitForSelector('#copy-once:visible');
  for (const lang of ['en','zh-Hans']) {
    if(lang!=='en')await home.locator('#lang').click();
    assert.equal(await home.locator('html').getAttribute('lang'),lang);
@@ -206,6 +210,34 @@ try {
  console.log('✓ Project handoff · two languages, short guides, copyable brief, six installation hashes, local pause, resume and report without joining');
  }
 
+ // A release can switch between the HTML and module requests. Recreate
+ // the previous layout without the one-time action or static device text.
+ {
+  const old=await browser.newPage({reducedMotion:'reduce'});
+  const failures=[];
+  old.on('pageerror',error=>failures.push(error.message));
+  await old.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{
+    writeText:async value=>{window.copied=value}
+  }}));
+  const html=readFileSync('public/index.html','utf8')
+    .replace(/<div class="once-only once-start">[\s\S]*?(?=<div class="quick-start">)/,'')
+    .replace(/<a id="(?:mix-link|chats-guide)"[^>]*>[\s\S]*?<\/a>/g,'')
+    .replace(/(<p id="account-prompt"[^>]*>)[\s\S]*?<\/p>/,'$1</p>');
+  assert.doesNotMatch(html,/id="(?:once-status|chats-guide|mix-link|copy-once)"/);
+  await old.route(url+'/',route=>route.fulfill({contentType:'text/html',body:html}));
+  await old.goto(url+'/');
+  assert.deepEqual(failures,[]);
+  for(const zh of [false,true]){
+    if(zh)await old.click('#lang');
+    await old.click('#get-started');
+    assert.equal(await old.evaluate(()=>window.copied),await old.textContent('#first-request'));
+    assert.equal(await old.textContent('#account-prompt'),connectPrompt(zh));
+  }
+  assert.deepEqual(failures,[]);
+  await old.close();
+  console.log('✓ Previous homepage · first connection and device prompt in both languages');
+ }
+
  // A page without the interactive module must still give A a selectable request.
  const manual=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const sameApp=zh=>zh?/保留原对话 A.*同一应用.*新开独立对话 B.*同一台电脑.*同一个私人系统账号.*本机工具/s:
@@ -225,6 +257,42 @@ try {
    assert.equal(await el.innerText(),expected);
    assert.equal(await el.locator('a').getAttribute('href'),expected.split('\n').at(-1));
  }
+ // The first invitation is made privately in chat A. No code or question goes to this page.
+ for(const zh of [false,true]){
+   const start=zh?'/zh/':'/';
+   for(const suffix of ['','#once']){
+     await manual.goto(url+start+suffix);
+     await checkPrompt(manual.locator('#once-request'),oncePrompt(zh));
+     assert(await manual.locator('#copy-once').isHidden());
+     assert(await manual.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await manual.locator('#daily-link').press('Enter');
+     await manual.locator('#once-request').waitFor({state:'hidden'});
+     await manual.locator('#back-once').press('Enter');
+     await manual.locator('#once-request').waitFor();
+   }
+ }
+ const denied=await browser.newPage({reducedMotion:'reduce',viewport:{width:320,height:568}});
+ denied.setDefaultTimeout(4500);
+ await denied.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{
+   writeText:()=>window.deferWrite?new Promise(ok=>window.allowWrite=ok):Promise.reject(new Error('clipboard unavailable'))
+ }}));
+ for(const path of ['/#once','/?lang=zh#once','/zh/#once']){
+   await denied.goto(url+path);
+   await denied.click('#copy-once');
+   await denied.waitForFunction(()=>/manually|手动/.test(document.querySelector('#once-status').textContent));
+   assert.equal(await denied.evaluate(()=>String(getSelection())),oncePrompt(path!=='/#once'));
+   await denied.evaluate(()=>{window.deferWrite=true});
+   await denied.click('#copy-once');
+   await denied.waitForFunction(()=>typeof window.allowWrite==='function');
+   await denied.click('#daily-link');
+   await denied.locator('#once-request').waitFor({state:'hidden'});
+   await denied.evaluate(()=>window.allowWrite());
+   await denied.locator('#back-once').click();
+   await denied.locator('#once-request').waitFor();
+   assert.equal(await denied.locator('#once-status').textContent(),'');
+ }
+ await denied.close();
+ console.log('✓ One short question · public prompts without JavaScript, denied clipboard and late receipts');
  await manual.goto(url+'/#review');
  const firstReview=await manual.locator('#invite-request').textContent();
  assert.equal(await manual.locator('#manual-request').textContent(),firstReview);
@@ -266,8 +334,10 @@ try {
  const early=zhPage.subarray(0,4096).toString('utf8');
  const zhAsk='问问另一个 Agent，这次改动该怎么测？\nhttps://peerfinch.com/review.md';
  const zhConnect='帮我接入 PeerFinch。\nhttps://peerfinch.com/connect.md';
- for(const task of [zhAsk,zhConnect])assert(early.replace(/<[^>]*>/g,'').includes(task));
- assert(early.includes('确认收件人和问题原文')&&early.includes('未签名'));
+ assert(early.replace(/<[^>]*>/g,'').includes(oncePrompt(true)));
+ const staticHome=zhPage.toString('utf8');
+ for(const task of [zhAsk,zhConnect])assert(staticHome.replace(/<[^>]*>/g,'').includes(task));
+ assert(staticHome.includes('确认收件人和问题原文')&&early.includes('未签名'));
  assert(readFileSync('README.zh-CN.md','utf8').includes(']('+zhHome+'#review)'));
  assert(readFileSync('public/sitemap.xml','utf8').includes('<loc>'+zhHome+'</loc>'));
  assert.equal(await manual.locator('link[hreflang="zh-Hans"]').getAttribute('href'),zhHome);
@@ -278,6 +348,8 @@ try {
  assert.equal(await manual.locator('link[rel=canonical]').getAttribute('href'),zhHome);
  assert.equal(await manual.locator('meta[property="og:image"]').getAttribute('content'),zhHome+'delivery.png');
  assert.equal(await manual.locator('#ask-connect').textContent(),zhConnect);
+ assert(await manual.locator('#once-request').isVisible());
+ await manual.locator('#daily-link').press('Enter');
  const zhIntro=await manual.locator('#connect').innerText();
  assert.match(zhIntro,sameApp(true));
  assert.match(zhIntro,/两行一起发给 A 和 B.*未签名.*后台接收.*文字预览.*模型额度/s);
@@ -312,6 +384,7 @@ try {
  assert.match(servedZh.headers()['cache-control'],/no-transform/);
  assert.deepEqual(await servedZh.body(),zhPage);
  await p.bringToFront();
+ await p.locator('#daily-link').press('Enter');
  await p.locator('.intro summary').press('Enter');
  assert(await p.locator('.review-example').isVisible()&&await p.locator('#ask-first').isHidden());
  await p.locator('button[data-prompt="ask-review"]').click();
@@ -424,6 +497,18 @@ try {
      for(const path of ['/','/?lang=zh','/zh/']){
        const zh=path!=='/', guide=zh?'/zh/review-staged-changes/':'/guide/review-staged-changes/';
        await first.goto(url+path);
+       await first.evaluate(()=>document.fonts.ready);
+       for(const item of ['#copy-once','#once-request'])await visible(item);
+       assert.equal(await first.locator('#once-request').textContent(),oncePrompt(zh));
+       assert.equal(await first.locator('#once-staged').getAttribute('href'),guide);
+       assert.equal(await first.locator('#mix-link').getAttribute('href'),(zh?'/zh/':'/guide/')+'second-opinion/');
+       assert(await first.locator('#get-started,[data-prompt=ask-connect]').isHidden());
+       await first.locator('#copy-once').press('Enter');
+       await first.locator('#once-status:not(:empty)').waitFor();
+       await visible('#once-status');
+       assert.equal(await first.evaluate(()=>navigator.clipboard.readText()),oncePrompt(zh));
+       assert(await first.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+       await first.goto(url+path+'#connect');
        await first.evaluate(()=>document.fonts.ready);
        const setup=first.locator('#get-started,[data-prompt=ask-connect]');
        await visible('.patch-case');
@@ -830,7 +915,7 @@ try {
    await p.waitForSelector('#quick-again:not([hidden])');
    await p.click('#pick-connect');
    assert.notEqual(await p.evaluate(()=>location.hash),'#again');
-   await p.goto(url+'/?lang='+lang+'&tool=codex');
+   await p.goto(url+'/?lang='+lang+'&tool=codex#connect');
    await p.click('#pick-review');
    const stagedPath=zh?'/zh/review-staged-changes/':'/guide/review-staged-changes/';
    assert.equal(await p.locator('#patch-guide').getAttribute('href'),stagedPath);
@@ -986,7 +1071,7 @@ try {
      assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
    }
    assert.notEqual(await p.locator('#ask-a').innerText(),await p.locator('#ask-b').innerText());
-   await p.goto(url+'/?lang='+lang+'&tool=codex');
+   await p.goto(url+'/?lang='+lang+'&tool=codex#connect');
    const guidePath=zh?'/zh/agent-code-review/':'/guide/agent-code-review/';
    const reviewLink='https://peerfinch.com/'+(zh?'?lang=zh':'')+'#review';
    const checkLink=reviewLink.replace('#review','#local-check');
@@ -1027,6 +1112,7 @@ try {
    // GitHub code blocks do not wrap on phones. Only unwrap text, never URLs.
    const homeExamples=Array.from(readme.replace(/<details>.*?<\/details>/gs,'')
      .matchAll(/^```text\n([^`]*?)\n```$/gm),match=>match[1].replace(/\n(?!https:)/g,zh?'':' '));
+   assert.equal(homeExamples.shift(),oncePrompt(zh));
    assert.equal(homeExamples[0],connectRequest);
    assert.equal(homeExamples[1],firstQuestion);
    assert.equal(homeExamples[3],linked);
@@ -1132,7 +1218,7 @@ try {
  await p.click('#pick-connect');
    const firstLine=await p.locator('.hero #first-prompt').innerText();
    assert.equal(firstLine,prompt);
-   assert.equal(await p.locator('link[rel=help]').getAttribute('href'),connectURL);
+   assert.deepEqual(await p.locator('link[rel=help]').evaluateAll(links=>links.map(link=>link.href)),[connectURL,'https://peerfinch.com/once.md']);
    assert(readme.slice(0,readme.indexOf('<picture>')).includes('\n'+prompt+'\n'));
    assert(readme.includes(guideURL));
    assert(!readme.includes('Ask once about any install')&&!readme.includes('合在一起问我一次'));
@@ -1621,6 +1707,7 @@ try {
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),remote);
    assert.match(await p.textContent('#device-question-status'),zh?/只在一个对话/:/just one chat/);
    assert(devices.includes(request),'device prompt differs in '+lang);
+   assert.equal(request,connectPrompt(zh),'Independent homepage and account prompts differ');
    assert.doesNotMatch(request,/terminal|demo-|codex|claude/i);
    assert.match(await p.textContent('#account-status'),zh?/两台电脑各粘贴一次.*确认码.*同一账号/:/once on each computer.*both codes.*same account/);
    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));

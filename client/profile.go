@@ -681,6 +681,7 @@ func (p *Profile) queueMessageLocked(to, pin, text, replyTo string, snapshot fun
 
 type messageMode struct {
 	asked                                        bool
+	readyQuestion                                bool
 	pendingHeld                                  bool // guarded group batch holds .pending.lock through publication
 	follow                                       *followOrigin
 	check                                        *checkBinding
@@ -694,6 +695,9 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	}
 	if mode.follow != nil && c.Policy != Free {
 		return Entry{}, errFollowQuestion
+	}
+	if mode.readyQuestion && c.Policy != Free {
+		return Entry{}, errAskHereUnavailable
 	}
 	if mode.replyOnce && c.Policy != Free {
 		return Entry{}, errOnceUnavailable

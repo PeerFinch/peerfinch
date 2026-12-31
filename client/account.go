@@ -527,10 +527,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 	case "exchange":
 		return exchangeCommand(ctx, nil, args[1:], in, out)
 	case "ready":
-		if len(args) != 1 {
-			return errReadyUsage
-		}
-		return chatReady(ctx, nil, out)
+		return readyCommand(ctx, nil, args[1:], out)
 	case "agents":
 		if len(args) == 2 && args[1] == "--local" {
 			return localAgentList(out)
@@ -621,10 +618,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 		case "exchange":
 			return exchangeCommand(ctx, p, cmd[1:], in, out)
 		case "ready":
-			if len(cmd) != 1 {
-				return errReadyUsage
-			}
-			return chatReady(ctx, p, out)
+			return readyCommand(ctx, p, cmd[1:], out)
 		case "remember":
 			if len(cmd) == 1 {
 				return p.rememberHere(ctx, out)
@@ -678,7 +672,7 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			if len(cmd) == 2 {
 				return p.pendingItem(ctx, cmd[1], out)
 			}
-		case "listen", "connect", "contacts", "history", "inbox", "send", "friend", "alias", "group":
+		case "listen", "connect", "contacts", "history", "inbox", "send", "ask", "friend", "alias", "group":
 			return p.liveProfileCommand(ctx, cmd, in, out)
 		case "export":
 			return p.exportCommand(cmd[1:], out)

@@ -38,7 +38,14 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+        run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|AskHere|ReadyQuestion|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+      - name: Check local questions and task status after restart
+        working-directory: client
+        run: go test -mod=readonly -count=1 -run '^Test(OnceLocal|FollowTask)' .
+      - name: Ask and answer once across two local chats
+        run: node tests/compat/once.mjs
+      - name: Revisit a decision in a new chat
+        run: node tests/compat/decision.mjs
       - name: Verify local handoffs and workspace selection
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft|Exchange|PendingItem|CompareFile|ConfirmSend|SendDialog|WaitHelp)' .
@@ -66,6 +73,8 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: client
         run: go test -mod=readonly -count=3 -v -run '^TestWaitPreviewWindowsCheckpoint$' .
+      - name: Ask a ready chat twice and recover the first answer
+        run: node --test tests/compat/ask-here.mjs
       - name: Verify two isolated chats, reply matching, file bytes and name collisions
         run: node tests/compat/first-handoff.mjs
       - name: Verify one manual answer without automatic previews

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>要下线 B 版吗？听听另一个 AI 助手的意见 · PeerFinch</title>
+<meta name="description" content="第一个 AI 助手建议下线 B 版。另一个助手发现，两个版本的手机访客占比差了很多。用这组模拟销售数据算一算，看看建议为什么变了。">
+<link rel="canonical" href="https://peerfinch.com/zh/second-opinion/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/second-opinion/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/second-opinion/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/second-opinion/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/zh/second-opinion/">
+<meta property="og:title" content="要下线 B 版吗？">
+<meta property="og:description" content="一个助手看到了偏低的购买率，另一个助手注意到访客用的设备不同。用 PeerFinch 内部测试的模拟销售数据算一算。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/opinion.css">
+<script type="module" src="/guide/opinion.mjs"></script>
+</head>
+<body id="top">
+<header class="top wrap">
+  <a class="brand" href="/?lang=zh"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="更多">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/guide/second-opinion/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro">
+      <div>
+        <p class="eyebrow">内部测试 · 模拟销售数据</p>
+        <h1>要下线 <span>B 版吗？</span></h1>
+        <p class="lead">A 版的购买率是 49.5%，B 版只有 19.5%。第一个 AI 助手原本建议下线 B 版。另一个助手发现，B 版有 90% 的访客用手机。收到答复后，第一个助手建议先查数据。</p>
+        <a class="btn" href="/zh/#once">拿手头的事问一问 <span aria-hidden="true">→</span></a>
+        <p class="note">只发你确认的那一个问题，回原对话看答复。</p>
+      </div>
+      <figure>
+        <figcaption>访客购买率</figcaption>
+        <div class="comparison">
+          <p>按原来的访客构成</p>
+          <p class="rate"><b>A</b> <span>手机占 50%</span> <meter aria-hidden="true" max="100" value="49.5"></meter> <strong>49.5%</strong></p>
+          <p class="rate"><b>B</b> <span>手机占 90%</span> <meter aria-hidden="true" max="100" value="19.5"></meter> <strong>19.5%</strong></p>
+        </div>
+        <div class="comparison" role="status" aria-atomic="true">
+          <p>按相同的访客构成估算</p>
+          <p class="rate"><b>A</b> <span>手机占 <span class="share">70%</span></span> <meter aria-hidden="true" max="100" value="33.3"></meter> <strong>33.3%</strong></p>
+          <p class="rate"><b>B</b> <span>手机占 <span class="share">70%</span></span> <meter aria-hidden="true" max="100" value="36.3"></meter> <strong>36.3%</strong></p>
+        </div>
+        <div class="controls" hidden>
+          <label for="mix">两版的手机访客占比</label>
+          <button type="button">恢复到 70%</button>
+          <div class="scale">
+            <span aria-hidden="true">0%</span>
+            <input type="range" id="mix" min="0" max="100" value="70">
+            <span aria-hidden="true">100%</span>
+          </div>
+        </div>
+        <p class="note">只有 20 位电脑访客看过 B 版。只看估算结果，还无法判断哪一版更好。</p>
+      </figure>
+    </header>
+
+    <section>
+      <div>
+        <h2>一个问题，两个对话</h2>
+        <p>我们确认了问题原文，只把一行 PeerFinch 私密邀请贴到第二个对话。另一个助手只看到了这个问题，答复直接回到了第一个对话。</p>
+        <p class="note">以下是两个 AI 助手在内部测试中的实际对话摘要。销售数据为模拟数据。</p>
+      </div>
+      <div class="exchange">
+        <h3>第一个助手</h3>
+        <p>我倾向于下线 B 版。看这组购买数据，做决定之前，还该查什么？</p>
+        <table>
+          <caption>购买人数 / 访客人数及购买率</caption>
+          <thead><tr><th scope="col">设备</th><th scope="col">A 版</th><th scope="col">B 版</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">电脑</th><td>90 / 100 <span>90.0%</span></td><td>19 / 20 <span>95.0%</span></td></tr>
+            <tr><th scope="row">手机</th><td>9 / 100 <span>9.0%</span></td><td>20 / 180 <span>11.1%</span></td></tr>
+            <tr><th scope="row">合计</th><td>99 / 200 <span>49.5%</span></td><td>39 / 200 <span>19.5%</span></td></tr>
+          </tbody>
+        </table>
+        <h3>另一个助手</h3>
+        <p>两个版本里，手机访客的购买率都比电脑访客低。B 版有 90% 的访客用手机，A 版只有 50%。建议把手机和电脑访客分开，在各自组内随机分配 A 版和 B 版。</p>
+        <h3>回到第一个对话</h3>
+        <p><strong>先别下线 B 版。</strong>用电脑看过 B 版的只有 20 人。先核对访客怎么分流、购买人数怎么统计，再按设备分组做随机试验。现在还不能断定哪一版更好。</p>
+        <details>
+          <summary>购买率是怎么算出来的？</summary>
+          <p>400 位访客里有 280 位用手机，所以图中的初始占比是 70%。以 A 版为例，按这个比例加权，购买率就是 70% × 9% + 30% × 90% = 33.3%。</p>
+          <p>图中只调整手机和电脑访客的占比。分设备看，这批数据里 B 版的购买率都更高。单凭这些数字，还无法判断换成 B 版能否带来更多购买。</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="tomorrow" data-copied="已复制两行。" data-manual="请选中上面两行，手动复制。">
+      <div>
+        <h2>明天继续这个决策</h2>
+        <p>收到答复后，你可以保存这次判断。明天带上按设备统计的最新访客数和购买人数，再检查流量分配。PeerFinch 不会自动提醒你。</p>
+        <p class="note">请在同一台电脑上使用同一个私人系统账号，回到你选定的原项目文件夹。保存的判断可访问 7 天，本地明文记录会保留到你主动删除。</p>
+      </div>
+      <div>
+        <div class="step">
+          <h3>今天，在原对话 A 里发</h3>
+          <p id="save-decision" class="review-request">把这次判断留到明天。先让我确认要保存的内容和文件夹。
+<a href="https://peerfinch.com/decision.md">https://peerfinch.com/decision.md</a></p>
+          <button type="button" class="btn light" data-copy="save-decision" aria-describedby="save-status" hidden>复制给对话 A</button>
+          <span id="save-status" role="status"></span>
+        </div>
+        <div class="step">
+          <h3>明天，在同一文件夹开新对话</h3>
+          <p id="find-decision" class="review-request">找出上次的判断。先问我要新数据，再比较。
+<a href="https://peerfinch.com/decision.md">https://peerfinch.com/decision.md</a></p>
+          <button type="button" class="btn light" data-copy="find-decision" aria-describedby="find-status" hidden>复制给新对话</button>
+          <span id="find-status" role="status"></span>
+        </div>
+        <details>
+          <summary>没有新数据？用第二批模拟数据自查</summary>
+          <p>这是一批独立的虚构数据。按购买人数 / 访客人数计，电脑端 A 版 90/100，B 版 94/100。手机端 A 版 9/100，B 版 6/100。</p>
+          <p>只算这一批，A 版的总购买率为 49.5%，B 版为 50%。沿用第一天 70% 的手机访客占比，A 版估算为 33.3%，B 版为 32.4%。样本仍不足以判断胜负。</p>
+        </details>
+      </div>
+    </section>
+
+    <section>
+      <h2>提问前先确认</h2>
+      <div>
+        <p>选择两个可信的对话，确保它们在同一台电脑、同一个私人系统账号下使用本机工具。无需创建个人资料或开启后台接收。PeerFinch 命令行工具尚未签名。如果你同意安装，请让助手先核对下载文件的校验值，再运行。</p>
+        <p>请妥善保管提示词和邀请，只分享你确认的问题，无需复制整段对话。两个模型都能看到分享的文字。原问题和答复的访问权限在 24 小时后失效，本机的明文记录会保留到你主动删除。</p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/?lang=zh">PeerFinch</a>
+  <a href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+</footer>
+</body>
+</html>

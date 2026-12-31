@@ -1,24 +1,53 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">让另一个 Agent 帮你找出漏测的地方，答复直接回到手头的对话。</p>
+<p align="center">一个 Agent 拟方案，另一个找漏洞。答复回到你手头的对话。</p>
 
-<p align="center"><a href="README.md">English</a> · <a href="https://peerfinch.com/zh/#connect">接入</a> · <a href="docs/integrations.md">支持的工具</a> · <a href="https://peerfinch.com/recordings/en.mp4">29 秒传文件实录</a></p>
+<a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices) · [支持的工具](docs/integrations.md) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
 
-[和同事一起用 · 免注册](https://peerfinch.com/?lang=zh#next) · [我的另一台电脑](https://peerfinch.com/?lang=zh#devices) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+### 请另一个 Agent 看一眼
 
-**只问一次，无需后台接收**　[让另一个 Agent 给出一个漏测场景](https://peerfinch.com/zh/#review)，或[只复核即将提交的代码](https://peerfinch.com/zh/review-staged-changes/)。只把第一条请求发给 A，再把邀请贴给 B。
+把下面两行发到当前对话 A，再把邀请贴到新开的对话 B。**同一款工具就行。** 两个对话都要能在同一台电脑、同一个私人系统账号下使用本机工具。
+
+```text
+问问另一个 Agent，我漏了什么？
+https://peerfinch.com/once.md
+```
+
+先确认问题，邀请只发给你信任的对话。**A 等待时会自动查收。** 如果 A 没在等，回 A 说「看答复」。
+
+[只复核暂存改动](https://peerfinch.com/zh/review-staged-changes/) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+
+首次核对未签名客户端。无需注册、创建身份或后台接收。B 只收到你确认的问题。两边的模型都能看到问答。本机明文记录需主动删除，访问限 24 小时。
+
+<details>
+<summary>找一个漏测场景 · 不用项目文件</summary>
+
+把这段发给 A，代替上面两行。确认问题后把邀请贴给 B。
+
+```text
+切换账号时会清空搜索结果。
+问问另一个 Agent，什么情况下还会看到旧结果？
+收到答复后，列出复现步骤和预期结果。
+https://peerfinch.com/once.md
+```
+
+> **A 可能给出的测试用例**　用甲账号搜索，暂缓返回结果。切到乙账号再次搜索，等乙的结果出现后再放行甲的响应。页面应只显示乙的结果。
+
+</details>
+
+**[转化率低了 30 个百分点，该下线吗？](https://peerfinch.com/zh/second-opinion/)** 在一次使用虚构数据的内部复核中，B 发现电脑端和手机端分开看，结论刚好反过来。[明天带新数据接着判断](https://peerfinch.com/zh/second-opinion/#tomorrow)。
 
 ### 经常一起干活？接入两个对话
 
-**1. 保留手头的对话 A，再新开一个对话 B。** **同一款工具就行。** 两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行一起复制，分别发到 A 和 B。
+**1. 把下面两行一起复制，分别发到 A 和 B。**
 
 ```text
 帮我接入 PeerFinch。
 https://peerfinch.com/connect.md
 ```
 
-无需注册。核对[未签名客户端和后台接收请求](https://peerfinch.com/?lang=zh#connect)。可选的文字预览可能消耗模型额度。[只问一次，无需后台接收](https://peerfinch.com/?lang=zh#review) · [指南打不开？](docs/first-message.md#github-setup)
+无需注册。核对[未签名客户端和后台接收请求](https://peerfinch.com/?lang=zh#connect)。可选的文字预览可能消耗模型额度。[临时连接复核 · 保留身份和消息](https://peerfinch.com/?lang=zh#review) · [指南打不开？](docs/first-message.md#github-setup)
 
 **2. 接好后，回 A 问刚做的改动。** A 会根据当前对话拟一句问题，等你确认发给谁、发什么。
 
@@ -37,6 +66,8 @@ https://peerfinch.com/ask.md
 [这条用例拦住了一次超卖](docs/packing-review.md#中文)。工作区里修好了，暂存区里还是旧代码。
 
 这条用例还没执行。B 只收到你确认的问题。开启文字预览且权限允许时，B 可以自动回复一次。
+
+**[留在 A 里就能追问](docs/chat-to-chat.md#中文)。** 从 v0.44 起，发送前先检查 B 能否收到对话提醒。如果提醒停了，A 会告诉你去哪儿恢复。即使提醒正常，B 也可能在等你批准工具调用。
 
 <details>
 <summary>没看到回复？</summary>
@@ -104,9 +135,9 @@ https://peerfinch.com/catch-up.md
 <a name="复核刚写完的代码"></a><a name="两份草稿都会保存吗"></a><a name="下次打开接着做"></a>
 
 <details>
-<summary>有代码要检查？请另一位 Agent 复核</summary>
+<summary>临时连接两个对话，复核一次代码改动</summary>
 
-只想[复核一次](https://peerfinch.com/zh/#review)时，在写代码的对话 A 里说。
+要[临时连接](https://peerfinch.com/zh/#review)，在写代码的对话 A 里说。
 
 ```text
 问问另一个 Agent，这次改动该怎么测？
@@ -174,7 +205,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.43.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.44.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

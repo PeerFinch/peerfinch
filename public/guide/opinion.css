@@ -1,0 +1,64 @@
+.intro{padding-block:clamp(32px,4.5vw,64px);gap:clamp(24px,5vw,68px)}
+h1 span{color:var(--green)}
+figure{min-width:0;font-variant-numeric:tabular-nums}
+figcaption{font-size:21px;letter-spacing:-.02em;color:var(--ink)}
+figure .note{padding-top:12px;border-top:1px solid var(--line)}
+.comparison{margin-top:14px}
+.comparison+.comparison{border-top:1px solid var(--line);padding-top:17px;margin-top:17px}
+.comparison>p:first-child{font-weight:600}
+.rate{display:grid;grid-template-columns:1ch 6em minmax(0,1fr) 3.9em;align-items:center;gap:clamp(8px,1.2vw,15px);margin-top:7px;line-height:1.55}
+.rate>span{font-size:.93em;color:var(--soft);white-space:nowrap}
+.rate strong{text-align:right;font-size:1.18em;letter-spacing:-.02em}
+meter{display:block;width:100%;height:.75em;appearance:none;border:0;border-radius:4px;background:#eaf0ec;--bar:var(--green)}
+.rate+.rate meter{--bar:#b95624}
+meter::-webkit-meter-bar{grid-row:1/-1;height:100%;background:none;border:0}
+meter::-webkit-meter-optimum-value{background:var(--bar);border-radius:4px}
+meter::-moz-meter-bar{background:var(--bar);border-radius:4px}
+.controls{margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 8px;font-size:14px;font-weight:600}
+.controls button{padding:0;min-height:44px;color:var(--green);border:none;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.controls button:hover{color:var(--ink)}
+.scale{flex-basis:100%;display:flex;gap:12px;align-items:center;color:var(--soft);font-size:13px;font-weight:500}
+input[type=range]{min-width:0;flex:1;cursor:pointer;accent-color:var(--green);height:44px;margin:0}
+h2+p{margin-top:14px;color:#36574f}
+h3{font-size:16px;color:var(--green);margin:0 0 4px}
+.exchange p+h3,.exchange table+h3{margin-top:22px}
+table{width:100%;font-size:16px;line-height:1.5;margin-top:18px;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+caption,thead th{text-align:inherit;font-size:14px;color:var(--soft)}
+caption{text-align:left}
+td,th{border-bottom:1px solid var(--line);padding:9px 0}
+th:first-child{text-align:left}
+tbody th{font-weight:550}
+td span{display:inline-block;min-width:4.5em;margin-left:8px;padding-right:6px;font-weight:600}
+tbody tr:last-child td span{background:var(--mint);border-radius:5px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+.step+.step{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+.step .review-request{grid-column:1;margin:0;font-size:16px;line-height:1.6;font-weight:500}
+.step .btn{grid-column:2;grid-row:1/3;align-self:center;margin:0;min-height:44px;font-size:14px;padding:10px 14px}
+.step [role=status]{grid-column:1/-1;color:var(--green);font-size:14px}
+.step [role=status]:not(:empty){margin-top:8px}
+@media(max-width:600px){
+  .step{display:block}
+  .step .btn{margin-top:10px}
+  .step [role=status]{display:block}
+  .intro{padding-block:24px}
+  .intro h1{margin:10px 0 13px}
+  .intro .lead{font-size:16px}
+  .intro .btn{margin-top:16px}
+  .intro .note{margin-top:8px}
+  figure{padding:17px}
+  figcaption{font-size:19px}
+  .comparison{margin-top:9px;font-size:15px}
+  .comparison+.comparison{margin-top:14px;padding-top:14px}
+  .rate{font-size:14px;margin-top:5px}
+  .controls{margin-top:5px}
+  table{font-size:15px}
+  td span{display:block;width:fit-content;margin-left:auto}
+}
+@media(max-width:380px){
+  .rate,.controls{font-size:13px}
+  .rate{grid-template-columns:1ch 5.7em minmax(0,1fr) 3.9em}
+  table{font-size:14px}
+}
+@media(forced-colors:active){
+  meter{appearance:auto}
+}

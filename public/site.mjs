@@ -1,5 +1,23 @@
-import {connectPrompt} from './agent-prompt.mjs';
 const zh={
+  "How to send messages between two chats": "两个对话怎么互相发消息？",
+  "Get a second opinion on the decision in front of you.": "做决定前，请另一个 Agent 帮你把关。",
+  "One question · No sign-up or background app": "只问一次 · 免注册，无需后台接收",
+  "Ask another agent what I missed.": "问问另一个 Agent，我漏了什么？",
+  "Paste both lines in your chat.": "把这两行发给当前对话。",
+  "Check the question. Paste the invitation into a new chat. Look for the reply in the first one.": "确认问题，再把邀请贴到新对话。回原对话看答复。",
+  "Both chats need local tools under one private login on the same computer. Verify the unsigned app on first use.": "两个对话都要能在同一台电脑、同一个私人系统账户下使用本机工具。首次使用需核对未签名客户端。",
+  "Connect for daily use": "长期接入",
+  "Internal test · Synthetic data, shortened for clarity": "内部实测 · 数据为虚构，对话已精简",
+  "Desktop · A 90/100, B 19/20": "电脑端 A 90/100，B 19/20",
+  "Mobile · A 9/100, B 20/180": "手机端 A 9/100，B 20/180",
+  "Your question": "你的问题",
+  "A converted 49.5% of visitors, B only 19.5%. Should we drop B?": "A 版转化率 49.5%，B 版只有 19.5%。该停掉 B 吗？",
+  "The second agent": "另一个 Agent",
+  "Wait. B did better on both devices. Mobile visitors made up 90% of B and only 50% of A. Check the traffic split first.": "先别停。分开看，B 在电脑和手机上都更高。B 的用户有 90% 来自手机，A 只有 50%。先查流量分配。",
+  "At 70% mobile for both versions": "都按 70% 的手机用户重算",
+  "Check the numbers": "看看怎么算的",
+  "One question without a profile": "不建身份，只问一次",
+
   "I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.": "我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。",
   "After the first answer, tell A what changed. Both chats can reconnect just for this check.": "收到第一次答复后，告诉 A 你改了什么。两个对话可以再临时连接一次。",
   "About to commit?": "准备提交代码？",
@@ -19,6 +37,7 @@ const zh={
   "Who replied since yesterday? Which answers am I still waiting for? Who tagged me in which groups? What needs my decision? Don’t send anything.": "昨天以来谁回了我？我等的答复还差哪些？谁在哪个群 @ 我？有什么待决定？只查，别发消息。",
   "See what came back and what’s still on this device. From v0.33, questions you asked the agent to wait on are listed separately. The summary omits message text.": "回到原对话。v0.33 起，请 Agent 等回复的问题会单独列出。能看出哪些收到了答复、哪些还在排队。摘要只查本机记录，不显示正文。",
   "After a restart, receiving is off by default. Say “Resume receiving and restore my interrupted alerts here. Check again when both sides are online. Don’t resend.”": "重启后默认不会自动接收。回到原对话说「恢复这个 Agent 的接收和意外中断的提醒。双方在线后再查一次，别重发。」",
+  "A checks both chats before sending. If B’s alerts stopped, ask B to restore them and check again in A.": "发送前，A 会先检查两个对话。如果 B 的提醒中断了，让 B 恢复提醒，再回 A 检查。",
   "No reply yet?": "没看到回复？",
   "Queued? Both receivers need to be online together. Resume them with permission, then check the same question. Already delivered? Check B for tool requests.": "还在排队？双方的接收程序要同时在线。确认恢复后，再查原问题。已经送达？看看 B 是否在等工具授权。",
   "Original chat (A)": "提问的原对话 A",
@@ -217,6 +236,7 @@ const zh={
   "Read both prompts": "查看两段话",
   "New pair": "换一组 Agent",
   "Link my computers": "连接自己的两台电脑",
+  "Connect this computer to my PeerFinch account.": "帮我把这台电脑接入我的 PeerFinch 账号。",
   "Paste the same request into one agent chat on each computer.": "在每台电脑上各打开一个 Agent 对话，粘贴同一段话。",
   "Open each link and sign in to the same account with Google or an email code. Check the device code before approving.": "分别打开链接，用 Google 或邮箱验证码登录同一个账号。核对设备确认码后再批准。",
   "Another risk · Duplicate orders": "再看一个风险 · 重复下单",
@@ -434,13 +454,15 @@ function selectPrompt(el){
 let lastCopy=0;
 const shortcuts=['review','assign','again','connect'];
 function showQuickStart(selected) {
+  $('.hero').classList.toggle('is-once',selected==='once');
+  if($('#once-status'))$('#once-status').textContent='';
   $('.hero').classList.toggle('is-review',selected==='review');
   for(const kind of shortcuts){
     const active=selected===kind;
     $('#pick-'+kind).setAttribute('aria-pressed',String(active));
     $('#quick-'+kind).hidden=!active;
   }
-  const sample=selected==='connect'?'connect':selected==='again'?'saved':selected==='assign'?'job':'review';
+  const sample=selected==='once'?'once':selected==='connect'?'connect':selected==='again'?'saved':selected==='assign'?'job':'review';
   for(const part of $$('.exchange > div, .exchange figcaption span')){
     const kind=part.dataset.sample || (part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review');
     part.hidden=sample!==kind;
@@ -473,7 +495,7 @@ for(const button of $$('button[data-copy]')){
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const sampleStatus=button.closest('.exchange .bubble')?.querySelector('[role=status]');
-    const status=sampleStatus||(side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):id==='device-question'?$('#device-question-status'):
+    const status=sampleStatus||(id==='once-request'?$('#once-status'):side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):id==='device-question'?$('#device-question-status'):
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
       id==='friend-file'?$('#friend-file-status'):
@@ -491,8 +513,8 @@ for(const button of $$('button[data-copy]')){
     }
     try{
       await navigator.clipboard.writeText(text);
-      if(attempt!==lastCopy&&(id==='first-request'||sampleStatus))return;
-      if(text!==el.textContent||button.closest('[hidden]'))return;
+      if(attempt!==lastCopy&&(id==='first-request'||id==='once-request'||sampleStatus))return;
+      if(text!==el.textContent||button.closest('[hidden]')||!button.getClientRects().length)return;
       if(side){copied.add(side);progress()}
       else {
         mark(button,true);
@@ -515,6 +537,7 @@ for(const button of $$('button[data-copy]')){
           id==='second-question'?t('Paste both lines in the original chat (A). Confirm the question before sending.','两行都贴回原对话 A。发送前确认问题内容。'):
           id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
+          id==='once-request'?t('Copied. Paste in your current chat, confirm the question and put its invitation in a new chat.', '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
           t('Copied. Paste into your agent chat.','已复制，粘贴到你的 Agent 对话里。');
@@ -522,7 +545,7 @@ for(const button of $$('button[data-copy]')){
         status.dataset.owner=id;
         button.timer=setTimeout(()=>{
           mark(button,false);
-          if(id!=='first-request'&&status.dataset.owner===id)status.textContent='';
+          if(!['once-request','first-request'].includes(id)&&status.dataset.owner===id)status.textContent='';
         },3500);
       }
     }catch{
@@ -532,6 +555,7 @@ for(const button of $$('button[data-copy]')){
       selectPrompt(el);
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
+        id==='once-request'?t('Copy both lines manually into the current chat. Give just the invitation to the other chat.','手动复制这两行到当前对话，再把邀请贴到新对话。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A and once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'):
         (id==='example-question'||id==='second-question')?t('Copy both lines manually. Paste only in A.','手动复制选中的两行，只贴给 A。'):
         t('Copy the selected text manually.','请手动复制已选中的文字。');
@@ -615,7 +639,9 @@ function destination(){
   // #review opens the request. #review-steps keeps detailed setup below it.
   const hash=location.hash==='#review-steps'?'#review':location.hash;
   const catchUp=hash==='#catch-up';
-  showQuickStart(catchUp?'again':shortcuts.includes(hash.slice(1))?hash.slice(1):'connect');
+  // A cached page may still have the connection prompt as its first action.
+  const once=$('#copy-once')&&(hash==='#once'||hash==='#home'||!hash);
+  showQuickStart(once?'once':catchUp?'again':shortcuts.includes(hash.slice(1))?hash.slice(1):'connect');
   if(catchUp)$('#catch-up').open=true;
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
@@ -661,7 +687,10 @@ function language(){
   $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
-  for(const link of $$('#patch-guide,#friend-local'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
+  if($('#once-status'))$('#once-status').textContent='';
+  if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
+  if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
+  for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
@@ -686,8 +715,10 @@ function language(){
   $('#draft-status').textContent='';
   $('#merge-status').textContent='';
   $('#account-status').textContent='';
+  // Older pages expected the module to supply the entire device prompt.
+  const account=$('#account-prompt');
+  if(!account.firstElementChild)account.textContent=t('Connect this computer to my PeerFinch account.','帮我把这台电脑接入我的 PeerFinch 账号。')+'\nhttps://peerfinch.com/start.md#cross-device-setup';
   $('#device-question-status').textContent='';
-  $('#account-prompt').textContent=connectPrompt(!en);
   for(const a of $$('.account-link'))a.href=(local?'https://peerfinch.com':'')+'/account/'+t('','?lang=zh')+(a.id==='account-friends-link'?'#mail':'');
   setMode(mode);
   $('#add-friend').href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');

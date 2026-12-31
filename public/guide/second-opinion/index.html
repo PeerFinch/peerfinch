@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Should we drop version B? A second AI opinion · PeerFinch</title>
+<meta name="description" content="One AI agent wanted to drop B. A second agent noticed who was visiting. Try the same comparison with synthetic sales data and see how the answer changed the plan.">
+<link rel="canonical" href="https://peerfinch.com/guide/second-opinion/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/second-opinion/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/second-opinion/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/second-opinion/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/guide/second-opinion/">
+<meta property="og:title" content="Should we drop version B?">
+<meta property="og:description" content="One agent saw a low purchase rate. A second spotted a difference in who visited. Explore the numbers from a PeerFinch test with synthetic sales data.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/opinion.css">
+<script type="module" src="/guide/opinion.mjs"></script>
+</head>
+<body id="top">
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="More">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/zh/second-opinion/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro">
+      <div>
+        <p class="eyebrow">INTERNAL TEST · SYNTHETIC SALES</p>
+        <h1>Should we drop <span>version B?</span></h1>
+        <p class="lead">B’s purchase rate was 19.5%, compared with 49.5% for A. One AI agent wanted to drop B. A second agent noticed that 90% of B’s visitors used phones. The first put the decision on hold.</p>
+        <a class="btn" href="/#once">Ask about your own work <span aria-hidden="true">→</span></a>
+        <p class="note">Share one approved question. Get the reply in your original chat.</p>
+      </div>
+      <figure>
+        <figcaption>Purchase rates</figcaption>
+        <div class="comparison">
+          <p>Original traffic</p>
+          <p class="rate"><b>A</b> <span>50% mobile</span> <meter aria-hidden="true" max="100" value="49.5"></meter> <strong>49.5%</strong></p>
+          <p class="rate"><b>B</b> <span>90% mobile</span> <meter aria-hidden="true" max="100" value="19.5"></meter> <strong>19.5%</strong></p>
+        </div>
+        <div class="comparison" role="status" aria-atomic="true">
+          <p>Estimated with the same mix</p>
+          <p class="rate"><b>A</b> <span><span class="share">70%</span> mobile</span> <meter aria-hidden="true" max="100" value="33.3"></meter> <strong>33.3%</strong></p>
+          <p class="rate"><b>B</b> <span><span class="share">70%</span> mobile</span> <meter aria-hidden="true" max="100" value="36.3"></meter> <strong>36.3%</strong></p>
+        </div>
+        <div class="controls" hidden>
+          <label for="mix">Mobile share for both</label>
+          <button type="button">Reset to 70%</button>
+          <div class="scale">
+            <span aria-hidden="true">0%</span>
+            <input type="range" id="mix" min="0" max="100" value="70">
+            <span aria-hidden="true">100%</span>
+          </div>
+        </div>
+        <p class="note">Only 20 desktop visitors saw B. It’s too early to call a winner.</p>
+      </figure>
+    </header>
+
+    <section>
+      <div>
+        <h2>One question, two chats</h2>
+        <p>We approved the question and pasted one private PeerFinch invitation into a second chat. That agent saw only the question. Its answer came back to the first chat.</p>
+        <p class="note">Paraphrased from two live AI chats in our internal test. The sales figures are synthetic.</p>
+      </div>
+      <div class="exchange">
+        <h3>First agent</h3>
+        <p>I’m leaning toward dropping B. Given these purchase counts, what should we check before we decide?</p>
+        <table>
+          <caption>Buyers / visitors and purchase rate</caption>
+          <thead><tr><th scope="col">Device</th><th scope="col">Version A</th><th scope="col">Version B</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Desktop</th><td>90 / 100 <span>90.0%</span></td><td>19 / 20 <span>95.0%</span></td></tr>
+            <tr><th scope="row">Mobile</th><td>9 / 100 <span>9.0%</span></td><td>20 / 180 <span>11.1%</span></td></tr>
+            <tr><th scope="row">Overall</th><td>99 / 200 <span>49.5%</span></td><td>39 / 200 <span>19.5%</span></td></tr>
+          </tbody>
+        </table>
+        <h3>Second agent</h3>
+        <p>Mobile visitors bought less often on both versions. They made up 90% of B’s visitors and only 50% of A’s. Try randomly assigning visitors to A or B separately on desktop and mobile.</p>
+        <h3>Back in the first chat</h3>
+        <p><strong>Hold off on dropping B.</strong> Check the traffic split and how we counted purchases. Then run a randomized test within each device group. B had just 20 desktop visitors, so we need more data.</p>
+        <details>
+          <summary>How the estimates work</summary>
+          <p>Of 400 visitors, 280 used mobile. That’s why the chart starts at 70% mobile. For A, weighting the observed rates gives 70% × 9% + 30% × 90% = 33.3%.</p>
+          <p>The chart changes only the mix of visitors. B’s observed rate was higher within each device group. These counts alone can’t tell us whether B caused more purchases.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="tomorrow" data-copied="Copied both lines." data-manual="Select both lines and copy them manually.">
+      <div>
+        <h2>Revisit this decision tomorrow</h2>
+        <p>After the reply, you can save the decision. Bring fresh visitor and buyer counts by device to recheck the traffic split. PeerFinch won’t send a reminder.</p>
+        <p class="note">Use the same computer, private OS login and project folder you chose. Access lasts 7 days. The decision stays on this computer in plain text until you delete it.</p>
+      </div>
+      <div>
+        <div class="step">
+          <h3>Today · Original chat (A)</h3>
+          <p id="save-decision" class="review-request">Save this decision for tomorrow. Let me confirm the text and folder first.
+<a href="https://peerfinch.com/decision.md">https://peerfinch.com/decision.md</a></p>
+          <button type="button" class="btn light" data-copy="save-decision" aria-describedby="save-status" hidden>Copy for chat A</button>
+          <span id="save-status" role="status"></span>
+        </div>
+        <div class="step">
+          <h3>Tomorrow · New chat, same folder</h3>
+          <p id="find-decision" class="review-request">Find our last decision. Ask me for the new data, then compare.
+<a href="https://peerfinch.com/decision.md">https://peerfinch.com/decision.md</a></p>
+          <button type="button" class="btn light" data-copy="find-decision" aria-describedby="find-status" hidden>Copy for the new chat</button>
+          <span id="find-status" role="status"></span>
+        </div>
+        <details>
+          <summary>No new data? Try a second example</summary>
+          <p>In this independent synthetic batch, 90/100 desktop visitors bought on A and 94/100 on B. On mobile, 9/100 bought on A and 6/100 on B.</p>
+          <p>Overall, A had a 49.5% purchase rate and B had 50%. Using day one’s 70% mobile share gives estimates of 33.3% for A and 32.4% for B. The sample is too small to call a winner.</p>
+        </details>
+      </div>
+    </section>
+
+    <section>
+      <h2>Before you ask</h2>
+      <div>
+        <p>Use two trusted chats with local tools on the same computer under the same private OS login. You don’t need a profile or a background receiver. If you approve installing PeerFinch’s unsigned command-line tool, have the agent verify the download checksum before running it.</p>
+        <p>Keep prompts and invitations private. You don’t need to copy your full conversation. Both models see the shared text. Access to the original question and reply expires after 24 hours. The local plain-text record stays until you delete it.</p>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/">PeerFinch</a>
+  <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+</footer>
+</body>
+</html>

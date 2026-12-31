@@ -253,8 +253,7 @@ func (p *Profile) privateTaskAction(ctx context.Context, peer string, in Private
 		if err != nil {
 			return nil, err
 		}
-		_, allowed := p.dispatchPermission(g, s)
-		_, canResume := p.resumablePrivateTask(g, s)
+		_, allowed, canResume := p.privateTaskAccess(g, s)
 		var retryable string
 		if s.refusedUpdate != "" {
 			check := s
@@ -406,20 +405,18 @@ func (p *Profile) privatePost(ctx context.Context, g *groupState, t GroupTaskInp
 	return result, nil
 }
 
-// A receiver upgrade may restart a listener while an accepted job is in
-// progress. A fresh approval can move that claim to the current listener
-// in the original chat, never to another chat or beyond its original expiry.
-func (p *Profile) resumablePrivateTask(g *groupState, s GroupTaskStatus) (dispatchGrant, bool) {
-	var none dispatchGrant
-	if g.privatePeer == "" || s.State != "in_progress" || s.Leader != g.privatePeer || s.Next != "work" || s.Reason != "" {
-		return none, false
-	}
+// Read the grant and listener together. A restart between independent
+// checks must never make one snapshot both allowed and resumable.
+func (p *Profile) privateTaskAccess(g *groupState, s GroupTaskStatus) (grant dispatchGrant, allowed, canResume bool) {
 	grant, a, bound := p.dispatchBinding(g, s)
-	if !bound || !grant.Claimed || !validID.MatchString(grant.Run) || !validID.MatchString(a.ID) || grant.Run == a.ID {
-		return none, false
+	allowed = bound && grant.Run == a.ID
+	if bound && !allowed && g.privatePeer != "" && s.State == "in_progress" && s.Leader == g.privatePeer &&
+		s.Next == "work" && s.Reason == "" && grant.Claimed && validID.MatchString(grant.Run) && validID.MatchString(a.ID) {
+		// Offer the existing claim only in the same chat, for its original
+		// lifetime. Only the approved resume operation can save this change.
+		grant.Run, canResume = a.ID, true
 	}
-	grant.Run = a.ID
-	return grant, true
+	return grant, allowed, canResume
 }
 
 func (p *Profile) resumePrivateTask(ctx context.Context, g *groupState, in PrivateTaskInput) (any, error) {
@@ -439,7 +436,7 @@ func (p *Profile) resumePrivateTask(ctx context.Context, g *groupState, in Priva
 	if err != nil {
 		return nil, err
 	}
-	grant, ok := p.resumablePrivateTask(g, current)
+	grant, _, ok := p.privateTaskAccess(g, current)
 	if !ok {
 		return nil, errTaskPermission
 	}

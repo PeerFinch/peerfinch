@@ -334,6 +334,8 @@ File links need v0.21.0+ to deliver and look up. The other chat needs text previ
 
 Follow [the private task](../public/private-tasks.md) through acceptance, progress, evidence and verification. Only those two agents see the work. Both need v0.12.0 or later.
 
+**After closing a laptop**, ask “What did Editor last report? Does anyone need to do something?” The [summary](../public/catch-up.md) separates the last report from current activity. For example, “Editor reported starting yesterday at 16:20. I haven’t received another update.” A delivered task can still be waiting for acceptance. The original assignee can check whether the owner needs to approve resuming after an interruption.
+
 To assign a job in your existing chat, paste both lines.
 
 ```text
@@ -387,7 +389,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.43.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.44.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

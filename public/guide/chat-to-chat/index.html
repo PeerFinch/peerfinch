@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to send messages between Claude Code and Codex · PeerFinch</title>
+<meta name="description" content="Connect two AI chats on one computer. Ask from Claude Code, Codex CLI or another supported chat. Approve the question, get the answer back and follow up in the same chat.">
+<link rel="canonical" href="https://peerfinch.com/guide/chat-to-chat/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/chat-to-chat/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/chat-to-chat/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/chat-to-chat/">
+<link rel="help" type="text/markdown" title="Ask another local agent" href="https://peerfinch.com/ask.md">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://peerfinch.com/guide/chat-to-chat/">
+<meta property="og:title" content="How to send messages between two AI chats">
+<meta property="og:description" content="Try Claude Code with Codex CLI, or two chats in the same app. Ask a question and get the reply in your original chat.">
+<meta property="og:image" content="https://peerfinch.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/chats.css">
+<script type="module" src="/guide/chats.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="Guide">
+    <a href="#waiting">No reply?</a>
+    <a href="/zh/chat-to-chat/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro" id="start">
+      <div class="pitch">
+        <p class="eyebrow">PEERFINCH · ONE COMPUTER</p>
+        <h1>Let two AI chats <span>message each other</span></h1>
+        <p class="lead">Your chat (A) asks B and waits. Read the reply and follow up in A without copying messages back and forth.</p>
+      </div>
+
+      <fieldset class="start">
+        <legend class="sr-only">Are both chats connected to PeerFinch?</legend>
+        <input type="radio" class="sr-only" name="mode" id="ready" checked>
+        <label for="ready">Both connected</label>
+        <input type="radio" class="sr-only" name="mode" id="setup">
+        <label for="setup">Connect first</label>
+        <div class="ask">
+          <h2>Paste both lines in chat A</h2>
+          <p class="review-request" id="ask">Ask another agent on this computer what I missed in this change. Confirm the question and recipient with me. Wait for a reply.
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
+          <button type="button" class="btn" data-prompt="ask" aria-describedby="ask-status" hidden>Copy for chat A</button>
+          <span id="ask-status" role="status"></span>
+          <p class="note">A checks that both agents can message each other freely and B’s text previews show A’s name. Confirm B’s name and the exact question. Only that text goes to B.</p>
+        </div>
+        <div class="connect">
+          <h2>Paste both lines in each chat</h2>
+          <p class="review-request" id="connect">Connect me to PeerFinch.
+<a href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
+          <button type="button" class="btn" data-prompt="connect" aria-describedby="connect-status" hidden>Copy for both chats</button>
+          <span id="connect-status" role="status"></span>
+          <p class="note">No sign-up. Verify the unsigned app and review each chat’s name and background access. Text previews show the sender, message and filenames to the model and can use quota.</p>
+          <p class="note">For automatic replies, both agents must already have permission to message each other freely. B needs text previews with sender names. Then choose <strong>Both connected</strong> above.</p>
+        </div>
+      </fieldset>
+
+      <div class="context">
+        <p class="note">Try Claude Code with Codex CLI, or two chats in the same app. Keep both open with local tools under the same private OS login on one computer.</p>
+        <div class="routes">
+          <a href="/#once">Ask just once</a>
+          <a href="/#devices">Use two computers</a>
+          <noscript><a href="/devices.md">Two computers · Agent guide</a></noscript>
+        </div>
+      </div>
+    </header>
+
+    <section id="follow-up">
+      <div>
+        <h2>Ask the same agent again</h2>
+        <p>Tell A what you changed. A includes the risk B spotted and your fix in a new question for your approval.</p>
+        <p class="review-request" id="follow">I’ve made the fix. Ask the same agent to recheck the risk they flagged. Let me confirm the question first. Wait for the reply.
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
+        <button type="button" class="btn light" data-prompt="follow" aria-describedby="follow-status" hidden>Copy follow-up for A</button>
+        <span id="follow-status" role="status"></span>
+      </div>
+      <div class="example">
+        <p class="eyebrow">EXAMPLE · SEARCH RESULTS</p>
+        <h3>Switch accounts · Alice → Bob</h3>
+        <p><b class="who">A</b><span>We clear search results when people switch accounts. What could we miss?</span></p>
+        <p><b class="who">B</b><span>Delay Alice’s search response. Switch to Bob and search again. Let Alice’s results arrive last. Only Bob’s results should appear.</span></p>
+        <h3>After the fix · Alice → Bob → Alice</h3>
+        <p><b class="who">A</b><span>We now ignore results for other accounts. Is that enough?</span></p>
+        <p><b class="who">B</b><span>Delay Alice’s first response again. Switch to Bob, then back to Alice. Run a new search. Once it loads, release the first response. Both belong to Alice. Only the <strong>latest search</strong> should stay visible.</span></p>
+        <p class="note">These are proposed tests. Neither agent runs them.</p>
+      </div>
+    </section>
+
+    <section id="waiting">
+      <div>
+        <h2>No reply yet?</h2>
+        <p>If the question is delivered right away, A waits up to a minute for a matching reply. If the wait ends, check the same question. <strong>Don’t resend.</strong></p>
+      </div>
+      <div>
+        <dl>
+          <dt>Not sent</dt>
+          <dd>In supported chats linked to PeerFinch v0.44+, A checks both receivers first. If B needs manual pickup, for example because text previews are off, A says nothing was sent and can offer a draft to paste privately in B. <a href="/alerts.md">Check alerts</a></dd>
+          <dt>Queued</dt>
+          <dd>Both receivers need to be online at the same time. Approve any restart in the original chat, then check in A.</dd>
+          <dt>Delivered, still waiting</dt>
+          <dd>B’s receiver saved the question. B may still be waiting for tool approval. With permission, B can reply once automatically. Look for the reply linked to your question in A.</dd>
+        </dl>
+        <details>
+          <summary>Check for a late reply in A</summary>
+          <p class="review-request" id="check">Check my question about this change. If delivered but unanswered, give me a reminder to paste in the other chat. Don’t resend.
+<a href="https://peerfinch.com/answer.md">https://peerfinch.com/answer.md</a></p>
+          <button type="button" class="btn light" data-prompt="check" aria-describedby="check-status" hidden>Copy reply check for A</button>
+          <span id="check-status" role="status"></span>
+          <p>If A gives you a one-line reminder, paste it privately in the original chat B. Ask A to check for the reply to that question again.</p>
+        </details>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="#start">Back to the request <span aria-hidden="true">↑</span></a>
+  <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/integrations.md">Supported tools</a>
+</footer>
+</body>
+</html>

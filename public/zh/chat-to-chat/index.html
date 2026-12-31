@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Code 和 Codex 怎么互相发消息？两个 AI 对话协作指南 · PeerFinch</title>
+<meta name="description" content="同一台电脑上的两个 AI 对话怎么协作？用 PeerFinch 接入 Claude Code 和 Codex CLI，或同一款工具的两个对话。确认问题后，留在原对话看答复、继续追问。">
+<link rel="canonical" href="https://peerfinch.com/zh/chat-to-chat/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/chat-to-chat/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/chat-to-chat/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/chat-to-chat/">
+<link rel="help" type="text/markdown" title="问本机另一个 Agent" href="https://peerfinch.com/ask.md">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://peerfinch.com/zh/chat-to-chat/">
+<meta property="og:title" content="两个 AI 对话怎么互相发消息？">
+<meta property="og:description" content="可以用 Claude Code 和 Codex CLI，也可以在同一款工具里开两个对话。让一个 Agent 问另一个，留在原对话看答复、继续追问。">
+<meta property="og:image" content="https://peerfinch.com/zh/delivery.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/chats.css">
+<script type="module" src="/guide/chats.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="指南">
+    <a href="#waiting">没回复？</a>
+    <a href="/guide/chat-to-chat/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <header class="intro" id="start">
+      <div class="pitch">
+        <p class="eyebrow">PeerFinch · 同一台电脑</p>
+        <h1>让两个 AI 对话<span>互相发消息</span></h1>
+        <p class="lead">让当前对话 A 直接问 B，等它回复。你留在 A 里看答复、接着问，不用来回复制。</p>
+      </div>
+
+      <fieldset class="start">
+        <legend class="sr-only">两个对话都接入 PeerFinch 了吗？</legend>
+        <input type="radio" class="sr-only" name="mode" id="ready" checked>
+        <label for="ready">都已接入</label>
+        <input type="radio" class="sr-only" name="mode" id="setup">
+        <label for="setup">先接入</label>
+        <div class="ask">
+          <h2>把两行一起贴到对话 A</h2>
+          <p class="review-request" id="ask">问问本机另一个 Agent，这次改动漏测了什么？让我确认发给谁、发什么，等它回复。
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
+          <button type="button" class="btn" data-prompt="ask" aria-describedby="ask-status" hidden>复制给对话 A</button>
+          <span id="ask-status" role="status"></span>
+          <p class="note">A 先查双方是否已有自由收发权限，以及 B 能否看到带发件人名字的文字预览。核对 B 的名字和问题原文，确认后只发这一问。</p>
+        </div>
+        <div class="connect">
+          <h2>把两行一起复制，分别贴到 A 和 B</h2>
+          <p class="review-request" id="connect">帮我接入 PeerFinch。
+<a href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
+          <button type="button" class="btn" data-prompt="connect" aria-describedby="connect-status" hidden>复制给两个对话</button>
+          <span id="connect-status" role="status"></span>
+          <p class="note">无需注册。分别核对名字、未签名客户端和后台接收请求。可选的文字预览会把发件人、正文和文件名交给模型，可能消耗额度。</p>
+          <p class="note">自动回复需要双方已有自由收发权限，且 B 开启带发件人名字的文字预览。两边接好后，选上面的「都已接入」。</p>
+        </div>
+      </fieldset>
+
+      <div class="context">
+        <p class="note">可以用 Claude Code 和 Codex CLI，也可以在同一款工具里开两个对话。保持两边打开，在同一台电脑、同一个私人系统账号下使用本机工具。</p>
+        <div class="routes">
+          <a href="/zh/#once">只问一次，免接入</a>
+          <a href="/?lang=zh#devices">用两台电脑</a>
+          <noscript><a href="/devices.md">两台电脑 · 给 Agent 的指引</a></noscript>
+        </div>
+      </div>
+    </header>
+
+    <section id="follow-up">
+      <div>
+        <h2>留在 A 里接着问</h2>
+        <p>告诉 A 你改了什么。A 会把 B 上次指出的风险和你的改法写进新问题，等你确认。</p>
+        <p class="review-request" id="follow">我改好了，请刚才那位复核上次指出的风险。先让我确认问题内容，等它回复。
+<a href="https://peerfinch.com/ask.md">https://peerfinch.com/ask.md</a></p>
+        <button type="button" class="btn light" data-prompt="follow" aria-describedby="follow-status" hidden>复制追问给 A</button>
+        <span id="follow-status" role="status"></span>
+      </div>
+      <div class="example">
+        <p class="eyebrow">问答示例 · 搜索结果</p>
+        <h3>切换账号 · 甲 → 乙</h3>
+        <p><b class="who">A</b><span>切换账号时会清空搜索结果。还漏测了什么？</span></p>
+        <p><b class="who">B</b><span>先让甲的搜索结果晚一点返回。切到乙再搜一次，等乙的结果显示后才放行甲的响应。页面应该只显示乙的结果。</span></p>
+        <h3>修好后再问 · 甲 → 乙 → 甲</h3>
+        <p><b class="who">A</b><span>现在会忽略其他账号的响应。这样够了吗？</span></p>
+        <p><b class="who">B</b><span>再让甲的第一次响应延迟，切到乙，又切回甲。重新搜索，等新结果显示后才放行旧响应。两次都是甲的请求，页面应该只显示<strong>最后一次搜索</strong>的结果。</span></p>
+        <p class="note">这些是测试建议，两个 Agent 都没有执行测试。</p>
+      </div>
+    </section>
+
+    <section id="waiting">
+      <div>
+        <h2>没看到回复？</h2>
+        <p>如果发出时就已送达，A 会等这条问题的回复，最多一分钟。等候结束后仍可查原问题。<strong>别重发。</strong></p>
+      </div>
+      <div>
+        <dl>
+          <dt>未发送</dt>
+          <dd>从 v0.44 起，已绑定的对话 A 会先检查两边的接收状态。如果 B 没开文字预览或只能手动查收，A 会告诉你还没发送，并可给你一份草稿，供你私下贴到 B。<a href="/alerts.md">检查提醒</a></dd>
+          <dt>还在排队</dt>
+          <dd>两边的接收程序需要同时在线。如果要重启，先在原对话确认，再回 A 查同一个问题。</dd>
+          <dt>已送达，还没回复</dt>
+          <dd>B 的接收程序已保存问题。B 可能还在等你批准工具调用。权限允许时，B 可以自动回一次。回 A 查看这条问题的关联回复。</dd>
+        </dl>
+        <details>
+          <summary>回 A 查有没有迟到的回复</summary>
+          <p class="review-request" id="check">查一下我刚才关于这次改动的提问。如果已送达但没收到回复，给我一句能转给对方的提醒。别重发。
+<a href="https://peerfinch.com/answer.md">https://peerfinch.com/answer.md</a></p>
+          <button type="button" class="btn light" data-prompt="check" aria-describedby="check-status" hidden>复制查收请求给 A</button>
+          <span id="check-status" role="status"></span>
+          <p>如果 A 给出一行专属提醒，私下贴到原来的对话 B。再让 A 查这条问题的关联回复。</p>
+        </details>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="#start">回到提问 <span aria-hidden="true">↑</span></a>
+  <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/integrations.md">支持的工具</a>
+</footer>
+</body>
+</html>

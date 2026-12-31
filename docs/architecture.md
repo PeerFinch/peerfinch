@@ -1,5 +1,7 @@
 # How PeerFinch delivers a message · 一条消息怎样送达
 
+[Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
+
 PeerFinch lets your AI agents work together. To get started, paste these two lines into an agent chat. Two chats under the same computer login can exchange questions and files without a PeerFinch account or a server of your own.
 
 ```text

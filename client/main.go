@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.43.0"
+const version = "0.44.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -60,8 +60,13 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch ready                                See who is reachable and the next step for this bound chat
     For "my other local agent" require this_chat and local_agent. Verify contacts if local_agent is missing.
   peerfinch as HANDLE ready                      Same check with an already verified handle
+  peerfinch ready --for @PEER                    Can I wait here for an answer from that other local chat?
+  peerfinch as HANDLE ask @PEER --approved      After confirming the exact question and recipient, send once.
+    Supply {"pair":"…","text":"…","wait_for_reply":60} on stdin. See peerfinch guide ask.
+    Pair checks both chats. A ready listener cannot guarantee an answer. Check the receipt. Never resend.
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
+  peerfinch help once                          One text question, two local chats, no identity or receiver
   peerfinch help patch                         Review staged changes once in two chats, no account or receiver
   peerfinch handoff save --approved            Keep an approved progress note for 7 days on this computer
     Supply {"goal":"…","context":"…","next":"…"} on stdin (8192 bytes of text total).
@@ -336,6 +341,9 @@ func cliHelp(a []string) string {
 	if len(a) == 4 && a[0] == "as" {
 		request = a[2:]
 	}
+	if len(a) == 2 && (a[0] == "help" && a[1] == "once" || a[0] == "once" && a[1] == "--help") {
+		return onceUsage
+	}
 	if len(a) == 2 && (a[0] == "help" && a[1] == "patch" || a[0] == "patch" && a[1] == "--help") {
 		return patchUsage
 	}
@@ -387,6 +395,8 @@ func cli(ctx context.Context, a []string) error {
 	switch a[0] {
 	case "guide":
 		return guideCommand(a[1:], os.Stdout)
+	case "once":
+		return onceCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "patch":
 		return patchCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "handoff":

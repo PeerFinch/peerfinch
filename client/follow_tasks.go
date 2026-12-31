@@ -14,6 +14,7 @@ import (
 // task listing: even its reason or the participant's role can be free text.
 type followTask struct {
 	ClarificationReply *clarificationReply `json:"clarification_reply,omitempty"`
+	LastReport         *followTaskReport   `json:"last_report,omitempty"`
 
 	Kind      string `json:"kind"`
 	Role      string `json:"role"`
@@ -183,6 +184,14 @@ func (p *Profile) followWork(ctx context.Context, peer string, v *followResult, 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if v != nil && slices.ContainsFunc(rows, func(r followTask) bool {
+		return r.Updated >= v.Since && (r.LastReport != nil || r.State == "accepted" || r.State == "in_progress")
+	}) {
+		v.Source += followTaskReportNotice
+		if slices.ContainsFunc(rows, func(r followTask) bool { return r.Updated >= v.Since && r.Next == "ask_owner_to_resume" }) {
+			v.Source += followTaskResumeNotice
+		}
+	}
 	return rows, nil
 }
 
@@ -234,7 +243,7 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 			checkedRoster = true
 		}
 	}
-	posts := uniqueGroupPosts(events)
+	posts, repeated := firstGroupPosts(events)
 	// Partition before reducing. A busy channel should not cost one complete
 	// replay of all unrelated posts for every assignment.
 	threads := make(map[string][]groupEvent)
@@ -300,12 +309,24 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 		// g is a local copy. The ordinary task reducer keeps its authorization,
 		// sequence and retry rules, but never resolves a participant's alias here.
 		approval := false
+		var reports map[string]followTaskReport
+		if row.Role == "leader" && h.Task.Op == "assign" {
+			reports = make(map[string]followTaskReport)
+		}
 		g.taskProjection = func(e groupEvent) (GroupMessage, error) {
 			if err := ctx.Err(); err != nil {
 				return GroupMessage{}, err
 			}
+			// Private status rejects ambiguous originals. Ordinary group
+			// history can keep a repeated post, but cannot attest its time.
+			if repeated[e.postID()] {
+				if g.privatePeer != "" {
+					return GroupMessage{}, errFollowTask
+				}
+				reports = nil
+			}
 			row.Updated = max(row.Updated, e.At)
-			msg, err := p.followTaskMessage(&g, e)
+			msg, err := p.projectTaskMessage(&g, e, nil, reports)
 			// The shared envelope also has observer copies. Only an outgoing
 			// copy to the counterpart (or an assigned coauthor) is relevant.
 			for _, d := range msg.Deliveries {
@@ -328,8 +349,11 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 			row.Updated = max(row.Updated, s.UpdatedAt)
 		}
 		if row.followStatus(s) {
+			row.LastReport = lastTaskReport(s, reports)
 			if approval && s.ManualRetry == "" && row.Next != "wait_for_missing_updates" {
 				row.Next = "review_approval"
+			} else if row.Role == "assignee" && (row.Next == "check_launch" || row.Next == "report_progress_or_result") {
+				row.Next = p.followDispatchNext(&g, s, row.Next)
 			}
 			rows = append(rows, row)
 		}
@@ -372,6 +396,10 @@ func (p *Profile) followTaskMessage(g *groupState, e groupEvent) (GroupMessage, 
 // A task detail keeps the names, route and exact pending state. The
 // read-only follow-up projection deliberately excludes those fields.
 func (p *Profile) originalTaskMessage(g *groupState, e groupEvent, detail *aliasBook) (GroupMessage, error) {
+	return p.projectTaskMessage(g, e, detail, nil)
+}
+
+func (p *Profile) projectTaskMessage(g *groupState, e groupEvent, detail *aliasBook, reports map[string]followTaskReport) (GroupMessage, error) {
 	h := e.Header
 	var row GroupMessage
 	if e.At <= 0 || e.Historical || !validID.MatchString(h.Nonce) {
@@ -391,6 +419,11 @@ func (p *Profile) originalTaskMessage(g *groupState, e groupEvent, detail *alias
 		mail, ok := p.verifiedMail("inbox", e.InboxID)
 		if !ok || mail.State != "received" || mail.ReceivedAt != e.At || len(e.Deliveries) > 0 || !match(mail, e.Author, p.self.Name, e.Pin) {
 			return row, errFollowTask
+		}
+		if reports != nil && h.Task != nil && dispatchReply(h.Task.Op) {
+			// Capture both clocks from this exact verified copy. Created on
+			// GroupMessage is the local event time, not the sender's clock.
+			reports[e.InboxID] = followTaskReport{Op: h.Task.Op, SentAt: max(0, mail.Message.Created), ReceivedAt: mail.ReceivedAt}
 		}
 	} else {
 		if e.Author != p.self.Name || e.Pin != hash(p.card().Key) {

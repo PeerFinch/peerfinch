@@ -90,7 +90,6 @@ func (p *Profile) smallDirectRecord(folder, id, peer, pin string) (Entry, bool) 
 }
 
 func (p *Profile) queueFollowQuestion(ctx context.Context, in SendInput) (Entry, error) {
-	peer := strings.TrimPrefix(in.To, "@")
 	id := string(in.FollowUpTo)
 	if !validID.MatchString(id) || strings.HasPrefix(in.Text, groupPrefix) {
 		return Entry{}, errFollowQuestion
@@ -100,8 +99,16 @@ func (p *Profile) queueFollowQuestion(ctx context.Context, in SendInput) (Entry,
 		return Entry{}, err
 	}
 	defer unlock()
+	return p.queueFollowLocked(ctx, in, "")
+}
+
+// Caller holds the regular reply locks. A ready question additionally pins
+// the identity that the asking chat had confirmed before waiting for input.
+func (p *Profile) queueFollowLocked(ctx context.Context, in SendInput, expected string) (Entry, error) {
+	peer := strings.TrimPrefix(in.To, "@")
+	id := string(in.FollowUpTo)
 	pin, err := p.receivedPin(peer)
-	if err != nil {
+	if err != nil || expected != "" && expected != pin {
 		return Entry{}, errFollowQuestion
 	}
 	if fi, err := os.Lstat(filepath.Join(p.path, "sent")); err != nil || !fi.IsDir() {

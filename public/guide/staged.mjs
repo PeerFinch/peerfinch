@@ -21,6 +21,9 @@ for (const panel of panels) panel.addEventListener('toggle', () => {
   if (lastCopy && !unchanged(lastCopy)) clearCopy();
 });
 window.addEventListener('pagehide', clearCopy);
+// Switching between a single question and ongoing setup also changes who
+// should receive the copied lines. Discard delayed clipboard responses.
+if (document.getElementById('copy-once')) window.addEventListener('hashchange', clearCopy);
 for (const button of document.querySelectorAll('button[data-prompt]')) {
   const prompt = document.getElementById(button.dataset.prompt);
   const status = document.getElementById(button.getAttribute('aria-describedby'));
@@ -31,7 +34,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
     clearCopy();
     const attempt = {status, open: panels.map(panel => panel.open)};
     lastCopy = attempt;
-    const current = () => attempt === lastCopy && unchanged(attempt);
+    const current = () => attempt === lastCopy && unchanged(attempt) && button.getClientRects().length > 0;
     try {
       await navigator.clipboard.writeText(text);
       if (!current()) return;
@@ -46,6 +49,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : prompt.id === 'ask-patch-save' ? (zh?'已复制。贴回核对结果的原对话 A。':'Copied. Paste in the chat that checked the result.')
         : prompt.id === 'ask-patch-resume' ? (zh?'已复制。贴到原文件夹里的新对话。':'Copied. Paste in a new chat in the same folder.')
         : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
+        : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'
         : zh && prompt.id === 'ask-connect' ? '已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'
         : zh && prompt.id === 'ask-review-repeat' ? '贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'
         : zh && prompt.id === 'ask-first' ? '接入后只贴给 A。需要时补一句改了什么。'
@@ -58,7 +62,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       const selection = getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
+      status.textContent = zh && prompt.id === 'once-request' ? '手动复制这两行到当前对话，再把邀请贴到新对话。'
+        : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
         : ['ask-patch-nearby','ask-patch-compare','ask-patch-save'].includes(prompt.id) ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')
         : prompt.id === 'ask-patch-resume' ? (zh?'手动复制选中的两行，贴到原文件夹里的新对话。':'Copy the two selected lines manually for a new chat in the same folder.')
         : zh && (['ask-first','ask-second','ask-review-repeat'].includes(prompt.id)) ? '手动复制选中的两行，只贴给 A。'
