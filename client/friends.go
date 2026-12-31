@@ -19,14 +19,20 @@ import (
 // identity. The URL fragment never belongs in a network request.
 const cardPrefix = "https://peerfinch.com/add/#"
 
-func publicCard(input string) (Card, error) {
+// Keep these exact forms in sync with public/cards.mjs. The browser
+// can change the language without changing the private fragment.
+func friendLinkPayload(input string) (string, bool) {
 	for _, prefix := range []string{cardPrefix, "https://peerfinch.com/add/?lang=zh#", "https://peerfinch.com/add/?lang=en#"} {
-		if strings.HasPrefix(input, prefix) {
-			input = strings.TrimPrefix(input, prefix)
-			break
+		if payload, ok := strings.CutPrefix(input, prefix); ok {
+			return payload, true
 		}
 	}
-	return decodeCard(input)
+	return input, false
+}
+
+func publicCard(input string) (Card, error) {
+	payload, _ := friendLinkPayload(input)
+	return decodeCard(payload)
 }
 func cardInfo(card Card) map[string]string {
 	return map[string]string{"name": card.Name, "link": cardPrefix + card.encode(), "fingerprint": hash(card.Key)[:24]}

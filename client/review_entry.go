@@ -126,34 +126,7 @@ func (e *reviewEnrollment) commit(ctx context.Context, p *Profile, a ownerAccoun
 	if !e.staged {
 		return p.followIdentity()
 	}
-	// Publishing is ordered. A saved invitation must never point at a
-	// missing or unbound new profile. Never replace a pre-existing path.
-	path := memberPath(p.owner, p.self.Name)
-	if _, err := os.Lstat(path); !os.IsNotExist(err) {
-		return errNameTaken
-	}
-	if err := os.Rename(p.path, path); err != nil {
-		return err
-	}
-	stage := p.path
-	p.path = path
-	// Register the new chat pointer first. A process killed before the
-	// account commit can leave an unverifiable pointer, never an invisible
-	// extra member that would silently be duplicated by --create-if-missing.
-	err := e.target.saveIdentity(p)
-	if err == nil {
-		err = a.save(p.owner)
-		if id := e.target.digest(); err != nil && id != "" {
-			pointer := filepath.Join(p.owner, ".chat-"+id+identitySuffix+".json")
-			if value, readErr := readChatOwner(pointer); readErr == nil && value == (chatOwner{p.self.Name, hash(p.card().Key)}) {
-				_ = os.Remove(pointer)
-			}
-		}
-	}
-	if err != nil {
-		if moveErr := os.Rename(path, stage); moveErr != nil {
-			return fmt.Errorf("could not register @%s. Inspect this new identity before retrying: %w", p.self.Name, err)
-		}
+	if err := e.target.publishIdentity(p, a); err != nil {
 		return err
 	}
 	e.published = true

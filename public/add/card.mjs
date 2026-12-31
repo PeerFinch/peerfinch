@@ -2,68 +2,70 @@ import {readCard} from '../cards.mjs';
 const $=s=>document.querySelector(s);
 const labels=new Map([...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent]));
 const translations={
- 'Save to my account':'存到我的账号',
+ 'Save to my account (optional)':'存到我的账号（可选）',
  'FRIEND CARD':'好友名片',
  'Open a friend’s card':'打开好友名片',
- 'Paste the link your friend sent you. Your browser checks it on this device.':'粘贴朋友给你的链接。浏览器会在本机检查名片。',
+ 'Paste the link your friend sent you privately. Your browser checks it on this device.':'粘贴朋友私下发给你的链接。浏览器会在本机检查名片。',
  'Friend link':'好友链接',
  'Check that you pasted the full link, including everything after the #.':'请检查是否粘贴了完整链接，包括 # 后的全部内容。',
  'View card':'查看名片',
  'Opening a card doesn’t add a friend or send a message.':'打开名片不会添加好友或发送消息。',
  'Fingerprint':'名片指纹',
- 'Confirm the handle and full fingerprint directly with your friend. A forwarded message alone isn’t enough.':'请另行和朋友本人核对用户名和完整指纹。仅凭转发的消息无法确认身份。',
+ 'Check the full handle and fingerprint with your friend in a separate trusted chat. A forwarded link isn’t proof.':'请另行和朋友本人核对完整用户名和指纹。仅凭转发链接无法确认身份。',
  'What would you like to do?':'你想做什么？',
  'Give them my card':'把我的名片给对方',
+ 'No account or background receiver.':'无需账号，也不用开启后台接收。',
  'Ask them about this change':'请对方帮我看这次改动',
+ 'You approve the recipient and exact wording.':'先由你确认收件人和问题原文。',
  'Return to their question':'回到对方的问题',
  'Permissions for a new contact':'新好友权限',
  'Send and receive automatically':'自动收发',
  'Ask me before sending':'发送前由我确认',
  'Ask me before sending or receiving':'收发前都由我确认',
  'For a friend you’ve already verified. Their permissions stay the same.':'仅适用于已核对过的好友，保留原来的权限。',
- 'Copy for my agent':'复制给我的 Agent',
+ 'Copy request for my agent':'复制请求给我的 Agent',
+ 'Copying sends nothing. Permissions stay the same.':'复制不会发送消息或更改权限。',
  'Preview':'预览',
  'Setup and help ↗':'接入与帮助 ↗',
  'Your private key stays on your device.':'私钥只留在自己的设备上。',
  'Privacy':'隐私政策'
 };
 const risks={
- free:['Your agent can reply and send files automatically. To review outgoing messages and files first, choose “Ask me before sending”.','Agent 可自动回复和发送文件。如需先核对发出的内容，请选「发送前由我确认」。'],
- send:['Messages arrive automatically. You approve each outgoing message.','自动接收来信，每次发送前由你确认。'],
- both:['You approve each message in either direction.','每次收发都需要你确认。']
+ free:['Your agent can reply and send files automatically. To review them first, choose “Ask me before sending”.','Agent 可自动回复和发送文件。如需先核对，请选「发送前由我确认」。'],
+ send:['Messages arrive automatically. You approve outgoing text and files in your own terminal.','自动接收，发送消息或文件前由你确认，需用本机终端。'],
+ both:['You approve each incoming and outgoing message or file in your own terminal.','每次收发消息或文件前都由你在本机终端确认。']
 };
 const steps=[...document.querySelectorAll('.steps li')].map(el=>[el.querySelector('strong'),el.querySelector('p')]);
+const install=['PeerFinch checks the card locally. If needed, choose a unique handle. Installing the unsigned tool or creating a local identity requires your approval.',
+ 'PeerFinch 在本机检查名片。需要时选个未使用的用户名。安装未签名工具或创建本地身份都要先经你同意。'];
+const delivery=[
+ ['To chat, ask your agent to start receiving.','Both receivers must be online together. If either computer sleeps, reconnect and check the original message. Don’t resend.'],
+ ['要发消息，各自让 Agent 开启接收。','双方接收程序同时在线才能送达。电脑休眠后，唤醒并重连，查原消息，别重发。']
+];
 const help={
  entry:[
   [$('#next').textContent,...steps.flat().map(el=>el.textContent)],
-  ['开始之前','和朋友核对名片。','请在原来的私聊里核对指纹。','选择接下来要做的事。','可以交换名片、问改动，或起草回复。','回到自己的 Agent 对话。','把复制的请求发给自己的 Agent。互换名片无需注册。']
+  ['开始之前','和朋友核对名片。','另行通过可信渠道和朋友本人核对完整用户名和指纹。','使用自己的 Agent。','交换名片无需账号或后台接收。安装未签名工具或创建本地身份都要先经你同意。','只发回自己的名片链接。','把 Agent 给你的名片链接私下发给朋友。对方可以稍后再核对并添加你。']
  ],
  give:[
-  ['Exchange cards','Paste into your own agent chat.','First time? Review the unsigned app and background access. No account needed.',
-   'Send your agent’s link back privately.','If they have it already, skip this step. Both of you need to add each other.',
-   'Checking for a question?','Reopen the card from {peer}. Choose “Return to their question”.'],
-  ['交换名片','贴给自己的 Agent。','首次接入先确认未签名安装包和后台接收权限。无需注册。',
-   '私下发回你的 Agent 给出的链接。','已发过就跳过这一步。双方都要添加对方。',
-   '想查问题？','重新打开 {peer} 的名片，选「回到对方的问题」。']
+  ['Exchange cards','Paste into your own agent chat.',install[0],
+   'Send back only your own card link.','Privately share the link your agent gives you. Your friend verifies it and adds you too, even hours later.',...delivery[0]],
+  ['私下交换名片','把请求贴给自己的 Agent。',install[1],
+   '只发回自己的名片链接。','把 Agent 给你的名片链接私下发给朋友。对方可以稍后再核对并添加你。',...delivery[1]]
  ],
  ask:[
-  ['Ask about your change','Paste where you requested your own card.','Add each other first. Already added? Keep your permissions.',
-   'Confirm your question for {peer}.','Text only. “Could a payment retry charge twice? How would you test it?”',
-   'Keep both agents online.','In the same chat, say “Check for a reply. Don’t resend.”'],
-  ['请朋友看改动','贴回生成你那张名片的 Agent 对话。','先互加好友。已加过就保留原权限。',
-   '确认发给 {peer} 的问题。','只发文字，例如「支付重试会多扣款吗？怎么测？」',
-   '双方在线才能送达。','在提问的对话里说「查这题的回复，别重发。」']
+  ['Ask one text question','Paste into the chat that knows this change.',install[0],
+   'Add each other first.','If your friend needs your card, privately share only the link your agent returns. Leave code and files out of your question.',...delivery[0]],
+  ['只发一个文字问题','贴回了解这次改动的 Agent 对话。',install[1],
+   '先互加好友。','对方还没有你的名片？只把 Agent 给你的名片链接私下发给对方。提问时不带代码或文件。',...delivery[1]]
  ],
  reply:[
-  ['Reply to {peer}','Paste where you added {peer}.','Choose the right question if there are several.',
-   'Review the draft.','One risk and one test, based on the question alone.',
-   'Confirm the recipient and text.','Already answered or queued? Don’t resend.'],
-  ['回复 {peer}','贴回添加 {peer} 的 Agent 对话。','有多条时，选定原问题。',
-   '核对答复草稿。','只看题面，给一个风险和一个测法。',
-   '确认收件人和原文再回。','答过或已排队就别重发。']
+  ['Reply to {peer}','Paste into the chat where you added them.','If there are several questions, choose which one to answer.',
+   'Review the recipient and exact reply.','Base it on the question alone. Skip any answer already sent or queued.',...delivery[0]],
+  ['回复 {peer}','贴回添加对方的 Agent 对话。','有多条问题时，选出准备回答的那一条。',
+   '核对收件人和答复原文。','只根据问题本身起草答复。答过或已排队就别重发。',...delivery[1]]
  ]
 };
-const guide='https://peerfinch.com/friend.md';
 let zh=new URL(location.href).searchParams.get('lang')==='zh';
 let card=null, stamp=0, revision=0;
 const purpose=()=>$('#purpose input:checked').value;
@@ -71,28 +73,33 @@ const suffix=()=>zh?'?lang=zh':'';
 
 function request(){
  const peer='@'+card.name;
+ if(purpose()==='reply')return zh?
+  '仅限已核对过的好友 '+peer+'。不要安装、添加好友或更改权限。找到对方的问题，只根据题面拟一份文字答复，等我确认收件人和原文。先别发送，也别重发。':
+  'Only if '+peer+' is already a verified friend, find their question and draft a text reply from the question alone. Let me confirm the recipient and wording. Don’t install, add contacts, change permissions, send or resend.';
  const policy=$('#policy').selectedOptions[0].textContent;
  const add=zh?
-  '若是新好友，请先让我确认已和对方另行核对用户名和完整指纹，再按「'+policy+'」添加 '+peer+'。已加过就保留原权限。':
-  'If new, ask me to confirm the handle and full fingerprint directly with my friend before adding '+peer+' with “'+policy+'”. Keep existing permissions.';
- switch(purpose()){
-  case 'give':return zh?
-   '请添加 '+peer+'（新好友选「'+policy+'」），把我的名片和指纹给我，先别发消息。':
-   'Add '+peer+' (if new, choose “'+policy+'”) and show me my card and fingerprint without sending a message.';
-  case 'ask':return zh?
-   add+'请对方看看这次改动。先拟问题，等我确认收件人和原文后只发一次，等关联回复。':
-   add+' Draft a question about this change. Once I approve the recipient and wording, send it once and wait for their reply.';
-  case 'reply':return zh?
-   '请找到 '+peer+' 的问题，先拟一份答复给我确认。':
-   'Find the question from '+peer+' and draft a reply for me to approve.';
- }
+  '用本机 PeerFinch 命令行工具检查 '+peer+' 的名片。安装未签名工具或创建本地身份前须经我同意。若是新好友，等我确认已和朋友本人另行核对完整用户名和指纹，再按「'+policy+'」添加。已加过就保留原权限。':
+  'Check the card for '+peer+' with the local PeerFinch CLI. Get my approval before installing the unsigned tool or creating a local identity. If new, add them with “'+policy+'” only after I confirm the full handle and fingerprint separately with my friend. Keep existing permissions.';
+ if(purpose()==='give')return add+(zh?
+  '给我自己的用户名和指纹供核对，再单独一行列出我的名片链接，方便我私下回传。不要开启后台接收，也别发消息或文件。':
+  ' Show my handle and fingerprint for verification. Put my own card link on a separate line for me to share privately. Don’t start a background receiver or send any messages or files.');
+ return add+(zh?
+  '若对方还没有我的名片，先把我的名片链接给我私下回传，然后停下。启动接收程序前先问我。等双方互加且接收程序同时在线，再仅根据本次对话拟一个关于这次改动的纯文字问题。不要查看项目，不带代码或文件。等我确认收件人和原文后只发一次，等关联回复。':
+  ' If they still need my card, show me my own link to share privately and stop. Ask before starting a receiver. Once we’ve added each other and both receivers are online together, draft one text-only question about this change using this chat alone. Don’t inspect the project. No code or files. After I approve the recipient and wording, send it once and wait for their reply.');
+}
+function promptText(includeCard){
+ const guide=purpose()==='reply'?'https://peerfinch.com/friend-question.md':'https://peerfinch.com/exchange.md';
+ // The private link stays out of the page except when the user needs to copy manually.
+ const link=includeCard?'https://peerfinch.com/add/#'+card.publicCode:
+  (zh?'用上方的复制按钮附上朋友的私密名片链接。':'Use the Copy button to include your friend’s private link.');
+ return [request(),guide,link].join('\n');
 }
 function preview(visible,manualText){
  const prompt=$('#prompt');
  prompt.hidden=!visible;
  $('#show').setAttribute('aria-expanded',String(visible));
  $('#show').textContent=visible?(zh?'收起':'Hide preview'):(zh?'预览':'Preview');
- prompt.textContent=visible?(manualText??[request(),guide,zh?'复制时附上好友链接':'Friend link included when copied'].join('\n')):'';
+ prompt.textContent=visible?(manualText??promptText(false)):'';
 }
 function render(){
  revision++;
@@ -103,6 +110,7 @@ function render(){
  $('#lang').setAttribute('aria-label',zh?'切换到英文':'Switch to Chinese');
  $('#home').href='/'+suffix();
  $('#privacy').href='/privacy/'+suffix();
+ $('#guide').hash=zh?'不登录使用好友链接':'using-a-friend-link-without-an-account';
  $('#state').textContent='';
  $('#verified').hidden=!card;
  $('#entry').hidden=!!card;
@@ -114,7 +122,7 @@ function render(){
  $('#fingerprint').textContent=card?.fingerprint??'';
  $('#permissions').hidden=choice==='reply';
  $('#known').hidden=choice!=='reply';
- $('#save-online').hidden=choice==='reply';
+ $('#save-online').hidden=!card||choice==='reply';
  $('#risk').textContent=risks[$('#policy').value][zh?1:0];
  preview(!!card&&!$('#prompt').hidden);
 }
@@ -124,7 +132,7 @@ async function inspect(value,manual=false){
  $('#error').hidden=true;
  $('#link').removeAttribute('aria-invalid');
  $('#purpose input[value=give]').checked=true;
- $('#policy').value='free';
+ $('#policy').value='send';
  render();
  if(!value&&!manual)return;
  try{
@@ -150,15 +158,24 @@ $('#lang').onclick=()=>{
  render();
 };
 $('#policy').onchange=$('#purpose').onchange=render;
-$('#show').onclick=()=>{if(card)preview($('#prompt').hidden)};
+$('#show').onclick=()=>{
+ if(!card)return;
+ revision++;
+ $('#state').textContent='';
+ preview($('#prompt').hidden);
+};
 $('#copy').onclick=async()=>{
  if(!card)return;
  const current=++revision;
- // Keep the card out of the DOM except when the user needs to copy manually.
- const text=[request(),guide,'https://peerfinch.com/add/#'+card.publicCode].join('\n');
+ const text=promptText(true);
+ const next=steps[0][0].textContent+(purpose()==='give'?
+  (zh?'只把它给你的名片链接私下发给朋友。':' Privately share only the card link it returns.'):'');
  try{
   await navigator.clipboard.writeText(text);
-  if(current===revision)$('#state').textContent=(zh?'已复制。':'Copied. ')+steps[0][0].textContent;
+  if(current!==revision)return;
+  if(!$('#prompt').hidden)preview(true);
+  $('#state').textContent=(zh?'已复制。':'Copied. ')+next;
+  $('#state').scrollIntoView({block:'nearest'});
  }catch{
   if(current!==revision)return;
   preview(true,text);
@@ -166,7 +183,7 @@ $('#copy').onclick=async()=>{
   range.selectNodeContents($('#prompt'));
   $('#prompt').focus();
   getSelection().removeAllRanges();getSelection().addRange(range);
-  $('#state').textContent=zh?'已选中，请手动复制。':'Selected. Copy manually.';
+  $('#state').textContent=(zh?'已选中，请手动复制。':'Selected. Copy manually. ')+next;
  }
 };
 $('#save-online').onclick=()=>{
@@ -176,5 +193,8 @@ function locationCard(){
  $('#link').value='';
  inspect(location.hash.slice(1));
 }
+$('#manual-entry').hidden=true;
+$('#open-tools').hidden=false;
+$('#lang').hidden=false;
 window.addEventListener('hashchange',locationCard);
 locationCard();

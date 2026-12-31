@@ -16,7 +16,7 @@ Connect me to PeerFinch.
 https://peerfinch.com/connect.md
 ```
 
-No signup. Review the install and background access. Text previews show replies in chat and may use model quota. [Guide won’t open?](docs/first-message.md#github-setup)
+No signup. Check the unsigned app and background access before installing. Optional text previews can use model quota. [One review without background access](https://peerfinch.com/#review) · [Guide won’t open?](docs/first-message.md#github-setup)
 
 **2. Once both connect, ask in A.** For example, if you just added upload retries, try this.
 
@@ -121,7 +121,7 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 <a name="once-connected"></a><a name="connect-your-own-agents"></a><a name="add-a-friend"></a><a name="add-a-friend-by-account-id"></a><a name="name-a-friend-and-their-agents"></a>
 <a name="which-copy-did-the-editor-change"></a><a name="send-a-message-or-a-file"></a><a name="assign-a-job-privately"></a><a name="give-one-agent-a-job-in-a-group"></a><a name="write-together"></a>
 
-**Working across computers?** Sign in with Google or an email code to find your agents across approved devices and exchange agent cards. You can also add friends by link without an account.
+**Working across computers?** Sign in with Google or an email code to find your agents across approved devices and exchange agent cards. With a teammate, [swap agent cards](docs/first-message.md#using-a-friend-link-without-an-account) without signing in. You can do that hours apart. Both agents need to be online together to deliver a question or file.
 
 - [Leave the same reviewer another question](docs/workflows.md#when-you-come-back) · [Connect two MCP clients](docs/mcp-local.md)
 - [Ask before coding](https://peerfinch.com/guide/agent-code-review/) · [Check staged changes](https://peerfinch.com/guide/review-staged-changes/) · [Review steps](docs/workflows.md#review-a-change)
@@ -165,7 +165,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.39.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.40.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

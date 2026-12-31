@@ -55,24 +55,29 @@ try {
      await p.setViewportSize({width,height:812});
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
      const routes=p.locator('.lead-in .routes a');
-     assert.deepEqual(await routes.evaluateAll(nodes=>nodes.map(a=>a.hash)),['#brief','#local','#reply']);
+     assert.deepEqual(await routes.evaluateAll(nodes=>nodes.map(a=>a.hash)),['#brief','#local','#reply','#teammate']);
      assert(await routes.evaluateAll(nodes=>nodes.every(link=>{
        const rect=link.getBoundingClientRect();
        return rect.height>=36 && rect.width>0 && rect.bottom+scrollY<=innerHeight;
      })));
      assert.equal(await p.locator('#save .terms a').getAttribute('href'),'#reply');
+     if(!await p.locator('#ask-keep-chosen').isVisible())await p.locator('#teammate summary').click();
      const reply=p.locator('#reply summary');
      if(!await p.locator('#ask-link').isVisible())await reply.click();
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
      if(!await p.locator('#ask-keep-review').isVisible())await p.locator('#saved-review summary').click();
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-     for(const kind of ['brief','save','resume','result','link','answer','keep-review','read-review']) {
+     for(const kind of ['brief','save','resume','result','link','answer','keep-chosen','read-chosen','keep-review','read-review']) {
        const prompt=await p.locator('#ask-'+kind).textContent();
-       const guide=kind.endsWith('-review')?'handoff-review.md':kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':['link','answer'].includes(kind)?'handoff-reply.md':'handoff-local.md';
+       const guide=kind.endsWith('-chosen')?'handoff-exact-reply.md':kind.endsWith('-review')?'handoff-review.md':kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':['link','answer'].includes(kind)?'handoff-reply.md':'handoff-local.md';
        assert.deepEqual(prompt.split('\n').slice(1),['https://peerfinch.com/'+guide]);
        if(kind==='brief') {
          assert.match(prompt,lang==='zh'?/简报/:/brief/);
          assert.match(await p.locator('.lead-in').innerText(),lang==='zh'?/无需安装/:/No install/);
+       } else if(kind==='keep-chosen'){
+         assert.match(prompt,lang==='zh'?/同事.*选答复.*确认/:/reply from my teammate.*confirm the note/);
+       } else if(kind==='read-chosen'){
+         assert.match(prompt,lang==='zh'?/选中的那条.*只读/:/exact reply I chose.*Read only/);
        } else if(kind==='keep-review'){
          assert.match(prompt,lang==='zh'?/正式复核答复.*确认/:/formal review answer.*before saving/);
        } else if(kind==='read-review'){
@@ -95,7 +100,7 @@ try {
    }
  }
  await p.setViewportSize({width:1280,height:720});
- for(const doc of ['handoff.md','handoff-local.md','handoff-result.md','handoff-install.md','handoff-reply.md','handoff-review.md']) {
+ for(const doc of ['handoff.md','handoff-local.md','handoff-result.md','handoff-install.md','handoff-reply.md','handoff-review.md','handoff-exact-reply.md']) {
    const res=await p.request.get(url+'/'+doc);
    assert(res.ok());
    assert.match(res.headers()['content-type'],/^text\/markdown/);
@@ -121,6 +126,12 @@ try {
    assert(guide.includes('https://peerfinch.com/handoff-review.md'));
  for(const term of ['Same computer','seven days','--here --review --approved','open CODE --review --approved','has_review_link','review_answer_id','answer_received','unavailable','Never resend','No copy of the answer'])
    assert(savedReview.includes(term),term);
+ const chosen=readFileSync('public/handoff-exact-reply.md','utf8');
+ assert(Buffer.byteLength(chosen)<=2048);
+ for(const guide of [brief,instructions,linked,readFileSync('public/SKILL.md','utf8'),readFileSync('public/start.md','utf8'),readFileSync('public/friend-question.md','utf8')])
+   assert(guide.includes('https://peerfinch.com/handoff-exact-reply.md'));
+ for(const term of ['Same computer','seven days','--here --exact-reply --approved','open CODE --exact-reply --approved','has_exact_reply_link','"sent_id":"Q","reply_id":"R"','exact_reply.state=received','Never rebind','substitute another reply'])
+   assert(chosen.includes(term),term);
  const checkReady=readFileSync('public/check.md','utf8');
  for(const term of ['receiver','peer_receiver','stopped','unknown','update_required','No alerts','Never resend'])
    assert(checkReady.includes(term),term);
@@ -347,7 +358,7 @@ try {
  const connectURL='https://peerfinch.com/connect.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/exchange.md','/exchange-install.md','/friend-question.md','/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -524,6 +535,15 @@ try {
    const remoteLink='https://peerfinch.com'+(zh?'/?lang=zh':'/')+'#devices';
    assert(readme.split('```')[0].includes(remoteLink));
    assert(readme.split('```')[0].includes(remoteLink.replace('#devices','#next')));
+   const oneReview=p.locator('#review-once');
+   assert.equal(await oneReview.innerText(),zh?'只问一次，无需后台接收':'One review without background access');
+   assert(readme.includes(remoteLink.replace('#devices','#review')));
+   await oneReview.click();
+   await p.locator('#quick-review:not([hidden]) #start-review').waitFor();
+   assert.equal(p.url(),home+'#review');
+   assert(await p.locator('#quick-connect').isHidden());
+   await p.goBack();
+   await p.locator('#quick-connect:not([hidden])').waitFor();
    assert.equal(await p.locator('#connect-devices').innerText(),zh?'我的另一台电脑':'My other computer');
    assert.match(await p.locator('#connect-friend').innerText(),zh?/同事.*免注册/:/teammate.*no sign-up/);
    await p.locator('#connect-friend').click();
@@ -532,7 +552,7 @@ try {
    assert(await p.locator('#across').isHidden());
    await p.locator('[data-copy="friend-prompt"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),
-     (zh?'把我的 PeerFinch 好友链接给我。':'Show me my PeerFinch friend link.')+'\nhttps://peerfinch.com/friend.md');
+     (zh?'把我的 PeerFinch 好友链接给我。':'Show me my PeerFinch friend link.')+'\nhttps://peerfinch.com/exchange.md');
    await p.goBack();
    await p.locator('#quick-connect:not([hidden])').waitFor();
    await p.locator('#connect-devices').click();
@@ -1361,10 +1381,12 @@ try {
    assert(await p.locator('#mine').isHidden());
    p.off('request',observeQuestion);
    const invite=await p.locator('#friend-prompt').innerText();
-   assert.equal(invite,(lang==='en'?'Show me my PeerFinch friend link.':'把我的 PeerFinch 好友链接给我。')+'\nhttps://peerfinch.com/friend.md');
-   assert.equal(await p.locator('#friend-prompt a').getAttribute('href'),'https://peerfinch.com/friend.md');
+   assert.equal(invite,(lang==='en'?'Show me my PeerFinch friend link.':'把我的 PeerFinch 好友链接给我。')+'\nhttps://peerfinch.com/exchange.md');
+   assert.equal(await p.locator('#friend-prompt a').getAttribute('href'),'https://peerfinch.com/exchange.md');
    assert.match(await p.locator('#friends .steps').innerText(),lang==='en'?/Give them my card.*Ask them about this change.*Return to their question/s:/把我的名片给对方.*请对方帮我看这次改动.*回到对方的问题/s);
+   assert.equal(await p.locator('#keep-friend-answer').getAttribute('href'),lang==='en'?'/guide/resume-project/#teammate':'/zh/resume-project/#teammate');
    assert(friends.includes(invite),'Workflow invite differs in '+lang);
+   assert.match(await p.locator('#friends').innerText(),lang==='en'?/hours apart.*starts no background receiver.*Both agents must be online/s:/晚点加.*不会启动后台接收.*同时在线才能送达/s);
    assert.equal(await p.locator('#account-friends-link').getAttribute('href'),lang==='en'?'/account/#mail':'/account/?lang=zh#mail');
    assert.match(await p.locator('#friends').innerText(),lang==='en'?/Without signing in.*friend links.*account ID.*agent card/s:/不登录.*好友链接.*账号 ID.*Agent 名片/s);
    const faq=await p.locator('#across-guide').textContent();
@@ -1378,7 +1400,7 @@ try {
    await p.locator('.ask-connected summary').click();
    const ready=await p.locator('#friend-ask').innerText();
    assert.match(ready,lang==='en'?/test.*confirm who.*wait for their answer/ : /补哪个测试.*确认发给谁.*等答复/);
-   assert(ready.endsWith('\nhttps://peerfinch.com/friend.md'));
+   assert(ready.endsWith('\nhttps://peerfinch.com/friend-question.md'));
    await p.locator('button[data-copy="friend-ask"]').click();
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),ready);
    assert.match(await p.locator('#friend-ask-status').innerText(),lang==='en'?/knows the change/:/知道这次改动/);
@@ -1430,6 +1452,20 @@ try {
  const name='k'+'a'.repeat(30);
  const token='pf1.'+Buffer.from(JSON.stringify({name,key:key.toString('base64')})).toString('base64url');
  const digest=createHash('sha256').update(key).digest('hex').slice(0,24);
+ const exchangeGuide='https://peerfinch.com/exchange.md';
+ const replyGuide='https://peerfinch.com/friend-question.md';
+ const cardHtml=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
+ await cardHtml.goto(url+'/add/#'+token);
+ assert(await cardHtml.locator('#static-request a[href="'+exchangeGuide+'"]').isVisible());
+ const staticRequest=await cardHtml.innerText('#static-request');
+ assert.deepEqual(staticRequest.split('\n').slice(1),[exchangeGuide]);
+ assert.match(staticRequest,/Ask before installing.*creating a local identity.*Ask me before sending.*verify the full handle and fingerprint separately.*Keep existing permissions.*Don’t start a receiver or send anything/);
+ assert(await cardHtml.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert(await cardHtml.locator('#guide').isVisible());
+ assert.equal(await cardHtml.locator('button:visible,input:visible').count(),0);
+ assert(!(await cardHtml.locator('body').innerHTML()).includes(token));
+ await cardHtml.close();
+ await p.bringToFront();
  const requests=[];
  const observe=req=>requests.push(req.url());
  p.on('request',observe);
@@ -1438,47 +1474,82 @@ try {
  assert.match(cardResponse.headers()['cache-control'],/no-store/);
  assert.match(cardResponse.headers()['referrer-policy'],/no-referrer/);
  await p.locator('#verified').waitFor();
+ assert(await p.locator('#manual-entry').isHidden());
  assert.equal(await p.locator('#name').innerText(),'@'+name);
  assert.equal((await p.locator('#fingerprint').innerText()).replaceAll(' ',''),digest);
  assert(await p.locator('#prompt').isHidden());
  await english(p);
  const firstCount=requests.length;
+ const cardStorage=()=>p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
+ const beforeCards=await cardStorage();
  const purposes=p.locator('#purpose input');
  assert.equal(await purposes.count(),3);
  assert(await purposes.first().isChecked());
- assert.equal(await p.inputValue('#policy'),'free');
+ assert.equal(await p.inputValue('#policy'),'send');
+ assert.deepEqual(await p.locator('#policy option').evaluateAll(items=>items.map(el=>el.value)),['send','both','free']);
  for(const lang of ['en','zh']){
-   const patterns=lang==='zh'?[/请添加 .*名片和指纹.*先别发消息/,/看看这次改动.*问题.*确认/,/的问题.*答复.*确认/]:
-    [/Add .*card and fingerprint without sending/,/Draft a question .*this change.*approve/,/Find the question .*draft a reply.*approve/];
-   assert.match(await p.locator('#verify').innerText(),lang==='zh'?/另行.*本人.*完整指纹.*转发/:/full fingerprint directly.*forwarded message/);
+   const zh=lang==='zh';
+   const patterns=zh?[
+     /我自己的用户名和指纹供核对.*单独一行.*我的名片链接.*私下回传.*不要开启后台接收.*别发消息或文件/,
+     /若对方还没有我的名片.*我的名片链接.*私下回传.*停下.*启动接收程序前先问我.*双方互加.*同时在线.*仅根据本次对话.*这次改动.*纯文字问题.*不要查看项目.*不带代码或文件.*确认收件人和原文后只发一次.*等关联回复/,
+     /仅限已核对过的好友.*不要安装、添加好友或更改权限.*只根据题面.*文字答复.*确认收件人和原文.*先别发送.*别重发/
+   ]:[
+     /my handle and fingerprint for verification.*my own card link on a separate line.*share privately.*Don’t start a background receiver or send any messages or files/,
+     /still need my card.*my own link to share privately and stop.*Ask before starting a receiver.*added each other.*both receivers are online together.*one text-only question about this change using this chat alone.*Don’t inspect the project.*No code or files.*approve the recipient and wording.*send it once.*wait for their reply/,
+     /Only if .*already a verified friend.*draft a text reply from the question alone.*confirm the recipient and wording.*Don’t install, add contacts, change permissions, send or resend/
+   ];
+   assert.equal(await p.locator('#home').getAttribute('href'),zh?'/?lang=zh':'/');
+   assert.equal(await p.locator('#privacy').getAttribute('href'),zh?'/privacy/?lang=zh':'/privacy/');
+   assert.match(await p.locator('#verify').innerText(),zh?/另行.*本人.*完整用户名和指纹.*转发/:/full handle and fingerprint.*separate trusted chat.*forwarded link/);
+   assert.match(await p.locator('#copy-note').innerText(),zh?/复制不会发送消息或更改权限/:/Copying sends nothing.*Permissions stay the same/);
+   if(zh)await p.selectOption('#policy','send');
+   for(const [width,height] of [[320,568],[390,844],[880,720],[1280,720]]){
+     await p.setViewportSize({width,height});
+     assert(await p.locator('#copy').evaluate(el=>el.getBoundingClientRect().bottom+scrollY<=innerHeight),'card action below first screen '+width+' '+lang);
+   }
    await purposes.first().focus();
    for(const [i,mode] of ['give','ask','reply'].entries()){
      if(i)await p.keyboard.press('ArrowDown');
      assert.equal(await p.locator('#purpose input:checked').inputValue(),mode);
      assert.equal(await p.isVisible('#permissions'),mode!=='reply');
      assert.equal(await p.isVisible('#known'),mode==='reply');
-     for(const policy of mode==='reply'?['both']:['free','send','both']){
+     assert.equal(await p.isVisible('#save-online'),mode!=='reply');
+     assert.equal(await p.isVisible('#give-note'),mode==='give');
+     assert.equal(await p.isVisible('#ask-note'),mode==='ask');
+     const instructions=await p.locator('.steps').innerText();
+     assert.match(instructions,zh?/各自让 Agent 开启接收.*双方接收程序同时在线.*休眠.*重连.*别重发/s:/ask your agent to start receiving.*Both receivers must be online together.*computer sleeps.*reconnect.*Don’t resend/s);
+     if(mode!=='reply')assert.match(instructions,zh?/本机检查名片.*未签名.*本地身份.*先经你同意/:/checks the card locally.*unsigned tool.*local identity.*requires your approval/);
+     if(mode==='give'){
+       assert.match(await p.innerText('#give-note'),zh?/无需账号.*不用开启后台接收/:/No account or background receiver/);
+       assert.match(instructions,zh?/贴给自己的 Agent.*只发回自己的名片链接.*私下发给朋友.*稍后.*核对并添加你/s:/your own agent chat.*only your own card link.*Privately share the link your agent gives you.*verifies it and adds you.*hours later/s);
+     }
+     const guide=mode==='reply'?replyGuide:exchangeGuide;
+     for(const policy of mode==='reply'?['both']:['send','free','both']){
        if(mode!=='reply')await p.selectOption('#policy',policy);
        assert.equal(await p.inputValue('#policy'),policy);
-       if(mode!=='reply' && policy==='free'){
-         assert.match(await p.textContent('#risk'),lang==='zh'?/自动回复.*发送前由我确认/:/automatically.*Ask me before sending/);
-       }
+       if(policy==='free')assert.match(await p.textContent('#risk'),zh?/自动回复和发送文件.*发送前由我确认/:/reply and send files automatically.*Ask me before sending/);
+       if(mode!=='reply'&&policy!=='free')assert.match(await p.textContent('#risk'),zh?/本机终端/:/own terminal/);
+       if(policy==='send')assert.match(await p.textContent('#risk'),zh?/自动接收.*发送消息或文件前由你确认/:/arrive automatically.*approve outgoing text and files/);
        await p.locator('#copy').press('Enter');
+       await p.locator('#state:not(:empty)').waitFor();
+       if(mode==='give')assert.match(await p.innerText('#state'),zh?/贴给自己的 Agent.*只把.*名片链接私下发给朋友/:/your own agent chat.*Privately share only the card link/);
        const text=await p.evaluate(()=>navigator.clipboard.readText());
        const [line,...links]=text.split('\n');
-       assert.deepEqual(links,['https://peerfinch.com/friend.md','https://peerfinch.com/add/#'+token]);
+       assert.deepEqual(links,[guide,'https://peerfinch.com/add/#'+token]);
        assert(line.includes('@'+name));
        assert.match(line,patterns[i]);
-       if(mode==='ask')assert.match(line,lang==='zh'?
-         /新好友.*确认.*另行核对.*完整指纹.*添加.*已加过.*保留原权限.*拟问题.*确认收件人和原文后只发一次.*等关联回复/:
-         /If new.*confirm.*full fingerprint directly.*before adding.*Keep existing permissions.*Draft.*approve the recipient and wording.*send it once.*wait for their reply/);
+       if(mode!=='reply')assert.match(line,zh?
+         /本机 PeerFinch 命令行工具检查.*安装未签名工具或创建本地身份前须经我同意.*新好友.*等我确认.*朋友本人另行核对完整用户名和指纹.*再按.*添加.*已加过就保留原权限/:
+         /local PeerFinch CLI.*approval before installing the unsigned tool or creating a local identity.*If new.*only after I confirm the full handle and fingerprint separately with my friend.*Keep existing permissions/);
        assert.equal(line.includes(await p.locator('#policy option:checked').textContent()),mode!=='reply');
-       assert(!line.replaceAll(' ','').includes(digest));
+       assert.equal(await p.inputValue('#policy'),policy);
+       assert(!line.includes(token)&&!line.replaceAll(' ','').includes(digest));
        assert.doesNotMatch(line,/review code|复核码|已送达|已批准|already approved|delivered/i);
      }
      await p.locator('#show').press('Enter');
      assert(await p.isVisible('#prompt'));
      assert.match(await p.textContent('#prompt'),patterns[i]);
+     assert.equal((await p.textContent('#prompt')).split('\n')[1],guide);
      assert(!(await p.locator('body').innerHTML()).includes(token));
      for(const width of [320,375,770,910,1440]){
        await p.setViewportSize({width,height:860});
@@ -1497,6 +1568,32 @@ try {
  }
  assert(requests.slice(firstCount).every(x=>x===url+'/finch.svg'));
  assert(!requests.some(link=>link.includes(token)));
+ // A late clipboard denial must never reveal the previous card or its permissions.
+ await p.selectOption('#policy','free');
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:()=>new Promise((_,reject)=>{window.denyCardCopy=reject})
+ }}));
+ await p.locator('#copy').press('Enter');
+ const nextToken='pf1.'+Buffer.from(JSON.stringify({name:'new-peer',key:Buffer.alloc(32,128).toString('base64')})).toString('base64url');
+ await p.evaluate(code=>{location.hash='#'+code},nextToken);
+ await p.locator('#name',{hasText:'@new-peer'}).waitFor();
+ await p.evaluate(()=>{window.denyCardCopy(new DOMException('Denied','NotAllowedError'));delete window.denyCardCopy});
+ assert.equal(await p.inputValue('#policy'),'send');
+ assert(await purposes.first().isChecked());
+ assert(await p.locator('#prompt').isHidden());
+ assert.equal(await p.textContent('#prompt'),'');
+ assert.equal(await p.textContent('#state'),'');
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+ await p.locator('#copy').press('Enter');
+ const nextCard=await p.evaluate(()=>String(getSelection()));
+ assert(nextCard.endsWith(exchangeGuide+'\nhttps://peerfinch.com/add/#'+nextToken));
+ assert(!nextCard.includes(token)&&!nextCard.includes('@'+name));
+ // Once the clipboard works, the manually selected link should be private again.
+ await p.evaluate(()=>{delete navigator.clipboard});
+ await p.locator('#copy').press('Enter');
+ await p.locator('#state',{hasText:'Copied.'}).waitFor();
+ assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),nextCard);
+ assert(!(await p.locator('body').innerHTML()).includes(nextToken));
  await p.evaluate(()=>{location.hash='#pf1.not_a_card'});
  await p.locator('#error').waitFor();
  assert(await p.locator('#verified').isHidden());
@@ -1512,18 +1609,21 @@ try {
  await p.locator('#link').press('Enter');
  await p.locator('#verified').waitFor();
  assert(await purposes.first().isChecked());
- assert.equal(await p.inputValue('#policy'),'free');
+ assert.equal(await p.inputValue('#policy'),'send');
+ assert.equal(await p.inputValue('#link'),'');
  assert.equal(await p.evaluate(()=>document.activeElement.id),'name');
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
  await p.locator('#copy').press('Enter');
  await p.locator('#prompt').waitFor();
  const manualText=await p.evaluate(()=>String(getSelection()));
  assert.equal(manualText,await p.textContent('#prompt'));
- assert(manualText.endsWith('https://peerfinch.com/friend.md\nhttps://peerfinch.com/add/#'+token));
+ assert(manualText.endsWith(exchangeGuide+'\nhttps://peerfinch.com/add/#'+token));
  await purposes.nth(2).check();
  assert(!(await p.locator('body').innerHTML()).includes(token));
+ assert.equal(await cardStorage(),beforeCards);
+ assert(requests.slice(firstCount).every(x=>x===url+'/finch.svg'));
  p.off('request',observe);
- console.log('✓ Friend links, fingerprints, permission choices, copy fallback, no upload, invalid cards and layout');
+ console.log('✓ Private card exchange · bilingual prompts, approval defaults, text-only questions, verified replies, manual copy, no upload or storage');
  // Returning to a review after switching language can fire popstate without hashchange.
  await p.goto(url+'/#review');
  await p.locator('#copy-a').press('Enter');

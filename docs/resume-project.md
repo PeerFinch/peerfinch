@@ -44,6 +44,22 @@ If you saved in the first project and switched folders, open the original projec
 
 The second chat had the same project folder and permission to check the saved selection. Nobody copied the previous chat or a code into it. [How we checked](testing.md#change-chats-without-copying-a-transcript)
 
+### Keep a teammate’s first answer · v0.40+
+
+Your teammate suggests a test for two people booking the last seat. Later they add a second idea. Save the first answer with this project and read it tomorrow, even offline.
+
+PeerFinch v0.40+ · One ordinary text exchange with a friend you added by link. Save from the original chat. Within seven days, open the same project under the same private login. The new model sees your note and the answer you choose. If access changes, check in the original chat.
+
+```text
+Save this project and one reply from my teammate in PeerFinch. Let me pick the reply and confirm the note before saving.
+https://peerfinch.com/handoff-exact-reply.md
+```
+
+```text
+Reopen my PeerFinch project note and show the exact reply I chose from my teammate. Read only.
+https://peerfinch.com/handoff-exact-reply.md
+```
+
 ### Pick up a late reply · v0.37+
 
 Leave the question tied to the project. You can close the first conversation. If the computer was off, reconnect both original receivers before expecting a late answer. Use the same private login and project. Both chats need a recognizable session ID. In the original chat, say
@@ -144,6 +160,22 @@ https://peerfinch.com/handoff-local.md
 ```
 
 先回到原项目文件夹。有多条交接时按标题选。要找特定任务，也可以粘贴原对话给的那一行，里面只有私有码和操作说明，没有项目内容。用私有码时，目录不对会停下，不展示正文。需要时让它核对选过的文件。比如上次决定让订单重试沿用订单号，新对话能发现手机端的文件变过，桌面端没变。若模拟丢失确认的测试还没跑，就从这一步继续。
+
+### 留住同事的第一条答复 · v0.40+
+
+两个人同时抢最后一个名额，该怎么测？同事的 Agent 提了两条建议。把第一条留在项目里。明天换个对话，离线也能读到你选的那条。
+
+需 v0.40 或更新版本。适用于通过好友链接互加后收到的普通文字答复。在原对话保存，七天内用同一台电脑、同一私人系统账号打开原项目。新模型能看到项目进度和你选的那条答复。权限有变时，请回原对话核对。
+
+```text
+用 PeerFinch 在本机保存项目进度，带上同事的一条答复。先让我选答复、确认进度。
+https://peerfinch.com/handoff-exact-reply.md
+```
+
+```text
+打开这份 PeerFinch 项目进度，带回我选中的那条同事答复。只读。
+https://peerfinch.com/handoff-exact-reply.md
+```
 
 ### 晚到的回复也能接上 · v0.37 起
 

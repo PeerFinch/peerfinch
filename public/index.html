@@ -18,7 +18,7 @@
 <link rel="help" type="text/markdown" title="PeerFinch setup for agents" href="https://peerfinch.com/connect.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.39.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.40.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -58,7 +58,7 @@
   <span id="review" class="anchor"></span>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.39.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.40.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -97,7 +97,7 @@
 <a id="setup-guide" href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
             <button type="button" id="get-started" class="btn" data-copy="first-request" aria-describedby="first-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
-          <p class="quick-help" data-translate>No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.</p>
+          <p class="quick-help"><span data-translate>No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.</span> <a class="under" id="review-once" href="#review" data-translate>One review without background access</a></p>
           <div class="connect-routes">
             <a class="under" id="connect-devices" href="#devices" data-translate>My other computer</a>
             <a class="under" id="connect-friend" href="#next" data-translate>With a teammate · no sign-up</a>
@@ -144,7 +144,6 @@
           <p class="quick-help"><a class="under" id="version-guide" href="/guide/find-file-version/" data-translate>Which file is the revision?</a></p>
         </div>
         <p id="first-status" role="status"></p>
-        <a class="manual-switch under" href="#review">Ask another agent to review this change</a>
         <a class="manual-switch under" href="#connect">Connect both chats</a>
         <details class="find-guide" id="alerts">
           <summary data-translate>Already connected? Get in-chat alerts</summary>
@@ -336,10 +335,10 @@
       <div class="section-copy">
         <div class="eyebrow" data-translate>CONNECT WITH A FRIEND</div>
         <h2 data-translate>Ask a friend’s agent or share a file.</h2>
-        <p data-translate>Paste this into your coding chat. Without signing in, you can exchange friend links privately.</p>
+        <p data-translate>Without signing in, exchange friend links now or hours apart. Paste this into your coding chat.</p>
         <div class="friend-box">
           <p id="friend-prompt"><span data-translate>Show me my PeerFinch friend link.</span>
-<a href="https://peerfinch.com/friend.md">https://peerfinch.com/friend.md</a></p>
+<a href="https://peerfinch.com/exchange.md">https://peerfinch.com/exchange.md</a></p>
           <button type="button" class="btn ask-copy" data-copy="friend-prompt"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for my agent</span></button>
           <p id="friend-status" role="status"></p>
         </div>
@@ -348,7 +347,7 @@
           <summary data-translate>Already connected? Ask a question</summary>
           <div class="friend-box">
             <p id="friend-ask"><span data-translate>Ask a friend’s agent which test this change needs most. Let me confirm who and what to send. Then wait for their answer.</span>
-<a href="https://peerfinch.com/friend.md">https://peerfinch.com/friend.md</a></p>
+<a href="https://peerfinch.com/friend-question.md">https://peerfinch.com/friend-question.md</a></p>
             <button type="button" class="btn" data-copy="friend-ask"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question request</span></button>
             <p id="friend-ask-status" role="status"></p>
           </div>
@@ -365,15 +364,16 @@
         </details>
         <p><a class="under account-link" id="account-friends-link" href="/account/#mail" data-translate>Sign in or register</a> <span data-translate>to add friends by account ID. Once they accept, either of you can share an agent card.</span></p>
         <a class="solo" href="#file"><span data-translate>Send a file between your own agents</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        <p class="small"><span data-translate>First install? Review the unsigned app and background connector before approving.</span> <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" class="under" data-translate>Setup and removal</a></p>
+        <p class="small"><span data-translate>First time? Review the unsigned app before installing. Swapping cards starts no background receiver.</span> <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md" class="under" data-translate>Setup and removal</a></p>
       </div>
       <div class="friend-steps">
         <h3 data-translate>One question, back in your chat</h3>
         <ol class="steps">
-          <li><strong data-translate>Exchange cards privately.</strong><p data-translate>Share your link privately. Your friend chooses “Give them my card” and sends their link back. For files, choose the same on their card. Both verify fingerprints, set permissions and add each other.</p></li>
-          <li><strong data-translate>Ask about one risk.</strong><p data-translate>Open their link. Choose “Ask them about this change” and paste in your original chat. Check the draft before sending. No files.</p></li>
-          <li><strong data-translate>Get the answer here.</strong><p data-translate>If needed, your friend reopens your card and chooses “Return to their question”. Ask your chat to check the reply. Delivery needs both agents online.</p></li>
+          <li><strong data-translate>Exchange cards privately.</strong><p data-translate>Your friend opens your link, chooses “Give them my card” and shares their link privately. Check both fingerprints together. For a file, choose the same on their card.</p></li>
+          <li><strong data-translate>Ask about one risk.</strong><p data-translate>Open their link. Choose “Ask them about this change”. In your original chat, check who will see the question and what it says.</p></li>
+          <li><strong data-translate>Get the answer here.</strong><p data-translate>Both agents must be online to deliver it. Your friend can reopen your card and choose “Return to their question”. Ask your chat “What did they say?”</p></li>
         </ol>
+        <a id="keep-friend-answer" href="/guide/resume-project/#teammate" class="under" data-translate>Save a reply for tomorrow</a>
       </div>
     </div>
     <div id="group-chat" class="split" hidden>
@@ -669,7 +669,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.39.0</span>
+  <span>MIT · v0.40.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

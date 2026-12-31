@@ -41,6 +41,7 @@
         <a href="#brief">Copy a brief</a>
         <a href="#local">Resume by folder</a>
         <a href="#reply">Include a late reply</a>
+        <a href="#teammate">Keep one teammate reply</a>
       </nav>
     </header>
     <div class="prompts portable">
@@ -91,7 +92,7 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/resume-project.md#the-day-that-moved">How three chats caught a signup landing on the wrong day</a></p>
         <details>
           <summary>Get both requests</summary>
-          <p class="note">PeerFinch v0.37+ · One delivered text, both chat sessions identifiable, same private login and project. Only saved text replies appear. If the computer was off, let the original agents reconnect first.</p>
+          <p class="note">PeerFinch v0.37+ · Automatic sending and receiving required. One delivered text, both chat sessions identifiable, same private login and project. Only saved text replies appear. If the computer was off, let the original agents reconnect first.</p>
           <h3>Before you leave</h3>
           <p id="ask-link" class="review-request">Save my progress in this project with PeerFinch and link the question I just sent. Show me the note and question before saving.
 <a href="https://peerfinch.com/handoff-reply.md">https://peerfinch.com/handoff-reply.md</a></p>
@@ -103,6 +104,24 @@
           <button type="button" class="btn" data-prompt="ask-answer" aria-describedby="status-answer" hidden>Copy for the next chat</button>
           <span id="status-answer" role="status"></span>
           <p class="note">Opening the reply shares the text and sender’s name with the new model. It does not reconnect the old identity or open attachments.</p>
+        </details>
+      </div>
+    </section>
+    <section id="teammate">
+      <h2>Keep a teammate’s first answer</h2>
+      <div>
+        <p>Your teammate suggests a test for two people booking the last seat. Later they add a second idea. Save the first answer with this project and read it tomorrow, even offline.</p>
+        <details>
+          <summary>Use a reply I already received</summary>
+          <p class="note">PeerFinch v0.40+ · One ordinary text exchange with a friend you added by link. Save from the original chat. Within seven days, open the same project under the same private login. The new model sees your note and the answer you choose. Both chats need a stable session ID from Claude Code or Codex on this computer. Use a fresh chat or the same asking agent. If access changes, check in the original chat.</p>
+          <p id="ask-keep-chosen" class="review-request">Save this project and one reply from my teammate in PeerFinch. Let me pick the reply and confirm the note before saving.
+<a href="https://peerfinch.com/handoff-exact-reply.md">https://peerfinch.com/handoff-exact-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-keep-chosen" aria-describedby="status-keep-chosen" hidden>Copy for the original chat</button>
+          <span id="status-keep-chosen" role="status"></span>
+          <p id="ask-read-chosen" class="review-request">Reopen my PeerFinch project note and show the exact reply I chose from my teammate. Read only.
+<a href="https://peerfinch.com/handoff-exact-reply.md">https://peerfinch.com/handoff-exact-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-read-chosen" aria-describedby="status-read-chosen" hidden>Copy for the next chat</button>
+          <span id="status-read-chosen" role="status"></span>
         </details>
       </div>
     </section>

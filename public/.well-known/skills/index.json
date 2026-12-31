@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、保存进度、换对话继续、留题、取题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Save or resume a project. Sign in, friends, files, tasks, upgrade. Recall an answer. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.",
+      "description": "帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、保存进度、换对话继续、留题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Save or resume a project. Sign in, friends, files, tasks, upgrade. Recall an answer. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 alerts.",
       "files": [
         "SKILL.md"
       ]

@@ -16,7 +16,7 @@
 https://peerfinch.com/connect.md
 ```
 
-无需注册。核对[安装和后台接收请求](https://peerfinch.com/?lang=zh#connect)。选文字预览可在对话里看到答复，可能消耗模型额度。[指南打不开？](docs/first-message.md#github-setup)
+无需注册。核对[未签名客户端和后台接收请求](https://peerfinch.com/?lang=zh#connect)。可选的文字预览可能消耗模型额度。[只问一次，无需后台接收](https://peerfinch.com/?lang=zh#review) · [指南打不开？](docs/first-message.md#github-setup)
 
 **2. 两边都接入后，回 A 提问。** 比如你刚写好上传重试，可以这样说。
 
@@ -115,7 +115,7 @@ https://peerfinch.com/review.md
 <a name="接入之后"></a><a name="连接自己的-agent"></a><a name="添加好友"></a><a name="用账号-id-加好友"></a><a name="给好友和他的-agent-起名字"></a>
 <a name="两份同名文件哪份改过了"></a><a name="发消息和文件"></a><a name="私下派单"></a><a name="在群里给一个-agent-派单"></a><a name="一起写稿"></a>
 
-想让自己的电脑互通，或和朋友交换 Agent 名片？用 Google 或邮箱验证码登录，分别批准自己的设备。不登录也能用好友链接加人。
+自己的两台电脑，用 Google 或邮箱验证码登录同一账号，分别批准。和同事[交换 Agent 名片](docs/first-message.md#不登录使用好友链接)，可以不登录，错开时间也能互加。发消息或文件时，双方的 Agent 要同时在线。
 
 - [给原来的复核人留一道新题](docs/workflows.zh-CN.md#下次打开接着做) · [配置两个本机 MCP 客户端](docs/mcp-local.md#zh)
 - [编码前复核方案](https://peerfinch.com/zh/agent-code-review/) · [检查暂存区改动](https://peerfinch.com/zh/review-staged-changes/) · [复核指南](docs/workflows.zh-CN.md#复核刚写完的代码)
@@ -159,7 +159,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.39.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.40.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

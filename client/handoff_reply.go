@@ -21,6 +21,7 @@ type handoffReplyInput struct {
 	Self           string `json:"self"`
 	Peer           string `json:"peer"`
 	SentID         string `json:"sent_id"`
+	ReplyID        string `json:"reply_id,omitempty"`
 	QuestionID     string `json:"question_id,omitempty"`
 	ReviewAnswerID string `json:"review_answer_id,omitempty"`
 }
@@ -31,7 +32,7 @@ func (q handoffReplyInput) hasPair() bool {
 }
 
 func (q handoffReplyInput) valid() bool {
-	return q.hasPair() && validID.MatchString(q.SentID) && q.QuestionID == "" && q.ReviewAnswerID == ""
+	return q.hasPair() && validID.MatchString(q.SentID) && q.ReplyID == "" && q.QuestionID == "" && q.ReviewAnswerID == ""
 }
 
 // A separate local reference keeps the v0.35 note and its folder index
@@ -43,6 +44,8 @@ type handoffReplyLink struct {
 	PeerPin        string `json:"peer_pin"`
 	QuestionDigest string `json:"question_digest"`
 	AnswerDigest   string `json:"answer_digest,omitempty"`
+	Policy         string `json:"policy,omitempty"`
+	ReceivedAt     int64  `json:"received_at,omitempty"`
 	Signature      []byte `json:"signature"`
 }
 
@@ -85,6 +88,8 @@ func (l handoffReplyLink) statement(code string, r handoffRecord) []byte {
 	kind := "reply"
 	if l.ReviewAnswerID != "" {
 		kind = "review"
+	} else if l.ReplyID != "" {
+		kind = "exact-reply"
 	}
 	return append([]byte("PeerFinch local handoff "+kind+" v1\n"+r.digest(code)+"\n"), raw...)
 }
@@ -112,6 +117,8 @@ func saveHandoffReply(ctx context.Context, dir, code string, rec handoffRecord, 
 	invalid := errHandoffReply
 	if q.validReview() {
 		invalid = errHandoffReview
+	} else if q.validExactReply() {
+		invalid = errHandoffExactReply
 	}
 	t, s := inspectChat("")
 	if s != sessionSingle || !rec.Here {
@@ -128,6 +135,13 @@ func saveHandoffReply(ctx context.Context, dir, code string, rec handoffRecord, 
 			return invalid
 		}
 		link.QuestionDigest, link.AnswerDigest, link.PeerPin = question.Digest, answer.Digest, question.PeerFingerprint
+	} else if q.validExactReply() {
+		question, answer, policy, ok := link.exactReplyPair(ctx, p)
+		if !ok {
+			return invalid
+		}
+		link.QuestionDigest, link.AnswerDigest, link.PeerPin = question.Digest, answer.Digest, question.PeerFingerprint
+		link.Policy, link.ReceivedAt = policy, answer.ReceivedAt
 	} else {
 		e, ok := q.question(ctx, p)
 		if !ok {
@@ -217,7 +231,7 @@ func (b *handoffReplyScan) candidate(path string, parent []byte) (Entry, error) 
 	if !plain {
 		return Entry{}, nil
 	}
-	if !bytes.Contains(raw, parent) && !bytes.Contains(raw, []byte("\\u00")) {
+	if len(parent) > 0 && !bytes.Contains(raw, parent) && !bytes.Contains(raw, []byte("\\u00")) {
 		if !json.Valid(raw) {
 			return Entry{}, errSentFolder
 		}
@@ -340,5 +354,7 @@ func readHandoffReply(ctx context.Context, dir, code string) *handoffReplyResult
 }
 
 func (l handoffReplyLink) same(other handoffReplyLink) bool {
-	return l.handoffReplyInput == other.handoffReplyInput && l.Chat == other.Chat && l.PeerPin == other.PeerPin && l.QuestionDigest == other.QuestionDigest && l.AnswerDigest == other.AnswerDigest && bytes.Equal(l.Signature, other.Signature)
+	return l.handoffReplyInput == other.handoffReplyInput && l.Chat == other.Chat && l.PeerPin == other.PeerPin &&
+		l.QuestionDigest == other.QuestionDigest && l.AnswerDigest == other.AnswerDigest &&
+		l.Policy == other.Policy && l.ReceivedAt == other.ReceivedAt && bytes.Equal(l.Signature, other.Signature)
 }

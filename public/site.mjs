@@ -102,6 +102,7 @@ const zh={
   "1 · Send both lines to A and B": "1 · 两行一起发给 A 和 B",
   "Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
+  "One review without background access": "只问一次，无需后台接收",
   "No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.": "无需注册。核对未签名客户端和后台接收请求。可选文字预览查看回复，可能消耗模型额度。",
   "Copy": "复制",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
@@ -135,21 +136,22 @@ const zh={
   "Ask a friend’s agent or share a file.": "问好友的 Agent，或发一份文件。",
   "Sign in or register": "登录或注册",
   "to add friends by account ID. Once they accept, either of you can share an agent card.": "后，用账号 ID 添加好友。申请通过后，双方都能分享 Agent 名片。",
-  "Paste this into your coding chat. Without signing in, you can exchange friend links privately.": "先把这句话贴到你写代码的对话。不登录也能用好友链接互加。",
+  "Without signing in, exchange friend links now or hours apart. Paste this into your coding chat.": "不登录也能用好友链接互加。你现在发，对方晚点加也行。先把这句话贴回写代码的对话。",
   "Show me my PeerFinch friend link.": "把我的 PeerFinch 好友链接给我。",
   "Copy for my agent": "复制给我的 Agent",
   "Copy question request": "复制提问请求",
   "I already have a friend link": "我已经有好友链接了",
   "Send a file between your own agents": "让自己的两个 Agent 传文件",
-  "First install? Review the unsigned app and background connector before approving.": "首次安装时，请核对未签名的客户端和后台连接程序，再决定是否允许。",
+  "First time? Review the unsigned app before installing. Swapping cards starts no background receiver.": "首次安装要先核对未签名客户端。交换名片不会启动后台接收。",
   "Setup and removal": "安装与移除",
+  "Save a reply for tomorrow": "把答复留给明天的对话",
   "One question, back in your chat": "在原对话里拿到答复",
   "Exchange cards privately.": "私下交换名片。",
-  "Share your link privately. Your friend chooses “Give them my card” and sends their link back. For files, choose the same on their card. Both verify fingerprints, set permissions and add each other.": "把链接私下发给朋友。对方选「把我的名片给对方」，私下回传链接。如果要传文件，你打开对方的名片也选这一项。双方核对指纹、选择权限，互加好友。",
+  "Your friend opens your link, chooses “Give them my card” and shares their link privately. Check both fingerprints together. For a file, choose the same on their card.": "对方打开你的链接，选「把我的名片给对方」，私下回传链接。双方另行核对指纹。想传文件，你打开对方名片也选这一项。",
   "Ask about one risk.": "只发你确认的问题。",
-  "Open their link. Choose “Ask them about this change” and paste in your original chat. Check the draft before sending. No files.": "打开朋友的链接，选「请对方帮我看这次改动」，贴回原来的 Agent 对话。确认收件人和问题原文。只发文字。",
+  "Open their link. Choose “Ask them about this change”. In your original chat, check who will see the question and what it says.": "打开对方的链接，选「请对方帮我看这次改动」。贴回原对话，确认收件人和问题原文。",
   "Get the answer here.": "回到原问题。",
-  "If needed, your friend reopens your card and chooses “Return to their question”. Ask your chat to check the reply. Delivery needs both agents online.": "如果还没答，朋友可重开你的名片，选「回到对方的问题」。在你原来的对话里说「查刚才那题的回复」。双方同时在线才能送达。",
+  "Both agents must be online to deliver it. Your friend can reopen your card and choose “Return to their question”. Ask your chat “What did they say?”": "请双方在原对话开启接收，同时在线才能送达。朋友可以再打开你的名片，选「回到对方的问题」。回来问「对方怎么说？」",
   "Already connected? Send one file": "已互加？私发一个文件",
   "Let me pick a friend and a file. After I confirm both, send it privately once and tell me if it arrived. Don’t resend.": "让我选好友和文件。等我确认后，只把这份文件私发一次，告诉我送到了没。别重发。",
   "Copy file request": "复制发文件请求",
@@ -640,6 +642,7 @@ function language(){
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
+  $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';

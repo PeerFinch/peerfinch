@@ -21,18 +21,18 @@ type handoffReviewResult struct {
 }
 
 func (q handoffReplyInput) validReview() bool {
-	return q.hasPair() && q.SentID == "" && q.QuestionID != q.ReviewAnswerID && validID.MatchString(q.QuestionID) && validID.MatchString(q.ReviewAnswerID)
+	return q.hasPair() && q.SentID == "" && q.ReplyID == "" && q.QuestionID != q.ReviewAnswerID && validID.MatchString(q.QuestionID) && validID.MatchString(q.ReviewAnswerID)
 }
 
 // Inspect the local reference only. Neither listing notes nor reading a
 // summary is permission to open any profile or mail. A corrupt reference
 // can never authorize a read, even when the original note is intact.
-func handoffLinks(dir, code string) (reply, review bool) {
+func handoffLinks(dir, code string) (reply, review, exactReply bool) {
 	var l handoffReplyLink
 	if laterLoad(handoffReplyPath(dir, code), 4096, &l) != nil {
-		return false, false
+		return false, false, false
 	}
-	return l.valid(), l.validReview()
+	return l.valid(), l.validReview(), l.validExactReply()
 }
 
 // Only the two explicitly selected records from the asking profile.

@@ -35,6 +35,11 @@ func TestHandoffHelpScope(t *testing.T) {
 	if len(handoffUsage) >= 2048 || !strings.Contains(usage, "help handoff") {
 		t.Fatal("show a short, discoverable handoff guide")
 	}
+	for _, s := range []string{"--exact-reply", "reply_id", handoffExactReplyGuide} {
+		if !strings.Contains(handoffUsage, s) {
+			t.Errorf("missing %q from handoff help", s)
+		}
+	}
 	first := handoffUsage[:min(len(handoffUsage), 1024)]
 	for _, s := range []string{"handoff here --approved", "handoff open CODE --approved", "handoff open CODE --reply --approved", "no_saved_reply", "unavailable", "handoff save --here --approved", "private", "7 days"} {
 		if !strings.Contains(first, s) {

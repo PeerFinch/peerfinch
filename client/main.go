@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	ossignal "os/signal"
 	"path/filepath"
@@ -14,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.39.0"
+const version = "0.40.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -38,7 +39,9 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
   peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text`
 
 const usage = `PeerFinch · a messenger for your agents
+  peerfinch help wait                          Wait for one message or an answer to a specific question
   peerfinch help handoff                       Resume a local project and check a late reply in a new chat
+  peerfinch help exchange                      Exchange two friend links offline, one verified person at a time
   peerfinch help mcp                           Connect two chats with separate local stdio MCP settings
   peerfinch as HANDLE config FORMAT            Print this agent's host settings without installing them
   peerfinch as HANDLE connect                  Let the MCP host run this named agent
@@ -67,6 +70,7 @@ const usage = `PeerFinch · a messenger for your agents
     Also supply self, peer (@HANDLE) and sent_id. See https://peerfinch.com/handoff-reply.md
   peerfinch handoff save --here --review --approved  Keep a link to one completed local review answer
     Supply self, peer (@HANDLE), question_id and review_answer_id. See https://peerfinch.com/handoff-review.md
+  peerfinch handoff save --here --exact-reply --approved / handoff open CODE --exact-reply --approved  One selected text reply from a verified friend
   peerfinch handoff here --approved            Find opted-in goal previews and private codes here
   peerfinch handoff open CODE --approved       Read one local note in its original project if indexed
   peerfinch handoff open CODE --reply --approved  Include the latest saved text reply to the linked question
@@ -81,6 +85,9 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch handoff forget CODE --approved     Delete just that note, even after expiry
     No agent or network needed. Plaintext under this OS login. Keep the code private. Expiry stops access. Use forget to remove local data.
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE pending ID                 Inspect one approval request without listing the others
+    Incoming offers show metadata only. Outgoing requests include the saved text and file details.
+    Omit ID to list all requests. Inspection never approves or denies a request.
   peerfinch as HANDLE review request --to PEER       Ask a known local agent once with {"text":"…"} on stdin
   peerfinch as HANDLE review read --peer PEER --question ID [--wait SECONDS]
   peerfinch as HANDLE review answer --peer PEER --question ID --approved
@@ -253,6 +260,40 @@ type approvalRow struct {
 	Review  *View `json:"review,omitempty"`
 }
 
+// An incoming offer contains only metadata. Only an outgoing request can
+// select a saved body, and it must match both the recipient and digest.
+func (p *Profile) pendingMessage(q Pending) (Entry, error) {
+	if q.Direction != "out" {
+		return Entry{}, nil
+	}
+	e, ok := p.verifiedMail("sent", q.ID)
+	if !ok || e.Message.To != q.Peer || e.Digest != q.Digest {
+		return Entry{}, errors.New("pending message unavailable")
+	}
+	return e, nil
+}
+
+func (p *Profile) approvalRow(q Pending, e Entry, now time.Time) approvalRow {
+	row := approvalRow{Pending: q, Expired: now.Sub(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour}
+	if q.Direction != "out" {
+		return row
+	}
+	if e.Foreground {
+		e.State = p.deliveryState(e)
+		row.Expired = row.Expired || e.State == "expired"
+		row.Closed = row.Expired || e.State != "awaiting_owner"
+	} else if row.Expired && e.State == "awaiting_owner" {
+		// Keep the nested review on the same clock as the pending row.
+		h, _, ok := parseGroup(e.Message.Text)
+		if p.directPair(e, "sent", q.ID, q.Peer, e.PeerFingerprint) || ok && h.Title != "" {
+			e.State, row.Closed = "expired", true
+		}
+	}
+	review := p.localNames().view(p, e)
+	row.Review = &review
+	return row
+}
+
 func pendingRows(p *Profile, now time.Time) ([]approvalRow, error) {
 	out := []approvalRow{}
 	for _, id := range names(filepath.Join(p.path, "pending")) {
@@ -260,37 +301,21 @@ func pendingRows(p *Profile, now time.Time) ([]approvalRow, error) {
 		if !validID.MatchString(id) || readJSON(p.file("pending", id), &q) != nil || q.ID != id {
 			continue
 		}
-		row := approvalRow{Pending: q, Expired: now.Sub(time.UnixMilli(q.FirstSeen)) >= 24*time.Hour}
-		if q.Direction == "out" {
-			e, ok := p.verifiedMail("sent", id)
-			if !ok || e.Message.To != q.Peer || e.Digest != q.Digest {
-				return nil, errors.New("pending message unavailable")
-			}
-			if e.Foreground {
-				e.State = p.deliveryState(e)
-				row.Expired = row.Expired || e.State == "expired"
-				row.Closed = row.Expired || e.State != "awaiting_owner"
-			} else if row.Expired && e.State == "awaiting_owner" {
-				// Keep the nested review on the same clock as the pending row.
-				h, _, ok := parseGroup(e.Message.Text)
-				if p.directPair(e, "sent", id, q.Peer, e.PeerFingerprint) || ok && h.Title != "" {
-					e.State, row.Closed = "expired", true
-				}
-			}
-			review := p.localNames().view(p, e)
-			row.Review = &review
+		e, err := p.pendingMessage(q)
+		if err != nil {
+			return nil, err
 		}
-		out = append(out, row)
+		out = append(out, p.approvalRow(q, e, now))
 	}
 	return out, nil
 }
 
-func pending(p *Profile) error {
+func pending(p *Profile, w io.Writer) error {
 	out, err := pendingRows(p, time.Now())
 	if err != nil {
 		return err
 	}
-	enc := json.NewEncoder(os.Stdout)
+	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
 }
@@ -310,6 +335,10 @@ func cliHelp(a []string) string {
 			topic = request[0]
 		}
 		switch topic {
+		case "wait":
+			return waitUsage
+		case "exchange":
+			return exchangeUsage
 		case "check":
 			return checkUsage
 		case "group":
@@ -365,7 +394,7 @@ func cli(ctx context.Context, a []string) error {
 			return errAlertUsage
 		}
 		return backgroundAlerts(ctx, a[1], a[2], os.Stdin)
-	case "join", "account", "as", "agents", "ready":
+	case "join", "account", "as", "agents", "ready", "exchange":
 		return selectAgent(ctx, a, os.Stdin, os.Stdout)
 	case "meet":
 		return meetCommand(ctx, a[1:], os.Stdout)
@@ -441,7 +470,7 @@ func cli(ctx context.Context, a []string) error {
 	case "policy":
 		return p.policy(a[2], a[3])
 	case "pending":
-		return pending(p)
+		return pending(p, os.Stdout)
 	case "approve", "deny":
 		return p.decide(a[2], a[0])
 	case "cancel":

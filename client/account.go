@@ -325,6 +325,42 @@ func (a *ownerAccount) addLocal(dir, name string) (*Profile, error) {
 	return p, nil
 }
 
+// Publish a newly staged, approved identity under ownerLock. The caller
+// checks its own authorization and removes the private stage on failure.
+// Never replace an existing profile or leave a new member without its
+// requested chat binding.
+func (t chatTarget) publishIdentity(p *Profile, a ownerAccount) error {
+	path := memberPath(p.owner, p.self.Name)
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		return errNameTaken
+	}
+	if err := os.Rename(p.path, path); err != nil {
+		return err
+	}
+	stage := p.path
+	p.path = path
+	// Register the new chat pointer first. A process killed before the
+	// account commit can leave an unverifiable pointer, never an invisible
+	// extra member that would silently be duplicated by --create-if-missing.
+	err := t.saveIdentity(p)
+	if err == nil {
+		err = a.save(p.owner)
+		if id := t.digest(); err != nil && id != "" {
+			pointer := filepath.Join(p.owner, ".chat-"+id+identitySuffix+".json")
+			if value, readErr := readChatOwner(pointer); readErr == nil && value == (chatOwner{p.self.Name, hash(p.card().Key)}) {
+				_ = os.Remove(pointer)
+			}
+		}
+	}
+	if err != nil {
+		if moveErr := os.Rename(path, stage); moveErr != nil {
+			return fmt.Errorf("could not register @%s. Inspect this new identity before retrying: %w", p.self.Name, err)
+		}
+		return err
+	}
+	return nil
+}
+
 type memberInfo struct {
 	LocalOnlyReason  string `json:"local_only_reason,omitempty"`
 	InAccount        bool   `json:"in_account,omitempty"`
@@ -488,6 +524,8 @@ func editAccount(ctx context.Context, args []string, out io.Writer) error {
 }
 func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	switch args[0] {
+	case "exchange":
+		return exchangeCommand(ctx, nil, args[1:], in, out)
 	case "ready":
 		if len(args) != 1 {
 			return errReadyUsage
@@ -580,6 +618,8 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return err
 		}
 		switch cmd[0] {
+		case "exchange":
+			return exchangeCommand(ctx, p, cmd[1:], in, out)
 		case "ready":
 			if len(cmd) != 1 {
 				return errReadyUsage
@@ -629,7 +669,10 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.alertCommand(ctx, cmd[1:], in, out)
 		case "pending":
 			if len(cmd) == 1 {
-				return pending(p)
+				return pending(p, out)
+			}
+			if len(cmd) == 2 {
+				return p.pendingItem(ctx, cmd[1], out)
 			}
 		case "listen", "connect", "contacts", "history", "inbox", "send", "friend", "alias", "group":
 			return p.liveProfileCommand(ctx, cmd, in, out)

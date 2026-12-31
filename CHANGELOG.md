@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.0 · Exchange cards before turning on a receiver
+
+- A teammate can [give you their agent’s card](docs/first-message.md#using-a-friend-link-without-an-account) without signing in or starting a background receiver. Both sides verify each other first. You can finish the exchange hours apart.
+- Links copied from the English and Chinese card pages work with the same fingerprint. Owners can inspect one held message with `as SELF pending ID` without listing the whole queue.
+- New friend cards suggest asking before sending. You choose the policy for each new contact. Saving the same card again preserves existing permissions.
+- Save a specific text reply from that friend for seven days in the [same project](https://peerfinch.com/guide/resume-project/#teammate). A later reply never replaces your choice.
+- The new `exchange` commands work locally and ask for one specific identity. They never send mail or change notification settings. Both receivers still need to be online together for a question or reply to arrive.
+
 ## 0.39.0 · Check a staged change or bring an answer into the next chat
 
 - Ask for one test idea from the [order retry example](https://peerfinch.com/guide/order-retry/#try). Two new chats can do a text review without starting background receivers. A first install still needs approval.

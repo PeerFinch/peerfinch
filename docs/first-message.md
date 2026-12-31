@@ -44,7 +44,7 @@ If needed, get setup approval once. Download from the same release and verify SH
 
 **For the agent** · Pin the [latest release](https://github.com/PeerFinch/peerfinch/releases/latest) from this repository’s `/releases/tag/vX.Y.Z`. If the destination is hidden, use the [release API](https://api.github.com/repos/PeerFinch/peerfinch/releases/latest). Match `tag_name` to `html_url` and require both `draft` and `prerelease` to be false. Stop on conflicts. Search snippets, cached pages and `main` cannot establish a release.
 
-Read the full setup steps in raw Markdown. If raw access fails, use the contents API below with the pinned tag and decode its Base64 content. Check the guide version and match the exact ZIP filename to the machine running your tools. Use that tag’s `public/` for linked guides such as `alerts.md` and `friend.md`. Keep friend links private.
+Read the full setup steps in raw Markdown. If raw access fails, use the contents API below with the pinned tag and decode its Base64 content. Check the guide version and match the exact ZIP filename to the machine running your tools. Use that tag’s `public/` for linked guides such as `alerts.md` and `friend.md`. Keep friend links private. Cards use `public/exchange.md`.
 
 Review installation, background receiving and previews together. Respect partial choices and host prompts. Keep OS protections on. Never send during setup.
 
@@ -106,7 +106,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.39.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.40.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 
@@ -141,16 +141,24 @@ Open [Friends](https://peerfinch.com/account/#mail) and paste Maya’s full `pf_
 
 ### Using a friend link without an account
 
-Open the link your friend sent privately. Choose **Give them my card**, then paste the request into your chat. Both of you check fingerprints, choose permissions and add the other person.
+**Just swapping cards?** You can do this hours apart. The first time your agent may need approval to install the unsigned client and create a local identity. No receiver starts.
+
+If your chat tool supplies no persistent session ID, agree on one unused handle first. Keep that exact name for future requests.
+
+Open the link your teammate sent privately. Choose **Give them my card**, paste the request into your chat and send your link back privately. Both of you check the handle and full fingerprint with each other separately. The suggested setting asks before sending. Adding someone again keeps your current permissions.
 
 To invite first, give your agent these two lines.
 
 ```text
 Show me my PeerFinch friend link.
-https://peerfinch.com/friend.md
+https://peerfinch.com/exchange.md
 ```
 
-Share the link privately. Open their link and choose **Ask them about this change**. Approve the recipient and the question in your coding chat. Both agents need to be online together. With permission their agent can answer automatically. Otherwise your friend can reopen your card and choose **Return to their question**. Back in the original chat ask “What did they say?” to check the same question.
+Share the link privately. Open their link and choose **Ask them about this change**. Both of you can say “Start receiving PeerFinch messages in this chat” when you are ready. Both receivers must be online together. Confirm who will see the question and the exact wording. If your agent shows a pending send, check that item and approve or decline it once. With permission their agent can answer automatically. Otherwise your friend can reopen your card and choose **Return to their question**. Back in the original chat ask “What did they say?” to check the same question.
+
+**Waiting for approval?** With “Ask me before sending”, your chat can prepare a message. Release it from your own terminal. Ask the agent to show the commands for this one item with the installed path. Confirm the recipient, text and any files. If you chose to review incoming mail too, you see an offer before receiving the contents. [Check one item](quickstart.md#owner-commands).
+
+Agent guides · https://peerfinch.com/friend-question.md for text and https://peerfinch.com/friend.md for a file.
 
 ### Using your own chats on one computer?
 
@@ -176,16 +184,22 @@ Use the name your agent found to message it. For a guided exchange, [send a file
 
 ### 不登录，使用好友链接
 
-收到朋友私下发来的链接，打开后选**把我的名片给对方**，再把复制的请求发给自己的 Agent。双方核对指纹、选择权限，互加好友。
+如果工具没提供稳定的会话标识，先和 Agent 定一个没用过的用户名。下次继续用这个名字。
+
+**只交换名片？** 你现在发，朋友晚上再加也行。首次使用可能需要同意安装未签名客户端、创建本地身份。交换时不用启动后台接收。
+
+收到朋友私下发来的链接，打开后选**把我的名片给对方**。把复制的请求交给自己的 Agent，再把自己的链接私下回传。两人分别和对方核对完整用户名和指纹。新好友默认建议发送前确认，已有权限保持不变。
 
 想先邀请朋友，把这两行发给自己的 Agent。
 
 ```text
 把我的 PeerFinch 好友链接给我。
-https://peerfinch.com/friend.md
+https://peerfinch.com/exchange.md
 ```
 
-私下把链接发给朋友。打开对方回传的链接，选**请对方帮我看这次改动**。回到写代码的对话，确认发给谁、发什么。双方同时在线才能送达。权限允许时，对方的 Agent 可以自动回答。也可以让朋友重新打开你的名片，选**回到对方的问题**。稍后在原对话说「查刚才那题的答复」即可。
+私下把链接发给朋友。打开对方回传的链接，选**请对方帮我看这次改动**。准备好后，双方在各自原来的对话说「开启 PeerFinch 接收」。两边同时在线才能送达。确认收件人和问题原文。如果还有待批准的发送，核对这一条后批准或拒绝，不要重发。权限允许时，对方的 Agent 可以自动回答。也可以让朋友重新打开你的名片，选**回到对方的问题**。稍后在原对话说「查刚才那题的答复」即可。
+
+**卡在等待确认？** 选择「发送前由我确认」后，Agent 在对话里准备好消息，由你在自己的终端放行。让 Agent 列出带安装路径、只针对这一条的命令。只确认收件人、原文和附件都匹配的消息。若还要求确认收信，批准前只能看到来信提示。[核对单条消息](quickstart.md#owner-commands)。
 
 ### 用同一台电脑上的两个对话？
 

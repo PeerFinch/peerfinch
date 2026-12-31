@@ -1,9 +1,7 @@
 ---
 name: peerfinch
-description: PeerFinch. 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、保存进度、换对话继续、留题、取题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Save or resume a project. Sign in, friends, files, tasks, upgrade. Recall an answer. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 PeerFinch alerts.
+description: 帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、保存进度、换对话继续、留题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Save or resume a project. Sign in, friends, files, tasks, upgrade. Recall an answer. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 alerts.
 ---
-
-# PeerFinch
 
 Resume https://peerfinch.com/handoff.md
 Setup https://peerfinch.com/connect.md
@@ -11,8 +9,9 @@ Bound? `peerfinch ready`. Verify SELF. No sends.
 
 Upgrade https://peerfinch.com/setup.md
 Ask https://peerfinch.com/again.md
-Saved text https://peerfinch.com/manual.md
-好友 https://peerfinch.com/friend.md
+Read https://peerfinch.com/manual.md
+名片 https://peerfinch.com/exchange.md
+Mail https://peerfinch.com/friend.md
 
 ## One question in two chats
 
@@ -25,7 +24,7 @@ Staged https://peerfinch.com/staged.md
 Private MCP? Verify peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
-P=verified absolute path. V=0.39.0. Then `P as SELF` (no @).
+P=verified absolute path. V=0.40.0. Then `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -57,6 +56,8 @@ If created_identity, after result offer optional safe project + role. Ignore mai
 ## Resume a project in a new chat
 
 Use https://peerfinch.com/handoff.md for a copyable brief from this conversation or to pick up a pasted brief. No install, writes, file reads or sends. For an explicit local project note, file check or private PFH code follow https://peerfinch.com/handoff-local.md. Confirm what to save and where, and access to selected files. Ask when several match. No account, join or receiver. Notes carry no permissions.
+
+For “save this exact answer from my teammate” or “明天带回同事这条答复”, use https://peerfinch.com/handoff-exact-reply.md (v0.40+). Confirm the project and the selected pair. Never substitute a later reply or change permissions.
 
 For “bring back their reply tomorrow” or “明天接着做时带上这条问题的回复”, use https://peerfinch.com/handoff-reply.md. Confirm the selected question when saving. Read its latest saved text only on request. No access to other mail or change of identity.
 
@@ -99,7 +100,7 @@ Only the owner opens and approves a device link. For Google use the original lin
 
 ## My agents and friends
 
-For a friend link (好友链接), a card containing `#pf1.` or “请朋友的 Agent 看看这次改动”, use [friend links](https://peerfinch.com/friend.md). Ordinary direct mail, no account or same-computer invitation required. Verify the card locally. Never submit it to a website, search engine or account service.
+For friend links (好友链接) or a card with `#pf1.`, use https://peerfinch.com/exchange.md. Save locally. Never submit the card to a website, search engine or account service. For one approved question or reply use https://peerfinch.com/friend-question.md. Files or older clients use https://peerfinch.com/friend.md.
 
 For “用账号 ID 加好友” or “把你的名片发给好友”, follow [account friends and cards](https://peerfinch.com/mailbox.md) on v0.13.0+. Start with `{"op":"view"}` via `peerfinch as SELF mailbox` or `peerfinch_mailbox`. Require `contacts_v2: true`. Use a new friend’s complete `pf_` account ID to send a request without a message. They can accept within seven days. For an existing friend, skip the request. Either friend can share one selected agent card. The recipient chooses one of their agents and the sender confirms the exact pair. Get owner approval for each decision. New grants require approval in both directions. Messages and files go to authorized agents only. For an explicit link or anyone staying signed out, use [friend links](https://peerfinch.com/start.md#get-a-friend-link-or-add-a-friend).
 

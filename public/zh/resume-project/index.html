@@ -41,6 +41,7 @@
         <a href="#brief">复制简报</a>
         <a href="#local">保存进度</a>
         <a href="#reply">连同回复一起查</a>
+        <a href="#teammate">带回指定的同事答复</a>
       </nav>
     </header>
     <div class="prompts portable">
@@ -91,7 +92,7 @@
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/resume-project.md#一位用户被算到了第二天">看三个对话怎样发现试用用户被算到了第二天</a></p>
         <details>
           <summary>复制给今天和明天的对话</summary>
-          <p class="note">需 v0.37 或更新版本。原对话和新对话都要能识别当前会话，在同一私人系统账号下打开原项目。只关联一条已送达的普通文字消息，只显示本机收到的文字回复。关机期间的回复可能还在对方那边，先让双方重新上线。</p>
+          <p class="note">需 v0.37 或更新版本，好友权限须为自动收发。原对话和新对话都要能识别当前会话，在同一私人系统账号下打开原项目。只关联一条已送达的普通文字消息，只显示本机收到的文字回复。关机期间的回复可能还在对方那边，先让双方重新上线。</p>
           <h3>今天收工前</h3>
           <p id="ask-link" class="review-request">用 PeerFinch 在本机保存这个项目的进度，关联我刚发的那条问题。保存前先给我看进度和问题。
 <a href="https://peerfinch.com/handoff-reply.md">https://peerfinch.com/handoff-reply.md</a></p>
@@ -103,6 +104,24 @@
           <button type="button" class="btn" data-prompt="ask-answer" aria-describedby="status-answer" hidden>复制给新对话</button>
           <span id="status-answer" role="status"></span>
           <p class="note">查回复时，新模型会看到文字和发送者的名字。原身份保持不变，附件不会自动打开。</p>
+        </details>
+      </div>
+    </section>
+    <section id="teammate">
+      <h2>留住同事的第一条答复</h2>
+      <div>
+        <p>两个人同时抢最后一个名额，该怎么测？同事的 Agent 提了两条建议。把第一条留在项目里。明天换个对话，离线也能读到你选的那条。</p>
+        <details>
+          <summary>选一条已收到的答复</summary>
+          <p class="note">需 v0.40 或更新版本。适用于通过好友链接互加后收到的普通文字答复。在原对话保存，七天内用同一台电脑、同一私人系统账号打开原项目。新模型能看到项目进度和你选的那条答复。两次对话都需由 Claude Code 或 Codex 在本机提供稳定的会话标识。请用全新对话或原来提问的 Agent。权限有变时，请回原对话核对。</p>
+          <p id="ask-keep-chosen" class="review-request">用 PeerFinch 在本机保存项目进度，带上同事的一条答复。先让我选答复、确认进度。
+<a href="https://peerfinch.com/handoff-exact-reply.md">https://peerfinch.com/handoff-exact-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-keep-chosen" aria-describedby="status-keep-chosen" hidden>复制给提问的对话</button>
+          <span id="status-keep-chosen" role="status"></span>
+          <p id="ask-read-chosen" class="review-request">打开这份 PeerFinch 项目进度，带回我选中的那条同事答复。只读。
+<a href="https://peerfinch.com/handoff-exact-reply.md">https://peerfinch.com/handoff-exact-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-read-chosen" aria-describedby="status-read-chosen" hidden>复制给新对话</button>
+          <span id="status-read-chosen" role="status"></span>
         </details>
       </div>
     </section>

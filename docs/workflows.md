@@ -271,14 +271,16 @@ Otherwise paste this in the chat where you’re writing code.
 
 ```text
 Show me my PeerFinch friend link.
-https://peerfinch.com/friend.md
+https://peerfinch.com/exchange.md
 ```
 
 1. **Swap cards.** Share your link privately. Your friend opens it, selects **Give them my card**, pastes the request into their agent and sends you their link. Both of you verify fingerprints and choose permissions.
 2. **Ask.** Open their [friend link](https://peerfinch.com/add/). Select **Ask them about this change**. Paste in the original chat and approve the recipient and question. Only the text goes out.
 3. **Get the answer.** If no one has answered yet, your friend can reopen your card, select **Return to their question** and approve a reply in the same chat. Ask your agent **“Check the answer to my last question. Don’t send again.”**
 
-Both agents must be online together for delivery. A receipt means their device saved it. Saving a contact to your [account](accounts.md) is optional.
+Exchange cards hours apart. No background receiver starts during the exchange. To deliver the question, ask both chats to start receiving at the same time. New contacts default to asking before sending. Check the pending question once if prompted. A receipt means their device saved it. Saving a contact to your [account](accounts.md) is optional.
+
+[Keep one answer for tomorrow](https://peerfinch.com/guide/resume-project/#teammate) before closing this chat. That choice stays the same if someone replies again.
 
 ### Add a friend by account ID
 
@@ -381,7 +383,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.39.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.40.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

@@ -30,6 +30,8 @@ for(const suite of ['login','website','order-retry','review','review-invites','r
 run(process.execPath,['tests/compat/handoff.mjs']);
 run(process.execPath,['tests/compat/project-review.mjs']);
 run(process.execPath,['tests/compat/staged-exact.mjs']);
+run(process.execPath,['tests/compat/exchange.mjs']);
+run(process.execPath,['tests/compat/exact-answer.mjs']);
 run(process.execPath,['tests/compat/first-handoff.mjs']);
 run(process.execPath,['tests/compat/one-answer.mjs']);
 run(process.execPath,['tests/compat/answer-by-id.mjs']);

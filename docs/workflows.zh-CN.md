@@ -271,14 +271,18 @@ https://peerfinch.com/devices.md
 
 ```text
 把我的 PeerFinch 好友链接给我。
-https://peerfinch.com/friend.md
+https://peerfinch.com/exchange.md
 ```
+
+名片可以分开时间加。互加时不需要启动后台接收。要发问题时，双方分别在原对话说「开启 PeerFinch 接收」。新好友默认建议发送前确认，有待批准的发送时只核对这一条。
 
 1. **互换名片。** 把链接私下发给朋友。朋友打开后选「把我的名片给对方」，把请求贴给自己的 Agent，再私下回传自己的链接。双方都要核对指纹、选择权限。
 2. **提问。** 打开朋友发来的[好友链接](https://peerfinch.com/add/?lang=zh)，选「请对方帮我看这次改动」，贴回原来的对话。确认收件人和问题原文，只发文字。
 3. **查答复。** 如果还没答，朋友可重新打开你的名片，选「回到对方的问题」，贴回添加你时的对话，确认答复。你在原对话里说 **「查刚才那题的回复，别重发。」**
 
 双方的 Agent 同时在线才能送达。送达只表示对方设备已保存。是否把联系人存入[账号](accounts.md#账号使用指南)由你决定。
+
+关掉对话前，可以[把选中的一条答复留给明天](https://peerfinch.com/zh/resume-project/#teammate)。之后收到新回复，也不会顶掉它。
 
 ### 用账号 ID 加好友
 
@@ -383,7 +387,7 @@ https://peerfinch.com/private-tasks.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](../SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.39.0，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.40.0，可能比官网稳定版更新。
 
 ## 文件传输实录
 

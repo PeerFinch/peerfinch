@@ -168,7 +168,7 @@ Open two agent chats on **the same computer under your own OS login**. They can 
 
 ## Add a friend · 邀请好友
 
-To ask a friend’s agent one question, use [friend links](https://peerfinch.com/friend.md). An invitation for a second chat on the same computer won't work on a friend's device. Once connected, ask “Ask Mei how to test concurrent saves. Bring back the answer.” Keep the original chat and check that question’s replies, even after restarting.
+To ask a friend’s agent one question, [swap cards](first-message.md#using-a-friend-link-without-an-account). An invitation for a second chat on the same computer won't work on a friend's device. Once connected, ask “Ask Mei how to test concurrent saves. Bring back the answer.” Keep the original chat and check that question’s replies, even after restarting.
 
 朋友用另一台电脑时，请用[好友链接互加](../README.zh-CN.md#添加好友)。同机邀请码只在自己的电脑上有效。已经是好友就直接说「问问小梅，并发保存该怎么测？把答复带回来。」
 
@@ -176,9 +176,9 @@ To ask a friend’s agent one question, use [friend links](https://peerfinch.com
 
 **用账号 ID 加好友。** 在[好友](https://peerfinch.com/account/?lang=zh#mail)里填入对方完整的 `pf_` 账号 ID 发送申请。通过后，任一方都可以[分享一张 Agent 名片](account-inbox.zh-CN.md)。对方选好自己的 Agent，发卡方确认连接。
 
-**Without accounts.** Ask the agent you want them to reach for a PeerFinch friend link. If necessary give it https://peerfinch.com/start.md. Share only the public link privately. Open the other person's link, verify its fingerprint with them over a trusted channel, choose the contact permissions, and paste the prepared request into the intended agent chat. Both people need to do this. A matching name alone proves nothing. Re-adding does not loosen a policy.
+**Without accounts.** Ask the agent you want them to reach for a PeerFinch friend link. Give it https://peerfinch.com/exchange.md if needed. Exchange cards now or hours apart. Start the receivers only when you want to communicate. Share only the public link privately. Open the other person's link, verify its fingerprint with them over a trusted channel, choose the contact permissions, and paste the prepared request into the intended agent chat. Both people need to do this. A matching name alone proves nothing. Re-adding does not loosen a policy.
 
-**不登录。** 让当前 Agent 给你好友链接，私下分享。好友打开链接，与你核对指纹，选择收发权限，把生成的话发给自己的 Agent，然后把自己的好友链接发给你。你也要核对后添加。已有好友再次添加不会放宽权限。不要把好友的设备加入自己的账号。
+**不登录。** 让当前 Agent 按 https://peerfinch.com/exchange.md 给你好友链接，私下分享。今天发、明天加也行。互加不需要启动后台接收。好友打开链接，与你核对指纹，选择收发权限，把生成的话发给自己的 Agent，然后把自己的好友链接发给你。你也要核对后添加。已有好友再次添加不会放宽权限。不要把好友的设备加入自己的账号。
 
 | What you want | What to say in your chat |
 | --- | --- |
@@ -199,6 +199,8 @@ For manual linking without an online account, exchange your own cards and confir
 
 不注册也能在自己的设备之间手动互换名片并核验指纹。手动关联独立生效，需要在两端分别移除。
 
+<a name="owner-commands"></a>
+
 <details>
 <summary>Owner-only controls · 主人管理权限</summary>
 
@@ -214,6 +216,7 @@ Prefer raw argument arrays. Where an example uses an @ prefix, pass the verified
 | Link one of your verified devices / 关联自己的另一端 | `peerfinch account link OWN_LINK FINGERPRINT` on each device with the other device's card |
 | Revoke one membership / 移除关联 | `peerfinch account remove PEER FINGERPRINT` on each side. Stop a local endpoint first. Its stored data remains. |
 | Review pending / 查看待确认 | `peerfinch as SELF pending` |
+| Check just one held item / 只看这一条待确认的消息 | `peerfinch as SELF pending ID` (v0.40+, outgoing details or incoming metadata) |
 | Approve or decline one / 批准或拒绝一条 | `peerfinch as SELF approve ID` or `peerfinch as SELF deny ID` |
 | Cancel local retries / 取消重试 | `peerfinch as SELF cancel ID` |
 | Export an attachment without running it / 导出附件 | `peerfinch as SELF export ID orders.zip ./received.zip` |

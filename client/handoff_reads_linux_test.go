@@ -81,6 +81,46 @@ func TestHandoffReadScope(t *testing.T) {
 	neighbor(false)
 }
 
+func TestHandoffExactReplyReadScope(t *testing.T) {
+	f := exactFriendExchange(t, Send)
+	later := f.r
+	later.Message.ID, later.Message.Text = randomID(), "later response"
+	storePageEntry(t, f.a, "inbox", later)
+	broken := f.a.file("sent", randomID())
+	must(t, os.WriteFile(broken, []byte("unrelated"), 0600))
+	question := watchNoteFile(t, f.a.file("sent", f.q.Message.ID))
+	answer := watchNoteFile(t, f.a.file("inbox", f.r.Message.ID))
+	other := watchNoteFile(t, f.a.file("inbox", later.Message.ID))
+	unrelated := watchNoteFile(t, broken)
+	labels := watchNoteFile(t, filepath.Join(f.a.aliasDir(), aliasFile))
+	friend := watchNoteFile(t, f.b.file("sent", f.r.Message.ID))
+	check := func(selected bool) {
+		t.Helper()
+		question(selected)
+		answer(selected)
+		other(false)
+		unrelated(false)
+		labels(false)
+		friend(false)
+	}
+	code := f.save(t)
+	check(true)
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	_, err := runHandoff(t, "", "here", "--approved")
+	must(t, err)
+	_, err = runHandoff(t, "", "open", code, "--approved")
+	must(t, err)
+	if _, err := runHandoff(t, "", "open", code, "--reply", "--approved"); err == nil {
+		t.Fatal("exact answer selected as latest")
+	}
+	check(false)
+	f.check(t, code, true)
+	check(true)
+	must(t, f.a.policy(f.b.self.Name, Free))
+	f.check(t, code, false)
+	check(false)
+}
+
 func TestHandoffReportReadScope(t *testing.T) {
 	useHome(t)
 	project, other := t.TempDir(), t.TempDir()

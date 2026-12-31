@@ -26,7 +26,8 @@ With the owner’s request, summarize what the brief says, the uncertainty and o
 
 ## Local project notes
 
-Project notes with one ordinary answer (v0.37+) https://peerfinch.com/handoff-reply.md
+Latest answer, free contacts (v0.37+) https://peerfinch.com/handoff-reply.md
+One chosen friend reply (v0.40+) https://peerfinch.com/handoff-exact-reply.md
 One selected formal review (v0.39+) https://peerfinch.com/handoff-review.md
 
 To leave a result on a specific local project note, use https://peerfinch.com/handoff-result.md

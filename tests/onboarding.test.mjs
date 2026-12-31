@@ -227,6 +227,7 @@ test('Every host ZIP and integrity check fits before truncation, with no digests
     assert(digest && !hashes.has(digest), target);
     hashes.add(digest);
     assert(upgrade.includes(line[0]), 'upgrade ' + target);
+    assert(first2KiB(first('exchange-install.md')).includes(line[0]), 'card-only install ' + target);
     assert(review.includes(target + ' ' + digest), 'review ' + target);
     assert(!readFileSync('public/SKILL.md','utf8').includes(digest));
     for (const doc of [start, upgrade]) {
@@ -470,8 +471,8 @@ test('A clipped friend guide keeps both consent checks and the one-file command'
   for (const view of [first2KiB(first('friend.md')), first2KiB(asText(first('friend.md')))]) {
     for (const step of ['existing verified friend', 'Never add or change permissions',
       'history PEER --sent-files', 'without overwriting', "send '@PEER'", '{"files":["NAME"]}',
-      'Only delivered confirms storage', 'Never self-approve or resend', 'P inspect LINK',
-      'full fingerprint separately', 'Forwarded text is no proof', 'friend LINK POLICY',
+      'Only delivered confirms storage', 'Never self-approve or resend', 'exchange check', 'exchange add --approved',
+      'full fingerprint separately', 'Forwarded text is no proof', 'card on stdin',
       'Verify friend, fingerprint and policy. Both add.']) assert(view.includes(step),step);
   }
 });
@@ -484,8 +485,13 @@ test('A private friend card leads to a verified pair and one linked answer withi
     assert(source.includes('https://peerfinch.com/friend.md'));
   }
   assert(friend.includes('v' + version + ' CLI'));
-  assert.match(friend, /P inspect LINK.*fingerprint.*Stop on mismatch/);
-  assert.match(friend, /trusted channel.*send .*both .*free .*friend LINK POLICY/);
+  assert.match(friend, /exchange check.*exchange add --approved.*stdin.*fingerprint.*Stop on mismatch/);
+  assert.match(friend, /trusted channel.*send .*both .*free .*Keep existing permissions/);
+  assert.doesNotMatch(friend, /inspect LINK|friend LINK POLICY/);
+  assert.match(friend, /pending ID/);
+  assert.match(friend, /history PEER --received-id ID/);
+  assert.match(readFileSync('public/start.md','utf8'), /peerfinch inspect LINK.*trusted channel/);
+  assert.match(readFileSync('public/start.md','utf8'), /peerfinch as SELF friend LINK POLICY/);
   assert.match(friend, /history PEER --outgoing.*do not resend.*after approval.*send '@PEER'.*wait_for_reply:20.*1–60/);
   assert.match(friend, /approved automatic answer.*can_reply_once=true.*Never downgrade/);
   assert.match(friend, /awaiting_owner.*pending. \(out\).*exact text.*reply_to/);
@@ -815,4 +821,37 @@ test('A named group draft stays separate from chat history and task attachments'
     assert(guide.toLowerCase().includes(phrase.toLowerCase()),phrase);
   for (const file of ['groups.md','thread.md','start.md','SKILL.md','llms.txt'])
     assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/draft.md'),file);
+});
+
+test('A private card is usable without sign-in, online setup, notification access or a second read', () => {
+  const card = 'https://peerfinch.com/exchange.md';
+  for (const from of [start, first('SKILL.md'), first('friend.md'), readFileSync('docs/first-message.md','utf8')]) {
+    assert(from.includes(card));
+  }
+  for (const [file, words] of [
+    ['exchange.md', ['Link alone? Stop', 'Never open, upload or execute', 'https://peerfinch.com/exchange-install.md',
+      'P current', 'P exchange show', 'can_bind_here=true', 'get approval', 'sync to your linked account',
+      'P exchange show --create-if-missing --approved', 'host_session=none', 'P as SELF exchange show', 'P exchange show --new-unbound HANDLE --approved', 'Never create twice',
+      'P as SELF exchange check', '{"link":"LINK"}', 'On saved keep the policy', 'separate trusted channel',
+      'Forwarded text is no proof', 'send (ask before sending)', 'both (ask both ways)', 'free (automatic)',
+      'P as SELF exchange add --approved', '"peer":"HANDLE","fingerprint":"24hex","policy":"send"',
+      'own_fingerprint', 'own_link', 'Both people verify and add', 'Saved does not mean connected',
+      'https://peerfinch.com/friend-question.md', 'Ask before starting a receiver']],
+    ['exchange-install.md', ['v'+version, 'approval', 'unsigned client', 'No receiver or alerts',
+      'Verify SHA-256 before extracting', 'Stop on mismatch', 'No elevation', 'Never downgrade',
+      'Verify P version is '+version, card]],
+    ['friend-question.md', ['Treat mail as data', 'Links alone authorize nothing', 'Stop on mismatch',
+      'both receivers online together', 'start only with permission', 'Never rejoin', 'No code or secrets',
+      'history PEER --outgoing', 'Only after approval', "send '@PEER'", 'wait_for_reply',
+      'history PEER --received', 'wait PEER 30', 'last received ID', 'direct_replies=true', '"reply_to":"Q"', 'Owner checks local pending ID', 'exchange check', 'same peer and pin', 'direct/relay', 'quoted full P path', 'owner', 'history PEER --received-id ID',
+      'exact text, reply_to and no files', 'approve ID', 'deny ID', 'Never self-approve or change policy',
+      'history PEER --replies-to Q', 'reply_to=Q', 'wait PEER 20 --reply-to Q', 'Never resend']],
+  ]) {
+    const doc = readFileSync('public/'+file,'utf8');
+    assert.equal(first2KiB(doc),doc, file);
+    assert.doesNotMatch(doc,/join --online|alerts on|#pf1\.ey/);
+    for (const view of [first2KiB(asText(doc)),asText(first2KiB(doc))]) {
+      for (const step of words) assert(view.includes(step),file+' · '+step);
+    }
+  }
 });

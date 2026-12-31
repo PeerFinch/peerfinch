@@ -17,14 +17,15 @@ type handoffIndex struct {
 }
 
 type handoffChoice struct {
-	HasReplyLink  bool   `json:"has_reply_link,omitempty"`
-	HasReviewLink bool   `json:"has_review_link,omitempty"`
-	Revision      int    `json:"revision,omitempty"`
-	ReportedAt    int64  `json:"reported_at,omitempty"`
-	Code          string `json:"code"`
-	Goal          string `json:"goal"`
-	Created       int64  `json:"created"`
-	Expires       int64  `json:"expires"`
+	HasReplyLink      bool   `json:"has_reply_link,omitempty"`
+	HasReviewLink     bool   `json:"has_review_link,omitempty"`
+	HasExactReplyLink bool   `json:"has_exact_reply_link,omitempty"`
+	Revision          int    `json:"revision,omitempty"`
+	ReportedAt        int64  `json:"reported_at,omitempty"`
+	Code              string `json:"code"`
+	Goal              string `json:"goal"`
+	Created           int64  `json:"created"`
+	Expires           int64  `json:"expires"`
 }
 
 func handoffIndexPath(dir, marker string) string {
@@ -126,8 +127,8 @@ func listHandoffs(dir, marker string, now int64) (handoffResult, error) {
 		if len(title) > 96 {
 			title = append(title[:95], '…')
 		}
-		reply, review := handoffLinks(dir, code)
-		row := handoffChoice{HasReplyLink: reply, HasReviewLink: review, Code: code, Goal: string(title), Created: record.Created, Expires: record.Expires, Revision: len(record.Reports)}
+		row := handoffChoice{Code: code, Goal: string(title), Created: record.Created, Expires: record.Expires, Revision: len(record.Reports)}
+		row.HasReplyLink, row.HasReviewLink, row.HasExactReplyLink = handoffLinks(dir, code)
 		if row.Revision > 0 {
 			row.ReportedAt = record.Reports[row.Revision-1].ReportedAt
 		}

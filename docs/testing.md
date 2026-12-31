@@ -8,6 +8,12 @@
 
 Run all commands from the source root unless a step changes the directory. Use temporary local profiles and synthetic payloads. Do not use production secrets or real customer data. A local check never publishes a Worker.
 
+## Ask a teammate, then recover one answer
+
+Use two isolated homes. Start signed out with receivers off. Run `node tests/compat/exchange.mjs` to check card creation, contact verification and unchanged permissions on retry. With the local test dependencies installed, run `node tests/compat/exact-answer.mjs`. Each owner checks just the held item with `as SELF pending ID` before approving one send. A later incoming hold shows metadata only. Check `history @PEER --received-id ID` after the recipient accepts. The test uses a loopback relay and records a second answer to the same question. Stop both receivers. A fresh chat in the project should show the chosen first answer only on request. A block or permission change must keep the answer hidden.
+
+For a manual check, have two people use their own chats and privately exchange the two verified cards. Ask one agent how to test two customers booking the last seat at the same time. Have the other agent reply to that question. Check for one question, one linked answer and no duplicate sends. In a synthetic two-agent run the suggested test was to synchronize both requests and verify one confirmed booking. This is a workflow check with synthetic participants.
+
 ## Change chats without copying a transcript
 
 ### Portable brief with two isolated chats
@@ -250,3 +256,7 @@ Queue two incoming messages that require approval. Approve only the second one. 
 - Run `npm run test:mail-client` for two disposable accounts, three independent device profiles and five agents. Check that friend requests sync across devices and only the chosen agent pair gains access.
 - Run `npm run test:mail-ui` for browser sessions, stale tabs, mobile layout, pausing requests and revoking cards. Run `node --test tests/mailbox*.test.mjs tests/contacts-migration.test.mjs` for authorization, replay, expiry and isolation of earlier account notes until their original deletion deadlines. Run `npm run test:site` for bilingual onboarding, link and privacy copy checks.
 - Run `npm run test:private-tasks` on Linux for same-computer, direct and relayed assignments. This uses a local, checksum-verified v0.11.0 Linux amd64 ZIP if available in `public/downloads`, or builds the prior client from the local `v0.11.0` Git tag. It needs neither live accounts nor a model.
+
+## Two private logins, no background receiver
+
+Run `node tests/compat/exchange.mjs` with Node.js 24. Optionally set `PEERFINCH_BINARY` to a local build. Two isolated home directories exchange and save cards at different times. Check the identity and its fingerprint on both sides. An interrupted attempt, a mismatch, a block or an existing permission must never cause a second registration or change a decision. No accounts, messages or alerts should be touched. See [the steps for each person](first-message.md#using-a-friend-link-without-an-account).

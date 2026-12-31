@@ -14,7 +14,7 @@ h2{font-size:clamp(27px,2.5vw,34px);margin:0 0 27px}
 :lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:-.03em;line-height:1.24}
 p{font-size:16px;color:var(--soft);line-height:1.6;margin:9px 0}
 .small,#error,#state{font-size:14px;line-height:1.5}
-#state{color:var(--green)}
+#state{color:var(--green);font-weight:600}
 #state:not(:empty){margin-top:9px}
 #error{color:#9e361d}
 label[for],legend{display:block;font-size:15px;font-weight:650;line-height:1.4;padding:0}
@@ -30,17 +30,30 @@ code{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 #purpose label:hover{border-color:#7db3a4}
 #purpose label:has(input:checked){border-color:var(--green);background:#eef8f4}
 #purpose input:checked+span{color:#006149;font-weight:650}
-.action{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
-#prompt{white-space:pre-wrap;user-select:all;padding:13px;border-radius:12px;background:var(--paper);overflow-wrap:anywhere;font-size:15px;color:var(--ink);margin:10px 0 0}
-#save-online{margin-top:4px;text-decoration:underline}
-ol{padding:0;margin:0 0 26px;counter-reset:step}
+#purpose small{display:none;font-size:14px;font-weight:400;color:var(--soft);margin-top:2px}
+#purpose input:checked+span small{display:block}
+.action{display:flex;align-items:center;gap:8px 18px}
+#copy{flex:1;padding-inline:12px}
+#show{min-width:96px}
+#copy-note{margin-bottom:0;text-wrap:balance}
+#copy-note:has(+#state:not(:empty)){display:none}
+#prompt,#static-request{white-space:pre-wrap;user-select:all;padding:13px;border-radius:12px;background:var(--paper);overflow-wrap:anywhere;font-size:15px;color:var(--ink);margin:10px 0 0}
+.more{display:flex;align-items:center;flex-wrap:wrap;gap:0 22px;margin-left:46px}
+#save-online{color:var(--soft);font-weight:500;text-decoration:underline}
+ol{padding:0;margin:0;counter-reset:step}
 li{list-style:none;position:relative;padding-left:46px;margin:23px 0}
 li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:-3px;width:31px;line-height:31px;border-radius:50%;background:#e0efe6;text-align:center;color:#006247;font-weight:650}
-li strong{font-size:18px;line-height:1.45;overflow-wrap:anywhere}
-li p{margin:5px 0;overflow-wrap:anywhere}
+li strong{display:block;font-size:18px;line-height:1.45;overflow-wrap:anywhere;text-wrap:balance}
+li p{margin:5px 0;overflow-wrap:anywhere;text-wrap:pretty}
 .steps a,footer a{color:var(--green);font-weight:600;font-size:14px}
-.steps a{margin-left:46px}
+.steps a{display:inline-flex;align-items:center;min-height:40px}
+#static-request a{text-decoration:underline;color:var(--green)}
 footer{border-top:1px solid #d1e1d7;display:flex;justify-content:space-between;gap:14px;padding:19px 0 23px;font-size:14px;color:var(--soft)}
+@media(min-width:871px) and (max-height:750px){
+ .top{height:60px}
+ main{padding-top:4px}
+ .contact{padding-top:18px}
+}
 @media(max-width:870px){.top,main,footer{width:min(570px,91%)}main{display:block;padding:5px 0 36px}.top{height:65px}.steps{padding:32px 12px 0}}
 @media(max-width:510px){
  .contact{padding:16px 16px 8px;border-radius:19px}
@@ -54,15 +67,23 @@ footer{border-top:1px solid #d1e1d7;display:flex;justify-content:space-between;g
  #purpose label{font-size:14px;min-height:42px;padding:7px 9px}
  label[for]{margin-top:12px}
  .steps{padding:30px 4px 0}
- #show{font-size:13px}
+ #purpose small,#copy-note{font-size:13px}
+ #show{font-size:13px;min-width:60px;max-width:70px}
  .action{gap:4px 12px}
  li{padding-left:42px}
- .steps a{margin-left:42px}
+ .more{margin-left:42px}
  .btn{padding-inline:13px}
  footer,footer a{font-size:13px}
 }
-@media(max-width:370px){.identity code{max-width:15ch}.small{font-size:13px}.action{margin-top:10px}}
-@media(max-width:390px) and (max-height:650px){
+@media(max-width:370px){
+ .identity code{max-width:15ch}
+ .small{font-size:13px}
+ .action{margin-top:10px;gap:8px}
+ .more{gap:0 14px}
+ #copy{padding-inline:5px}
+ #show{min-width:52px;max-width:52px}
+}
+@media(max-width:390px) and (max-height:680px){
  .top{height:48px}
  .contact{padding-top:12px}
  .contact:has(#verified:not([hidden])) .eyebrow{display:none}
@@ -71,4 +92,15 @@ footer{border-top:1px solid #d1e1d7;display:flex;justify-content:space-between;g
  label[for=policy]{margin-top:9px}
  #purpose{margin-top:8px}
  .small{font-size:13px;margin:6px 0}
+}
+@media(max-width:390px) and (max-height:600px){
+ .top{height:44px}
+ main{padding-top:0}
+ .contact{padding:10px 12px}
+ .identity{padding-block:6px}
+ #purpose{margin-top:6px}
+ #purpose label{min-height:36px;padding-block:6px;margin-top:3px}
+ #purpose small{margin-top:0}
+ .small{line-height:1.4}
+ #name{font-size:22px}
 }

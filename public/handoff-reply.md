@@ -1,6 +1,8 @@
 # Return with one reply · PeerFinch v0.37+
 
-Same computer, private login, PeerFinch home and folder. One identifiable chat. P is the trusted CLI by absolute path. Check `P version`. Use v0.38+ to keep private contact labels out of new chats. Older? [Install](https://peerfinch.com/handoff-install.md). No join, sign-in, rebinding, background changes or sends.
+Same computer, private login, profile and folder. Identifiable chats. P = trusted CLI path. Check `P version`. Use v0.38+ for privacy. https://peerfinch.com/handoff-install.md. No joins, rebinding, background changes or sends.
+
+One specific friend answer? https://peerfinch.com/handoff-exact-reply.md
 
 ## Pause in the original chat
 
