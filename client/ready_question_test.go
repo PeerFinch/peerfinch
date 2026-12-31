@@ -69,13 +69,38 @@ func TestReadyQuestionBoundReadOnly(t *testing.T) {
 	// An unrelated, malformed record cannot force a broad mailbox read.
 	must(t, os.WriteFile(b.file("inbox", b.state.Recent[0]), []byte("unrelated secret"), 0600))
 	files := func() map[string]string {
+		// Windows denies even an empty read on another handle's locked
+		// byte. Check the three live locks by path, size and lock state
+		// instead. Every other file still has its contents compared.
+		locks := map[string]*Profile{
+			filepath.Join(a.path, endpointLockFile): a,
+			filepath.Join(b.path, endpointLockFile): b.Profile,
+			filepath.Join(b.path, alertLockFile):    b.Profile,
+		}
 		got := make(map[string]string)
 		must(t, filepath.WalkDir(a.owner, func(path string, entry fs.DirEntry, err error) error {
-			if err == nil && entry.Type().IsRegular() {
+			if err != nil || !entry.Type().IsRegular() {
+				return err
+			}
+			if p := locks[path]; p != nil {
+				info, err := entry.Info()
+				if err != nil {
+					return err
+				}
+				held, err := p.lockHeld(entry.Name())
+				if err != nil || !held || info.Size() != 0 {
+					t.Fatalf("expected an empty, held %s: %v", entry.Name(), err)
+				}
+				delete(locks, path)
+				got[path] = hash(nil)
+			} else {
 				got[path] = hash(reviewBytes(t, path))
 			}
-			return err
+			return nil
 		}))
+		if len(locks) != 0 {
+			t.Fatal("a receiver or alert lock disappeared")
+		}
 		return got
 	}
 	before := files()
