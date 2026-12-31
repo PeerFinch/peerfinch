@@ -51,7 +51,6 @@ const zh={
   "Privacy": "隐私",
   "Pricing": "价格",
   "My account": "我的账号",
-  "Source code": "源代码",
   "Free & open source": "免费开源",
   "Let your AI agents": "让你的 AI Agent",
   "work together.": "一起干活。",
@@ -155,6 +154,7 @@ const zh={
   "Already connected? Send one file": "已互加？私发一个文件",
   "Let me pick a friend and a file. After I confirm both, send it privately once and tell me if it arrived. Don’t resend.": "让我选好友和文件。等我确认后，只把这份文件私发一次，告诉我送到了没。别重发。",
   "Copy file request": "复制发文件请求",
+  "Does that reply go with this version?": "同事回的是手上这版吗？",
   "Sending a test report? Your teammate can check the sender, filename and size without opening it. Delivery needs both agents online.": "比如发一份测试报告。对方可以只核对发件人、文件名和大小，先不打开。双方的 Agent 同时在线才能送达。",
   "Already connected? Ask a question": "已互加？直接提问",
   "Ask a friend’s agent which test this change needs most. Let me confirm who and what to send. Then wait for their answer.": "帮我问好友的 Agent，这次改动最该补哪个测试。先让我确认发给谁、发什么。发出后等答复。",
@@ -533,7 +533,12 @@ $('#new-pair').onclick=()=>{
 };
 // The website chooses a destination, never a contact or permission. The
 // shareable public URL includes no pair code, question or personal details.
-let repository;
+// Keep GitHub reachable on the public site even when the configuration
+// endpoint times out. Other deployments may point to their own repository.
+const sourceLink=$('header .link-source');
+const official=location.origin==='https://peerfinch.com';
+let repository=official?sourceLink.href:'';
+if(!official)sourceLink.setAttribute('href','/downloads/peerfinch-source.zip');
 let mode='local';
 function setMode(next){
   mode=next;
@@ -644,6 +649,7 @@ function language(){
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
+  $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';
   for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');
@@ -668,7 +674,7 @@ function language(){
   setMode(mode);
   $('#add-friend').href=(local?'https://peerfinch.com':'')+'/add/'+t('','?lang=zh');
   for(const link of $$('.policy-link'))link.href=link.pathname+t('','?lang=zh');
-  if(repository)$('#home .link-source span').textContent='GitHub';
+  sourceLink.querySelector('span').textContent=repository?'GitHub':t('Source code','源代码');
 }
 $('#lang').onclick=event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -718,11 +724,10 @@ function enableDownloads(info){
 }
 if(!local){
   fetch('/downloads/versions.json').then(r=>r.ok?r.json():{}).then(enableDownloads).catch(()=>{});
-  fetch('/api/config').then(r=>r.ok?r.json():{}).then(data=>{
+  if(!official)fetch('/api/config').then(r=>r.ok?r.json():{}).then(data=>{
     if(/^https:\/\/github\.com\/[a-z0-9-]+\/[a-z0-9_-][a-z0-9._-]*$/i.test(data.repository)){
       repository=data.repository;
-      const link=$('header .link-source');
-      link.href=repository;link.querySelector('span').textContent='GitHub';
+      sourceLink.href=repository;sourceLink.querySelector('span').textContent='GitHub';
     }
   }).catch(()=>{});
 }

@@ -30,6 +30,32 @@ async function play(page,lang,vertical,button='#watch'){
 }
 for(const name of ['public/index.html','public/lab/index.html','public/add/index.html','public/account/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
 try {
+ // Route every resource to the local fixture. No network or real config on the official origin.
+ const origin='https://peerfinch.com',repoURL='https://github.com/PeerFinch/peerfinch';
+ const home=await browser.newPage({locale:'en-US',viewport:{width:335,height:728},serviceWorkers:'block'});
+ const wrong=[];
+ await home.route('**/*',async route=>{
+   const resource=new URL(route.request().url());
+   if(resource.origin!==origin||resource.pathname==='/api/config'){
+     wrong.push(resource.pathname);
+     return route.abort();
+   }
+   const res=await home.request.get(url+resource.pathname+resource.search);
+   return route.fulfill({response:res});
+ });
+ await home.goto(origin+'/');
+ await home.waitForSelector('#get-started:visible');
+ for (const lang of ['en','zh-Hans']) {
+   if(lang!=='en')await home.locator('#lang').click();
+   assert.equal(await home.locator('html').getAttribute('lang'),lang);
+   assert.equal(await home.locator('header .link-source').getAttribute('href'),repoURL);
+   assert.equal((await home.locator('header .link-source').innerText()).trim(),'GitHub');
+   assert(await home.locator('header .link-source').isVisible());
+ }
+ await home.unrouteAll({behavior:"wait"});
+ await home.close();
+ assert.deepEqual(wrong,[]);
+ console.log('✓ Official GitHub header works before any configuration request in both languages');
  const p=await browser.newPage({locale:'en-US',reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
  p.setDefaultTimeout(7000);
  p.on('pageerror',e=>errors.push(e.message));
@@ -188,6 +214,7 @@ try {
  // Without the module, #next should still offer the friend request rather than a local invitation.
  const friendFileURL='https://peerfinch.com/friend.md#one-file';
  await manual.goto(url+'/#next');
+ assert.equal(await manual.locator('header .link-source').getAttribute('href'),repoURL);
  assert(await manual.locator('#friends').isVisible()&&await manual.locator('#mine').isHidden());
  await manual.locator('#send-connected summary').press('Enter');
  const manualFile=await manual.locator('#friend-file').innerText();
@@ -207,6 +234,7 @@ try {
  assert.equal(await manual.locator('link[hreflang="zh-Hans"]').getAttribute('href'),zhHome);
  await manual.locator('#lang').press('Enter');
  await manual.waitForURL(url+'/zh/');
+ assert.equal(await manual.locator('header nav a',{hasText:'GitHub'}).getAttribute('href'),repoURL);
  assert.equal(await manual.locator('html').getAttribute('lang'),'zh-Hans');
  assert.equal(await manual.locator('link[rel=canonical]').getAttribute('href'),zhHome);
  assert.equal(await manual.locator('meta[property="og:image"]').getAttribute('content'),zhHome+'delivery.png');
@@ -358,7 +386,7 @@ try {
  const connectURL='https://peerfinch.com/connect.md';
  const alertURL='https://peerfinch.com/alerts.md';
  const groupURL='https://peerfinch.com/groups.md';
- for(const path of ['/exchange.md','/exchange-install.md','/friend-question.md','/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
+ for(const path of ['/file-review.md','/file-question.md','/exchange.md','/exchange-install.md','/friend-question.md','/friend.md','/review.md','/setup.md','/again.md','/answer.md','/join.md','/files.md','/catch-up.md','/later.md','/reply-once.md','/thread.md','/private-tasks.md','/request.md','/staged.md','/paired-review.md','/check.md','/alerts.md','/aliases.md','/groups.md','/mailbox.md','/SKILL.md','/.well-known/skills/peerfinch/SKILL.md',
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt']){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
@@ -623,6 +651,8 @@ try {
    const versionsPath=(zh?'/zh/':'/guide/')+'find-file-version/';
    assert(readme.includes('https://peerfinch.com'+versionsPath));
    assert.equal(await p.locator('#version-guide').getAttribute('href'),versionsPath);
+   assert.equal(await p.locator('#feedback-guide').getAttribute('href'),versionsPath+'#feedback');
+   assert(readme.includes('https://peerfinch.com'+versionsPath+'#feedback'));
    await p.focus('#version-guide');
    await p.keyboard.press('Enter');
    await p.waitForURL(url+versionsPath);
@@ -634,6 +664,18 @@ try {
    assert.equal(await p.locator('.diff').isVisible(),false);
    await p.locator('.sample summary').press('Enter');
    assert.deepEqual(await p.locator('.diff mark').allTextContents(),zh?['时','手']:['phone','watch']);
+   for(const [role,guide] of [['feedback','file-review'],['share','file-question'],['comment','file-question']]){
+     if(role==='share')await p.locator('#feedback summary').press('Enter');
+     const id=role+'-request',prompt=await p.locator('#'+id).textContent();
+     assert.equal(prompt.split('\n').length,2);
+     assert(prompt.endsWith('\nhttps://peerfinch.com/'+guide+'.md'));
+     assert.equal(/\p{Script=Han}/u.test(prompt),zh);
+     if(role==='feedback')assert.match(prompt,zh?/只核对，别发消息/:/Just compare, don’t send anything/);
+     await p.locator('button[data-prompt="'+id+'"]').press('Enter');
+     await p.waitForFunction(id=>document.getElementById('status-'+id).textContent.length>0,id);
+     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),prompt);
+   }
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const targeted=await p.locator('#reply-request').textContent();
    assert.match(targeted,/^[^\n]+\nhttps:\/\/peerfinch\.com\/files\.md$/);
    await p.locator('button[data-prompt="reply-request"]').press('Enter');

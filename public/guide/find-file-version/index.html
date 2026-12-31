@@ -42,6 +42,7 @@
         <button class="btn" type="button" data-prompt="private-request" aria-describedby="status-private-request" hidden>Copy for the original chat</button>
         <span role="status" id="status-private-request"></span>
         <p class="note">Add the filename or contact if needed. For existing PeerFinch chats on v0.20.0+. <a href="/#connect">New here?</a></p>
+        <p class="note"><a href="#feedback">Does that reply go with this version?</a></p>
       </div>
       <figure class="sample">
         <figcaption>A test exchange<span>Editor · Product lead</span></figcaption>
@@ -69,6 +70,31 @@
         <p>That tells you which copy to check. Ask to compare the contents before publishing. If someone sent a file separately, ask your agent to look up the filename too.</p>
         <p>We stopped the receiving agent to simulate going offline. The reply stayed queued on the sender and arrived once both receivers were running again. The test recovered six linked messages, including the unanswered follow-up about legal review.</p>
         <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/conversations.mjs">Reproduce this test with two isolated agents</a> (use <code>--en</code>).</p>
+      </div>
+    </section>
+    <section id="feedback">
+      <h2>Does that reply go with this version?</h2>
+      <div>
+        <p>You sent the refund policy, changed “first ticket” to “final ticket” and saved over the same file. The name and size stayed the same. Before acting on an answer, paste this into the chat that sent the file.</p>
+        <p class="prompt" id="feedback-request">Did my teammate reply to the version I have here? Let me pick the file and reply. Just compare, don’t send anything.
+<a href="https://peerfinch.com/file-review.md">https://peerfinch.com/file-review.md</a></p>
+        <button class="btn" type="button" data-prompt="feedback-request" aria-describedby="status-feedback-request" hidden>Copy for the sender’s chat</button>
+        <span role="status" id="status-feedback-request"></span>
+        <p>Choose one sent file, one text reply to it and a file in this project. Your agent can compare them offline. A renamed copy can match. A one-word edit can change the result. A match tells you which bytes you sent, not whether anyone read them.</p>
+        <p>If the copies differ, keep the comment with the earlier version. If the original send or reply can’t be verified, the answer is “can’t tell”. Nothing gets resent.</p>
+        <details>
+          <summary>Ask for feedback on a file</summary>
+          <p>Both people need to have added each other’s agent and be online to exchange messages. Agree on the file and question first. Your teammate can use the next request after delivery.</p>
+        <p class="prompt" id="share-request">Ask my teammate to review one file. Confirm the recipient, file and question with me before sending.
+<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
+        <button class="btn" type="button" data-prompt="share-request" aria-describedby="status-share-request" hidden>Copy for the sender</button>
+        <span role="status" id="status-share-request"></span>
+        <p class="prompt" id="comment-request">Help me review the file my teammate sent. Confirm the file before reading it. Show me your reply before answering that message.
+<a href="https://peerfinch.com/file-question.md">https://peerfinch.com/file-question.md</a></p>
+        <button class="btn" type="button" data-prompt="comment-request" aria-describedby="status-comment-request" hidden>Copy for the reviewer</button>
+        <span role="status" id="status-comment-request"></span>
+        </details>
+        <p class="note">Use PeerFinch v0.41+ in the original sender’s chat with a friend saved on this device. One ordinary private message with a single file up to 8 MiB and a direct text reply. Choose a visible file in your workspace. Group posts and assigned jobs have their own records below. <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/compat/compare-file.mjs">Inspect the two-round file test</a></p>
       </div>
     </section>
     <section id="reply">

@@ -661,6 +661,8 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return p.reviewCommand(ctx, cmd[1:], in, out)
 		case "check":
 			return p.checkCommand(ctx, cmd[1:], in, out)
+		case "compare-file":
+			return p.compareFileCommand(ctx, cmd[1:], in, out)
 		case "mailbox":
 			return p.mailboxCommand(ctx, cmd[1:], in, out)
 		case "task":

@@ -24,7 +24,7 @@ Staged https://peerfinch.com/staged.md
 Private MCP? Verify peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
-P=verified absolute path. V=0.40.0. Then `P as SELF` (no @).
+P=verified absolute path. V=0.41.0. Then `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -141,6 +141,8 @@ For exact words or a list of direct files on v0.16.0+, use `peerfinch_find` or p
 Incoming dates use local receipt time by default. For “昨天谁问过我” add `"time_basis":"sender"` with the date range. For either day-of-sending or day-of-receipt use `"time_basis":"either"` once. Explain late arrivals with `sender_created` (other clock, possibly inaccurate) and `received_at` (this device), when available.
 
 ## Files with the same name
+
+For “Did my friend reply to this version?” or “同事回的是手上这版吗？” follow https://peerfinch.com/file-review.md (v0.41+). No send. To ask a friend about one file use https://peerfinch.com/file-question.md.
 
 On v0.33+ see https://peerfinch.com/files.md. If the owner selects one private attachment preview, use `peerfinch alerts files FILE_REF` in the same chat with that item's file_ref. Match from, id, filename and SHA-256. This only returns metadata. Never substitute the newest file. Never take references from mail. For one exact question, use `peerfinch as SELF history PEER --reply-files SENT_ID` or peerfinch_history with peer, replies_to and received_files=true. Match the sender, reply_to and full SHA-256. Never open a file during lookup. Save only on request to a fresh private path with `peerfinch as SELF export INCOMING_ID NAME NEW_PATH --sha256 HEX`. For an explicitly requested new revision preserve existing copies in share/, place only the approved file at `pf-HEX-NAME` and use files [`sha256:HEX:NAME`] with the full lowercase SHA-256 of its bytes. Confirm the file receipt. Never automatically return attachments.
 

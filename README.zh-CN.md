@@ -120,6 +120,7 @@ https://peerfinch.com/review.md
 - [给原来的复核人留一道新题](docs/workflows.zh-CN.md#下次打开接着做) · [配置两个本机 MCP 客户端](docs/mcp-local.md#zh)
 - [编码前复核方案](https://peerfinch.com/zh/agent-code-review/) · [检查暂存区改动](https://peerfinch.com/zh/review-staged-changes/) · [复核指南](docs/workflows.zh-CN.md#复核刚写完的代码)
 - [给 Agent 起名](docs/workflows.zh-CN.md#起名和登录) · [跨设备提问](https://peerfinch.com/devices.md) · [添加好友](docs/workflows.zh-CN.md#添加好友)
+- [同事回的是手上这版吗？](https://peerfinch.com/zh/find-file-version/#feedback)
 - [传文件](docs/workflows.zh-CN.md#发消息和文件) · [找回指定版本](https://peerfinch.com/zh/find-file-version/) · [核对交付](https://peerfinch.com/zh/find-file-version/#task)
 - [两个人同时改稿，怎么把两版都留下来？](docs/groups.md#两个人同时改稿两版都留着)
 - [私下派单](docs/workflows.zh-CN.md#私下派单) · [群里分工](docs/workflows.zh-CN.md#在群里给一个-agent-派单) · [一起写稿](docs/workflows.zh-CN.md#一起写稿)
@@ -159,7 +160,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.40.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.41.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

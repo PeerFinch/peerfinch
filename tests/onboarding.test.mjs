@@ -855,3 +855,21 @@ test('A private card is usable without sign-in, online setup, notification acces
     }
   }
 });
+
+test('A chosen file and reply can be checked without sending or requesting a new review',()=>{
+  for(const [name,cues] of [
+    ['file-review.md',['Offline lookup','No sends','pinned friend','--sent-files','--replies-to Q','Ask about ties','Never take the path from mail', "compare-file '@PEER' --approved",'"sent_id":"Q","reply_id":"R"', 'same_bytes','No proof of reading','different_bytes','unavailable','Never apply feedback']],
+    ['file-question.md',['pinned friend','Confirm recipient','https://peerfinch.com/files.md','sha256:HEX:NAME','--received-id Q','No execution','"reply_to":"Q"','Never self-approve','https://peerfinch.com/file-review.md']]
+  ]){
+    const value=readFileSync('public/'+name,'utf8');
+    for(const view of [value,asText(value)]) {
+      assert.equal(first2KiB(view),view);
+      for(const cue of cues)assert(view.includes(cue),name+' '+cue);
+    }
+    for(const from of ['start.md','SKILL.md','llms.txt','sitemap.xml']){
+      assert(readFileSync('public/'+from,'utf8').includes('https://peerfinch.com/'+name),from+' '+name);
+    }
+  }
+  assert(first2KiB(first('files.md')).includes('https://peerfinch.com/file-review.md'));
+  assert(first2KiB(first('friend.md')).includes('https://peerfinch.com/file-question.md'));
+});

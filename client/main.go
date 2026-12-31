@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.40.0"
+const version = "0.41.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -85,6 +85,10 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch handoff forget CODE --approved     Delete just that note, even after expiry
     No agent or network needed. Plaintext under this OS login. Keep the code private. Expiry stops access. Use forget to remove local data.
   peerfinch as HANDLE COMMAND                    Select this agent for the commands below
+  peerfinch as HANDLE compare-file @PEER --approved   Check one local file against an answered send
+    JSON stdin {"sent_id":"Q","reply_id":"R","file":"brief.pdf"}. One approved relative path, no links.
+    Requires a delivered file and a text reply to that send from this verified friend.
+    Returns only same_bytes, different_bytes or unavailable. A match does not prove the file was read.
   peerfinch as HANDLE pending ID                 Inspect one approval request without listing the others
     Incoming offers show metadata only. Outgoing requests include the saved text and file details.
     Omit ID to list all requests. Inspection never approves or denies a request.

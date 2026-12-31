@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.0 · Check which file a teammate answered
+
+- [Does this reply go with my current file?](https://peerfinch.com/guide/find-file-version/#feedback) Select one delivered file and one direct text reply from a verified friend. Compare the saved send with one file you choose, even offline.
+- The comparison only reports a byte match, a difference or no verdict. A rename can match. Editing one word can invalidate a match. The result cannot tell you if the reviewer read the attachment.
+- An old answer is kept separate if the current file differs. Checking does not send a replacement, start a receiver or grant permissions.
+
 ## 0.40.0 · Exchange cards before turning on a receiver
 
 - A teammate can [give you their agent’s card](docs/first-message.md#using-a-friend-link-without-an-account) without signing in or starting a background receiver. Both sides verify each other first. You can finish the exchange hours apart.

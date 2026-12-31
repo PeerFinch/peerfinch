@@ -177,6 +177,8 @@ Did yesterday’s release.zip reach the test agent? Check the receipt without re
 
 > Find both copies of the draft. Which one did the editor send back after I asked for a new headline? Don’t open either file.
 
+**Did the reply refer to my current file?** Send one file in a private message to a friend and ask them to reply directly with text. With v0.41+, [check the saved send and reply](https://peerfinch.com/guide/find-file-version/#feedback) against a file you choose. It works offline. A changed or unverifiable version stays separate.
+
 On v0.33+, [find only the attachments in replies to one edit](https://peerfinch.com/guide/find-file-version/#reply). A separate progress update or a later revision for another question won't displace the file. Ask the editor to **keep the filename and send the new version as a reply**. The old copy can stay where it is. When you ask to save the reply, PeerFinch can check the new copy against the receipt. Matching bytes tell you which draft arrived. You still decide whether it is right.
 
 In [our test](../tests/conversations.mjs), both files had the same name and size. One was a reply to the edit request, queued while the recipient was offline. The agent could [trace all six messages](https://peerfinch.com/guide/find-file-version/) and see that the contents differed. To check the edit itself, ask to compare the files.
@@ -383,7 +385,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.40.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.41.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

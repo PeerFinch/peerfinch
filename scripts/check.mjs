@@ -31,6 +31,7 @@ run(process.execPath,['tests/compat/handoff.mjs']);
 run(process.execPath,['tests/compat/project-review.mjs']);
 run(process.execPath,['tests/compat/staged-exact.mjs']);
 run(process.execPath,['tests/compat/exchange.mjs']);
+run(process.execPath,['tests/compat/compare-file.mjs']);
 run(process.execPath,['tests/compat/exact-answer.mjs']);
 run(process.execPath,['tests/compat/first-handoff.mjs']);
 run(process.execPath,['tests/compat/one-answer.mjs']);

@@ -177,6 +177,8 @@ https://peerfinch.com/answer.md
 
 > 编辑发了两份《产品介绍.md》。哪份是我要求换词之后回的？只查，别打开文件。
 
+**同事回的是手上这版吗？** 在一条私信里给好友发一份文件，让对方直接回复文字。v0.41 起可[选中这次收发和当前文件](https://peerfinch.com/zh/find-file-version/#feedback)，离线核对。如果内容变了或无法核对，把意见留在原稿上。
+
 v0.33 起可以[只找回复某次修改意见的附件](https://peerfinch.com/zh/find-file-version/#reply)。对方后来单独发的进展、给其他问题的回复都不会混进来。让编辑「保留文件名，改好后直接回复这条消息」，旧稿可以原样保留。需要另存时，请 Agent 按收件记录核对副本。校验通过说明收到的版本一致，是否采纳还由你决定。
 
 [这次测试](../tests/conversations.mjs)里，两个附件都叫《产品介绍.md》，都是 52 字节。编辑回复修改意见时，收件方已经下线了。重新接入后，Agent 能[找回六条往来](https://peerfinch.com/zh/find-file-version/)，指出对应的稿子，确认两份内容不同。想核对改了哪个字，再让它打开对比。
@@ -387,7 +389,7 @@ https://peerfinch.com/private-tasks.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](../SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.40.0，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.41.0，可能比官网稳定版更新。
 
 ## 文件传输实录
 

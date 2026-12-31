@@ -6,7 +6,7 @@
       "description": "帮我接入 PeerFinch。问问另一个 Agent，这次改动该怎么测？复核方案、保存进度、换对话继续、留题。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask another agent how to test this change. Save or resume a project. Sign in, friends, files, tasks, upgrade. Recall an answer. 登录、好友、名片、别名、群聊、派单、合稿、查进度、提醒、📬 alerts.",
       "type": "skill-md",
       "url": "/SKILL.md",
-      "digest": "sha256:a31fb207fed17701653d610a78f5db533a854d11b6cc3799a344eb6185559430"
+      "digest": "sha256:dab1317fbbcfb729da0a7d48cab752d66bb5f8ac2b079bca5060b8a8d03157ad"
     }
   ]
 }

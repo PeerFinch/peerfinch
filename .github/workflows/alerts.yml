@@ -41,7 +41,7 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Verify local handoffs and workspace selection
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft|Exchange|PendingItem|WaitHelp)' .
+        run: go test -mod=readonly -count=1 -run '^Test(Handoff|GroupDraft|Exchange|PendingItem|CompareFile|WaitHelp)' .
       - name: Verify switching projects in a fresh chat
         run: node tests/compat/handoff.mjs
       - name: Recover one saved local review in a third, unbound chat
