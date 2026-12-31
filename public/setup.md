@@ -8,12 +8,12 @@ Ask once about missing permissions only. “Install unsigned PeerFinch for this 
 
 Use the host where tools run. Choose exactly one ZIP below. Verify SHA-256 before extracting. Stop on mismatch, incomplete instructions or uncertain origin. Keep protections on. No elevation, credential access or overwrites. Extract only `peerfinch` (Windows `peerfinch.exe`) privately outside projects to `~/.local/share/peerfinch/v0.35.0/` or `%LOCALAPPDATA%\PeerFinch\v0.35.0\`. Reuse only if byte-identical to verified ZIP entry. Set the executable bit if needed. Keep its absolute path as P. Check `P version`. Never downgrade. macOS = darwin, x64 = amd64.
 
-- https://peerfinch.com/downloads/peerfinch-v0.35.0-linux-amd64.zip `83c7bb5dee1bd2cd86ac26bfb1a2b81a80f58ac1f785a92620c7dc6d97f9809d`
-- https://peerfinch.com/downloads/peerfinch-v0.35.0-linux-arm64.zip `7413f49c1808ddee7671462bc6c4a877c53d38e6cd7a04e8a4284d97598d1c8a`
-- https://peerfinch.com/downloads/peerfinch-v0.35.0-windows-amd64.zip `8534f0ef973ef05befd8c541544de40a7d4eca65bfcac69339adb65b55a3da79`
-- https://peerfinch.com/downloads/peerfinch-v0.35.0-windows-arm64.zip `67e5d7e9d3db67686f03f59fdb6b824304b7efdc4558733f693d4ab2ffa93771`
-- https://peerfinch.com/downloads/peerfinch-v0.35.0-darwin-amd64.zip `e8f0e69286eef43428b7061921c7fee7f9733c4f58486c49d040602fb60d6ab4`
-- https://peerfinch.com/downloads/peerfinch-v0.35.0-darwin-arm64.zip `dd1724f893224f31747659df803a3bbcf3a637f89430e940c0a7ea64a3ec0248`
+- https://peerfinch.com/downloads/peerfinch-v0.35.0-linux-amd64.zip `0f2e1e8b188d40b2aade017ef5c3f23dda4991d79efae14d2198c3d92259a118`
+- https://peerfinch.com/downloads/peerfinch-v0.35.0-linux-arm64.zip `d5d564242ed3ec52f26000643dac6c644850c2e96719fafdd48159559e90af9b`
+- https://peerfinch.com/downloads/peerfinch-v0.35.0-windows-amd64.zip `9f959fce5d5307698b2edd69aa8a7779aa64c119196b6f2db408a7547f3ba330`
+- https://peerfinch.com/downloads/peerfinch-v0.35.0-windows-arm64.zip `02425e851a8ce5a18df5956e5ca376ad036f87eb356b1ae985fe6eb7c4bb9501`
+- https://peerfinch.com/downloads/peerfinch-v0.35.0-darwin-amd64.zip `3a03577b6ffd2ae2557189e1cfbce4c87c09d34990730d64ac22499aea9b0211`
+- https://peerfinch.com/downloads/peerfinch-v0.35.0-darwin-arm64.zip `20ad72e679afcb0177fc7b2d3d69654c33c1145ddcd1ce185747d8aadfdb44d6`
 
 ## Keep this identity
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {execFile,execFileSync} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
 import {once} from 'node:events';
-import {lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
+import {existsSync,statSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {homedir,tmpdir} from 'node:os';
 import {delimiter,join,resolve} from 'node:path';
@@ -505,6 +505,78 @@ async function shippingEvidence(){
   console.log('PASS same-tool chats reject stale shipping evidence, recheck the file and resume the verified revision');
 }
 
+// Two chats may spell the very same working directory differently. Only
+// aliases of this physical location can find its saves, even after a retarget.
+async function projectAlias(){
+  const home=directory('folder alias owner');
+  const base=directory('real parent'),other=directory('other parent');
+  const real=join(base,'Checkout'),copy=join(other,'Checkout');
+  const alias=join(root,'linked parent'),linked=join(alias,'Checkout');
+  const kind=process.platform==='win32'?'junction':'dir',files=['plan.md'];
+  for(const path of [real,copy]){
+    mkdirSync(path);
+    writeFileSync(join(path,files[0]),'RAW_same plan');
+  }
+  const task={...brief,goal:'核对工作目录'};
+  const note={...task,versions:[version(real,files[0])]};
+  symlinkSync(base,alias,kind);
+  const first=chat(home,linked,'codex');
+  const saved={...await save(first,task,files,true),goal:task.goal};
+  const paths=[real,linked];
+  const lower=join(base,'checkout');
+  if(existsSync(lower)){
+    const id=p=>{const {dev,ino}=statSync(p,{bigint:true});return [dev,ino];};
+    assert.deepEqual(id(real),id(lower));
+    paths.push(lower);
+  }
+  for(const path of paths){
+    const reader=chat(home,path,'claude');
+    await here(reader,[saved]);
+    await open(reader,saved,note);
+    await check(reader,saved.code,files,'unchanged',[[files[0],'unchanged']]);
+  }
+  unlinkSync(alias);
+  symlinkSync(other,alias,kind);
+  const changed=chat(home,linked,'claude');
+  await here(changed);
+  await wrongFolder(changed,saved);
+  await check(changed,saved.code,files,'different_folder');
+  const original=chat(home,real,'codex');
+  await here(original,[saved]);
+  await forget(original,saved.code,files);
+  console.log('PASS project alias resolves to the same folder, redirected alias excluded, spellings:',paths.length);
+}
+
+async function hiddenAttributes(){
+  const windows=process.platform==='win32';
+  if(!windows && process.platform!=='darwin')return;
+  const home=directory('hidden owner'),cwd=directory('hidden project');
+  const agent=chat(home,cwd,'codex'),folder=join(cwd,'docs'),file=join(folder,'plan.md');
+  const files=['docs/plan.md'];
+  const setHidden=(path,on)=>{
+    if(windows){
+      execFileSync(join(process.env.SYSTEMROOT,'System32','attrib.exe'),[on?'+h':'-h',path]);
+    }else{
+      execFileSync('chflags',[on?'hidden':'nohidden',path]);
+    }
+  };
+  mkdirSync(folder);
+  writeFileSync(file,'RAW_approved');
+  const saved=await save(agent,brief,files,true);
+  for(const path of [folder,file]){
+    setHidden(path,true);
+    try{
+      await agent.reject(['save','--here','--files',approved],{...brief,files});
+      await agent.reject(['check',saved.code,approved],{files});
+    }finally{
+      setHidden(path,false);
+    }
+    await check(agent,saved.code,files,'unchanged',[[files[0],'unchanged']]);
+  }
+  await forget(agent,saved.code,files);
+  console.log('PASS OS-hidden files and directories refused at save and recheck');
+}
+
 async function replacedFolder(){
   const home=directory('replacement owner'),cwd=directory('project'),moved=join(root,'renamed project');
   const old=chat(home,cwd,'claude'),files=['plan.md'];
@@ -825,6 +897,8 @@ try{
   await reportRoundtrip();
   await shippingEvidence();
   await replacedFolder();
+  await projectAlias();
+  await hiddenAttributes();
   await unbound();
   await boundaries();
   await links();

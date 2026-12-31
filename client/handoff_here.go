@@ -50,49 +50,57 @@ func loadHandoffIndex(dir, marker string) (handoffIndex, error) {
 	return index, nil
 }
 
-func updateHandoffIndex(dir, marker, code string, add bool, now int64) error {
+func addHandoffIndex(dir, marker, code string, now int64) error {
 	index, err := loadHandoffIndex(dir, marker)
 	if err != nil {
 		return err
 	}
-	path := handoffIndexPath(dir, marker)
-	i := slices.Index(index.Codes, code)
-	if add {
-		// A save acknowledgement in this mode promises a discoverable task.
-		// Refuse a damaged or misplaced list before adding another entry.
-		active := index.Codes[:0]
-		for _, stored := range index.Codes {
-			record, err := readHandoff(dir, stored, now)
-			if err != nil || !record.Here || record.Workspace != marker {
-				return errHandoffStore
-			}
-			if now < record.Expires {
-				active = append(active, stored)
-			}
-		}
-		index.Codes = active
-		index.Marker = marker
-		// Every valid code uses the same number of ASCII bytes in JSON.
-		if i >= 0 || (len(index.Codes)+1)*(len(code)+3)+96 > handoffIndexLimit {
+	// A save acknowledgement in this mode promises a discoverable task.
+	// Refuse a damaged or misplaced list before adding another entry.
+	active := index.Codes[:0]
+	for _, stored := range index.Codes {
+		record, err := readHandoff(dir, stored, now)
+		if err != nil || !record.Here || record.Workspace != marker || stored == code {
 			return errHandoffStore
 		}
-		index.Codes = append(index.Codes, code)
-	} else {
-		if i < 0 {
-			return nil
-		}
-		index.Codes = slices.Delete(index.Codes, i, i+1)
-		if len(index.Codes) == 0 {
-			if os.Remove(path) != nil {
-				return errHandoffStore
-			}
-			return nil
+		if now < record.Expires {
+			active = append(active, stored)
 		}
 	}
-	if writeJSON(path, index) != nil {
+	// Every valid code uses the same number of ASCII bytes in JSON.
+	if (len(active)+1)*(len(code)+3)+96 > handoffIndexLimit {
+		return errHandoffStore
+	}
+	index.Marker = marker
+	index.Codes = append(active, code)
+	if writeJSON(handoffIndexPath(dir, marker), index) != nil {
 		return errHandoffStore
 	}
 	return nil
+}
+
+// Return the original list only when a successful edit needs to be reversible.
+func removeHandoffIndex(dir, marker, code string) (*handoffIndex, error) {
+	index, err := loadHandoffIndex(dir, marker)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.Index(index.Codes, code)
+	if i < 0 {
+		return nil, nil
+	}
+	path := handoffIndexPath(dir, marker)
+	if len(index.Codes) == 1 {
+		err = os.Remove(path)
+	} else {
+		next := index
+		next.Codes = slices.Delete(slices.Clone(index.Codes), i, i+1)
+		err = writeJSON(path, next)
+	}
+	if err != nil {
+		return nil, errHandoffStore
+	}
+	return &index, nil
 }
 
 // Saving to the local list is independent of authorizing project file reads.

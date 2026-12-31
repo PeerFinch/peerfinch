@@ -18,7 +18,7 @@ import (
 
 const handoffFileLimit = 8 << 20
 
-var errHandoffFile = errors.New("cannot check a selected file. Choose regular files up to 8 MiB each with no symbolic links, or save without files")
+var errHandoffFile = errors.New("cannot check a selected file. Choose visible regular files up to 8 MiB each with no symbolic links, or save without files")
 
 func validHandoffPaths(names []string) bool {
 	if len(names) == 0 || len(names) > 4 {
@@ -66,6 +66,9 @@ func handoffLstat(root *os.Root, name string) (fs.FileInfo, error) {
 		if err != nil {
 			return nil, err
 		}
+		if !handoffVisible(info) {
+			return nil, errHandoffFile
+		}
 		if filepath.ToSlash(path) == name {
 			if !info.Mode().IsRegular() || info.Size() > handoffFileLimit {
 				return nil, errHandoffFile
@@ -81,7 +84,7 @@ func handoffLstat(root *os.Root, name string) (fs.FileInfo, error) {
 
 func hashHandoffFile(root *os.Root, name string, before fs.FileInfo) (string, error) {
 	same := func(other fs.FileInfo) bool {
-		return other != nil && other.Mode().IsRegular() && os.SameFile(before, other) && before.Size() == other.Size() && before.ModTime().Equal(other.ModTime())
+		return other != nil && handoffVisible(other) && other.Mode().IsRegular() && os.SameFile(before, other) && before.Size() == other.Size() && before.ModTime().Equal(other.ModTime())
 	}
 	f, err := root.Open(filepath.FromSlash(name))
 	if err != nil {
@@ -105,15 +108,7 @@ func hashHandoffFile(root *os.Root, name string, before fs.FileInfo) (string, er
 }
 
 func handoffFolder() (string, string, error) {
-	cwd, err := os.Getwd()
-	if err != nil {
-		return "", "", errHandoffFile
-	}
-	dir, err := filepath.EvalSymlinks(cwd)
-	if err != nil {
-		return "", "", errHandoffFile
-	}
-	identity, err := handoffFolderID()
+	dir, identity, err := handoffDirectory()
 	if err != nil {
 		return "", "", errHandoffFile
 	}

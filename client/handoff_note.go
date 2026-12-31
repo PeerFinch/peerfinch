@@ -167,7 +167,7 @@ func saveHandoff(dir, workspace string, here bool, note handoffNote, now int64) 
 		if writeJSON(path, rec) != nil {
 			return handoffResult{}, errHandoffStore
 		}
-		if here && updateHandoffIndex(dir, workspace, code, true, now) != nil {
+		if here && addHandoffIndex(dir, workspace, code, now) != nil {
 			_ = os.Remove(path)
 			return handoffResult{}, errHandoffStore
 		}
@@ -189,17 +189,33 @@ func readHandoff(dir, code string, now int64) (handoffRecord, error) {
 	return rec, nil
 }
 
+// The handoff lock covers both the edit and any rollback. Windows may allow
+// reading the note while another handle prevents its deletion.
+func forgetHandoff(dir, code string, rec handoffRecord, now int64, remove func(string) error) (handoffResult, error) {
+	var before *handoffIndex
+	var indexErr error
+	if rec.Here {
+		before, indexErr = removeHandoffIndex(dir, rec.Workspace, code)
+	}
+	if remove(handoffPath(dir, code)) != nil {
+		if before != nil {
+			// Never restore a pointer to a missing or replaced note.
+			if current, err := readHandoff(dir, code, now); err == nil && current.Digest == rec.Digest {
+				_ = writeJSON(handoffIndexPath(dir, rec.Workspace), before)
+			}
+		}
+		return handoffResult{}, errHandoffStore
+	}
+	return handoffResult{State: "forgotten", IndexWarning: indexErr != nil}, nil
+}
+
 func useHandoff(dir, op, code string, files []string, moved, pin bool, now int64) (handoffResult, error) {
 	rec, err := readHandoff(dir, code, now)
 	if err != nil {
 		return handoffResult{}, err
 	}
 	if op == "forget" {
-		warning := rec.Here && updateHandoffIndex(dir, rec.Workspace, code, false, now) != nil
-		if os.Remove(handoffPath(dir, code)) != nil {
-			return handoffResult{}, errHandoffStore
-		}
-		return handoffResult{State: "forgotten", IndexWarning: warning}, nil
+		return forgetHandoff(dir, code, rec, now, os.Remove)
 	}
 	if now >= rec.Expires {
 		return handoffResult{}, errHandoffExpired

@@ -189,7 +189,9 @@ func TestHandoffHereDirectoryIdentity(t *testing.T) {
 	plain := saveHereNote(t, "private", false)
 	files := saveHereNote(t, "versioned", true)
 	expectHere(t, files, plain)
-	t.Chdir(base)
+	// A second t.Chdir would keep original open for cleanup, blocking its
+	// rename on Windows. The first t.Chdir already restores the working directory.
+	must(t, os.Chdir(base))
 	must(t, os.CopyFS(copyPath, os.DirFS(original)))
 	t.Chdir(copyPath)
 	expectHere(t)
