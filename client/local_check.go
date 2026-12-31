@@ -27,7 +27,6 @@ var (
 	errCheckQuestion = errors.New("no matching local question received for this pair")
 	errCheckChanged  = errors.New("file contents differ. Report unverified instead of a finding")
 	errCheckRepeat   = errors.New("this question already has a reply. Check the original receipt")
-	errCheckUpgrade  = errors.New("refresh the existing PeerFinch receiver for both agents before a file check")
 	errCheckCursor   = errors.New("cannot resume this page. Refresh check status without --before")
 	errCheckData     = errors.New("cannot verify this local check. Do not repeat a send")
 )
@@ -253,9 +252,14 @@ func (p *Profile) confirmCheck(ctx context.Context, code string, pair checkPair)
 }
 
 func (p *Profile) queueCheck(ctx context.Context, pair checkPair, in checkInput, parent string) (checkWrite, error) {
-	other := Profile{path: memberPath(p.owner, pair.peer)}
-	if p.connectorVersion() != version || other.running() && other.connectorVersion() != version {
-		return checkWrite{}, errCheckUpgrade
+	// Retain the existing offline queue when only the recipient is stopped.
+	// A readiness lookup never substitutes for the checks at the actual send.
+	receivers, err := p.checkReceivers(pair)
+	if err != nil {
+		return checkWrite{}, err
+	}
+	if _, err := receivers.availability(); err != nil && err != errCheckPeerOff {
+		return checkWrite{}, err
 	}
 	if ctx.Err() != nil {
 		return checkWrite{}, errWriteCanceled
@@ -429,8 +433,12 @@ func (p *Profile) prepareCheck(ctx context.Context, code string, pair checkPair,
 				return checkWrite{}, errCheckQuestion
 			}
 			old := oldQuestions[0]
+			// A handle can resume a question originally asked by meet code.
+			// Compare the selected bytes in that question's original scope.
+			original, known := pair.original(old.Message.Check.Pair)
 			previous, ok := oldAnswers[in.Previous]
-			if !ok || old.Message.Check.Verdict != "" || previous.Message.Check.Verdict != "block" || old.Message.Check.Version == pair.label(in.SHA256) {
+			if !known || !original.asking || !ok || old.Message.Check.Verdict != "" ||
+				previous.Message.Check.Verdict != "block" || old.Message.Check.Version == original.label(in.SHA256) {
 				return checkWrite{}, errCheckInput
 			}
 		}
@@ -447,6 +455,16 @@ func (p *Profile) checkCommand(ctx context.Context, args []string, in io.Reader,
 		return errCheckInput
 	}
 	code, op := args[0], args[1]
+	if op == "ready" {
+		if len(args) != 2 {
+			return errCheckReadyUsage
+		}
+		v, err := p.checkReady(ctx, code)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(v)
+	}
 	if op == "status" {
 		wait, before := 0, ""
 		if len(args) == 4 && args[2] == "--wait" {

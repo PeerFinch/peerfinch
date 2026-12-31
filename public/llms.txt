@@ -6,6 +6,8 @@
 
 - [How a second agent caught a duplicate order](https://peerfinch.com/guide/order-retry/) · [一次下单，两次写入](https://peerfinch.com/zh/order-retry/)
 
+- [Bring one reply back into the same project](https://peerfinch.com/handoff-reply.md) · [Set up two private MCP clients](https://github.com/PeerFinch/peerfinch/blob/main/docs/mcp-local.md)
+
 ## Official setup
 
 ```text

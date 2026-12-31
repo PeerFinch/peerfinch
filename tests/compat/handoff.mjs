@@ -89,6 +89,7 @@ async function save(agent,note,files,here=false){
   const r=await agent.handoff([...args,approved],files?{...note,files}:note);
   assert.equal(r.state,'saved');
   assert.equal(r.here??false,here);
+  assert.equal(r.file_count??0,files?.length??0);
   assert.match(r.code,codePattern);
   assert(Number.isSafeInteger(r.created) && before-1000<=r.created && r.created<=Date.now()+1000);
   assert.equal(r.expires-r.created,7*86400000);

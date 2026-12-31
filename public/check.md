@@ -12,6 +12,14 @@ Stay in the open project. Reject sensitive files, links, parent symlinks and jun
 
 The version check covers only the selected file. If the answer depends on a template, a setting or another file, name the missing evidence in plain language and return an unverified finding. Never imply that the rest of the project was checked.
 
+## Before reading a file or diff
+
+On v0.37+ check the verified pair first. Run `peerfinch as SELF check '@PEER' ready` or private MCP `peerfinch_check` with `{"op":"ready","peer":"PEER"}` (no @). The original 32-character meet code may replace @PEER, or use code instead of peer on MCP. A short review invitation cannot identify the pair.
+
+- Only state ready confirms both ordinary receivers match this client. It grants no permission to read or send and does not guarantee delivery.
+- Check receiver and peer_receiver. For stopped, ask in that chat before starting its existing receiver. Other permitted mail may sync. No alerts, upgrade or new identity needed to start it. For update_required or unknown check versions and status in each original chat first. Never downgrade.
+- If already queued check the original status. Never resend to get a quicker reply. Stored results remain readable. A text-only review has its own receiving options.
+
 ## Work with the same agent again
 
 Prefer raw argument arrays. Where an example uses an @ prefix, pass the verified handle (e.g. `@review`) as one value without quote characters in arguments or MCP fields. In PowerShell command text, single-quote the whole handle as `'@review'`. In cmd.exe use `@review`.

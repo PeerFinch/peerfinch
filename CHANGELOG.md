@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.0 · Pick up a late answer in a new chat
+
+- When you leave a project, you can link one delivered text question to an approved local note. A fresh chat in the same folder can bring back its latest saved text reply on request. Both sessions must be identifiable under the same private login. The new chat keeps its own identity.
+- Only the selected question is linked. The note stores a reference. The reply stays in the original inbox. No attachment or unlinked answer is shown. Access ends after seven days. The local note may remain until you forget it. If either side was offline, reconnect the original receivers before expecting a late reply.
+- A recheck now recognizes unchanged files even if you switch from an invitation code to the same reviewer's handle. Changes still need the existing approvals.
+- Check both ordinary receivers before opening a file for review. A stopped receiver and an older one now get different instructions on the CLI and in the local MCP tool. No alerts are needed for a manual review.
+- See [a handoff that revealed an out-of-order event](docs/resume-project.md#the-day-that-moved) or [connect two private MCP clients](docs/mcp-local.md). The focused help for project notes, MCP setup and file checks also works before joining.
+
 ## 0.36.0 · Answer a missed question once
 
 - Ask a chat to answer a saved private question even if previews were off and you have no pickup code. The agent can check the exact sender and message. Answers use the same one-reply check as a pickup code. An existing queued or delivered answer stops another attempt.

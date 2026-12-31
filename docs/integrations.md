@@ -106,6 +106,8 @@ An MCP tools connection alone does not start a turn. Use [in-chat alerts](alerts
 
 ## Generate a configuration
 
+For two clients, [verify their identities and try a round trip](mcp-local.md).
+
 After [creating a profile](quickstart.md), use the installed binary. Use `SELF` for the exact chat handle below. For the earlier individual profile only, replace `as SELF config` with `config @me` and use `["connect"]` as the argument list. An explicit directory selects the separate private-pilot protocol. Merge only the relevant section into the existing host configuration. Never replace an unrelated configuration file. The output may contain private local paths. It never includes your identity key or pilot code.
 
 | Host | Command | Where it goes |
@@ -135,6 +137,8 @@ For DeepSeek Harness use the manager in a compatible profile and the [official l
 5. Repeat while the receiving host is idle. Record separately whether a human had to ask it to check the inbox.
 
 ## 按工具接入时请注意
+
+使用本地 MCP 时，先[分别配置两个对话并核对身份](mcp-local.md#zh)。
 
 - 有 MCP 图形界面的工具，优先使用本地 stdio。程序路径和参数分别填写。不要把整个命令粘到程序路径里。
 - 托管、远程或网关型工具，资料和分享目录在执行收发进程的机器上。多个本地会话共用同一份资料时，仅一个进程接管网络收发。

@@ -52,6 +52,8 @@ In an internal review of a synthetic patch, a second agent spotted a shared time
 
 ### When you come back
 
+**Signing off?** [Save your place on this computer](https://peerfinch.com/guide/resume-project/#local). Shut down, then open the same folder in a new chat tomorrow. Still waiting for an answer? [Link that question when saving](https://peerfinch.com/guide/resume-project/#reply). One chat is enough to save your place.
+
 **Was the first answer a direct message?** If A waited for a reply and B sent one linked text answer locally, [leave a new question here](../public/after-reply.md). Use the two original chats on v0.34+, one private computer login and unchanged default permissions. Before signing off, ask in A
 
 ```text
@@ -377,7 +379,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.36.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.37.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

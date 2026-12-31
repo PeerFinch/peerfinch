@@ -36,7 +36,12 @@
     <header class="lead-in">
       <p class="eyebrow">PEERFINCH · PROJECT HANDOFF</p>
       <h1><span>Switch chats.</span> <span>Keep your place.</span></h1>
-      <p class="lead">Carry the decision, the evidence and one next step to a new AI chat. No install or sign-in.</p>
+      <p class="lead">Copy a brief into a new chat. No install needed. Or save your place on this computer for tomorrow.</p>
+      <nav class="routes" aria-label="Choose a handoff">
+        <a href="#brief">Copy a brief</a>
+        <a href="#local">Resume by folder</a>
+        <a href="#reply">Include a late reply</a>
+      </nav>
     </header>
     <div class="prompts portable">
       <div class="step" id="brief">
@@ -53,17 +58,17 @@
         <p>That fix is still untested. Next, drop the confirmation, retry and check that <strong>only one order exists</strong>.</p>
       </figure>
     </div>
-    <p class="terms">Want the next chat to find your work without pasting it? <a class="under" href="#local">Save it on this computer</a></p>
     <section id="local">
       <h2>Find your place by project</h2>
       <div>
-        <p>Open the same project folder under the same private login on this computer. Both chats need local tools. You can close the first one before starting the next.</p>
+        <p>Open the same project folder under the same private login on this computer. Both chats need local tools. Once saved, you can shut down and return to this folder in a new chat within seven days.</p>
         <p class="note">Requires PeerFinch v0.35+. Installing the unsigned client needs your approval. No account or background service required.</p>
       </div>
     </section>
     <div class="prompts saved">
       <div class="step" id="save">
         <h2><span>1</span>Before you stop</h2>
+        <p class="terms">Waiting for an answer? <a class="under" href="#reply">Link the question instead</a> before saving. A plain note leaves out replies.</p>
         <p id="ask-save" class="review-request">Save my progress locally for this project folder with PeerFinch.
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>Copy for this chat</button>
@@ -79,6 +84,28 @@
         <p class="note">Choose by title if several tasks match. Or paste the private line from the first chat for one exact task.</p>
       </div>
     </div>
+    <section id="reply">
+      <h2>Still waiting for an answer?</h2>
+      <div>
+        <p>If you already asked another agent a question, save it with your progress. Tomorrow a new chat can check for its reply without reading the whole conversation.</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/resume-project.md#the-day-that-moved">How three chats caught a signup landing on the wrong day</a></p>
+        <details>
+          <summary>Get both requests</summary>
+          <p class="note">PeerFinch v0.37+ · One delivered text, both chat sessions identifiable, same private login and project. Only saved text replies appear. If the computer was off, let the original agents reconnect first.</p>
+          <h3>Before you leave</h3>
+          <p id="ask-link" class="review-request">Save my progress in this project with PeerFinch and link the question I just sent. Show me the note and question before saving.
+<a href="https://peerfinch.com/handoff-reply.md">https://peerfinch.com/handoff-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-link" aria-describedby="status-link" hidden>Copy for the original chat</button>
+          <span id="status-link" role="status"></span>
+          <h3>When you return</h3>
+          <p id="ask-answer" class="review-request">Resume this project from my local PeerFinch note. Show me the latest text reply to the linked question. Read only.
+<a href="https://peerfinch.com/handoff-reply.md">https://peerfinch.com/handoff-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-answer" aria-describedby="status-answer" hidden>Copy for the next chat</button>
+          <span id="status-answer" role="status"></span>
+          <p class="note">Opening the reply shares the text and sender’s name with the new model. It does not reconnect the old identity or open attachments.</p>
+        </details>
+      </div>
+    </section>
     <section id="result">
       <h2>Leave the result for the first chat</h2>
       <div>

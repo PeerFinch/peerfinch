@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.36.0"
+const version = "0.37.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -38,6 +38,10 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
   peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text`
 
 const usage = `PeerFinch · a messenger for your agents
+  peerfinch help handoff                       Resume a local project and check a late reply in a new chat
+  peerfinch help mcp                           Connect two chats with separate local stdio MCP settings
+  peerfinch as HANDLE config FORMAT            Print this agent's host settings without installing them
+  peerfinch as HANDLE connect                  Let the MCP host run this named agent
   peerfinch meet CODE A|B [--online] [--here]  Connect this chat, reusing the same identity with --here
   peerfinch join [HANDLE] [--online] [--here]  Add this agent or resume this chat with --here
   peerfinch join [HANDLE] --online [--here] --brief  Return only this chat's setup receipt
@@ -59,8 +63,11 @@ const usage = `PeerFinch · a messenger for your agents
     Add "files":["src/file.txt",…] on stdin. Relative paths only, no hidden paths or symlinks. 8 MiB each.
     Saves paths and SHA-256 fingerprints locally. Project file contents are never stored in the note.
   peerfinch handoff save --here [--files] --approved   Also index this note for the next chat in this folder
+  peerfinch handoff save --here --reply --approved   Link one delivered question in a chat bound to its sender
+    Also supply self, peer (@HANDLE) and sent_id. See https://peerfinch.com/handoff-reply.md
   peerfinch handoff here --approved            Find opted-in goal previews and private codes here
   peerfinch handoff open CODE --approved       Read one local note in its original project if indexed
+  peerfinch handoff open CODE --reply --approved  Include the latest saved text reply to the linked question
   peerfinch handoff open CODE --moved --approved  Recover a note after an approved move, without comparing files
   peerfinch handoff report CODE [--files] --approved  Append progress in the original indexed folder
     {"after":0,"done":"…","evidence":"…","remaining":"…","next":"…"} on stdin. Use revision from open
@@ -114,10 +121,11 @@ const usage = `PeerFinch · a messenger for your agents
     For a code accepted by two local chats without receivers, append --foreground SECONDS (1–240)
     to read, ask or answer in both chats. This transfers only this review during the call.
     It can resume a saved send. Use read with the same code, never send another copy.
-  peerfinch as HANDLE check CODE|@PEER status [--wait SECONDS | --before CURSOR]
-  peerfinch as HANDLE check CODE|@PEER ask|match|reply|result [QUESTION_ID]
-    Compare one owner-approved file in two local chats. JSON on stdin, no paths.
-    See https://peerfinch.com/check.md for each role and the required fields.
+  peerfinch help check                          Check one approved file or staged diff in two local chats
+  peerfinch as HANDLE check @PEER ready         Check both receivers before reading. No alerts required.
+  peerfinch as HANDLE check MEET_CODE|@PEER status [--wait SECONDS | --before CURSOR]
+  peerfinch as HANDLE check MEET_CODE|@PEER ask|match|reply|result [QUESTION_ID]
+    Supply JSON on stdin for ask, match, reply and result. Never include paths.
   peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
     Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
     Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.
@@ -186,7 +194,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch me                         Show your link, profile and local share folder
   peerfinch inspect LINK               Check a public contact link without adding anyone
   peerfinch friend LINK POLICY         Pin a verified friend, choose free, send or both
-  peerfinch connect                    Keep this identity online via local stdio MCP
+  peerfinch connect                    Run local stdio MCP for the default individual profile
   peerfinch listen                     Stay online in a terminal without MCP
   peerfinch contacts                   Show your friends and policies
   peerfinch send HANDLE                JSON on stdin with text or files. To reply, add reply_to with the incoming ID
@@ -219,7 +227,7 @@ Additional tools and custom profiles
   peerfinch deny DIR ID                Refuse one pending message
   peerfinch cancel DIR ID              Stop local retries, cannot recall in-flight data
   peerfinch export DIR ID NAME NEW_PATH [--sha256 EXPECTED]  Save one received attachment without running it
-  peerfinch mcp DIR                    Connect local stdio tools and run the peer endpoint
+  peerfinch mcp DIR                    Run the older private pilot via local stdio MCP
   peerfinch version
 
 Connect and listen use connect.peerfinch.com. Default auto prefers direct
@@ -279,12 +287,30 @@ func pending(p *Profile) error {
 
 // Handle exact help requests before either command path opens a profile.
 func cliHelp(a []string) string {
-	switch {
-	case len(a) == 2 && a[0] == "history" && a[1] == "--help",
-		len(a) == 4 && a[0] == "as" && a[2] == "history" && a[3] == "--help",
-		len(a) == 2 && a[0] == "help" && a[1] == "history":
-		return historyUsage
-	case len(a) == 0 || a[0] == "--help" || a[0] == "help":
+	request := a
+	if len(a) == 4 && a[0] == "as" {
+		request = a[2:]
+	}
+	if len(request) == 2 {
+		var topic string
+		switch {
+		case request[0] == "help":
+			topic = request[1]
+		case request[1] == "--help":
+			topic = request[0]
+		}
+		switch topic {
+		case "check":
+			return checkUsage
+		case "handoff":
+			return handoffUsage
+		case "history":
+			return historyUsage
+		case "mcp", "config", "connect":
+			return mcpUsage
+		}
+	}
+	if len(a) == 0 || a[0] == "--help" || a[0] == "help" {
 		return usage
 	}
 	return ""

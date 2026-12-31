@@ -69,6 +69,8 @@ func (p *Profile) followRecord(folder, id, peer, pin string) (Entry, bool) {
 	return e, ok && p.followPlain(e, true)
 }
 
+const maxDirectRecord = MaxText*6 + 8192
+
 func (p *Profile) smallDirectRecord(folder, id, peer, pin string) (Entry, bool) {
 	other := "sent"
 	if folder == "sent" {
@@ -81,7 +83,7 @@ func (p *Profile) smallDirectRecord(folder, id, peer, pin string) (Entry, bool) 
 	if _, err := os.Lstat(p.file(other, id)); !os.IsNotExist(err) {
 		return Entry{}, false
 	}
-	if st, err := os.Lstat(p.file(folder, id)); err != nil || !st.Mode().IsRegular() || st.Size() > MaxText*6+8192 {
+	if st, err := os.Lstat(p.file(folder, id)); err != nil || !st.Mode().IsRegular() || st.Size() > maxDirectRecord {
 		return Entry{}, false
 	}
 	return p.directRecord(folder, id, peer, pin)

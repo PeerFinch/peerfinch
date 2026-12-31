@@ -3,9 +3,9 @@
 // one saved question. Neither chat has ever enabled alerts or previews.
 import assert from 'node:assert/strict';
 import {execFile,execFileSync,spawn} from 'node:child_process';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {once} from 'node:events';
-import {mkdtempSync,realpathSync,rmSync} from 'node:fs';
+import {mkdtempSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
@@ -13,6 +13,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {promisify} from 'node:util';
 
 const home=mkdtempSync(join(tmpdir(),'pf-answer-id-'));
+const project=mkdtempSync(join(home,'project-'));
 const bin=process.env.PEERFINCH_BINARY?resolve(process.env.PEERFINCH_BINARY):
   join(home,process.platform==='win32'?'test-client.exe':'test-client');
 const exec=promisify(execFile),sessions=[];
@@ -28,7 +29,7 @@ function chat(name){
   const env={HOME:home,USERPROFILE:home,APPDATA:home,LOCALAPPDATA:home,XDG_CONFIG_HOME:home,
     TMPDIR:home,TEMP:home,TMP:home,PATH:home,CODEX_HOME:home,CODEX_THREAD_ID:randomUUID(),
     SYSTEMROOT:process.env.SYSTEMROOT,PEERFINCH_CONNECT:local,PEERFINCH_SERVER:local,PEERFINCH_ACCOUNT_ORIGIN:local};
-  const opts={cwd:home,env,timeout:37000};
+  const opts={cwd:project,env,timeout:37000};
   const run=async(...args)=>{
     const input=typeof args.at(-1)==='object'?JSON.stringify(args.pop()):undefined;
     const call=exec(bin,args,opts);
@@ -50,6 +51,10 @@ function chat(name){
 async function start(agent){
   const joined=await agent.run('join',agent.name,'--here');
   assert(realpathSync(joined.share_directory).startsWith(realpathSync(home)+sep));
+  return restart(agent);
+}
+
+async function restart(agent){
   const child=spawn(bin,['as',agent.name,'connect'],{...agent.opts,timeout:120000});
   const closed=once(child,'close');
   sessions.push(async()=>{
@@ -61,6 +66,20 @@ async function start(agent){
     assert(child.exitCode===null && Date.now()<deadline,'Receiver failed to start');
     await pause(50);
   }
+}
+
+const note={goal:'核对重试',context:'等待指定问题的答复。',next:'记录验证方法。'};
+const files=['retry.txt','cases.txt'];
+const contents=file=>'PRIVATE_FILE_'+file;
+
+async function saveQuestion(asker,peer,sent_id){
+  for(const file of files)writeFileSync(join(project,file),contents(file),{flag:'wx'});
+  const saved=await asker.run('handoff','save','--here','--reply','--files','--approved',
+    {...note,files,self:asker.name,peer,sent_id});
+  assert.deepEqual([saved.state,saved.here,saved.has_reply_link,saved.file_count],
+    ['saved',true,true,files.length]);
+  noBody(saved);
+  return saved;
 }
 
 async function exercise(asker,left,right){
@@ -101,6 +120,8 @@ async function exercise(asker,left,right){
   const matches=found.messages.map(m=>m.id);
   assert.deepEqual(matches.toSorted(),ids.toSorted());
   const [first,other]=matches;
+  // Select this question before either answer exists.
+  const saved=await saveQuestion(asker,B,first);
   await assert.rejects(right.cli('history',A,'--question-id',first),refused);
   assert.equal((await right.cli('remember')).remembered,true);
   assert.equal(await right.check(),true);
@@ -154,6 +175,120 @@ async function exercise(asker,left,right){
   assert.deepEqual((await left.cli('history',A,'--outgoing')).messages.map(brief).sort(),expected);
   assert.deepEqual((await asker.cli('history',B,'--received')).messages.map(brief).sort(),expected);
   for(const agent of [asker,...chats])assert.equal(await agent.check(),true);
+  return {asker,left,right,saved,answer,extra};
+}
+
+// Both foreground receivers have exited. The two answers have identical text.
+async function resume({asker,left,right,saved,answer,extra}){
+  const next=chat('qa-next'),{code,created,expires}=saved;
+  const before=await next.run('current');
+  assert.deepEqual([before.host_session,before.can_bind_here,before.name],['single',true,undefined]);
+  const offline=async()=>{
+    for(const agent of [asker,left,right])assert.equal(await agent.check(),false);
+    assert.deepEqual(await next.run('current'),before);
+  };
+  await offline();
+  const listing=await next.run('handoff','here','--approved');
+  assert.equal(listing.state,'found');
+  assert.deepEqual(listing.choices,[{code,created,expires,goal:note.goal,has_reply_link:true}]);
+  const plain=await next.run('handoff','open',code,'--approved');
+  assert.deepEqual([plain.state,plain.has_reply_link,plain.reply,plain.version_state],
+    ['open',true,undefined,'unchecked']);
+  const versions=files.map(label=>({label,sha256:createHash('sha256').update(contents(label)).digest('hex')}));
+  assert.deepEqual(plain.note,{...note,versions});
+  noBody([listing,plain]);
+  const hidden=JSON.stringify([saved,listing,plain]);
+  for(const value of [asker.name,left.name,answer[0],answer[1],extra[0],extra[1]])
+    assert(!hidden.includes(value),'Unexpected mail reference');
+  const opened=await next.run('handoff','open',code,'--reply','--approved');
+  assert.deepEqual(opened.note,plain.note);
+  const {reply}=opened;
+  assert.deepEqual([reply.state,reply.id,reply.sent_id,reply.text],['received',...answer]);
+  assert.equal(reply.from,left.name);
+  assert(Number.isSafeInteger(reply.received_at) && reply.received_at>0);
+  for(const id of extra.slice(0,2))assert(!JSON.stringify(opened).includes(id),'Unexpected second question');
+  noBody({...opened,reply:undefined});
+  await offline();
+
+  const report={done:'已核对重试建议。',evidence:'核对了两条消息的编号。',remaining:'尚未运行测试。',next:'补充断线用例。'};
+  const result=await next.run('handoff','report',code,'--approved',{after:0,...report});
+  assert.equal(result.state,'reported');
+  const original=await asker.run('handoff','open',code,'--reply','--approved');
+  assert.deepEqual(original.reports,[{...report,revision:1,reported_at:result.reported_at}]);
+  assert.deepEqual(original.reply,reply);
+  assert.equal((await asker.run('handoff','forget',code,'--approved')).state,'forgotten');
+  assert.equal((await next.run('handoff','here','--approved')).state,'empty');
+  assert.deepEqual((await asker.cli('history',left.peer,'--received')).messages.map(brief).sort(),
+    [answer,extra].sort());
+  await offline();
+}
+
+async function stopAll(){
+  const results=await Promise.allSettled(sessions.splice(0).map(close=>close()));
+  for(const r of results)if(r.status==='rejected')throw r.reason;
+}
+
+// An answer written after one computer has stopped cannot be seen by a
+// different chat until the original receiver comes back and stores it.
+async function lateAnswer({asker,left}){
+  const next=chat('qa-late');
+  await restart(asker);
+  await restart(left);
+  const ask=()=>asker.cli('send',left.peer,{text:'PRIVATE_等回复的问题 🗂️'});
+  const original=await ask(),other=await ask();
+  for(const sent of [original,other])assert.deepEqual([sent.state,sent.route],['delivered','local']);
+  const saved=await asker.run('handoff','save','--here','--reply','--approved',
+    {...note,self:asker.name,peer:left.peer,sent_id:original.id});
+  assert.equal(saved.has_reply_link,true);
+  assert.equal(saved.file_count,undefined);
+  const read=async()=>{
+    const data=await next.run('handoff','open',saved.code,'--reply','--approved');
+    assert.equal(data.state,'open');
+    assert.equal((await next.run('current')).name,undefined);
+    noBody({...data,reply:undefined});
+    return data.reply;
+  };
+  await left.cli('alias','self','项目验收-2');
+  await sessions.shift()();
+  assert.equal(await asker.check(),false);
+  const text='PRIVATE_离线 1 条，延迟到账 📫\r\n\t核对保存 ID。';
+  const first=await left.cli('send',asker.peer,{reply_to:original.id,text});
+  assert.equal(first.state,'queued');
+  const pending={state:'no_saved_reply',sent_id:original.id};
+  assert.deepEqual(await read(),pending);
+  assert.equal(await asker.check(),false);
+  await restart(asker);
+  const deadline=Date.now()+20000;
+  for(;;){
+    const got=await read();
+    if(got.id===first.id){
+      assert.deepEqual([got.state,got.text,got.display_name],['received',text,'项目验收-2']);
+      break;
+    }
+    assert.deepEqual(got,pending);
+    assert(Date.now()<deadline,'The queued answer did not arrive after restart');
+    await pause(150);
+  }
+  await asker.cli('alias','set',left.peer,'--friend','Jose\u0301','--agent','测试验收');
+  assert.equal((await read()).display_name,'José · 测试验收');
+  const correction='PRIVATE_修正版 👨‍👧‍👧 \n第二行 <>& ,"files":[{';
+  const corrected=await left.cli('send',asker.peer,{reply_to:original.id,text:correction});
+  const unrelated=await left.cli('send',asker.peer,{reply_to:other.id,text:'PRIVATE_OTHER_TOPIC'});
+  const direct=await left.cli('send',asker.peer,{text:'PRIVATE_UNLINKED'});
+  for(const sent of [corrected,unrelated,direct])assert.equal(sent.state,'delivered');
+  await stopAll();
+  const final=await read();
+  assert.deepEqual([final.id,final.sent_id,final.text,final.display_name],
+    [corrected.id,original.id,correction,'José · 测试验收']);
+  assert(!JSON.stringify(final).includes(first.id));
+  for(const mode of ['send','both','blocked','free']){
+    const {stdout,stderr}=await exec(bin,['as',asker.name,'policy',left.name,mode],asker.opts);
+    assert(!stdout && !stderr);
+    if(mode==='free')assert.deepEqual(await read(),final);
+    else assert.deepEqual(await read(),{state:'unavailable'});
+  }
+  for(const agent of [asker,left])assert.equal(await agent.check(),false);
+  assert.equal((await asker.run('handoff','forget',saved.code,'--approved')).state,'forgotten');
 }
 
 try{
@@ -161,12 +296,23 @@ try{
     cwd:'client',stdio:'inherit',env:{...process.env,GOPROXY:'off',GONOPROXY:'none',GOWORK:'off',GOTOOLCHAIN:'local'}});
   guard.listen(0,'127.0.0.1');
   await once(guard,'listening');
-  await exercise(chat('qa-ask'),chat('qa-answer'),chat('qa-answer'));
+  let exchange;
+  try{
+    exchange=await exercise(chat('qa-ask'),chat('qa-answer'),chat('qa-answer'));
+  }finally{
+    await stopAll();
+  }
+  await resume(exchange);
+  try{
+    await lateAnswer(exchange);
+  }finally{
+    await stopAll();
+  }
 }finally{
-  const results=await Promise.allSettled(sessions.map(close=>close()));
   guard.close();
   rmSync(home,{recursive:true,force:true,maxRetries:4,retryDelay:200});
-  for(const r of results)if(r.status==='rejected')throw r.reason;
 }
 assert.equal(serviceCalls,0);
 console.log('PASS question ID with alerts off, one concurrent answer, safe retries, independent identical questions');
+console.log('PASS offline handoff with two files, the selected reply and a report from an unbound chat');
+console.log('PASS delayed answer after receiver restart, aliases, corrections and revoked access');

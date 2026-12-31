@@ -1,0 +1,49 @@
+package main
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestHandoffHelpBeforeOpeningAnyProfile(t *testing.T) {
+	useHome(t)
+	home := os.Getenv("HOME")
+	t.Chdir(home)
+	out, err := os.CreateTemp(t.TempDir(), "help")
+	must(t, err)
+	old := os.Stdout
+	os.Stdout = out
+	defer func() { os.Stdout = old; must(t, out.Close()) }()
+	calls := [][]string{{"help", "handoff"}, {"handoff", "--help"}, {"as", "missing-agent", "handoff", "--help"}}
+	for _, args := range calls {
+		must(t, cli(t.Context(), args))
+	}
+	got, err := os.ReadFile(out.Name())
+	must(t, err)
+	if string(got) != strings.Repeat(handoffUsage+"\n", len(calls)) {
+		t.Fatal("expected only handoff help")
+	}
+	files, err := os.ReadDir(home)
+	must(t, err)
+	if len(files) != 0 {
+		t.Fatal("help wrote state")
+	}
+}
+
+func TestHandoffHelpScope(t *testing.T) {
+	if len(handoffUsage) >= 2048 || !strings.Contains(usage, "help handoff") {
+		t.Fatal("show a short, discoverable handoff guide")
+	}
+	first := handoffUsage[:min(len(handoffUsage), 1024)]
+	for _, s := range []string{"handoff here --approved", "handoff open CODE --approved", "handoff open CODE --reply --approved", "no_saved_reply", "unavailable", "handoff save --here --approved", "private", "7 days"} {
+		if !strings.Contains(first, s) {
+			t.Errorf("missing %q in first KiB", s)
+		}
+	}
+	for _, args := range [][]string{{"handoff", "open", "--help"}, {"handoff", "--help", "--approved"}, {"as", "me", "handoff", "open", "--help"}, {"help", "handoff", "extra"}} {
+		if cliHelp(args) == handoffUsage {
+			t.Errorf("mistook arguments for asking for help %v", args)
+		}
+	}
+}

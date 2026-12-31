@@ -105,6 +105,13 @@ func (t chatTarget) binding() (profile *Profile, alerts bool, err error) {
 	if id == "" {
 		return nil, false, nil
 	}
+	return loadChatBinding(id)
+}
+
+func loadChatBinding(id string) (profile *Profile, alerts bool, err error) {
+	if !validHash.MatchString(id) {
+		return nil, false, errChatIdentity
+	}
 	dir, err := accountDirectory(false)
 	if os.IsNotExist(err) {
 		return nil, false, nil

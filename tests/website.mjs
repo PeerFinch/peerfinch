@@ -54,13 +54,27 @@ try {
    for (const width of [320,375,1280]) {
      await p.setViewportSize({width,height:812});
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-     for(const kind of ['brief','save','resume','result']) {
+     const routes=p.locator('.lead-in .routes a');
+     assert.deepEqual(await routes.evaluateAll(nodes=>nodes.map(a=>a.hash)),['#brief','#local','#reply']);
+     assert(await routes.evaluateAll(nodes=>nodes.every(link=>{
+       const rect=link.getBoundingClientRect();
+       return rect.height>=36 && rect.width>0 && rect.bottom+scrollY<=innerHeight;
+     })));
+     assert.equal(await p.locator('#save .terms a').getAttribute('href'),'#reply');
+     const reply=p.locator('#reply summary');
+     if(!await p.locator('#ask-link').isVisible())await reply.click();
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     for(const kind of ['brief','save','resume','result','link','answer']) {
        const prompt=await p.locator('#ask-'+kind).textContent();
-       const guide=kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':'handoff-local.md';
+       const guide=kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':['link','answer'].includes(kind)?'handoff-reply.md':'handoff-local.md';
        assert.deepEqual(prompt.split('\n').slice(1),['https://peerfinch.com/'+guide]);
        if(kind==='brief') {
          assert.match(prompt,lang==='zh'?/简报/:/brief/);
          assert.match(await p.locator('.lead-in').innerText(),lang==='zh'?/无需安装/:/No install/);
+       } else if(kind==='link'){
+         assert.match(prompt,lang==='zh'?/关联.*问题.*先给我看/:/link the question.*before saving/);
+       } else if(kind==='answer'){
+         assert.match(prompt,lang==='zh'?/最新文字回复.*先别动手/:/latest text reply.*Read only/);
        } else if(kind==='result'){
          assert.match(prompt,lang==='zh'?/结果.*没验证/:/results.*untested/);
          assert.equal(await p.locator('#result a[href="#resume"]').count(),1);
@@ -75,7 +89,7 @@ try {
    }
  }
  await p.setViewportSize({width:1280,height:720});
- for(const doc of ['handoff.md','handoff-local.md','handoff-result.md','handoff-install.md']) {
+ for(const doc of ['handoff.md','handoff-local.md','handoff-result.md','handoff-install.md','handoff-reply.md']) {
    const res=await p.request.get(url+'/'+doc);
    assert(res.ok());
    assert.match(res.headers()['content-type'],/^text\/markdown/);
@@ -89,6 +103,16 @@ try {
  assert(Buffer.byteLength(instructions)<=2048);
  for(const verb of ['save --here','here','open CODE','open CODE --moved','check CODE','forget CODE'])
    assert(instructions.includes('P handoff '+verb+' --approved'));
+ const linked=readFileSync('public/handoff-reply.md','utf8');
+ assert(Buffer.byteLength(linked)<=2048);
+ for(const guide of [brief,instructions,readFileSync('public/SKILL.md','utf8'),readFileSync('public/start.md','utf8')])
+   assert(guide.includes('https://peerfinch.com/handoff-reply.md'));
+ for(const term of ['Same computer','seven days','--here --reply --approved','open CODE --reply --approved','no_saved_reply','unavailable','Never resend','No copy of the answer'])
+   assert(linked.toLowerCase().includes(term.toLowerCase()),term);
+ const checkReady=readFileSync('public/check.md','utf8');
+ for(const term of ['receiver','peer_receiver','stopped','unknown','update_required','No alerts','Never resend'])
+   assert(checkReady.includes(term),term);
+
  const result=readFileSync('public/handoff-result.md','utf8');
  assert(Buffer.byteLength(result)<=2048);
  for(const term of ['P handoff report CODE --approved','P handoff report CODE --files --approved','P handoff check CODE --pin --approved','expected_snapshot','"after":0','already_reported','Never retry','since_report','not_recorded','No send'])
@@ -98,6 +122,9 @@ try {
  assert(result.indexOf('check CODE --pin') < result.indexOf('report CODE --files'));
  const install=readFileSync('public/handoff-install.md','utf8');
  assert(Buffer.byteLength(install)<=2048);
+ assert(install.includes('v0.37+ for --reply'));
+ assert(linked.includes('P version') && linked.includes('handoff-install.md'));
+ assert(linked.includes('No has_reply_link'));
  assert(install.includes('https://peerfinch.com/handoff-local.md'));
  const archives=readFileSync('public/downloads/SHA256SUMS','utf8').trim().split('\n').filter(line=>!line.includes('-source.zip'));
  assert.equal(archives.length,6);

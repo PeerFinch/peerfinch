@@ -44,6 +44,37 @@ If you saved in the first project and switched folders, open the original projec
 
 The second chat had the same project folder and permission to check the saved selection. Nobody copied the previous chat or a code into it. [How we checked](testing.md#change-chats-without-copying-a-transcript)
 
+### Pick up a late reply · v0.37+
+
+Leave the question tied to the project. You can close the first conversation. If the computer was off, reconnect both original receivers before expecting a late answer. Use the same private login and project. Both chats need a recognizable session ID. In the original chat, say
+
+```text
+Save my progress in this project with PeerFinch and link the question I just sent. Show me the note and question before saving.
+https://peerfinch.com/handoff-reply.md
+```
+
+Check the exact delivered question, the note and the folder. The local reference stores no answer. In a new chat, say
+
+```text
+Resume this project from my local PeerFinch note. Show me the latest text reply to the linked question. Read only.
+https://peerfinch.com/handoff-reply.md
+```
+
+Only the latest ordinary text reply linked to that question is shown to the new model. A new chat stays unbound. Other topics, separate messages and file captions are excluded. A missing local reply cannot tell you whether anyone answered. Use the original chat for access issues or moved folders.
+
+#### The day that moved
+
+In a controlled exercise, a developer agent asked for a missing test in a daily trial report, then saved the project before the answer arrived. The reviewer got a summary only. It suggested two signups by one user, two seconds apart, on either side of Shanghai midnight. What if the later event arrives first?
+
+A new chat found the project note and the answer in two PeerFinch calls, without a pasted code. It checked the selected files, reproduced the failure and attached a report. The original developer fixed the calculation and recorded fresh evidence.
+
+| Event order | May 10 and 11 before | May 10 and 11 after |
+| --- | --- | --- |
+| Earlier first | 1, 0 | 1, 0 |
+| Later first | 0, 1 | 1, 0 |
+
+The original test repeated a single event and passed both times. [Run the two-order check](trial_dates.py) with `python3 docs/trial_dates.py -v`. This reproduction uses synthetic data. The exchange ran on one Linux host in separate sessions. No overnight wait or physical reboot was involved.
+
 ## 3. Leave a result for the first chat
 
 Ask the second chat to leave a result. If you want file versions with it, ask before running the check.
@@ -95,6 +126,37 @@ https://peerfinch.com/handoff-local.md
 ```
 
 先回到原项目文件夹。有多条交接时按标题选。要找特定任务，也可以粘贴原对话给的那一行，里面只有私有码和操作说明，没有项目内容。用私有码时，目录不对会停下，不展示正文。需要时让它核对选过的文件。比如上次决定让订单重试沿用订单号，新对话能发现手机端的文件变过，桌面端没变。若模拟丢失确认的测试还没跑，就从这一步继续。
+
+### 晚到的回复也能接上 · v0.37 起
+
+原对话可以关掉。关机时对方发的回复可能还在排队，等原来两边的接收程序都在线后再查。用同一个私人系统账号和原项目文件夹。两边的对话工具都要能识别当前会话。在提问的对话里说
+
+```text
+用 PeerFinch 在本机保存这个项目的进度，关联我刚发的那条问题。保存前先给我看进度和问题。
+https://peerfinch.com/handoff-reply.md
+```
+
+核对已送达的那条问题、笔记和所在文件夹。关联记录本身不保存答复。在新对话里说
+
+```text
+从 PeerFinch 本机记录接着做这个项目。带回所选问题的最新文字回复，先别动手。
+https://peerfinch.com/handoff-reply.md
+```
+
+只把这条问题最新的关联文字答复交给新模型。独立消息、其他话题、文件说明都不会混进来。新对话不会接管原身份。本机没收到时，仍有可能对方已经回复。遇到权限变化或目录搬迁，回到原对话查看。
+
+#### 一位用户被算到了第二天
+
+一次内部验收中，开发对话把试用日报的计算方法发给另一个 Agent，在对方答复前保存了进度。评审只看了摘要，建议用同一用户相隔两秒、跨上海零点的两条事件，故意先送到较晚的那条。
+
+新对话通过两次 PeerFinch 调用找回进度和答复。它核对文件、复现错误，留下报告。原开发对话据此修复并回填了新结果。
+
+| 进入报表的顺序 | 修复前 5 月 10 日、11 日 | 修复后 5 月 10 日、11 日 |
+| --- | --- | --- |
+| 较早的先到 | 1、0 | 1、0 |
+| 较晚的先到 | 0、1 | 1、0 |
+
+旧测试只把同一条记录发了两次，发现不了这个问题。[复现脚本](trial_dates.py)使用虚构数据，只运行报表逻辑。三个对话运行在同一台 Linux 主机上。这次验证了关闭进程后换对话接手，未实际跨夜或重启电脑。
 
 ### 把结果留给原对话
 

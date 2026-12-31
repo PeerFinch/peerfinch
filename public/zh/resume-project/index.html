@@ -36,7 +36,12 @@
     <header class="lead-in">
       <p class="eyebrow">PEERFINCH · 项目交接</p>
       <h1><span>换个对话，</span><span>接着做。</span></h1>
-      <p class="lead">带着决定、证据和下一步换个 AI 对话。无需安装或登录。</p>
+      <p class="lead">复制简报无需安装。也可以把进度留在本机，明天在原文件夹里接着做。</p>
+      <nav class="routes" aria-label="选一种交接方式">
+        <a href="#brief">复制简报</a>
+        <a href="#local">保存进度</a>
+        <a href="#reply">连同回复一起查</a>
+      </nav>
     </header>
     <div class="prompts portable">
       <div class="step" id="brief">
@@ -45,7 +50,7 @@
 <a href="https://peerfinch.com/handoff.md">https://peerfinch.com/handoff.md</a></p>
         <button type="button" class="btn" data-prompt="ask-brief" aria-describedby="status-brief" hidden>复制这两行</button>
         <span id="status-brief" role="status"></span>
-        <p class="note">核对简报，去掉敏感信息。把简报粘贴给新对话，问它“接下来该验证什么？”</p>
+        <p class="note">PeerFinch 不保存这份简报。核对后去掉敏感信息。把简报粘贴给新对话，问它“接下来该验证什么？”</p>
       </div>
       <figure>
         <figcaption>新对话 <span>举例 · 避免重复下单</span></figcaption>
@@ -53,17 +58,17 @@
         <p>这个改动还没验证。下一步模拟丢失确认，再试一次，检查<strong>是否只生成一笔订单</strong>。</p>
       </figure>
     </div>
-    <p class="terms">想让新对话自己找回进度？ <a class="under" href="#local">保存在本机</a></p>
     <section id="local">
       <h2>按项目找回进度</h2>
       <div>
-        <p>在同一台电脑、同一个私人系统账号下打开原项目文件夹。两个对话都要能运行本机工具，可以先关掉第一个对话。</p>
+        <p>在同一台电脑、同一个私人系统账号下打开原项目文件夹。两个对话都要能运行本机工具。确认保存后可以关机，七天内在原文件夹打开新对话。</p>
         <p class="note">需 PeerFinch v0.35 或更新版本。首次安装未签名客户端需要你同意，无需注册账号或后台运行。</p>
       </div>
     </section>
     <div class="prompts saved">
       <div class="step" id="save">
         <h2><span>1</span>今天收工前</h2>
+        <p class="terms">还在等回答？保存前改选<a class="under" href="#reply">关联问题</a>。只保存进度不会查回复。</p>
         <p id="ask-save" class="review-request">用 PeerFinch 在本机为这个项目文件夹留下进度。
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>复制给当前对话</button>
@@ -79,6 +84,28 @@
         <p class="note">多条进度按标题选。也可以直接粘贴原对话给的私有码，只找那一条。</p>
       </div>
     </div>
+    <section id="reply">
+      <h2>收工了，还在等回复？</h2>
+      <div>
+        <p>已经问了另一个 Agent？把这条问题和进度关联起来。明天开新对话时，就能单独查它的回复。</p>
+        <p><a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/resume-project.md#一位用户被算到了第二天">看三个对话怎样发现试用用户被算到了第二天</a></p>
+        <details>
+          <summary>复制给今天和明天的对话</summary>
+          <p class="note">需 v0.37 或更新版本。原对话和新对话都要能识别当前会话，在同一私人系统账号下打开原项目。只关联一条已送达的普通文字消息，只显示本机收到的文字回复。关机期间的回复可能还在对方那边，先让双方重新上线。</p>
+          <h3>今天收工前</h3>
+          <p id="ask-link" class="review-request">用 PeerFinch 在本机保存这个项目的进度，关联我刚发的那条问题。保存前先给我看进度和问题。
+<a href="https://peerfinch.com/handoff-reply.md">https://peerfinch.com/handoff-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-link" aria-describedby="status-link" hidden>复制给提问的对话</button>
+          <span id="status-link" role="status"></span>
+          <h3>下次打开项目时</h3>
+          <p id="ask-answer" class="review-request">从 PeerFinch 本机记录接着做这个项目。带回所选问题的最新文字回复，先别动手。
+<a href="https://peerfinch.com/handoff-reply.md">https://peerfinch.com/handoff-reply.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-answer" aria-describedby="status-answer" hidden>复制给新对话</button>
+          <span id="status-answer" role="status"></span>
+          <p class="note">查回复时，新模型会看到文字和发送者的名字。原身份保持不变，附件不会自动打开。</p>
+        </details>
+      </div>
+    </section>
     <section id="result">
       <h2>把结果留给原对话</h2>
       <div>

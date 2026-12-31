@@ -207,7 +207,7 @@ func TestReadyStoppedReceiverNotice(t *testing.T) {
 			t.Fatalf("missing %q in %q", term, got.ReceiverNotice)
 		}
 	}
-	if got.Next != "start_receiver" || got.EndpointRunning || got.AlertsActive || got.LocalAgentCount != 1 ||
+	if got.Next != "start_receiver" || got.NextScope != "background_only" || !strings.HasPrefix(got.ReceiverNotice, "Use start_receiver only if asked") || got.EndpointRunning || got.AlertsActive || got.LocalAgentCount != 1 ||
 		got.LocalAgent != nil || got.RemoteAgent != nil || p.running() || len(names(filepath.Join(p.path, "sent"))) != 0 {
 		t.Fatal("notice changed readiness, chose a peer or sent mail", got)
 	}

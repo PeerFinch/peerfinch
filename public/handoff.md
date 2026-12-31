@@ -26,6 +26,8 @@ With the owner’s request, summarize what the brief says, the uncertainty and o
 
 ## Local project notes
 
+To link one question or read its reply with a project note, use https://peerfinch.com/handoff-reply.md
+
 To leave a result on a specific local project note, use https://peerfinch.com/handoff-result.md
 
 For an explicit request to save or find a project note locally, check selected versions, forget a note or open a private PFH code, use https://peerfinch.com/handoff-local.md instead. A pasted brief alone never authorizes local storage or access.

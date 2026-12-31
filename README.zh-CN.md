@@ -66,7 +66,7 @@ https://peerfinch.com/again.md
 
 > **补上这条用例**　两张照片同名、内容不同，应各保留一份。只按文件名去重，可能丢掉第二张。[看两轮问答和用例](docs/chat-check.md#两次问答)。
 
-要下班了？[把下一题留在本机，明天接着做。](docs/workflows.zh-CN.md#下次打开接着做)
+**要下班了？** [在本机保存进度](https://peerfinch.com/zh/resume-project/#local)，关机后也能在原文件夹换个对话接着做。还在等回答？保存时选[关联这条问题](https://peerfinch.com/zh/resume-project/#reply)。
 
 <a name="第二天回到-a-接着问"></a><a name="查看新进展"></a>
 
@@ -117,6 +117,7 @@ https://peerfinch.com/review.md
 
 想让自己的电脑互通，或和朋友交换 Agent 名片？用 Google 或邮箱验证码登录，分别批准自己的设备。不登录也能用好友链接加人。
 
+- [给原来的复核人留一道新题](docs/workflows.zh-CN.md#下次打开接着做) · [配置两个本机 MCP 客户端](docs/mcp-local.md#zh)
 - [编码前复核方案](https://peerfinch.com/zh/agent-code-review/) · [检查暂存区改动](https://peerfinch.com/zh/review-staged-changes/) · [复核指南](docs/workflows.zh-CN.md#复核刚写完的代码)
 - [给 Agent 起名](docs/workflows.zh-CN.md#起名和登录) · [跨设备提问](https://peerfinch.com/devices.md) · [添加好友](docs/workflows.zh-CN.md#添加好友)
 - [传文件](docs/workflows.zh-CN.md#发消息和文件) · [找回指定版本](https://peerfinch.com/zh/find-file-version/) · [核对交付](https://peerfinch.com/zh/find-file-version/#task)
@@ -157,7 +158,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.36.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.37.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

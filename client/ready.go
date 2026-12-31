@@ -53,6 +53,7 @@ type readyStatus struct {
 	Contacts           []readyContact `json:"contacts"`
 	More               bool           `json:"more,omitempty"`
 	Next               string         `json:"next_action"`
+	NextScope          string         `json:"next_action_scope,omitempty"`
 	ReceiverNotice     string         `json:"receiver_notice,omitempty"`
 }
 
@@ -183,12 +184,12 @@ func (r *readyStatus) summarize(contacts []FriendView) {
 	switch {
 	case !r.EndpointRunning:
 		r.Next = "start_receiver"
+		r.NextScope = "background_only"
 		if r.ThisChat {
-			r.ReceiverNotice = "Check saved history by ID without restarting. Never resend to check. " +
+			r.ReceiverNotice = "Use start_receiver only if asked to resume background receiving. Check saved history by ID without restarting. Never resend to check. " +
 				"For a new approved text question, verify the @handle and permission in contacts. " +
 				"If asked to wait, send with wait_for_reply (1-60s after delivery). " +
-				"The temporary receiver can exchange other permitted mail. It exits after the wait. " +
-				"Use start_receiver only if asked to resume background receiving."
+				"The temporary receiver can exchange other permitted mail. It exits after the wait."
 		}
 	case r.PreviewStatus == "pending":
 		r.Next = "read_preview"

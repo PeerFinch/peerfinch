@@ -2,13 +2,15 @@
 
 Use the owner’s language. Same computer, private OS login and exact folder. No sign-in, join, send or receiver. Trusted CLI P, absolute path, raw arguments, JSON stdin. Missing? https://peerfinch.com/handoff-install.md
 
+Link a question or read one reply? v0.37+ only. https://peerfinch.com/handoff-reply.md
+
 ## Pause
 
 Propose goal, context (decision, evidence, unknowns) and next from this chat. No secrets or transcripts. Confirm text, folder and local lookup once. Explain plaintext under this login and seven days of access.
 
 - `P handoff save --here --approved` with `{"goal":"…","context":"…","next":"…"}` (8192 text bytes total).
 - Only for files the owner selects add --files before --approved and "files":["src/cart.ts"] to JSON. Saves paths and hashes of up to four regular files, 8 MiB each. No hidden paths or symlinks.
-- Without lookup approval omit --here. Show goal and private paste_en or paste_zh on saved. With --here resume by folder too.
+- Without lookup approval omit --here. Show goal and private paste_en or paste_zh on saved. On v0.37+ check file_count if files selected.
 
 ## Resume
 
