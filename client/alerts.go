@@ -24,7 +24,7 @@ const (
 	alertBacklog     = 100
 )
 
-var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read, alerts files FILE_REF, alerts status, alerts resume or alerts off")
+var errAlertUsage = errors.New("use as HANDLE alerts on|stream|next [--from PEER] [--lang en|zh] [--names on|off] [--preview text|off], alerts refresh [--names on|off] [--preview text|off], alerts read [--saved], alerts files FILE_REF, alerts status, alerts resume or alerts off")
 var errAlreadyAlerting = errors.New("another alert binding is already active. Check alerts status and ask the owner before changing it")
 var errNoReceiver = errors.New("this agent is offline. Start its connector before enabling alerts")
 var errAlertsStopped = errors.New("alert listener unavailable. Check alerts status and use the normal inbox")
@@ -34,6 +34,7 @@ var errAlertsStopped = errors.New("alert listener unavailable. Check alerts stat
 // disclosing any of its identity material to the host.
 type alertOptions struct {
 	ExpectedRun string        `json:",omitempty"`
+	Upgrade     string        `json:",omitempty"`
 	Resume      string        `json:",omitempty"`
 	Handoff     *alertHandoff `json:",omitempty"`
 	Mode        string
@@ -170,7 +171,9 @@ func (p *Profile) printAlerts(out io.Writer) error {
 				return json.NewEncoder(out).Encode(data)
 			}
 			if !active {
-				if state := p.resumeStatus(s); state != "" {
+				if previous := p.previousListener(s); previous != "" {
+					data["running_older_listener"] = previous
+				} else if state := p.resumeStatus(s); state != "" {
 					data["alerts_resume"] = state
 				}
 			}
@@ -269,6 +272,9 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	if len(args) == 1 && args[0] == "read" {
 		return p.readAlerts(out)
 	}
+	if len(args) == 2 && args[0] == "read" && args[1] == "--saved" {
+		return p.readSavedAlerts(ctx, out)
+	}
 	if len(args) == 1 && args[0] == "off" {
 		if e = p.stopAlerts(ctx); e != nil {
 			return e
@@ -281,8 +287,12 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		if !active || s.Session == "" || s.Host != "claude" && s.Host != "codex" {
 			return errors.New("refresh needs an active in-chat listener")
 		}
-		if _, ok := p.listenerTarget(s); !ok {
+		target, ok := p.listenerTarget(s)
+		if !ok {
 			return errAlreadyAlerting
+		}
+		if len(args) == 1 && s.Host == "codex" && s.Version == version && s.Preview == "text" && s.Result == "queue_unconfirmed" {
+			return p.recheckAlerts(ctx, s, target, out)
 		}
 		if len(args)%2 == 0 {
 			return errAlertUsage
@@ -677,7 +687,9 @@ func (p *Profile) observe(ctx context.Context, id string, o alertOptions, target
 		if e != nil {
 			return e
 		}
-		if o.Resume != "" {
+		if o.Upgrade != "" {
+			s.LastFailure, e = p.verifyAlertUpgrade(o, target)
+		} else if o.Resume != "" {
 			e = p.verifyResume(id, o, target)
 		} else {
 			e = target.remember(p)
@@ -837,6 +849,11 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 				s.Scanned = index.scanned
 				s.Deferred = slices.Clone(index.waiting)
 				if err := save(); err != nil {
+					return err
+				}
+			}
+			if chatPreview && s.Result == "queue_unconfirmed" && len(pending) == 0 {
+				if err := p.probeUnconfirmed(ctx, s, target, adapter, save); err != nil {
 					return err
 				}
 			}

@@ -355,7 +355,7 @@ func (p *Profile) previewBatch(o alertOptions, ids []string, paged bool, delay *
 			break
 		}
 		count++
-		item, ok := p.previewItem(a, book, o, id, paged && o.Names == "on", delay)
+		item, ok := p.previewItem(a, book, o, id, paged && o.Names == "on" && o.Mode != "saved", delay)
 		if !ok {
 			continue
 		}
@@ -563,7 +563,7 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		return item, false
 	}
 	m := row.Message
-	if row.State != "received" || m.ID != id || m.To != p.self.Name || !handle.MatchString(m.From) ||
+	if row.State != "received" || o.Mode == "saved" && row.Historical || m.ID != id || m.To != p.self.Name || !handle.MatchString(m.From) ||
 		m.From == m.To ||
 		len(m.Text) > MaxText || !utf8.ValidString(m.Text) || len(m.Files) > 4 ||
 		strings.TrimSpace(m.Text) == "" && len(m.Files) == 0 {

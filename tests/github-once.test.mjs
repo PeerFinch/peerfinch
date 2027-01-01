@@ -64,6 +64,8 @@ test('Both GitHub-only prompts fit the first 2 KiB and preserve approval, local 
   assert.match(zh, /同机同一私人系统账号.*原题.*B.*读答复.*未签名程序.*我确认.*不建身份.*不登录.*不开后台.*不读项目/);
   assert.match(en, /same release ZIP.*SHA256SUMS before extraction.*size and SHA-256.*before use.*Stop if offline/);
   assert.match(zh, /解压前.*SHA256SUMS.*同版 ZIP.*运行前.*大小.*SHA-256.*离线.*停/);
+  assert.match(en, /Verify EXE size and SHA-256 via both guides.*Stop if offline, unsure or another compatible version exists/);
+  assert.match(zh, /两份指南.*离线、存疑或另有兼容版就停/);
   assert.match(en, /code-free.*same tag.*installed\.md.*guide once-review.*invite separately.*local stdin.*No codes or chat text to GitHub/);
   assert.match(zh, /不含码.*同版标签.*installed\.md.*guide once-review.*原样邀请.*标准输入.*码和对话绝不发给 GitHub/);
 });
@@ -91,8 +93,18 @@ test('The stable GitHub download path resolves all six host ZIPs and keeps archi
   const setup = read('public/setup.md');
   assert(install.startsWith('# One question · PeerFinch ' + tag + '\n'));
   assert(installed.startsWith('# Already installed? PeerFinch ' + tag + '\n'));
-  assert.match(install, /Extract only the executable `peerfinch` \(Windows `peerfinch\.exe`\)/);
-  const rows = Array.from(install.matchAll(/^- https:\/\/peerfinch\.com\/downloads\/(\S+\.zip) `([a-f0-9]{64})`$/gm));
+  assert.match(guide, /replace `TARGET`.*`once-install\.md`.*matching tools host row/);
+  assert.match(guide, /ZIP bytes and SHA-256.*digest in the manifest before extraction/);
+  assert.match(guide, /both `once-install\.md` and `installed\.md` before running/);
+  assert.match(guide, /把 ZIP 文件名里的 `TARGET` 换成工具所在系统唯一匹配行/);
+  assert.match(install, /Verify ZIP size then SHA-256 before extracting only P privately/);
+  assert.match(install, /Verify EXE size then SHA-256 before running P version/);
+  assert(install.includes('/'+tag+'/peerfinch`'));
+  assert(install.includes('\\'+tag+'\\peerfinch.exe`'));
+  const prefix = 'https://peerfinch.com/downloads/';
+  const template = prefix + 'peerfinch-' + tag + '-TARGET.zip';
+  assert.deepEqual(install.match(/https?:\/\/\S+/g), [template]);
+  const rows = Array.from(install.matchAll(/^(\S+) ([1-9]\d*) ([a-f0-9]{64}) ([1-9]\d*) ([a-f0-9]{64})$/gm));
   assert.equal(rows.length, 6);
   const artifacts = 'artifacts/' + tag + '/';
   // A fresh checkout and a source ZIP omit generated archives. Check every
@@ -102,19 +114,25 @@ test('The stable GitHub download path resolves all six host ZIPs and keeps archi
     .filter(name => existsSync(file(name))).map(name => [name, read(name).split('\n')]);
   for (const os of ['linux', 'darwin', 'windows']) for (const cpu of ['amd64', 'arm64']) {
     const target = os + '-' + cpu, zip = 'peerfinch-' + tag + '-' + target + '.zip';
-    const row = rows.find(m => m[1] === zip);
+    const row = rows.find(m => m[1] === target);
     assert(row, zip);
-    const digest = row[2];
-    assert(setup.includes(row[0]), zip);
+    const [, , bytes, digest, exeBytes, exeDigest] = row;
+    const url = template.replace('TARGET', target);
+    assert.equal(url, prefix + zip);
+    assert.equal(downloads.replace('TAG', tag).replace('FILE', url.slice(prefix.length)),
+      github + '/releases/download/' + tag + '/' + zip);
+    assert(setup.split('\n').includes('- ' + url + ' `' + digest + '`'), zip);
     const executable = installed.split('\n').find(line => line.startsWith(target + ' '));
     assert.match(executable, /^\S+ [1-9]\d* [a-f0-9]{64}$/, target);
-    assert.notEqual(executable.split(' ')[2], digest, target);
+    assert.equal(executable, [target, exeBytes, exeDigest].join(' '));
+    assert.notEqual(exeDigest, digest, target);
     for (const [manifest, lines] of manifests) {
       const entries = lines.filter(line => line.endsWith('  ' + zip));
       assert.deepEqual(entries, [digest + '  ' + zip], manifest);
     }
     if (built) {
       const archive = readFileSync(file(artifacts + zip));
+      assert.equal(archive.length, Number(bytes), zip);
       assert.equal(createHash('sha256').update(archive).digest('hex'), digest, zip);
     }
   }

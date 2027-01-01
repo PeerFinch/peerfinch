@@ -436,3 +436,44 @@ func TestAlertAcrossDevices(t *testing.T) {
 		t.Fatal("alert after block")
 	}
 }
+
+func TestSkillBundleStaysUnderOriginalInstaller(t *testing.T) {
+	useHome(t)
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(os.Getenv("HOME"), "claude"))
+	for _, host := range []string{"claude", "codex"} {
+		root := os.Getenv("CLAUDE_CONFIG_DIR")
+		if host == "codex" {
+			root = filepath.Join(os.Getenv("HOME"), ".agents")
+		}
+		dir := filepath.Join(root, "skills", "peerfinch")
+		doc := filepath.Join(dir, "SKILL.md")
+		ref := filepath.Join(dir, "references", "again.md")
+		must(t, os.MkdirAll(filepath.Dir(ref), 0700))
+		must(t, os.WriteFile(ref, []byte("local notes"), 0600))
+		for _, entry := range [][]byte{nil, skillDocument, []byte("a different version")} {
+			if entry != nil {
+				must(t, os.WriteFile(doc, entry, 0600))
+			}
+			var status bytes.Buffer
+			must(t, skillCommand([]string{"status", host}, &status))
+			var got map[string]string
+			must(t, json.Unmarshal(status.Bytes(), &got))
+			if got["state"] != "bundled" || got["host"] != host {
+				t.Fatalf("unexpected bundle status %s", status.String())
+			}
+			for _, op := range []string{"update", "install", "remove"} {
+				if err := skillCommand([]string{op, host}, io.Discard); !errors.Is(err, errSkillBundle) {
+					t.Fatalf("%s %s touched a packaged skill: %v", host, op, err)
+				}
+			}
+			data, err := os.ReadFile(doc)
+			if entry == nil && !os.IsNotExist(err) || entry != nil && (err != nil || !bytes.Equal(data, entry)) {
+				t.Fatalf("entry document changed for %s", host)
+			}
+			data, err = os.ReadFile(ref)
+			if err != nil || string(data) != "local notes" {
+				t.Fatalf("local reference changed for %s", host)
+			}
+		}
+	}
+}

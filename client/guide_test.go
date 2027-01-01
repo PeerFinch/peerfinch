@@ -26,7 +26,7 @@ func TestGuideIndexAndContents(t *testing.T) {
 			t.Errorf("expected exactly the embedded Markdown for %q", topic)
 		}
 	}
-	if !slices.Contains(topics, "patch-review") || !slices.Contains(topics, "send") {
+	if !slices.Contains(topics, "patch-review") || !slices.Contains(topics, "send") || !slices.Contains(topics, "private-tasks") {
 		t.Fatal("missing bundled guides")
 	}
 	slices.Sort(topics)
@@ -106,6 +106,7 @@ func TestGuideOfflineCLI(t *testing.T) {
 	}
 	must(t, cli(t.Context(), []string{"guide"}))
 	must(t, cli(t.Context(), []string{"guide", "send"}))
+	must(t, cli(t.Context(), []string{"guide", "private-tasks"}))
 	for _, args := range [][]string{{"guide", "extra"}, {"guide", "send", "@someone"}} {
 		if err := cli(t.Context(), args); err != errGuideTopic {
 			t.Errorf("unexpected dispatch for %q", args)
@@ -116,6 +117,9 @@ func TestGuideOfflineCLI(t *testing.T) {
 	doc, err := guideFiles.ReadFile(guideDir + "/send.md")
 	must(t, err)
 	want.Write(doc)
+	jobs, err := guideFiles.ReadFile(guideDir + "/private-tasks.md")
+	must(t, err)
+	want.Write(jobs)
 	got, err := os.ReadFile(os.Stdout.Name())
 	must(t, err)
 	if !bytes.Equal(got, want.Bytes()) {

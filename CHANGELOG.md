@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.46.0 · Find the right weekly report and finish an inconclusive review
+## 0.46.0 · Pick up where your agents left off
+
+- Starting in an empty chat? Try the [release question](https://peerfinch.com/#once). The page switches from your decision to a real case about cached pages. First-time setup for a single question now puts the archive and executable checks on the same page.
+- After a reply, ask for the exact question from that round. The original chat needs its receipt and a recognized session. Access still ends 24 hours after the initial question. Replies omit the question by default.
+- [Already connected?](docs/workflows.md#another-question-for-the-same-agent) Start a fresh topic or follow up on a particular answer. When previews are off, the other chat can look for a delivered question by sender and topic. Private task instructions are now included in the client.
+- [Compare today's files with a chosen result](docs/resume-project.md#can-i-trust-yesterdays-result) even when the latest project update recorded only text. Check the full approved set. File matches alone cannot confirm a test result.
+- [Revise a group draft](https://peerfinch.com/draft.md) using the version shared by all the editors. The instructions now distinguish the shared post ID from the ID of one person’s copy.
+
+### Keep your chats working
+
+- [Recover alerts in the original chat](docs/alerts.md#recover-alerts-in-this-chat--恢复原提醒). With permission, view interrupted text previews before resuming on the same version. Check an unconfirmed Codex queue without repeating a message. For an active v0.44 or v0.45 listener, keep both clients until the upgrade is complete.
+- Install the skill with its referenced guides from GitHub or the website. The verified command-line client can also display these guides offline. Keep externally installed bundles under their original installer.
+- If a staged correction changes before the reviewer answers, the two original chats can [review the new snapshot](public/recheck.md) with fresh permission. It keeps the original deadline. An existing answer stays safe if it wins the race.
+
+### Project notes and reviews
 
 - [Find a note by a saved file path](docs/resume-project.md#find-the-client-copy). A new chat can distinguish two notes called “Weekly report” even after you move the file. Searching leaves the working files and Git alone. A version check still needs the entire saved selection.
 - [Ask the same reviewer for more context](https://peerfinch.com/guide/review-staged-changes/#patch-nearby) if it couldn't decide from three lines on either side. Keep the same question and staged version. Both original chats must approve up to 40 lines on each side, potentially the whole file. A later fix returns to the initial three-line limit.

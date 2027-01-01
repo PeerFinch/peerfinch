@@ -20,7 +20,7 @@ var (
 	errPatchText        = errors.New("rephrase the text field to describe the behavior in 1 to 4096 UTF-8 bytes. Put file names only in the files array. Leave out paths, API routes, snippets, hashes, codes and secrets")
 	errPatchUnavailable = errors.New("cannot verify this local review. Check the original chat, code, folder and expiry")
 	errPatchStore       = errors.New("cannot use the private local patch review folder")
-	errPatchDone        = errors.New("this review already has an answer. Ask the original chat to check the result for this round")
+	errPatchDone        = errors.New("this review already has an answer. Ask the original chat to check the answered round before continuing")
 	errPatchOutput      = errors.New("could not return the local patch review result. A write may have succeeded. Check the intended round before trying again")
 	// Catch common pasted identifiers and paths, including Markdown quotes
 	// and paths next to Chinese text. Ordinary alternatives like read/write
@@ -138,7 +138,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	}
 	op := args[0]
 	var wait time.Duration
-	var nearby, sharePaths, sameQuestion bool
+	var nearby, sharePaths, sameQuestion, replacePending bool
 	var invitationLang string
 	if op == "ask" {
 		// Validate the complete request before touching stdin, Git or
@@ -162,6 +162,13 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			return errPatchInput
 		}
 		sharePaths = len(args) == 5
+	} else if op == "recheck" && args[1] == "--replace-pending" {
+		replacePending = true
+		if len(args) == 4 && args[2] == "--nearby" {
+			nearby = true
+		} else if len(args) != 3 {
+			return errPatchInput
+		}
 	} else if len(args) == 3 && (op == "recheck" || op == "read") && args[1] == "--nearby" {
 		nearby = true
 	} else if len(args) == 4 && (op == "recheck" || op == "read") && args[1] == "--same-question" && args[2] == "--nearby" {
@@ -208,7 +215,10 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			return err
 		}
 	}
-	scope := patchScope{actor: actor, workspace: workspace, nearby: nearby, sameQuestion: sameQuestion}
+	scope := patchScope{
+		actor: actor, workspace: workspace, nearby: nearby,
+		sameQuestion: sameQuestion, replacePending: replacePending,
+	}
 	if op == "status" || op == "next" {
 		status, err := scope.status(ctx, input, wait)
 		if err != nil {

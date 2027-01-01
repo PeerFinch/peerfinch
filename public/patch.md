@@ -2,7 +2,7 @@
 
 B https://peerfinch.com/patch-review.md Never act as B.
 Existing result? See Result for round 1.
-New review of a staged fix? Round 2+? https://peerfinch.com/recheck.md
+New review of a staged fix? B still reading? Round 2+? https://peerfinch.com/recheck.md
 
 Trusted chats, Git and root. One private OS login. No join or receiver. P = verified CLI path. Missing? Ask to use https://peerfinch.com/patch-install.md
 

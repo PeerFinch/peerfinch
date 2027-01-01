@@ -6,7 +6,8 @@ import {createHash} from 'node:crypto';
 import {mkdirSync,readFileSync,lstatSync,writeFileSync,mkdtempSync,readdirSync,realpathSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {unzipSync} from 'fflate';
-import {makeGuide} from './installed.mjs';
+import {makeGuides} from './installed.mjs';
+import { skillAssets } from './skill-assets.mjs';
 const site='https://peerfinch.com';
 const [origin,repository,mode,history,pins,...extra]=process.argv.slice(2);
 const official=mode==='--official';
@@ -41,8 +42,9 @@ const packages=[...targets].map(t=>release+'peerfinch-v'+version+'-'+t+'.zip');
 if(sums.size!==7)throw Error('Expected six builds and one source archive');
 if(official){
   const pins=new Map([...sums].map(line=>line.split('  ').reverse()));
-  const guide=makeGuide(version,name=>bytes(release+name),pins);
-  if(guide!==read('public/installed.md'))throw Error('Installed executable pin mismatch');
+  const {installed,once}=makeGuides(version,name=>bytes(release+name),pins);
+  if(installed!==read('public/installed.md'))throw Error('Installed executable pin mismatch');
+  if(once!==read('public/once-install.md'))throw Error('One-question guide pin mismatch');
 }
 const sourceZip=bytes(release+'peerfinch-source.zip');
 if(!sums.has(sha(sourceZip)+'  peerfinch-source.zip'))throw Error('Bad download manifest');
@@ -55,8 +57,20 @@ for(const [key,value] of Object.entries(source)){
   if(sha(value)!==sha(bytes(path,value.byteLength)))throw Error('Rebuild stale source archive for '+path);
   if(path.startsWith('public/')||path.startsWith('worker/'))assets.push(path);
 }
+// Ship only guides pinned in this verified source ZIP, even when the
+// checkout has old generated downloads or stray files in public/.
+const skill=skillAssets(path=>source['peerfinch/'+path]);
+for(const [path,expected] of Object.entries(skill.manifests)){
+  if(!assets.includes(path)||Buffer.from(source['peerfinch/'+path]).toString('utf8')!==expected)
+    throw Error('Rebuild stale skill manifest '+path);
+}
+for(const path of Object.keys(skill.assets)){
+  if(assets.includes(path))throw Error('Generated skill asset in source '+path);
+  assets.push(path);
+}
 if(!assets.includes('worker/index.mjs') || !assets.includes('public/index.html'))throw Error('Missing site');
 if(official&&!assets.includes('public/installed.md'))throw Error('Missing installed guide in source archive');
+if(official&&!assets.includes('public/once-install.md'))throw Error('Missing one-question guide in source archive');
 assets.push(...packages,release+'peerfinch-source.zip',release+'SHA256SUMS',release+'versions.json');
 const previous=new Map();
 if(official){
@@ -89,7 +103,7 @@ try{
     if(/(?:\.env|\.dev\.vars|\.pem$|\.key$|\.sqlite|access-)/i.test(path))throw Error('Unsafe review input');
     const filename=path.startsWith(release)?path.slice(release.length):'';
     const old=previous.has(filename);
-    const data=bytes(old?join(history,filename):path);
+    const data=skill.assets[path]??bytes(old?join(history,filename):path);
     const digest=sha(data);
     if(old && digest!==previous.get(filename))throw Error('Historical ZIP checksum mismatch');
     if(!old && filename.endsWith('.zip') && !sums.has(digest+'  '+filename))throw Error('Bad download manifest');

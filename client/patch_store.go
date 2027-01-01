@@ -99,13 +99,17 @@ func (r patchRecord) valid(answer string, now int64) bool {
 	return r.Reviewer != "" && validPatchVerdict(r.Verdict) && validPatchText(r.Text, nil)
 }
 
+// Status and follow-up questions require the same two identified chats.
+func (r patchRecord) paired() bool {
+	return r.Question.Owner != patchUnbound && r.Reviewer != "" && r.Reviewer != patchUnbound
+}
+
 func (r patchRecord) permits(op, actor string) bool {
 	switch op {
 	case "invite":
 		return actor == r.Question.Owner && r.Reviewer == "" && r.Verdict == ""
 	case "status":
-		return r.Question.Owner != patchUnbound && r.Reviewer != "" && r.Reviewer != patchUnbound &&
-			(actor == r.Question.Owner || actor == r.Reviewer)
+		return r.paired() && (actor == r.Question.Owner || actor == r.Reviewer)
 	case "recheck", "result", "compare", "forget":
 		return actor == r.Question.Owner
 	case "read":
@@ -249,6 +253,7 @@ type patchScope struct {
 	actor, workspace, dir, answer string
 	nearby                        bool // Approved in this command, never inferred from a stored record.
 	sameQuestion                  bool
+	replacePending                bool // An explicit replacement can never displace an answer.
 	round                         uint32
 }
 

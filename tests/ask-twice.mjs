@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core'
 
 const origin = 'https://twice.invalid'
 const assets = ['/', '/zh/', '/base.css', '/finch.svg', '/site.css', '/site.mjs', '/agent-prompt.mjs',
+  '/guide/resume-project/', '/zh/resume-project/', '/guide/resume.css',
   '/recordings/en.jpg', '/guide/guide.css', '/guide/staged.mjs', '/zh/home.css']
 const policy = readFileSync('public/_headers', 'utf8').match(/Content-Security-Policy: (.+)/)[1]
 const executablePath = process.env.CHROME_PATH || [
@@ -27,6 +28,8 @@ async function offline(route) {
 }
 
 const text = {
+  release: ['HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.',
+    '网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。'],
   once: ['Ask another agent what I missed.', '问问另一个 Agent，我漏了什么？'],
   twice: ['Get a second opinion. Leave room for one follow-up.', '问问另一个 Agent，我漏了什么？我还想追问一次。']
 }
@@ -54,9 +57,18 @@ async function exercise(page, path, js, mobile) {
   assert(await prompt.isHidden())
   assert(await page.locator('#get-started,[data-prompt=ask-connect]').isHidden())
   assert.equal(await page.locator('#daily-link').getAttribute('href'), '#connect')
-  for (const [width, height] of mobile ? [[390,844],[320,568]] : [[1440,920],[1024,600],[768,820]]) {
+  const phone = page.locator('.phone-start:visible a')
+  for (const [width, height] of mobile ? [[390,844],[360,800],[375,667],[412,915],[320,568]] : [[1440,920],[1024,600],[768,820]]) {
     await page.setViewportSize({ width, height })
     await fits()
+    assert.equal(await phone.count(), mobile ? 2 : 0)
+    for (const link of await phone.all()) {
+      assert(await link.evaluate(el => {
+        const { top, bottom, left, width, height } = el.getBoundingClientRect()
+        return top >= 0 && bottom <= innerHeight && height >= 44 &&
+          el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+      }))
+    }
     const box = await page.locator(js ? '#copy-once' : '#once-request').boundingBox()
     assert(box.y >= 0 && box.y + box.height <= height, 'Default action outside first screen')
   }
@@ -66,12 +78,12 @@ async function exercise(page, path, js, mobile) {
     field.id = 'paste-target'
     document.body.append(field)
   })
-  async function copy(kind, chinese = zh, manual = !js) {
+  async function copy(kind, chinese = zh, manual = !js, choice = kind) {
     const el = page.locator('#' + kind + '-request')
     const button = page.locator('#copy-' + kind)
     const receipt = page.locator('#' + kind + '-status')
     const guide = 'https://peerfinch.com/' + (kind === 'once' ? 'once' : 'ask-twice') + '.md'
-    const expected = text[kind][Number(chinese)] + '\n' + guide
+    const expected = text[choice][Number(chinese)] + '\n' + guide
     assert.equal(await el.innerText(), expected)
     assert.equal(await el.locator('a').getAttribute('href'), guide)
     assert.equal(await el.locator('a').evaluate(a => a.getClientRects().length), 1)
@@ -92,6 +104,44 @@ async function exercise(page, path, js, mobile) {
     await fits()
   }
   await copy('once')
+  const fresh = page.locator('#new-chat')
+  const story = async (showQuestion, chinese = zh) => {
+    const evidence = page.locator('.release-result a')
+    assert.equal(await page.locator('#mix-link').isVisible(), !showQuestion)
+    assert.equal(await evidence.isVisible(), showQuestion)
+    if (showQuestion) {
+      assert.equal(await evidence.getAttribute('href'), 'https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs')
+      const proof = await page.locator('.release-result').innerText()
+      assert.match(proof, chinese ? /复制失效.*回归测试.*浏览器测试/s : /broke Copy.*fixed.*browser test/s)
+      const panel = await page.locator(staticZh ? '#release-example' : '.exchange').innerText()
+      assert.match(panel, chinese ? /旧页面.*新脚本/s : /old page.*new script/i)
+      assert.doesNotMatch(panel, /49\.5%/)
+    }
+  }
+  await story(false)
+  const choose = async checked => {
+    if (mobile) await fresh.tap()
+    else await fresh.press('Space')
+    assert.equal(await fresh.isChecked(), checked)
+    await story(checked)
+    assert.equal(await page.locator('#once-status').textContent(), '')
+    assert.equal(await page.evaluate(() => String(getSelection())), '')
+  }
+  assert.equal(await fresh.isVisible(), js)
+  if (js) {
+    assert.equal(await fresh.isChecked(), false)
+    await choose(true)
+    await copy('once', zh, false, 'release')
+    assert.match(await page.locator('#once-status').innerText(), /A.*B.*A/)
+    if (!staticZh) {
+      await press(page.locator('#lang'))
+      await story(true, !zh)
+      await copy('once', !zh, false, 'release')
+      await press(page.locator('#lang'))
+    }
+    await choose(false)
+    await copy('once')
+  }
   await toggle(true)
   assert.match(await page.locator('#twice-option').innerText(), zh
     ? /第一问前.*A 确认.*私下.*前台.*60 秒.*看看追问.*原对话.*模型.*24 小时.*本机.*明文.*主动删除/s
@@ -135,12 +185,16 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await status.textContent(), '')
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
     await copy('once', zh, true)
+    await choose(true)
+    await copy('once', zh, true, 'release')
+    await choose(false)
     assert.equal(await status.textContent(), '')
     await copy('twice', zh, true)
   }
   await press(page.locator('#daily-link'))
   await page.locator('#once-request').waitFor({ state: 'hidden' })
   assert(await summary.isHidden())
+  assert.equal(await phone.count(), 0)
   if (staticZh) {
     const review = page.locator('#connect summary')
     await press(review)
@@ -160,6 +214,41 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.locator('html').getAttribute('lang'), zh ? 'en' : 'zh-Hans')
     assert(await prompt.isHidden())
   }
+  if (!mobile) return
+
+  // A long press shares the public home URL only. The other link opens the
+  // existing manual handoff, even in a chat that cannot follow a guide URL.
+  await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
+  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/'
+  assert.equal(await phone.last().getAttribute('href'), 'https://peerfinch.com/' + (zh ? 'zh/' : ''))
+  assert.equal(await phone.first().getAttribute('href'), guide + '#plain')
+  assert.match(await phone.first().innerText(), zh ? /免安装/ : /No install/)
+  await press(phone.first())
+  await page.waitForURL(origin + guide + '#plain')
+  await fits()
+  const plain = page.locator('#ask-plain')
+  const button = page.locator('[data-prompt=ask-plain]')
+  const request = await plain.innerText()
+  assert.match(request, zh ? /只用.*对话.*私密.*不调用工具.*写清目标.*依据.*疑点.*预期结果/s
+    : /only this chat.*private details.*no tools.*goal.*evidence.*unknowns.*expected result/s)
+  assert.doesNotMatch(request, /https?:|\.md|example=/i)
+  assert(await page.locator('#ask-brief').isHidden())
+  assert.equal(await button.isVisible(), js)
+  assert.equal(await page.locator('#plain .note').isVisible(), !js)
+  assert.equal(await plain.evaluate(el => getComputedStyle(el).userSelect), 'all')
+  if (js) {
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async text => { window.copied = text }
+    } }))
+    await press(button)
+    assert.equal(await page.evaluate(() => window.copied), request)
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+    await press(button)
+  } else await plain.selectText()
+  assert.equal(await page.evaluate(() => String(getSelection())), request)
+  await press(page.locator('.routes a[href="#brief"]'))
+  assert(await plain.isHidden())
+  assert.match(await page.locator('#ask-brief').innerText(), /\nhttps:\/\/peerfinch\.com\/handoff\.md$/)
 }
 
 // New JS can arrive after the previous HTML. Keep the primary prompt usable
@@ -172,7 +261,9 @@ async function copyWithoutFollowUp(path, fixture) {
   page.on('pageerror', error => failures.push(error.message))
   const source = readFileSync('public' + path + 'index.html', 'utf8')
   const section = /<details id="twice-option">[\s\S]*?<\/details>/
-  const html = source.replace(section, option => ({
+  const html = fixture === 'no-choice'
+    ? source.replace(/<label class="empty-chat"[^>]*>.*?<\/label>/, '')
+    : source.replace(section, option => ({
     omitted: '', summary: option.replace(/<summary[\s\S]*?<\/summary>/, ''),
     button: option.replace(/<button[\s\S]*?<\/button>/, '')
   })[fixture])
@@ -205,7 +296,7 @@ async function copyWithoutFollowUp(path, fixture) {
 }
 
 try {
-  for (const path of ['/zh/','/']) for (const fixture of ['summary','omitted','button']) {
+  for (const path of ['/zh/','/']) for (const fixture of ['summary','omitted','button','no-choice']) {
     await copyWithoutFollowUp(path, fixture)
   }
   for (const js of [true, false]) for (const mobile of [true, false]) {
@@ -219,7 +310,7 @@ try {
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('✓ Ask twice · optional follow-up, English and Chinese, paste fallback, reopen, 320px and no scripts')
+  console.log('✓ Ask twice · empty chat, old HTML, optional follow-up, English and Chinese, paste fallback, reopen, phone handoff, 320px and no scripts')
 } finally {
   await browser.close()
 }

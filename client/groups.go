@@ -39,7 +39,7 @@ type GroupInput struct {
 	Files      []string         `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
 	ReplyTo    string           `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
 	Title      string           `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
-	Parents    []string         `json:"parents,omitempty" jsonschema:"Previous post IDs of this title. For merges include all versions you combined."`
+	Parents    []string         `json:"parents,omitempty" jsonschema:"After owner approval of the text and audience, revise one version with its shared post_id only. Never use a copy id. Keep the same title and send the complete text. Merges require all current post IDs and the original merge_guard."`
 	MergeGuard messageRef       `json:"merge_guard,omitempty" jsonschema:"Send only. Copy the exact guard from draft with for_merge=true after the owner approves the group ID, recipients, all current parents and full merged text. If missing or stale, stop and review again. Never retry unguarded."`
 }
 

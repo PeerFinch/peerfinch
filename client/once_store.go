@@ -234,14 +234,17 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	case "result":
 		// Keep the original deadline until run has rechecked access after
 		// releasing the lock. A suspended process may resume after expiry.
-		answer, opened := r.Answer, r.Reviewer != ""
+		question, answer, opened := r.Question, r.Answer, r.Reviewer != ""
 		if q.followUp {
 			if r.FollowQuestion == "" {
 				return onceResult{}, errOncePair
 			}
-			answer, opened = r.FollowAnswer, r.FollowRead
+			question, answer, opened = r.FollowQuestion, r.FollowAnswer, r.FollowRead
 		}
 		result = onceResult{State: onceAnswerState(answer, opened), Text: answer, ExpiresAt: expires}
+		if q.withQuestion {
+			result.Question = question
+		}
 		// A resumed chat may have only the original receipt. Keep the first
 		// answer stable and label its round. A second answer still takes an
 		// explicit --follow-up read. Ordinary invitations keep their exact shape.

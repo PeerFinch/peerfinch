@@ -293,7 +293,13 @@ func (p *Profile) refresh(ctx context.Context) error {
 	}
 	var target chatTarget
 	var opt alertOptions
-	if p.alertRunning() {
+	if !currentReceiver && (s.ManagedRun != "" || s.knownUpgradeVersion()) && p.hasRunID(alertRequestFile, s.ID) {
+		target, opt, err = p.prepareAlertUpgrade(ctx, s)
+		if err != nil {
+			return err
+		}
+		active = true
+	} else if p.alertRunning() {
 		if !active || s.Session == "" || (s.Host != "claude" && s.Host != "codex") {
 			return errAlreadyAlerting
 		}
@@ -331,6 +337,12 @@ func (p *Profile) refresh(ctx context.Context) error {
 		}
 	}
 	if active {
+		if opt.Upgrade != "" {
+			opt.ExpectedRun = p.resumeReceiver()
+			if !p.liveManagedRun(opt.ExpectedRun) {
+				return errAlertsStopped
+			}
+		}
 		id := randomID()
 		path := filepath.Join(p.path, alertRequestFile)
 		if err = writeJSON(path, id); err != nil {

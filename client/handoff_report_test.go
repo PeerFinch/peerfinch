@@ -512,3 +512,81 @@ func TestHandoffPinBindsTaskRevisionAndContents(t *testing.T) {
 		}
 	}
 }
+
+// An administrative update can follow a passing test without another file read.
+// Only the chosen revision can tell two edits of the original files apart.
+func TestHandoffReportSelectedRevision(t *testing.T) {
+	useHome(t)
+	t.Chdir(t.TempDir())
+	const source, test = "trial.py", "test_trial.py"
+	must(t, os.WriteFile(source, []byte("old"), 0600))
+	must(t, os.WriteFile(test, []byte("NO_EXPORT_test"), 0600))
+	note, err := runHandoff(t, noteFilesInput(true, source, test), "save", "--here", "--files", "--approved")
+	must(t, err)
+	must(t, os.WriteFile(source, []byte("min"), 0600))
+	pin := pinHandoff(t, note.Code, source, test)
+	_, err = runHandoff(t, pin.testInput(source, test), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	_, err = runHandoff(t, reportInput(1), "report", note.Code, "--approved")
+	must(t, err)
+
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	before := reportStore(t)
+	latestRevision := 2
+	compare := func(revision int, original, latest string, want *handoffReportComparison) {
+		t.Helper()
+		input := noteFilesInput(false, test, source)
+		if revision > 0 {
+			input = fmt.Sprintf(`{"revision":%d,%s`, revision, input[1:])
+		}
+		var out bytes.Buffer
+		must(t, handoffCommand(t.Context(), []string{"check", note.Code, "--approved"}, strings.NewReader(input), &out))
+		var result handoffResult
+		fields := strictInputFields(out.Bytes(), handoffLimit, &result)
+		if fields == nil || !fields.only("state", "source_notice", "version_state", "versions", "since_report", "since_revision") ||
+			bytes.Contains(out.Bytes(), []byte("NO_EXPORT")) || bytes.Contains(out.Bytes(), []byte("sha256")) {
+			t.Fatal("comparison disclosed private data")
+		}
+		if result.VersionState != original || result.SinceReport == nil ||
+			result.SinceReport.Revision != latestRevision || result.SinceReport.VersionState != latest {
+			t.Fatal("lost original or latest comparison")
+		}
+		if want == nil {
+			if fields["since_revision"] != nil {
+				t.Fatal("implicitly selected an older report")
+			}
+			return
+		}
+		raw, err := json.Marshal(want)
+		must(t, err)
+		if !bytes.Equal(fields["since_revision"], raw) {
+			t.Fatal("wrong selected comparison or extra metadata")
+		}
+	}
+	first := func(state, file string) *handoffReportComparison {
+		return &handoffReportComparison{Revision: 1, VersionState: state,
+			Versions: []handoffComparison{{source, file}, {test, "unchanged"}}}
+	}
+	compare(0, "changed", "not_recorded", nil)
+	compare(1, "changed", "not_recorded", first("unchanged", "unchanged"))
+	info, err := os.Stat(source)
+	must(t, err)
+	must(t, os.WriteFile(source, []byte("max"), 0600))
+	must(t, os.Chtimes(source, info.ModTime(), info.ModTime()))
+	compare(0, "changed", "not_recorded", nil)
+	compare(1, "changed", "not_recorded", first("changed", "changed"))
+	if !reflect.DeepEqual(before, reportStore(t)) {
+		t.Fatal("read-only checks changed saved history")
+	}
+	// A later report with files must not replace the chosen one either.
+	pin = pinHandoff(t, note.Code, source, test)
+	_, err = runHandoff(t, pin.testInput(source, test), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	latestRevision = 3
+	must(t, os.WriteFile(source, []byte("min"), 0600))
+	compare(1, "changed", "changed", first("unchanged", "unchanged"))
+	compare(3, "changed", "changed", &handoffReportComparison{Revision: 3, VersionState: "changed",
+		Versions: []handoffComparison{{source, "changed"}, {test, "unchanged"}}})
+	must(t, os.Remove(source))
+	compare(1, "incomplete", "incomplete", first("incomplete", "missing"))
+}

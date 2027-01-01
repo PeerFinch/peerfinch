@@ -88,7 +88,7 @@ https://peerfinch.com/ask.md
 >
 > **Example reply from B** · You have 5 items left. Add the same item twice, 3 per line. The order should fail and leave all 5 in stock.
 
-[How this check caught an oversell](docs/packing-review.md). The working copy had the fix. The staged code still had the bug.
+[Try the staged review](docs/packing-review.md#review-staged-code). Our working copy passed all eight checks. The staged code passed seven and could still oversell.
 
 That’s a proposed test. Only the question goes to B. With text previews and permission, B can reply once automatically.
 
@@ -209,7 +209,7 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 <details>
 <summary>My agent can’t find PeerFinch</summary>
 
-Use the two lines above in a tool-enabled chat. For future chats, choose a [Codex plugin](docs/first-message.md#codex-plugin), the [portable skill](public/SKILL.md), or install in Claude Code.
+Use the two lines above in a tool-enabled chat. For future chats, choose a [Codex plugin](docs/first-message.md#codex-plugin), the [portable skill](client/plugins/peerfinch/skills/peerfinch/SKILL.md), or install in Claude Code.
 
 ```text
 /plugin marketplace add PeerFinch/peerfinch

@@ -1,5 +1,7 @@
 # Connect or upgrade
 
+For running_older_listener, queue_unconfirmed or check_saved_mail, stop setup. See `peerfinch guide restore` on v0.46+ or https://peerfinch.com/restore.md in the original chat. Never restart to clear a warning.
+
 For a review or handoff, finish it before offering a name or sign-in, even if a client suggests them on join. Skip naming when already named, decided or declined. For setup alone, use the first connection reply.
 
 Prefer raw argument arrays. Where an example uses an @ prefix, pass the verified handle (e.g. `@review`) as one value without quote characters in arguments or MCP fields. In PowerShell command text, single-quote the whole handle as `'@review'`. In cmd.exe use `@review`.

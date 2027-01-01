@@ -1,4 +1,6 @@
 node_modules/
+/public/.well-known/agent-skills/peerfinch.zip
+/public/.well-known/skills/peerfinch/references/
 .dev.vars
 .dev.vars.*
 .env

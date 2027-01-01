@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up], read, reply, follow, next [--wait 1..60], result [--follow-up] [--wait 1..300] or forget with --approved last. Supply only that operation's JSON fields on stdin")
+	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300] or forget with --approved last. Supply only that operation's JSON fields on stdin")
 	errOnceText         = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
 	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period")
 	errOnceStore        = errors.New("cannot use the private local question folder")
@@ -43,6 +43,7 @@ type onceRequest struct {
 	op, lang, actor, dir         string
 	text, result, review, answer string
 	followUp                     bool   // --follow-up on ask/result, or the two-question review prefix
+	withQuestion                 bool   // Explicit result opt-in by the original identifiable asker.
 	followCode                   string // Second reply only. Never persisted.
 	startWait                    bool   // Consume the one optional reviewer wait under the record lock.
 	nextUntil                    time.Time
@@ -55,6 +56,7 @@ type onceResult struct {
 	State         string `json:"state"`
 	Invitation    string `json:"invitation,omitempty"`
 	ResultCode    string `json:"result_code,omitempty"`
+	Question      string `json:"question,omitempty"`
 	Text          string `json:"text,omitempty"`
 	AnswerCode    string `json:"answer_code,omitempty"`
 	ExpiresAt     int64  `json:"expires_at,omitempty"`
@@ -95,9 +97,15 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 		maxWait := 300
 		if q.op == "next" {
 			maxWait = 60
-		} else if len(args) > 0 && args[0] == "--follow-up" {
-			q.followUp = true
-			args = args[1:]
+		} else {
+			if len(args) > 0 && args[0] == "--follow-up" {
+				q.followUp = true
+				args = args[1:]
+			}
+			if len(args) > 0 && args[0] == "--with-question" {
+				q.withQuestion = true
+				args = args[1:]
+			}
 		}
 		if len(args) == 2 && args[0] == "--wait" {
 			n, err := strconv.Atoi(args[1])
@@ -200,7 +208,8 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 		return err
 	}
 	q.actor = onceActor()
-	if q.actor == "" {
+	// A code alone must never add the question to an unbound result.
+	if q.actor == "" || q.withQuestion && q.actor == patchUnbound {
 		return errOnceLocal
 	}
 	if q.op == "ask" && q.followUp && q.actor == patchUnbound {

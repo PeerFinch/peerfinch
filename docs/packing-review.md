@@ -1,5 +1,27 @@
 # Would you ship six gears from a stock of five?
 
+[中文](#复核暂存代码)
+
+## Review staged code
+
+Open the same trusted Git checkout in two chats with local tools under one private OS login. Try two Codex chats or pair Claude Code with Codex CLI. Verify the unsigned app on first use. No account or background receiver needed.
+
+**A · Paste this in your coding chat.** Confirm the question and choose 1–4 staged text files. B and its model provider may see these changes.
+
+```text
+Ask another agent to review
+the staged changes I choose.
+https://peerfinch.com/patch.md
+```
+
+**B · Paste only the invitation from A.** Keep it private. Confirm the same files and approve the reply.
+
+**Back in A**, ask “Check the reply against what’s staged now.” A hides the old answer if the selected changes differ.
+
+[Review details](https://peerfinch.com/guide/review-staged-changes/#reviewer) · Access ends after 24 hours. Local plain-text questions and answers stay until deleted.
+
+## How the reviewer caught an oversell
+
 In an internal blind test, one agent asked a second agent to review a synthetic order checker. The reviewer saw the requirements and the staged addition to `shipping/packing.py`. The working copy and expected verdict were withheld.
 
 The author had already fixed the working file. It passed **8/8** checks. The staged `can_pack` passed **7/8**. The reviewer found that two lines of three gears each passed against the same five gears and replied `block`. The author received the finding and explicitly staged the fix. The first result became `changed`. In the same chat, the reviewer revisited the finding and replied `pass`. Each line now deducts its quantity from a private copy of the stock. The first result stayed `changed`.
@@ -14,7 +36,7 @@ PEERFINCH_BINARY=/absolute/path/to/peerfinch python3 -I tests/packing_review.py
 
 The [replay](../tests/packing_review.py) scripts both chats and **presets both verdicts**. It exercises real Git and CLI calls in a disposable checkout with a private home, offline. It compares source bytes and runs only the two built-in functions. Expect `7/8`, `8/8`, `block`, then `8/8` and `pass`. It also checks that forgetting both reviews makes both results unavailable.
 
-To try this eight-check example, open two chats under one OS login in the same trusted checkout. Ask the first to [request a staged review](https://peerfinch.com/patch.md) of specific files. Paste its invitation into the second chat and confirm the selection. This example starts a separate review after staging the fix.
+This example starts a separate review after staging the fix.
 
 <a name="recheck"></a>
 
@@ -45,6 +67,25 @@ The script presets approvals and verdicts. It checks all three staged versions a
 Our [four-session test](../tests/compat/next-day.mjs) uses scripted answers in a temporary project. After we delete the first review and stage the fixed file, the ordinary working-file comparison says `unchanged`. The staged comparison says `changed`. A fresh review checks the risk again. A final case leaves out a helper the reviewer needs. The reviewer can now return `unverified` with the evidence gap, ending the wait.
 
 ## 中文
+
+### 复核暂存代码
+
+用两个对话打开同一份可信的 Git 工作区。可以开两个 Codex 对话，也可以用 Claude Code 和 Codex CLI。两边都要能在同一私人系统账号下调用本机工具。首次核对未签名客户端，无需注册或后台接收。
+
+**A · 贴给写代码的对话。** 确认问题，选择 1–4 个已暂存的文本文件。B 和它的模型服务商可能看到选中的改动。
+
+```text
+请另一个 Agent 审查我选的暂存代码。
+https://peerfinch.com/patch.md
+```
+
+**B · 只把 A 给的邀请私下贴给复核方。** 核对同一批文件，确认后让 B 回复。
+
+**回 A 说**「核对这条答复和现在的暂存内容。」选中的改动变了，旧结论就会隐藏。
+
+[复核细节](https://peerfinch.com/zh/review-staged-changes/#reviewer) · 24 小时后无法查看，本机明文问答需主动删除。
+
+### 怎么发现超卖的？
 
 一次内部盲测使用合成订单。第二个 Agent 只看需求和暂存改动，发现库存 5 件时，两行各 3 件都能通过。工作文件已通过 8 项检查，暂存版只过了 7 项。作者收到 `block` 后重新暂存修复，旧结果变为 `changed`，同一复核方在原对话中针对之前的问题再审，给出 `pass`。
 

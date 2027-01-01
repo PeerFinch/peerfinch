@@ -3,7 +3,8 @@ import {createHash,randomBytes} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
-import {zipSync} from 'fflate';
+import {zipSync,unzipSync} from 'fflate';
+import {skillAssets} from '../scripts/skill-assets.mjs';
 import {buildSync} from 'esbuild';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import worker,{PilotLedger} from '../worker/index.mjs';
 import {digest} from '../worker/paddle.mjs';
 import {PACKS} from '../worker/pricing.mjs';
-import {makeGuide} from '../scripts/installed.mjs';
+import {makeGuides} from '../scripts/installed.mjs';
 import {parseCommand} from '../scripts/operator.mjs';
 
 const origin='https://review.invalid';
@@ -52,9 +53,26 @@ function reviewFixture(t){
     pins.set(name,sha(data));
     put('public/downloads/'+name,data);
   }
-  const guide=makeGuide(version,name=>packages.get(name),pins);
+  const {installed:guide,once}=makeGuides(version,name=>packages.get(name),pins);
   put('public/installed.md',guide);
   source['peerfinch/public/installed.md']=Buffer.from(guide);
+  put('public/once-install.md',once);
+  source['peerfinch/public/once-install.md']=Buffer.from(once);
+  // Minimal portable skill in the verified archive. Its guide differs
+  // from the one in the developer's checkout.
+  const skill='client/plugins/peerfinch/skills/peerfinch/';
+  const fixture={
+    [skill+'SKILL.md']:'---\nname: peerfinch\ndescription: Test release\n---\n`references/restore.md`\n',
+    [skill+'references/restore.md']:'Restore the original listener.\n'
+  };
+  function addFiles(files){
+    for(const [path,data] of Object.entries(files)){
+      put(path,data);
+      source['peerfinch/'+path]=Buffer.from(data);
+    }
+  }
+  addFiles(fixture);
+  addFiles(skillAssets(path=>source['peerfinch/'+path]).manifests);
   const archive=zipSync(source);
   put('public/downloads/peerfinch-source.zip',archive);
   const sums=[...pins].map(([name,digest])=>digest+'  '+name);
@@ -98,6 +116,13 @@ test('official site dry run preserves the repository, issued relay data and veri
   assert.match(linkedPreview.output,/Preview only/);
   const {dir,config,output}=run(official);
   assert.match(output,/Verify production bindings and secrets separately/);
+  const bundle=unzipSync(readFileSync(join(dir,'public/.well-known/agent-skills/peerfinch.zip')));
+  assert.deepEqual(Object.keys(bundle).sort(),['SKILL.md','references/restore.md']);
+  for(const [path,data] of Object.entries(bundle)){
+    const served=readFileSync(join(dir,'public/.well-known/skills/peerfinch',path));
+    assert.deepEqual(served,Buffer.from(data));
+    assert.deepEqual(served,readFileSync(join(root,'client/plugins/peerfinch/skills/peerfinch',path)));
+  }
   assert.equal(config.vars.RELAY_BILLING,'review');
   assert.equal(config.vars.PACK_INVITATION_HASH,undefined);
   const env={...config.vars,...Object.fromEntries(config.durable_objects.bindings.map(b=>[b.name,{}]))};
@@ -130,6 +155,50 @@ test('the official archive must carry the matching installed guide for all six p
   const digest=createHash('sha256').update(missing).digest('hex');
   put('public/downloads/SHA256SUMS',[...sums.slice(0,-1),digest+'  peerfinch-source.zip'].join('\n')+'\n');
   run(official,/Missing installed guide/);
+});
+
+test('site preparation never borrows a missing skill or guide from the checkout',t=>{
+  const {run,official,put,source,sums}=reviewFixture(t);
+  const prefix='peerfinch/client/plugins/peerfinch/skills/peerfinch/';
+  for(const [path,error] of [['SKILL.md',/Missing PeerFinch SKILL\.md/],['references/restore.md',/Missing references\/restore\.md/]]){
+    const incomplete={...source};
+    delete incomplete[prefix+path];
+    const zip=zipSync(incomplete);
+    put('public/downloads/peerfinch-source.zip',zip);
+    const digest=createHash('sha256').update(zip).digest('hex');
+    put('public/downloads/SHA256SUMS',[...sums.slice(0,-1),digest+'  peerfinch-source.zip'].join('\n')+'\n');
+    run(official,error);
+  }
+});
+
+test('official review independently verifies the one-question guide in a matching source ZIP',t=>{
+  const {run,official,put,source,sums}=reviewFixture(t);
+  const path='public/once-install.md';
+  const key='peerfinch/'+path;
+  const original=source[key].toString();
+  function pack(){
+    const zip=zipSync(source);
+    put('public/downloads/peerfinch-source.zip',zip);
+    const digest=createHash('sha256').update(zip).digest('hex');
+    put('public/downloads/SHA256SUMS',[...sums.slice(0,-1),digest+'  peerfinch-source.zip'].join('\n')+'\n');
+  }
+  for(const index of [2,4]){
+    const variant=original.split('\n').map(line=>{
+      if(!line.startsWith('windows-arm64 '))return line;
+      const values=line.split(' ');
+      values[index]='0'.repeat(64);
+      return values.join(' ');
+    }).join('\n');
+    assert.notEqual(variant,original);
+    put(path,variant);
+    source[key]=Buffer.from(variant);
+    pack();
+    run(official,/One-question guide pin mismatch/);
+  }
+  put(path,original);
+  delete source[key];
+  pack();
+  run(official,/Missing one-question guide/);
 });
 
 test('the three historical alpha releases are validated like stable archives',t=>{

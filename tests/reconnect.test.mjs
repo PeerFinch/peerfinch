@@ -85,9 +85,7 @@ test('A fresh chat can recover only the owner-selected local agent and cannot ta
 });
 
 test('All skill readers reach the short setup route and still see the full offline review', () => {
-  for (const path of ['public/SKILL.md', 'public/.well-known/skills/peerfinch/SKILL.md']) {
-    assert.equal(read(path), skill);
-  }
+  assert.equal(read('public/.well-known/skills/peerfinch/SKILL.md'), skill);
   for (const view of [skill, crlf(skill), plain(skill)]) {
     const first = plain(clip(view, 2048)).split('## One question')[0];
     assert.match(first, /trusted CLI.*peerfinch current.*Bound\?.*Report only.*peerfinch ready/);
@@ -106,4 +104,26 @@ test('All skill readers reach the short setup route and still see the full offli
   assert.match(setup, /recover an existing agent or add a new one.*reconnect\.md.*confirmed identity.*as SELF remember/);
   assert.match(setup, /new agent.*connect\.md.*missing permissions only.*Skip installation.*No duplicate skill.*missing personal copy says nothing about plugins/);
   assert.doesNotMatch(setup, /Read the official setup guide/);
+});
+
+test('An older live listener, saved previews and an uncertain queue use three separate paths', () => {
+  const guide = read('public/restore.md');
+  assert.equal(read(skillRoot+'references/restore.md'), guide);
+  assert(skill.includes('references/restore.md'));
+  assert(Buffer.byteLength(crlf(guide)) <= 2048);
+  for (const file of ['reconnect','setup','alerts','start']) {
+    const doc = read('public/'+file+'.md');
+    assert(doc.includes('https://peerfinch.com/restore.md'),file);
+    assert(doc.includes('running_older_listener'),file);
+  }
+  const [upgrade, repair] = guide.split('## Same version');
+  const [saved, uncertain] = repair.split('Active Codex');
+  assert.match(upgrade, /v0\.46\+.*P current.*P as SELF alerts status.*lookup report only/);
+  assert.match(upgrade, /running_older_listener.*inactive.*Keep both executables.*approved upgrade/);
+  assert.match(upgrade, /older version.*this_chat.*older .*alerts read.*more=true[^]*new P.*P as SELF refresh/);
+  assert(!upgrade.includes('read --saved'));
+  assert.match(saved, /consent.*background_verified.*check_saved_mail.*Ask before.*marking.*read --saved.*display only.*Never act.*more=true.*alerts_resume=available.*alerts resume/);
+  assert.match(uncertain, /queue_unconfirmed.*pending.*approved previews.*preview_status=read.*on request.*alerts refresh.*without flags.*last_result=ready.*cannot prove delivery/);
+  assert.match(uncertain, /unchanged from, language, show_aliases and preview.*no cross-version resume/);
+  assert.doesNotMatch(guide, /alerts (?:on|off)|history | join --|--preview text|send '@/);
 });

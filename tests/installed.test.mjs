@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
 import {zipSync} from 'fflate';
-import {makeGuide,systems} from '../scripts/installed.mjs';
+import {checkGuide,makeGuide,makeGuides,systems} from '../scripts/installed.mjs';
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const version='0.99.5';
 const name=t=>'peerfinch-v'+version+'-'+t+'.zip';
@@ -51,4 +54,92 @@ test('the published reuse instructions are short, complete and pinned to this re
  const rows=installed.split('\n').filter(l=>/^\S+ [1-9]\d+ [a-f0-9]{64}$/.test(l));
  assert.deepEqual(rows.map(l=>l.split(' ')[0]),systems);
  assert.equal(new Set(rows.map(l=>l.split(' ')[2])).size,6);
+});
+test('one question uses the same six ZIPs and their exact top-level programs with no second lookup',()=>{
+ const data=archives(), reads=[];
+ const {installed,once}=makeGuides(version,file=>{
+  reads.push(file);
+  return data.get(file);
+ },sums(data));
+ assert.deepEqual(reads,systems.map(name));
+ assert.equal(installed,render(data));
+ assert(Buffer.byteLength(once.replaceAll('\n','\r\n'))<=2048);
+ const rows=once.split('\n').filter(line=>systems.includes(line.split(' ')[0]));
+ assert.deepEqual(rows,systems.map(t=>{
+  const archive=data.get(name(t));
+  return [t,archive.length,sha(archive),exe(t).length,sha(exe(t))].join(' ');
+ }));
+ assert(once.includes('peerfinch-v'+version+'-TARGET.zip'));
+ assert(!once.includes('installed.md'));
+ const duplicate=archives();
+ duplicate.set(name('linux-arm64'),duplicate.get(name('linux-amd64')));
+ assert.throws(()=>render(duplicate),/Duplicate/);
+ const missing=archives();
+ missing.delete(name('linux-arm64'));
+ assert.throws(()=>render(missing),/Invalid package/);
+});
+
+test('the generator writes and checks both published guides, rejecting drift and malformed manifests',t=>{
+ const root=mkdtempSync(join(tmpdir(),'peerfinch-guides-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const dist=join(root,'artifacts','v'+version);
+ mkdirSync(dist,{recursive:true});
+ mkdirSync(join(root,'public'));
+ writeFileSync(join(root,'package.json'),JSON.stringify({version}));
+ const data=archives();
+ for(const [file,bytes] of data)writeFileSync(join(dist,file),bytes);
+ const manifest=join(dist,'SHA256SUMS');
+ const lines=Array.from(sums(data),([name,digest])=>digest+'  '+name);
+ const put=entries=>writeFileSync(manifest,entries.join('\r\n')+'\r\n');
+ const run=(args=[],reject)=>{
+  const command=spawnSync(process.execPath,[resolve('scripts/installed.mjs'),...args],{cwd:root,encoding:'utf8'});
+  if(!reject)assert.equal(command.status,0,command.stderr);
+  else {
+   assert.notEqual(command.status,0);
+   assert.match(command.stderr,reject);
+  }
+ };
+ put(lines);
+ run(['--write']);
+ const {installed,once}=makeGuides(version,file=>data.get(file),sums(data));
+ for(const [name,expected] of [['installed.md',installed],['once-install.md',once]]){
+  const path=join(root,'public',name);
+  assert.equal(readFileSync(path,'utf8'),expected);
+  writeFileSync(path,expected.replace('linux-amd64 ','linux-amd64 0'));
+  run([],/Rebuild public/);
+  writeFileSync(path,expected.replaceAll('\n','\r\n'));
+ }
+ run();
+ put([...lines,sha(Buffer.from('source'))+'  peerfinch-v'+version+'-source.zip']);
+ run();
+ for(const [entries,reason] of [
+  [lines.slice(1),/checksum mismatch/],
+  [[...lines,lines[0]],/Duplicate package entry/],
+  [[...lines,lines[0].replace(version,version+'0')],/Unexpected package entry/],
+  [[...lines,lines[0].replace('  ',' ')],/Unexpected package entry/]
+ ]){
+  put(entries);
+  run(['--write'],reason);
+ }
+});
+
+test('the published question table has one exact row per host even in a source-only checkout',()=>{
+ const version=JSON.parse(readFileSync('package.json','utf8')).version;
+ const once=readFileSync('public/once-install.md','utf8').replaceAll('\r\n','\n');
+ const installed=readFileSync('public/installed.md','utf8').replaceAll('\r\n','\n');
+ const header='TARGET ZIP-bytes ZIP-SHA256 EXE-bytes EXE-SHA256';
+ const blocks=Array.from(once.matchAll(/```text\n([^\x60]+)\n```/g));
+ assert.equal(blocks.length,1);
+ const [label,...rows]=blocks[0][1].split('\n');
+ assert.equal(label,header);
+ assert.deepEqual(rows.map(r=>r.split(' ')[0]),systems);
+ for(const row of rows){
+  assert.match(row,/^\S+ [1-9]\d* [a-f0-9]{64} [1-9]\d* [a-f0-9]{64}$/);
+  const [target,zipBytes,,size,hash]=row.split(' ');
+  assert(Number(zipBytes)<=25*1024*1024 && Number(size)<=64*1024*1024);
+  assert(installed.split('\n').includes([target,size,hash].join(' ')));
+ }
+ assert.equal(new Set(once.match(/[a-f0-9]{64}/g)).size,12);
+ // A clean checkout only contains the guides. With packages, compare every byte.
+ if(existsSync('artifacts/v'+version+'/SHA256SUMS'))checkGuide();
 });

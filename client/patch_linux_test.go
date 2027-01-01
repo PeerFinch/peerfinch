@@ -206,3 +206,30 @@ func TestPatchCompetingReviewers(t *testing.T) {
 		t.Fatal("expected exactly one reviewer")
 	}
 }
+
+// A pending replacement is metadata to B until a newly approved exact read.
+// Observe the staged blob directly, even if a command returns no output.
+func TestPatchReplacePendingReadScope(t *testing.T) {
+	a, b, old, expiry := patchOpened(t)
+	stagePatchFix(t, "fixed")
+	stagedWrite(t, patchDoc, "private working file\n")
+	selected := watchNoteFile(t, stagedObjectPath(t, ":"+patchDoc))
+	neighbor := watchNoteFile(t, stagedObjectPath(t, ":"+patchNeighbor))
+	working := watchNoteFile(t, patchDoc)
+	expectPatch(t, patchReplacement(a, 2), patchResult{State: "waiting", Round: 2, ExpiresAt: expiry}, "recheck", "--replace-pending")
+	selected(true) // A verified the staged version.
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	expectPatchKnown(t, b, 2, false, false, expiry)
+	refusePatch(t, b, "read", errPatchRound)
+	refusePatch(t, old, "reply", errPatchRound)
+	b.Round = 2
+	var out bytes.Buffer
+	if patchCommand(t.Context(), []string{"read"}, stagedTrapReader{}, &out) != errPatchInput || out.Len() != 0 {
+		t.Fatal("a replacement obtained consent from a prior round")
+	}
+	selected(false)
+	readPatchFix(t, b)
+	selected(true)
+	neighbor(false)
+	working(false)
+}

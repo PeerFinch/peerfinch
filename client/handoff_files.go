@@ -19,6 +19,12 @@ import (
 const handoffFileLimit = 8 << 20
 
 var errHandoffFile = errors.New("cannot check a selected file. Choose visible regular files up to 8 MiB each with no symbolic links, or save without files")
+var errHandoffRevision = errors.New("choose a report with file versions from handoff open CODE. Supply its revision and all original files to handoff check CODE --approved")
+
+type handoffFileCheck struct {
+	Files    []string `json:"files"`
+	Revision int      `json:"revision"`
+}
 
 func validHandoffPaths(names []string) bool {
 	if len(names) == 0 || len(names) > 4 {
@@ -172,10 +178,20 @@ func selectedSnapshot(names []string, expected string, open snapshotOpener) (str
 	return marker, result, nil
 }
 
-func compareHandoffFiles(record handoffRecord, names []string, code string, pin bool) (handoffResult, error) {
+func compareHandoffFiles(record handoffRecord, check handoffFileCheck, code string, pin bool) (handoffResult, error) {
 	saved := record.Note.Versions
-	if !sameHandoffFiles(saved, names) {
+	if !sameHandoffFiles(saved, check.Files) {
 		return handoffResult{}, errHandoffVersions
+	}
+	if n := check.Revision; n != 0 {
+		// Check the folder before disclosing whether this report exists.
+		// Reject an unavailable selection before opening any project file.
+		if _, marker, err := handoffFolder(); err != nil || marker != record.Workspace {
+			return handoffResult{}, errHandoffVersions
+		}
+		if pin || !record.Here || n < 1 || n > len(record.Reports) || len(record.Reports[n-1].Versions) == 0 {
+			return handoffResult{}, errHandoffRevision
+		}
 	}
 	// Use saved order for a stable comparison, even if a different chat
 	// supplied the exact same set in another order.
@@ -203,17 +219,29 @@ func compareHandoffFiles(record handoffRecord, names []string, code string, pin 
 	if len(record.Reports) == 0 {
 		return original, nil
 	}
-	// Use the same read of each file for both comparisons. Never fall back
-	// to an older snapshot if the most recent report was text-only.
-	latest := record.Reports[len(record.Reports)-1]
-	delta := &handoffReportComparison{Revision: latest.Revision, VersionState: "not_recorded"}
-	if len(latest.Versions) > 0 {
-		comparison, err := checkHandoff(latest.Versions, current)
+	// Compare the same bytes each time. An explicitly chosen report never
+	// changes the meaning of since_report, even after a text-only update.
+	original.SinceReport, err = record.Reports[len(record.Reports)-1].compareFiles(current)
+	if err != nil {
+		return handoffResult{}, err
+	}
+	if n := check.Revision; n != 0 {
+		original.SinceRevision, err = record.Reports[n-1].compareFiles(current)
 		if err != nil {
 			return handoffResult{}, err
 		}
+	}
+	return original, nil
+}
+
+func (report handoffReport) compareFiles(current []handoffVersion) (*handoffReportComparison, error) {
+	delta := &handoffReportComparison{Revision: report.Revision, VersionState: "not_recorded"}
+	if len(report.Versions) > 0 {
+		comparison, err := checkHandoff(report.Versions, current)
+		if err != nil {
+			return nil, err
+		}
 		delta.VersionState, delta.Versions = comparison.VersionState, comparison.Versions
 	}
-	original.SinceReport = delta
-	return original, nil
+	return delta, nil
 }

@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -28,6 +29,20 @@ func TestOnceLocalPrivateScope(t *testing.T) {
 	q := checkOnce(t, "read", read, nil)
 	checkOnce(t, "reply", `{"answer_code":"`+q.AnswerCode+`","text":"ok"}`, nil)
 	checkOnce(t, "result", result, nil)
+	// Returning to a different question must not scan other records or
+	// add a copy, index or new claim to the local store.
+	dir, err := onceDir(false)
+	must(t, err)
+	other := onceRequest{op: "result", dir: dir}
+	must(t, other.parse(strings.NewReader(result)))
+	p := answeredOncePair(t)
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	checkOther, checkStore := watchNoteFile(t, other.recordPath()), watchPatchWrites(t, dir)
+	checkOnce(t, "result --with-question", p.result, nil)
+	checkOther(false)
+	checkStore()
+	checkOnce(t, "forget", p.result, nil)
+	t.Setenv("CODEX_THREAD_ID", "")
 	checkOnce(t, "forget", result, nil)
 	for _, check := range reads {
 		check(false)

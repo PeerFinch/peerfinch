@@ -305,3 +305,241 @@ func TestGroupDraftToolRejectsAmbiguousInput(t *testing.T) {
 		t.Fatal("invalid requests changed history or queued a message")
 	}
 }
+
+// Exercise the offline example against both send handlers. The fixture has
+// two edits by the same author. Both contacts require local owner review.
+func TestGroupDraftReviseOne(t *testing.T) {
+	const example = `{"title":"Switch chats","text":"FULL NEW TEXT","parents":["POST_ID"]}`
+	var guide bytes.Buffer
+	must(t, guideCommand([]string{"groups"}, &guide))
+	help := cliHelp([]string{"help", "group"})
+	if !strings.Contains(help, "peerfinch guide groups") || !strings.Contains(help, example) || !strings.Contains(guide.String(), example) {
+		t.Fatal("missing offline single revision example")
+	}
+	for _, method := range []string{"cli", "mcp"} {
+		t.Run(method, func(t *testing.T) {
+			f := newMergeFixture(t, true)
+			editor, group := f.editor, f.room.ID
+			wrong := f.edit(t, "Issue·Art", "Other title")
+			client, err := probeClient(t.Context(), editor)
+			must(t, err)
+			defer client.Close()
+			before := mergeRecords(t, editor)
+			var history GroupHistory
+			must(t, invoke(t.Context(), client, "group", map[string]string{"action": "history", "group": group, "post_id": f.left.PostID}, &history))
+			if len(history.Messages) != 1 || !strings.Contains(history.Source, "messages[].post_id") || !strings.Contains(history.Source, "messages[].id") {
+				t.Fatal("missing shared post and copy ID guidance")
+			}
+			row := history.Messages[0]
+			page := readDraftTool(t, editor, group, row.Title, row.PostID, "")
+			if row.ID == row.PostID || row.PostID != f.left.PostID || page.HeadCount != 2 || len(page.Versions) != 1 || page.Versions[0].Text != "English" || !page.Versions[0].Current {
+				t.Fatal("wrong source version", row, page)
+			}
+			const text = "New first line.\n第二行。"
+			send := func(id string) (GroupChange, error) {
+				t.Helper()
+				var args map[string]any
+				must(t, json.Unmarshal([]byte(example), &args))
+				args["title"], args["text"], args["parents"] = row.Title, text, []string{id}
+				var post GroupChange
+				if method == "mcp" {
+					args["action"], args["group"] = "send", group
+					err := invoke(t.Context(), client, "group", args, &post)
+					return post, err
+				}
+				raw, err := json.Marshal(args)
+				must(t, err)
+				var out bytes.Buffer
+				if err := editor.groupCommand(t.Context(), []string{"send", group}, bytes.NewReader(raw), &out); err != nil {
+					return post, err
+				}
+				must(t, json.Unmarshal(out.Bytes(), &post))
+				return post, nil
+			}
+			for _, id := range []string{row.ID, wrong.PostID} {
+				if _, err := send(id); err == nil {
+					t.Fatal("accepted a copy ID or different title as parent")
+				}
+			}
+			if !reflect.DeepEqual(before, mergeRecords(t, editor)) {
+				t.Fatal("lookup or invalid edit changed mail or approvals")
+			}
+			post, err := send(page.Versions[0].PostID)
+			must(t, err)
+			if post.PostID == "" || len(post.Deliveries) != 2 || post.Deliveries[0].ID == post.Deliveries[1].ID || post.Deliveries[0].To == post.Deliveries[1].To {
+				t.Fatal("expected two distinct copies of one revision", post)
+			}
+			for _, d := range post.Deliveries {
+				if d.State != "awaiting_owner" || d.To != f.owner.self.Name && d.To != f.helper.self.Name {
+					t.Fatal("wrong audience or bypassed recipient policy", d)
+				}
+			}
+			after := readDraftTool(t, editor, group, row.Title, "", "")
+			if after.State != "parallel" || after.HeadCount != 2 || after.VersionCount != 4 || len(after.Versions) != 2 {
+				t.Fatal("lost a branch or created duplicate edits", after)
+			}
+			edited, other := after.Versions[0], after.Versions[1]
+			if edited.PostID != post.PostID {
+				edited, other = other, edited
+			}
+			if edited.PostID != post.PostID || !slices.Equal(edited.Parents, []string{row.PostID}) || edited.Text != text ||
+				other.PostID != f.right.PostID || other.Text != "Chinese" {
+				t.Fatal("wrong parent, incomplete text or changed sibling", after)
+			}
+			old := readDraftTool(t, editor, group, row.Title, row.PostID, "")
+			if len(old.Versions) != 1 || old.Versions[0].Current || old.Versions[0].Text != row.Text {
+				t.Fatal("rewrote the source", old)
+			}
+		})
+	}
+}
+
+func TestGroupDraftFileList(t *testing.T) {
+	a, b, c := queueFriends(t)
+	room := newGroupTest(t, a, "News", b.self.Name, c.self.Name)
+	for _, p := range []*Profile{b, c} {
+		copyTaskEvent(t, a, p, room)
+	}
+	const name = "撰稿.md"
+	post := func(data string, parents ...string) GroupChange {
+		t.Helper()
+		in := GroupInput{Action: "send", Group: room.ID, Title: "Issue", Text: "Cover note", Parents: parents}
+		if data != "" {
+			must(t, os.WriteFile(filepath.Join(a.path, "share", name), []byte(data), 0600))
+			in.Files = []string{name}
+		}
+		change := offerChange(t, a, in)
+		for _, p := range []*Profile{b, c} {
+			copyTaskEvent(t, a, p, change)
+		}
+		return change
+	}
+	initial := post("")
+	chosen := post("Draft A", initial.PostID)
+	later := post("Draft B", chosen.PostID)
+	offerChange(t, a, GroupInput{Action: "send", Group: room.ID, Title: "PRIVATE_TITLE", Text: "Other"})
+	for _, p := range []*Profile{a, b, c} {
+		before := mergeRecords(t, p)
+		// The old exact-title query must keep names and local receipt IDs private.
+		readDraftTool(t, p, room.ID, "Issue", chosen.PostID, "")
+		client, err := probeClient(t.Context(), p)
+		must(t, err)
+		defer client.Close()
+		for _, change := range []GroupChange{initial, chosen, later} {
+			q := GroupDraftQuery{Title: "Issue", PostID: messageRef(change.PostID), ListFiles: true}
+			raw, err := json.Marshal(q)
+			must(t, err)
+			var out bytes.Buffer
+			must(t, p.groupCommand(t.Context(), []string{"draft", room.ID}, bytes.NewReader(raw), &out))
+			result, err := client.CallTool(t.Context(), &mcp.CallToolParams{
+				Name: "peerfinch_group", Arguments: map[string]any{"action": "draft", "group": room.ID, "draft": q},
+			})
+			must(t, err)
+			if result.IsError || len(result.Content) != 1 {
+				t.Fatal("missing file list")
+			}
+			structured, err := json.Marshal(result.StructuredContent)
+			must(t, err)
+			var page GroupDraftResult
+			must(t, json.Unmarshal(out.Bytes(), &page))
+			if page.GroupID != room.ID || page.Title != q.Title || page.HeadCount != 1 || page.VersionCount != 3 || len(page.Versions) != 1 {
+				t.Fatal("wrong title scope", page)
+			}
+			row := page.Versions[0]
+			if row.PostID != change.PostID || row.From != a.self.Name || row.Current != (change.PostID == later.PostID) || row.Files == nil {
+				t.Fatal("wrong version or missing file list", row)
+			}
+			var received string
+			files := []FileView{}
+			if change.PostID != initial.PostID {
+				data := "Draft A"
+				if change.PostID == later.PostID {
+					data = "Draft B"
+				}
+				files = append(files, FileView{Name: name, Size: int64(len(data)), SHA256: hash([]byte(data))})
+				if p != a {
+					received = offeredCopy(t, a, change, p).Message.ID
+				}
+			}
+			if row.ReceivedID != received || !slices.Equal(row.Files, files) || row.FileCount != len(files) {
+				t.Fatal("wrong local receipt or version", row)
+			}
+			var want any
+			must(t, json.Unmarshal(out.Bytes(), &want))
+			for _, body := range [][]byte{out.Bytes(), structured, []byte(result.Content[0].(*mcp.TextContent).Text)} {
+				var got any
+				must(t, json.Unmarshal(body, &got))
+				if !reflect.DeepEqual(got, want) {
+					t.Fatal("CLI and MCP differ")
+				}
+				for _, hidden := range []string{"PRIVATE_TITLE", "Cover note", `"text"`, `"bytes"`, `"deliveries"`, `"members"`, `"parents"`, `"merge_guard"`, `"recipients"`} {
+					if bytes.Contains(body, []byte(hidden)) {
+						t.Fatal("file list exposed", hidden)
+					}
+				}
+			}
+		}
+		if !reflect.DeepEqual(before, mergeRecords(t, p)) {
+			t.Fatal("lookup changed mail, approvals or shared files")
+		}
+	}
+}
+
+func TestGroupDraftFileListRequiresOneVerifiedVersion(t *testing.T) {
+	a, b := friends(t)
+	room := newGroupTest(t, a, "News", b.self.Name)
+	copyTaskEvent(t, a, b, room)
+	must(t, os.WriteFile(filepath.Join(a.path, "share", "PRIVATE_file"), []byte("content"), 0600))
+	post := offerChange(t, a, GroupInput{Action: "send", Group: room.ID, Title: "Issue", Text: "PRIVATE_note", Files: []string{"PRIVATE_file"}})
+	copyTaskEvent(t, a, b, post)
+	id := post.Deliveries[0].ID
+	client, err := probeClient(t.Context(), b)
+	must(t, err)
+	defer client.Close()
+	reject := func(q string) {
+		t.Helper()
+		var out bytes.Buffer
+		if b.groupCommand(t.Context(), []string{"draft", room.ID}, strings.NewReader(q), &out) == nil || out.Len() > 0 {
+			t.Fatal("accepted ambiguous file list", q)
+		}
+		rejectDraftTool(t, client, `{"action":"draft","group":"`+room.ID+`","draft":`+q+`}`)
+	}
+	prefix := `{"title":"Issue","post_id":"` + post.PostID + `",`
+	good := prefix + `"list_files":true}`
+	for _, extra := range []string{`"list_files":null`, `"list_files":false`, `"list_files":"true"`, `"LIST_FILES":true`, `"list_files":true,"list_files":true`, `"list_files":true,"for_merge":true`, `"list_files":true,"before":"` + randomID() + `"`} {
+		reject(prefix + extra + "}")
+	}
+	reject(`{"title":"Issue","list_files":true}`)
+	reject(strings.Replace(good, "Issue", "Other", 1))
+	reject(strings.Replace(good, post.PostID, id, 1))
+	path := b.file("inbox", id)
+	t.Run("damaged", func(t *testing.T) {
+		editGroupDeliveryCopy(t, path, func(e *Entry) { e.Digest = "" })
+		reject(good)
+	})
+	// The roster may change after groupAction resolves the group but before
+	// the final lookup returns the local copy ID.
+	stale, err := b.findGroup(room.ID)
+	must(t, err)
+	renamed := offerChange(t, a, GroupInput{Action: "rename", Group: room.ID, Name: "New name"})
+	copyTaskEvent(t, a, b, renamed)
+	q := GroupDraftQuery{Title: "Issue", PostID: messageRef(post.PostID), ListFiles: true}
+	if page, err := b.groupDraft(t.Context(), stale, q); err == nil || !reflect.DeepEqual(page, GroupDraftResult{}) {
+		t.Fatal("file list used an outdated group snapshot")
+	}
+	current, err := b.findGroup(room.ID)
+	must(t, err)
+	page, err := b.groupDraft(t.Context(), current, q)
+	must(t, err)
+	if len(page.Versions) != 1 || page.Versions[0].ReceivedID != id {
+		t.Fatal("rename lost an earlier attachment")
+	}
+	// A second copy of the same shared post cannot select an export target.
+	var duplicate Entry
+	must(t, readJSON(path, &duplicate))
+	duplicate.Message.ID = randomID()
+	duplicate.ReceivedAt++
+	storePageEntry(t, b, "inbox", duplicate)
+	must(t, b.indexIncoming(duplicate))
+	reject(good)
+}

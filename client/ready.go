@@ -28,33 +28,34 @@ type readyContact struct {
 }
 
 type readyStatus struct {
-	Self               string         `json:"self"`
-	SelfAlias          string         `json:"self_alias,omitempty"`
-	SelfDevice         string         `json:"self_device,omitempty"`
-	ThisChat           bool           `json:"this_chat"`
-	EndpointRunning    bool           `json:"endpoint_running"`
-	BackgroundVerified bool           `json:"background_verified"`
-	ConnectorVersion   string         `json:"connector_version,omitempty"`
-	AlertsActive       bool           `json:"alerts_active"`
-	AlertsResume       string         `json:"alerts_resume,omitempty"`
-	ListenerVersion    string         `json:"listener_version,omitempty"`
-	AlertFrom          string         `json:"alert_from,omitempty"`
-	Preview            string         `json:"preview,omitempty"`
-	PreviewStatus      string         `json:"preview_status,omitempty"`
-	LastResult         string         `json:"last_result,omitempty"`
-	AccountStatus      string         `json:"account_status"`
-	AccountNotice      string         `json:"account_notice,omitempty"`
-	ContactCount       int            `json:"contact_count"`
-	ConnectedCount     int            `json:"connected_count"`
-	LocalAgentCount    int            `json:"local_agent_count"`
-	LocalAgent         *readyContact  `json:"local_agent,omitempty"`
-	RemoteAgentCount   int            `json:"remote_agent_count"`
-	RemoteAgent        *readyContact  `json:"remote_agent,omitempty"`
-	Contacts           []readyContact `json:"contacts"`
-	More               bool           `json:"more,omitempty"`
-	Next               string         `json:"next_action"`
-	NextScope          string         `json:"next_action_scope,omitempty"`
-	ReceiverNotice     string         `json:"receiver_notice,omitempty"`
+	Self                 string         `json:"self"`
+	SelfAlias            string         `json:"self_alias,omitempty"`
+	SelfDevice           string         `json:"self_device,omitempty"`
+	ThisChat             bool           `json:"this_chat"`
+	EndpointRunning      bool           `json:"endpoint_running"`
+	BackgroundVerified   bool           `json:"background_verified"`
+	ConnectorVersion     string         `json:"connector_version,omitempty"`
+	AlertsActive         bool           `json:"alerts_active"`
+	RunningOlderListener string         `json:"running_older_listener,omitempty"`
+	AlertsResume         string         `json:"alerts_resume,omitempty"`
+	ListenerVersion      string         `json:"listener_version,omitempty"`
+	AlertFrom            string         `json:"alert_from,omitempty"`
+	Preview              string         `json:"preview,omitempty"`
+	PreviewStatus        string         `json:"preview_status,omitempty"`
+	LastResult           string         `json:"last_result,omitempty"`
+	AccountStatus        string         `json:"account_status"`
+	AccountNotice        string         `json:"account_notice,omitempty"`
+	ContactCount         int            `json:"contact_count"`
+	ConnectedCount       int            `json:"connected_count"`
+	LocalAgentCount      int            `json:"local_agent_count"`
+	LocalAgent           *readyContact  `json:"local_agent,omitempty"`
+	RemoteAgentCount     int            `json:"remote_agent_count"`
+	RemoteAgent          *readyContact  `json:"remote_agent,omitempty"`
+	Contacts             []readyContact `json:"contacts"`
+	More                 bool           `json:"more,omitempty"`
+	Next                 string         `json:"next_action"`
+	NextScope            string         `json:"next_action_scope,omitempty"`
+	ReceiverNotice       string         `json:"receiver_notice,omitempty"`
 }
 
 func chatReady(ctx context.Context, p *Profile, out io.Writer) error {
@@ -101,7 +102,9 @@ func chatReady(ctx context.Context, p *Profile, out io.Writer) error {
 			status.AlertFrom, status.LastResult = s.From, s.Result
 			status.Preview, status.PreviewStatus = s.previewMode(), preview
 		} else if !active && here {
-			status.AlertsResume = p.resumeStatus(s)
+			if status.RunningOlderListener = p.previousListener(s); status.RunningOlderListener == "" {
+				status.AlertsResume = p.resumeStatus(s)
+			}
 		}
 	}
 	status.summarize(list.Contacts)
@@ -191,9 +194,12 @@ func (r *readyStatus) summarize(contacts []FriendView) {
 				"If asked to wait, send with wait_for_reply (1-60s after delivery). " +
 				"The temporary receiver can exchange other permitted mail. It exits after the wait."
 		}
+	case r.RunningOlderListener != "":
+		r.Next = "check_receiver"
+		r.ReceiverNotice = "An older listener is running in this chat. Keep it running. Check status with its original verified client. For an approved upgrade use https://peerfinch.com/restore.md"
 	case r.PreviewStatus == "pending":
 		r.Next = "read_preview"
-	case r.AlertsActive && r.Preview == "text" && r.PreviewStatus == "":
+	case r.AlertsActive && r.Preview == "text" && (r.PreviewStatus == "" || r.LastResult == "queue_unconfirmed"):
 		// A healthy listener with no arrivals reports "empty".
 		r.Next = "check_alerts"
 	case r.ConnectorVersion != version:

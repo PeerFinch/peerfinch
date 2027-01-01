@@ -3,6 +3,7 @@
 import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} from 'node:fs';
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
+import { materializeSkill } from './skill-assets.mjs';
 const items=[
  'client/handoff_here_files_test.go','client/patch_context_test.go',
  'client/plugins/peerfinch/skills/peerfinch/references/patch-context.md',
@@ -59,6 +60,9 @@ const items=[
  'client/alert_files.go','client/alert_files_test.go',
  'client/alert_wait_concurrent_test.go','client/alert_wait_grace_test.go',
  'client/alert_wait.go','client/alert_wait_test.go','client/alert_wait_cli_test.go','client/alert_wait_match_test.go','client/alert_late_ref_change_test.go','client/alert_late_foreground_test.go','client/alert_arrival_recovery_test.go','client/alert_notice_recovery_test.go',
+ 'client/alert_saved.go','client/alert_saved_test.go',
+ 'client/alert_upgrade.go','client/alert_upgrade_test.go',
+ 'client/alert_recheck.go','client/alert_recheck_test.go',
  'client/alert_resume.go','client/alert_resume_test.go','client/alert_foreground_lifetime_test.go',
  'client/alert_review.go','client/alert_review_test.go','client/find_sent_test.go',
  'client/alert_check.go','client/alert_check_test.go',
@@ -108,7 +112,7 @@ const items=[
  'client/send_dialog_test.go',
  'client/send_dialog_windows.go',
  'client/patch_status.go',
- 'client/patch_round.go', 'client/patch_round_test.go',
+ 'client/patch_round.go','client/patch_round_test.go','client/patch_replace_test.go','tests/compat/patch-replace.py',
  'public/recheck.md', 'public/recheck-review.md',
  'client/plugins/peerfinch/skills/peerfinch/references/recheck.md',
  'client/plugins/peerfinch/skills/peerfinch/references/recheck-review.md',
@@ -234,6 +238,7 @@ const items=[
  'client/plugins/peerfinch/skills/peerfinch/references/patch-review.md',
  'client/plugins/peerfinch/skills/peerfinch/references/patch-tomorrow.md',
  'client/plugins/peerfinch/skills/peerfinch/references/patch.md',
+ 'client/plugins/peerfinch/skills/peerfinch/references/private-tasks.md',
  'client/plugins/peerfinch/skills/peerfinch/references/reconnect.md',
  'client/plugins/peerfinch/skills/peerfinch/references/review-again.md',
  'client/plugins/peerfinch/skills/peerfinch/references/review.md',
@@ -252,7 +257,8 @@ const items=[
  'public/.well-known/skills/index.json',
  'public/.well-known/skills/peerfinch/SKILL.md',
  'public/90c428a96aa5e29e77120d8ef8843985.txt',
- 'public/SKILL.md',
+ 'public/_redirects','scripts/skill-assets.mjs','tests/skill-assets.test.mjs',
+ 'public/restore.md','client/plugins/peerfinch/skills/peerfinch/references/restore.md',
  'public/alerts.md',
  'public/aliases.md',
  'public/robots.txt',
@@ -369,6 +375,7 @@ for(const path of items) {
  if(!lstatSync(path).isFile())throw Error('Not a regular file: '+path);
  files['peerfinch/'+path]=new Uint8Array(readFileSync(path));
 }
+materializeSkill();
 const packed=zipSync(files,{level:7,mtime:new Date(2026,0,1,0,0,0)});
 const entries=Object.keys(unzipSync(packed));
 if(entries.length!==Object.keys(files).length)throw Error('Archive check failed');

@@ -45,24 +45,30 @@ func main() {
 }
 `
 
+func buildQueueFixture(t *testing.T, dir string) string {
+	t.Helper()
+	name := "codex"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	src := filepath.Join(dir, "fixture.go")
+	must(t, os.WriteFile(src, []byte(rotationCLI), 0600))
+	build := exec.CommandContext(t.Context(), "go", "build", "-buildvcs=false", "-o", filepath.Join(dir, name), src)
+	build.Dir = dir
+	build.Env = append(os.Environ(), "GOPROXY=off", "GOWORK=off", "GOTOOLCHAIN=local", "GO111MODULE=off")
+	if b, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build mock Codex: %v\n%s", err, b)
+	}
+	return name
+}
+
 func TestCodexAlertPathRotation(t *testing.T) {
 	root := t.TempDir()
 	first, second := filepath.Join(root, "v1"), filepath.Join(root, "v2")
 	for _, dir := range []string{first, second} {
 		must(t, os.Mkdir(dir, 0700))
 	}
-	name := "codex"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	src := filepath.Join(root, "fixture.go")
-	must(t, os.WriteFile(src, []byte(rotationCLI), 0600))
-	build := exec.CommandContext(t.Context(), "go", "build", "-buildvcs=false", "-o", filepath.Join(first, name), src)
-	build.Dir = root
-	build.Env = append(os.Environ(), "GOPROXY=off", "GOWORK=off", "GOTOOLCHAIN=local", "GO111MODULE=off")
-	if b, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build mock Codex: %v\n%s", err, b)
-	}
+	name := buildQueueFixture(t, first)
 	bin, err := os.ReadFile(filepath.Join(first, name))
 	must(t, err)
 	must(t, os.WriteFile(filepath.Join(second, name), bin, 0700))

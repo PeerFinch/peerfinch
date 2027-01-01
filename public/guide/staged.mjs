@@ -21,6 +21,22 @@ function clearCopy() {
   if (selection && lastCopy.prompt.contains(selection.anchorNode)) selection.removeAllRanges();
   lastCopy = null;
 }
+const newChat = document.getElementById('new-chat');
+const onceLine = document.getElementById('once-request')?.firstChild;
+if (newChat && onceLine) {
+  const original = onceLine.textContent;
+  newChat.parentElement.hidden = false;
+  newChat.addEventListener('change', () => {
+    clearCopy();
+    onceLine.textContent = newChat.checked ? '网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。\n' : original;
+    const release = document.getElementById('release-example');
+    const traffic = document.getElementById('traffic-example');
+    if (release && traffic) {
+      release.hidden = !newChat.checked;
+      traffic.hidden = newChat.checked;
+    }
+  });
+}
 // Clear the previous prompt even if a fast close and reopen coalesce into one toggle.
 twiceOption?.querySelector('summary')?.addEventListener('click', clearCopy);
 for (const panel of panels) panel.addEventListener('toggle', () => {
@@ -61,6 +77,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : prompt.id === 'ask-patch-save' ? (zh?'已复制。贴回核对结果的原对话 A。':'Copied. Paste in the chat that checked the result.')
         : prompt.id === 'ask-patch-resume' ? (zh?'已复制。贴到原文件夹里的新对话。':'Copied. Paste in a new chat in the same folder.')
         : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
+        : zh && prompt.id === 'once-request' && newChat?.checked ? '已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'
         : zh && prompt.id === 'twice-request' ? '已复制。第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'
@@ -75,7 +92,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       const selection = getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = zh && prompt.id === 'once-request' ? '手动复制这两行到当前对话，再把邀请贴到新对话。'
+      status.textContent = zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
+        : zh && prompt.id === 'once-request' ? '手动复制这两行到当前对话，再把邀请贴到新对话。'
         : zh && prompt.id === 'twice-request' ? '手动复制选中的两行，第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
         : ['ask-patch-nearby','ask-patch-compare','ask-patch-save'].includes(prompt.id) ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')

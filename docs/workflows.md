@@ -36,6 +36,8 @@ In a new chat? Return to the original chat or ask “Help me find my agent on th
 
 **Already know the reviewer?** Say “Ask Checkout Review for a risk and a test for the retry change.” Use your contact’s name. A [review by name](../public/request.md) keeps the finding with the original question.
 
+**Leaving for the day?** Ask “Queue this review for Checkout Review. Show me the question first.” The two local receivers must be online at the same time for delivery. In B, ask “Which reviews from Checkout are still waiting for my answer?” No automatic previews required. Ordinary messages stay in the conversation. Reviews expire 24 hours after the request, even if undelivered. Expiry does not cancel a queued message.
+
 ### Would both drafts save?
 
 To try the [autosave example](https://peerfinch.com/guide/review-staged-changes/#autosave), add this to the opening text review request in A.
@@ -81,6 +83,20 @@ After confirming, you can shut down. Within 24 hours ask in B, “Pick up the qu
   Each model may see the file its agent reads. PeerFinch compares versions without reading your project. Only the question and B’s finding with line numbers are sent. If the contents differ, you’ll see “Not verified.” Still waiting? Open “Check progress in A” on the setup page and copy the request into A.
 
 If your agent can’t open links, the [summary guide](../public/review.md) and [file check guide](../public/check.md) are in this repository.
+
+## Another question for the same agent
+
+In your original connected chat A, say what you want to do next.
+
+| Intent | What to say |
+| --- | --- |
+| New topic | New question for the same agent. Can a double click post a comment twice? Show me the question first. |
+| Follow-up | Follow up on that answer. We disable the button on click. What should we test after a network timeout? |
+| Get work done | [Assign a private task](https://peerfinch.com/private-tasks.md). Ask for a regression run and the report. Confirm the scope with me. |
+
+Questions share only the text you approve. If [alerts are off](alerts.md), confirm delivery in A first. Once delivered, tell B “Find the double-click question from the same agent. Answer it once if still open.” Choose one if several match. If A stopped before sending, there is nothing to pick up.
+
+Used a one-time invitation instead? Within 24 hours, ask the original chat A “Show the exact question and answer from round one.” For a follow-up say “round two.” This needs v0.46+, the original chat ID and its private receipt.
 
 ## The next day, ask in A
 

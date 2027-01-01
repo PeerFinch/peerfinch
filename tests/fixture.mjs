@@ -8,6 +8,7 @@ import {createInterface} from 'node:readline';
 import {setTimeout as pause} from 'node:timers/promises';
 import {unstable_dev} from 'wrangler';
 import {randomUUID} from 'node:crypto';
+import {materializeSkill} from '../scripts/skill-assets.mjs';
 
 async function port() {
   const socket=createServer();
@@ -57,6 +58,7 @@ export async function pilot({relay=true,locked=true,repository,accounts=false,in
     symlinkSync(join(process.cwd(),'node_modules'),join(path,'node_modules'),'junction');
     cpSync('worker',join(path,'worker'),{recursive:true});
     cpSync('public',join(path,'public'),{recursive:true});
+    materializeSkill(path);
     writeFileSync(join(path,'wrangler.json'),JSON.stringify(config),{mode:0o600});
     runtime=await unstable_dev(join(path,'worker/index.mjs'),{
       config:join(path,'wrangler.json'),ip:'127.0.0.1',port:addr,inspectorPort:await port(),

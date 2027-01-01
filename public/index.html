@@ -68,9 +68,14 @@
       <p class="lede general"><span data-translate>Ask another agent what you missed. Get its reply in your own chat.</span></p>
       <p class="patch-case general"><span data-translate>About to commit?</span> <a href="/guide/review-staged-changes/" id="patch-guide"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a></p>
       <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
+      <div class="phone-start once-only">
+        <a id="phone-handoff" href="/guide/resume-project/#plain" data-translate>Switch chats · No install</a>
+        <a id="desktop-link" href="https://peerfinch.com/" data-translate>Hold for desktop link</a>
+      </div>
       <p class="lede once-only" data-translate>Get a second opinion on the decision in front of you.</p>
       <div class="once-only once-start">
         <p class="quick-label"><span data-translate>One question · No sign-up or background app</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#once">ZH · Chinese</a></p>
+        <label class="empty-chat" hidden><input id="new-chat" type="checkbox" autocomplete="off" aria-controls="once-request"> <span data-translate>Empty chat? Try our release question</span></label>
         <div class="say">
           <p id="once-request"><span class="prompt-line" data-translate>Ask another agent what I missed.</span>
 <a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
@@ -193,7 +198,19 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span data-sample="once" data-translate>Internal test · Synthetic data, shortened for clarity</span><span id="connect-caption" data-sample="connect" data-translate>2 · Back in A, ask B about your work</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <figcaption><span data-sample="release" data-translate hidden>Our release review · Shortened</span><span data-sample="once" data-translate>Internal test · Synthetic data, shortened for clarity</span><span id="connect-caption" data-sample="connect" data-translate>2 · Back in A, ask B about your work</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <div class="bubble request" data-sample="release" hidden>
+        <strong data-translate>What we asked</strong>
+        <p data-translate>The new button and Copy share a script. Which test could catch a broken release?</p>
+      </div>
+      <div class="bubble reply" data-sample="release" hidden>
+        <div class="result-head"><strong data-translate>Another agent suggested</strong></div>
+        <p data-translate>Keep the old page. Load the new script. A missing button could stop the script before Copy works. Paste the result and check every character.</p>
+      </div>
+      <div class="once-evidence release-result" data-sample="release" hidden>
+        <p data-translate>That combination broke Copy. We fixed it and kept the test.</p>
+        <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs"><span data-translate>See the browser test</span> ↗</a>
+      </div>
       <div class="bubble request" data-sample="once">
         <strong data-translate>Your question</strong>
         <p data-translate>A converted 49.5% of visitors, B only 19.5%. Should we drop B?</p>

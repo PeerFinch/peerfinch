@@ -207,6 +207,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE alerts refresh [--names on|off] [--preview text|off]
   peerfinch alerts read                         Show new text, filenames and task prompts in this opted-in chat
   peerfinch alerts files FILE_REF               Show attachment metadata here only on owner request
+  peerfinch as HANDLE alerts read --saved       With permission, show a page of interrupted previews here for display only
   peerfinch as HANDLE alerts resume              Restore interrupted alerts here with the exact saved settings
   peerfinch as HANDLE alerts status|off          Check or stop in-chat alerts
   peerfinch as HANDLE alerts stream|next [--preview text]    Notice or private JSON data

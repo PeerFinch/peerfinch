@@ -72,7 +72,7 @@ try {
   await english(chineseBrowser);
  }
  await chineseBrowser.close();
- const skill=readFileSync('public/SKILL.md');
+ const skill=readFileSync('public/.well-known/skills/peerfinch/SKILL.md');
  const agentGuide=skill.toString();
  const skillRoot='client/plugins/peerfinch/skills/peerfinch/';
  const skillGuides={};
@@ -597,7 +597,7 @@ try {
                      '/.well-known/agent-skills/index.json','/.well-known/skills/index.json','/robots.txt'])){
    const res=await p.request.get(url+path);
    assert.equal(res.status(),200,path);
-   assert.equal(await res.text(),readFileSync('public'+path,'utf8'),path);
+   assert.equal(await res.text(),path==='/SKILL.md'?agentGuide:readFileSync('public'+path,'utf8'),path);
    if(path.endsWith('.md')){
      assert.match(res.headers()['content-type'],/^text\/markdown/i,path);
      assert.match(res.headers()['cache-control'],/no-transform/i,path);
@@ -664,7 +664,7 @@ try {
  checkGuidance('files',['export INCOMING_ID NAME NEW_PATH'],instructions);
  assert(instructions.includes('https://peerfinch.com/review.md')&&instructions.includes('last incoming ID'));
  for(const file of ['public/llms.txt','public/sitemap.xml']){
-   for(const link of ['later.md','catch-up.md','thread.md','files.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
+   for(const link of ['later.md','catch-up.md','thread.md','files.md','private-tasks.md','manual.md','guide/find-file-version/','zh/find-file-version/','review.md','paired-review.md','check.md','request.md','staged.md','guide/review-staged-changes/','zh/review-staged-changes/','guide/agent-code-review/','zh/agent-code-review/'])
      assert(readFileSync(file,'utf8').includes('https://peerfinch.com/'+link));
  }
  for(const doc of [agentGuide,skillGuides.review,skillGuides.handoff])assert(!doc.includes('peerfinch account login'));
@@ -688,13 +688,29 @@ try {
  for(const step of ['peerfinch as SELF mailbox','peerfinch_mailbox','contacts_v2: true','Pause new requests','暂停接收新申请',
                     'seven days','7 天','alerts-on','alerts-off','apply','confirm','revoke'])assert(friendsGuide.includes(step),step);
  assert.doesNotMatch(friendsGuide,/"op"\s*:\s*"(?:enable|disable|send|read|done|delete)"|reply_to|nonce/);
- for(const file of ['README.md','README.zh-CN.md','docs/workflows.md','docs/workflows.zh-CN.md','public/start.md','public/SKILL.md','public/llms.txt','public/alerts.md',
+ for(const file of ['README.md','README.zh-CN.md','docs/workflows.md','docs/workflows.zh-CN.md','public/start.md','public/.well-known/skills/peerfinch/SKILL.md','public/llms.txt','public/alerts.md',
                     'public/groups.md','public/mailbox.md','public/aliases.md','public/index.html','public/site.mjs',
                     'docs/first-message.md','docs/accounts.md','docs/account-inbox.zh-CN.md','scripts/release.mjs']){
    assert.doesNotMatch(readFileSync(file,'utf8'),retiredInbox,file);
  }
- assert.equal(JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills[0].digest,
-              'sha256:'+createHash('sha256').update(skill).digest('hex'));
+ const [bundle]=JSON.parse(readFileSync('public/.well-known/agent-skills/index.json')).skills;
+ const download=await p.request.get(url+bundle.url);
+ assert.equal(download.status(),200);
+ assert.match(download.headers()['content-type'],/^application\/zip/);
+ assert.match(download.headers()['cache-control'],/no-transform/);
+ const archive=await download.body();
+ assert.equal(bundle.digest,'sha256:'+createHash('sha256').update(archive).digest('hex'));
+ const unpacked=unzipSync(archive);
+ const [legacy]=JSON.parse(readFileSync('public/.well-known/skills/index.json')).skills;
+ assert.deepEqual(Object.keys(unpacked),legacy.files);
+ for(const file of legacy.files){
+   const guide=await p.request.get(url+'/.well-known/skills/peerfinch/'+file);
+   assert.equal(guide.status(),200,file);
+   assert.match(guide.headers()['content-type'],/^text\/markdown/i,file);
+   assert.match(guide.headers()['cache-control'],/no-transform/,file);
+   assert.deepEqual(await guide.body(),Buffer.from(unpacked[file]),file);
+   assert.deepEqual(await guide.body(),readFileSync(skillRoot+file),file);
+ }
  assert(instructions.includes('peerfinch skill install')&&instructions.includes(alertURL));
  for(const command of ['meet new A --online --as SELF','meet CODE SIDE --online --as SELF --wait 20'])
    assert(instructions.includes(command),command);

@@ -13,6 +13,7 @@ import (
 //go:embed plugins/peerfinch/skills/peerfinch/SKILL.md
 var skillDocument []byte
 var errSkill = errors.New("use skill status|install|update|remove [claude|codex] inside the intended host")
+var errSkillBundle = errors.New("a references folder or link is present. Update or remove the entire skill with its original installer")
 var errSkillExists = errors.New("there is a different PeerFinch skill here. No changes made")
 
 // Exact digests of the official text skills. Never replace a fork,
@@ -67,6 +68,14 @@ const skillV05 = "a8972a3e5ddfb0749bff7868238788be653eebc87beb67937b0c4e9d671876
 const olderSkill = "114104746009e52cd1a812731a5c8015cc92e4b8e7106f4e5db0abb19f5244eb"
 
 func skillState(path string) (string, error) {
+	// A package manager may copy a skill or link it into another host. An
+	// official entry document alone cannot establish ownership of a bundle.
+	// Do not read the references or separate them from their entry point.
+	if _, err := os.Lstat(filepath.Join(filepath.Dir(path), "references")); err == nil {
+		return "bundled", nil
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return "missing", nil
@@ -159,6 +168,9 @@ func skillCommand(args []string, out io.Writer) error {
 	state, err := skillState(file)
 	if err != nil {
 		return err
+	}
+	if state == "bundled" && args[0] != "status" {
+		return errSkillBundle
 	}
 	if state == "older" && args[0] == "update" {
 		if err := updateSkill(file); err != nil {

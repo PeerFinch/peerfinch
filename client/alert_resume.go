@@ -163,7 +163,7 @@ func (p *Profile) carryInterruptedScope(next string) {
 
 // The child repeats the binding, pin and preview checks under the listener
 // lock. It must never remember a missing binding as a new subscription.
-func (p *Profile) resumeOptions(s alertState, t chatTarget) (alertOptions, error) {
+func (p *Profile) savedSubscription(s alertState, t chatTarget) (alertOptions, error) {
 	var empty alertOptions
 	bound, err := t.boundProfile()
 	if err != nil || bound == nil || bound.path != p.path || !bound.card().Key.Equal(p.card().Key) ||
@@ -176,6 +176,15 @@ func (p *Profile) resumeOptions(s alertState, t chatTarget) (alertOptions, error
 	opt, err := p.parseAlerts(s.restartArgs())
 	if err != nil || opt.From != s.From || opt.Pin != s.Pin || opt.Names != s.Names || opt.Preview != s.Preview || opt.Lang != s.Lang {
 		return empty, errAlertResume
+	}
+	return opt, nil
+}
+
+func (p *Profile) resumeOptions(s alertState, t chatTarget) (alertOptions, error) {
+	var empty alertOptions
+	opt, err := p.savedSubscription(s, t)
+	if err != nil {
+		return empty, err
 	}
 	if len(s.Deferred) != 0 || s.Preview == "off" && (s.Arrivals != 0 || len(s.Recent) != 0 || s.Paged) {
 		return empty, errAlertResumeMail

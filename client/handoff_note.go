@@ -122,6 +122,7 @@ type handoffResult struct {
 	ReportedAt        int64                    `json:"reported_at,omitempty"`
 	Reports           []handoffReport          `json:"reports,omitempty"`
 	SinceReport       *handoffReportComparison `json:"since_report,omitempty"`
+	SinceRevision     *handoffReportComparison `json:"since_revision,omitempty"`
 	IndexWarning      bool                     `json:"index_warning,omitempty"`
 	Choices           []handoffChoice          `json:"choices,omitempty"`
 	Here              bool                     `json:"here,omitempty"`
@@ -263,7 +264,7 @@ func forgetHandoff(dir, code string, rec handoffRecord, now int64, remove func(s
 	return result, nil
 }
 
-func useHandoff(dir, op, code string, files []string, moved, pin bool, now int64) (handoffResult, error) {
+func useHandoff(dir, op, code string, check *handoffFileCheck, moved, pin bool, now int64) (handoffResult, error) {
 	rec, err := readHandoff(dir, code, now)
 	if err != nil {
 		return handoffResult{}, err
@@ -275,10 +276,13 @@ func useHandoff(dir, op, code string, files []string, moved, pin bool, now int64
 		return handoffResult{}, errHandoffExpired
 	}
 	if op == "check" {
+		if check == nil {
+			return handoffResult{}, errHandoffVersions
+		}
 		if pin && !rec.Here {
 			return handoffResult{}, errHandoffReport
 		}
-		return compareHandoffFiles(rec, files, code, pin)
+		return compareHandoffFiles(rec, *check, code, pin)
 	}
 	// A pasted code must not silently switch projects. Private, unindexed
 	// notes are selected by code alone. Recovery never changes the saved
@@ -368,12 +372,12 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	var patch *handoffPatchRequest
 	var request struct {
 		handoffReplyInput
-		ResultCode string   `json:"result_code"`
-		Round      uint32   `json:"round"`
-		Goal       string   `json:"goal"`
-		Context    string   `json:"context"`
-		Next       string   `json:"next"`
-		Files      []string `json:"files"`
+		handoffFileCheck
+		ResultCode string `json:"result_code"`
+		Round      uint32 `json:"round"`
+		Goal       string `json:"goal"`
+		Context    string `json:"context"`
+		Next       string `json:"next"`
 	}
 	var workspace string
 	var update handoffReportInput
@@ -436,6 +440,11 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 			} else if fields["files"] != nil && !withPatch {
 				return errHandoffInput
 			}
+		} else if op == "check" && fields["revision"] != nil {
+			if pin || withPatch || len(fields) != 2 || !fields.only("files", "revision") ||
+				request.Revision < 1 || !validHandoffPaths(request.Files) {
+				return errHandoffRevision
+			}
 		} else if len(fields) != 1 || !fields.only("files") || !validHandoffPaths(request.Files) {
 			if filterFiles {
 				return errors.New("for handoff here --files, supply files with 1–4 distinct, visible relative paths on stdin")
@@ -487,7 +496,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	} else if op == "here" {
 		result, err = listHandoffs(dir, workspace, now, request.Files...)
 	} else {
-		result, err = useHandoff(dir, op, args[1], request.Files, moved, pin, now)
+		result, err = useHandoff(dir, op, args[1], &request.handoffFileCheck, moved, pin, now)
 		if err == nil && op == "open" && result.State == "open" && !moved {
 			if result.Here {
 				result.HasReplyLink, result.HasReviewLink, result.HasExactReplyLink = handoffLinks(dir, args[1])

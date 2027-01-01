@@ -33,7 +33,10 @@ func (t chatTarget) codexAdapter(ctx context.Context) (chatAdapter, error) {
 	if err := q.prepare(ctx); err != nil {
 		return chatAdapter{}, errQueue
 	}
-	return chatAdapter{result: "queued", prepare: q.prepare, emit: q.emit}, nil
+	return chatAdapter{result: "queued", prepare: q.prepare, emit: q.emit, recheck: func(ctx context.Context) error {
+		q.info = nil
+		return q.prepare(ctx)
+	}}, nil
 }
 
 // A Store update replaces a versioned directory. A long-lived process

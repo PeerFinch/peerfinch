@@ -84,7 +84,7 @@ https://peerfinch.com/ask.md
 >
 > **B 的回复示例**　库存只剩 5 件。同一件商品分两行买，每行 3 件。下单应该失败，库存仍是 5 件。
 
-[这条用例拦住了一次超卖](docs/packing-review.md#中文)。工作区里修好了，暂存区里还是旧代码。
+[让另一个 Agent 复核暂存版](docs/packing-review.md#复核暂存代码)。我们工作区 8 项全过，暂存版只过了 7 项，仍会超卖。
 
 这条用例还没执行。B 只收到你确认的问题。开启文字预览且权限允许时，B 可以自动回复一次。
 
@@ -200,7 +200,7 @@ https://peerfinch.com/review.md
 <details>
 <summary>Agent 说找不到 PeerFinch</summary>
 
-先把开头两行一起粘贴到支持本机工具的对话。以后也可以用 [Codex 插件](docs/first-message.md#codex-plugin)、[通用技能](public/SKILL.md)，或在 Claude Code 里安装。
+先把开头两行一起粘贴到支持本机工具的对话。以后也可以用 [Codex 插件](docs/first-message.md#codex-plugin)、[通用技能](client/plugins/peerfinch/skills/peerfinch/SKILL.md)，或在 Claude Code 里安装。
 
 ```text
 /plugin marketplace add PeerFinch/peerfinch

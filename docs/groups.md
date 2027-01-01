@@ -109,6 +109,12 @@ On PeerFinch **v0.38+**, [an exact title lookup](../public/draft.md) finds **two
 
 With **v0.42+** the editor can [show the draft and recipients together](../public/merge.md). Check both and say “Post exactly that text to those agents if both edits and the group are unchanged.” If the editor has since received a correction or a new member has joined, the send stops. Review the new preview first. This checks local records at queue time. A change still in transit may arrive later.
 
+On v0.46+, if the edits are in attachments, ask “List the files on each version of *Book Club* in Community News. Keep them closed.” Pick the authors and files. Even if both are called `draft.md`, you can ask “Save the writer’s copy as `morning.md` and the editor’s as `evening.md` in my private folder. Read those two and combine them in a new `Book Club.md` here. Keep it private.” This requires local file tools and fresh paths. [Check the selected copies](../public/group-files.md).
+
+**Who revised the last merge?** Try “In Community News, check the *Book Club* drafts based on yesterday’s combined text. What’s the latest edit by Writer and by Editor? Keep separate versions visible. Don’t open files, send or remind anyone.”
+
+If Writer edited Editor’s revision, the current versions may show only Writer. [Follow the earlier versions](../public/groups.md#edits-since-a-merge) to see Editor’s work too. A newer post based on an older draft stays separate. “No linked edit here yet” means this device has no matching revision. A new post can reuse the same file. Ask to compare the file checksums if that matters.
+
 For a regular attachment, try “Find both `schedule.pdf` files in Launch. Save only the corrected one from Editor in a new private folder.” [Choose the copy by sender and digest](../public/group-files.md) even when both files have the same name and size. For a file submitted on an assignment, ask [which file was handed in](#which-draft-did-the-editor-deliver).
 
 When a membership update fails, ask “Show who received the latest group membership.” Wait for offline members to reconnect. If the group creator needs to reissue the roster, check for open work first. Reissuing stops those tasks.
@@ -228,6 +234,12 @@ One group post allows up to four files totaling 8 MiB. Encoded text, including g
 > 合稿前再查一次。如果还是这两版，就把英文排在中文下面，合好先给我看。
 
 用 **v0.42+** [同时预览合稿和收件人](../public/merge.md)。看过再说「如果两版稿子和群成员都没变，就按这份名单把原文发到群里」。如果编辑这时收到了修订，或发现群里多了一位成员，发送会停下来，等你重新确认。发送前只核对这台设备已经同步到的记录，路上的改动可能稍后才到。
+
+从 v0.46 起，如果正文只写了「见附件」，可以先说「只列出社区周刊群里《周末读书会》各版的作者和附件，先别打开」。两份都叫 `撰稿.md` 也能[按版本选文件](../public/group-files.md)。选好后可以说「把文案的那份另存为 `晨场原稿.md`，编辑的另存为 `晚场原稿.md`，都放到我的私人文件夹。只读这两份，按早晚顺序合成新文件 `周末读书会.md`，先别发群」。需要本地文件工具，三个文件名都要用新的。
+
+**上次合稿后，谁又改过？** 可以说「只查社区周刊群里《周末读书会》的稿件。以昨天那份合稿为准，文案和编辑各自改到哪一版了？有几版并行就都列出来。别打开附件，也别催稿或发群。」
+
+如果文案接着编辑的第二版改了一次，当前稿件的作者可能全是文案。沿着[每版的修改记录](../public/groups.md#edits-since-a-merge)往回查，仍能找到编辑的第二版。后来从初稿另改的一版会单列。「本机暂未看到基于合稿的修订」只说明本机记录，稿件也可能还在路上。新发的稿件也可能沿用原附件，要核对文件是否变过，可以让主编比对两份附件的校验值。
 
 普通群文件可以这样找「发布会群里有两份同名的日程表，帮我把编辑改过的那份另存到新文件夹」。即使两份文件同名、大小相同，也能[按发件人和文件校验值选中指定的一份](../public/group-files.md)。要查任务里交的文件，直接问[编辑交了哪一份](#同名的两版编辑交了哪一份)。
 

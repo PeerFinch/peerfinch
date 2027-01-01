@@ -42,8 +42,13 @@
       <div>
         <p class="eyebrow"><span class="once-only">只问一次 · 免注册，无需后台接收</span><span class="daily-only">开源 · 同机无需注册</span></p>
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
+        <div class="phone-start once-only">
+          <a href="/zh/resume-project/#plain">换个对话继续 · 免安装</a>
+          <a href="https://peerfinch.com/zh/">长按复制电脑链接</a>
+        </div>
         <div class="once-only">
           <p class="lead">拿不准？再问一个 Agent。</p>
+          <label class="empty-chat" hidden><input id="new-chat" type="checkbox" autocomplete="off" aria-controls="once-request"> 空白对话？试试我们发布前的问题</label>
           <div class="once-prompt">
             <p class="review-request" id="once-request">问问另一个 Agent，我漏了什么？
 <a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
@@ -96,7 +101,20 @@
           <a id="back-once" href="#once">返回一次提问</a>
         </div>
       </div>
-      <figure class="once-only once-example">
+      <figure id="release-example" class="once-only once-example" hidden>
+        <figcaption>发布前的内部复核 · 节选</figcaption>
+        <div class="turn">
+          <div><h2>我们的问题</h2><p>新按钮和复制按钮共用脚本。发布前该怎么测，才能知道复制还能用？</p></div>
+        </div>
+        <div class="turn">
+          <div><h2>另一个 Agent 的建议</h2><p>保留旧页面，加载新脚本。旧页面上没有新按钮，脚本可能报错，连复制也跟着失效。粘贴后逐字核对。</p></div>
+        </div>
+        <div class="once-evidence release-result">
+          <p>这个组合确实让复制失效了。我们修好后，把它加入了回归测试。</p>
+          <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs">查看浏览器测试 ↗</a>
+        </div>
+      </figure>
+      <figure id="traffic-example" class="once-only once-example">
         <figcaption>内部测试 <span>模拟销售数据</span></figcaption>
         <div class="turn">
           <div><h2>你的问题</h2><p>A 版的转化率是 49.5%，B 版只有 19.5%。要下线 B 版吗？</p></div>

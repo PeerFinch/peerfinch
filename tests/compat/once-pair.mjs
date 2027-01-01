@@ -61,9 +61,9 @@ function fresh(code,prefix){
     &&!codes.has(code),'Expected a fresh '+prefix+' role code');
   codes.add(code);
 }
-async function cli(actor,op,input,{lang,follow=false,wait,approve=true,fail=false,race=false,binary=bin}={}){
+async function cli(actor,op,input,{lang,follow=false,withQuestion=false,wait,approve=true,fail=false,race=false,binary=bin}={}){
   const args=['once',op,...lang?['--lang',lang]:[],...follow?['--follow-up']:[],
-    ...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
+    ...withQuestion?['--with-question']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
   const call=exec(binary,args,{...actor,encoding:'utf8',timeout:20000,windowsHide:true});
   let inputError;
   call.child.stdin.on('error',err=>{inputError=err});
@@ -219,7 +219,19 @@ async function run(){
   await cli(b,'forget',pair.result,denied);
   same(await cli(a,'result',pair.result),{round:1,follow_up_state:'answered',...firstResult},'Lost first result after follow-up');
   same(await cli(a,'result',pair.result,second),secondResult,'A replay changed the second answer');
+  // In two rounds the same private receipt must retrieve the selected question.
+  const both={withQuestion:true};
+  same(await cli(a,'result',pair.result,both),{round:1,follow_up_state:'answered',question,...firstResult},
+    'Could not match the first question to its answer');
+  same(await cli(a,'result',pair.result,{...both,...second}),{...secondResult,question:followUp},
+    'Could not match the follow-up to its answer');
+  for(const actor of [b,c,unbound,wrongHost,wrongLogin]) {
+    await cli(actor,'result',pair.result,{...both,...denied});
+    await cli(actor,'result',pair.result,{...both,...second,...denied});
+  }
+  await cli(a,'result',pair.result,{...both,...unapproved});
   await forget(a,pair);
+  await cli(a,'result',pair.result,{...both,...denied});
   for(const opt of [denied,{...denied,...second}])await cli(a,'result',pair.result,opt);
   await cli(b,'next',pair.review,denied);
   records(0);
@@ -249,6 +261,7 @@ async function run(){
   await cli(b,'next',upgraded,denied);
   await cli(a,'result',plain.result,{...second,...denied});
   same(await cli(a,'result',plain.result),firstResult,'Legacy invitation changed');
+  same(await cli(a,'result',plain.result,both),{...firstResult,question},'Original one-question receipt lost');
   await forget(a,plain);
 
   // Revoke while B waits for a question, and while A waits for its answer.

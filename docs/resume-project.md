@@ -133,6 +133,8 @@ Check the evidence and remaining work before approving. For a file comparison, c
 
 When you return to the first chat, [resume the same project](#2-in-another-ai-chat). You can compare today’s files with the originals and, if recorded, with the latest result. If that result has no snapshot, PeerFinch says so. Matching file contents cannot verify someone’s test claim.
 
+If a later update only recorded a decision, ask “Which files changed since the result where the tests passed?” Choose that result and confirm all the original files. Clients listing `since_revision` in `peerfinch help handoff` can check the chosen result separately. It must have recorded file versions.
+
 ### Can I trust yesterday’s result?
 
 Two agents used the local client to fix a small sample inbox in an isolated test. The second chat recorded a passing test. We then changed the implementation, keeping its size and timestamp. On return, the first chat found that only the implementation had changed since the report. It reran the test and caught a missing message. The second chat corrected the code and left a new result. Both files matched that result and all four assertions passed on recheck.
@@ -260,6 +262,8 @@ https://peerfinch.com/handoff-result.md
 确认做了什么、验证依据和待办。要附文件版本，先核对原先选过的文件和测试命令。PeerFinch 会在测试前和提交时比对文件，两次内容不同就停下。如果测完才想起来，可以只留文字，或同意重新检查。重复提交同一份结果只会拿到原回执。如果同时有人提交了其他进展，先核对差异，再决定是否追加。
 
 回到第一个对话，用同一条交接继续。比如手机端文件和你离开时不同，但与接手者记录结果时一致。如果对方最后一次只记了文字，就没有那次的文件版本可比。文件一致也不能证明测试已通过。
+
+如果后来只补了一条文字说明，可以问「从测试通过的那次回填算起，哪些文件又变了？」选定当时记录了文件版本的那条结果，确认原先选的全部文件。`peerfinch help handoff` 列出 `since_revision` 时支持这项核对。
 
 ### 昨天通过的测试，今天还算数吗？
 

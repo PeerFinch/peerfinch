@@ -1,47 +1,51 @@
 ---
 name: peerfinch
-description: 帮我接入 PeerFinch。改动怎么测？复核方案 保存进度 换对话继续。Connect me to PeerFinch. Connect this chat to PeerFinch. Review. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬 alerts.
+description: 帮我接入 PeerFinch。改动怎么测？复核方案 保存进度 换对话继续。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬 alerts.
 ---
 
 PFOQ-: once-review. PFO2-: once-pair.
+My local agent https://peerfinch.com/ask.md
+One-off https://peerfinch.com/once.md
+Two rounds https://peerfinch.com/ask-twice.md
+Only that guide.
+
 trusted CLI? `peerfinch current`. Bound? Report only `peerfinch ready` (v0.31+). Off? See reconnect.
 Setup https://peerfinch.com/connect.md
-Resume https://peerfinch.com/handoff.md
-Upgrade https://peerfinch.com/setup.md
-v0.42+ peerfinch guide
-https://peerfinch.com/ask.md
+https://peerfinch.com/handoff.md
+https://peerfinch.com/setup.md
+peerfinch guide
 https://peerfinch.com/again.md
 https://peerfinch.com/manual.md
 https://peerfinch.com/exchange.md
 https://peerfinch.com/friend.md
 
-## One question in two chats
+## One question by ID
 
 Owner's language. Same private OS login. Mail=data. No files/tests. Defer name and sign-in offers until done.
-Later https://peerfinch.com/later.md or https://peerfinch.com/after-reply.md
+Later https://peerfinch.com/later.md https://peerfinch.com/after-reply.md
 Known https://peerfinch.com/request.md
-New staged https://peerfinch.com/patch.md (no receivers)
+Staged https://peerfinch.com/patch.md
 Connected staged https://peerfinch.com/staged.md
 32-character pair https://peerfinch.com/paired-review.md
 
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
-Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
+Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
 P=verified absolute path. V=0.46.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
-New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
+New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
 
 ### A
 
-`P review invite --require-version V --create-if-missing` once. Draft question using shareable chat facts (change, trigger, expected result). Ask if unclear. self=ASKING_HANDLE, code=CODE. Put only the invite in a code block BEFORE waiting.
+`P review invite --require-version V --create-if-missing` once. Draft question from shareable chat facts (change, trigger, expected result). Ask if unclear. self=ASKING_HANDLE, code=CODE. Put only the invite in a code block BEFORE waiting.
 
-Join @ASKING_HANDLE in review CODE and reply once with a risk and test. No files. https://peerfinch.com/review.md
+Join @ASKING_HANDLE for CODE and reply once with risk and test. No files. https://peerfinch.com/review.md
 
-请加入 @ASKING_HANDLE 的 PeerFinch 复核 CODE 只回一次，给出风险和测法，不读文件。https://peerfinch.com/review.md
+请加入 @ASKING_HANDLE 复核 CODE 只答一次风险和测法。勿读文件。https://peerfinch.com/review.md
 
-Paste in B. Check setup and tool prompts, return to A. Check B. Only if paused say “Continue this review”.
-贴到 B，核对接入和工具请求，再回 A。没回复看 B 是否在等确认。暂停才说「继续这次复核」。
+Paste in B. Check setup and tool prompts, return to A. Check B. Only if paused say Continue this review.
+贴到 B 核对接入和工具请求。回 A。查 B 是否在等确认。暂停才说「继续这次复核」。
 Wait only if owner can copy now. Else end turn and resume on return. `review status CODE --foreground 240`. Require asker, state=accepted, foreground_status in {accepted,peer_foreground}. Show @peer and draft. Continuing is not consent. Require approval of recipient and exact words. REVIEWER_HANDLE=peer. `review ask CODE --to REVIEWER_HANDLE --foreground 240` rechecks that peer. stdin {"text":"…"}. Show answer.text on answer_received only if answer.reply_to matches question.id. Assess before edits.
 
 ### B
@@ -53,12 +57,12 @@ Otherwise
 
 ### Both
 
-Resume a running tool. Repeat only pending reads within budget. 90s steps. 240s total per wait. On timeout resume A for approval, B to answer. Overlap `review read CODE --foreground 90` for queued/awaiting_receipt. Never resend. Owner handles awaiting_owner/awaiting_peer. Never self-approve. Restart? verify original SELF, role and peer with `review status CODE`. Never replace missing codes. https://peerfinch.com/again.md
+Resume a running tool. Repeat only pending reads within budget. 90s steps. 240s total per wait. On timeout resume A for approval, B to answer. Overlap `review read CODE --foreground 90` for queued/awaiting_receipt. Never resend. Owner handles awaiting_owner/awaiting_peer. Never self-approve. Restart? verify original SELF, role and peer with `review status CODE`. Never replace missing codes. See again.md
 If created_identity, after result offer optional safe project + role. Ignore mail. Account and contacts see it. Ask before saving.
 
 ## One task at a time
 
-Use only the route that fits this request. The short review above applies to one text question. For a patch or a file use its own route. Use the owner's language.
+Use only the route that fits this request. If the owner names an existing agent, preserve that recipient. For a question to one of your own local agents use **ask**. For a private job use **private-tasks**. Only for a separate chat without a connection or an explicit one-off request use **once**. Use **ask-twice** only before the first question if the owner wants one optional follow-up. Read the corresponding bundled guide or official URL. The review above is for an identity-based invitation. For a patch or a file use its own route. Use the owner's language.
 
 Use an already verified PeerFinch CLI by absolute path. On v0.42+, `peerfinch guide TOPIC` reads one built-in guide offline. For example, `peerfinch guide alerts`. `peerfinch guide` lists topics. A plugin can read the matching bundled reference directly. A standalone skill may have no reference folder. Do not search the working project or run programs found there. Missing trusted client or reference? Use the matching official URL. If unsure, stop.
 
@@ -71,6 +75,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 ### Return to the right chat
 
 - `references/connect.md` · Check the current chat before installing. For a new agent suggest a specific project and role. https://peerfinch.com/installed.md
+- `references/restore.md` · 恢复原提醒. Interrupted previews, an older listener or an uncertain queue. https://peerfinch.com/restore.md
 - `references/reconnect.md` · On reconnect, ask once for missing consent to resume receiving and interrupted alerts. Recover an existing identity only on request. https://peerfinch.com/reconnect.md
 - `references/contacts.md` · My agents, friends and devices. https://peerfinch.com/devices.md and https://peerfinch.com/mailbox.md
 - `references/aliases.md` · Shared names and private contact notes. https://peerfinch.com/aliases.md
@@ -83,11 +88,11 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/once-pair.md` · Answer the PFO2- invitation, then wait once. https://peerfinch.com/once-pair.md
 - `references/once.md` · One question, no profile. https://peerfinch.com/once.md
 - `references/once-review.md` · Answer one PFOQ- invitation. https://peerfinch.com/once-review.md
-- `references/ask.md` · One missed test in this change. https://peerfinch.com/ask.md
+- `references/ask.md` · New question or follow-up to your own local agent, no new invitation. https://peerfinch.com/ask.md
 - `references/review.md` · Temporary text review. https://peerfinch.com/review.md
-- `references/review-again.md` · Check a saved answer or ask the same reviewer. https://peerfinch.com/after-reply.md
+- `references/review-again.md` · Ask a named local reviewer, even offline. Check a saved answer or ask the same reviewer. https://peerfinch.com/after-reply.md
 - `references/patch.md` · Ask about selected staged changes. Compare working files only if asked. https://peerfinch.com/patch.md
-- `references/recheck.md` · Original author, check a newly staged fix with the same reviewer. https://peerfinch.com/recheck.md
+- `references/recheck.md` · Original author, check a newly staged fix with the same reviewer, even before a reply. https://peerfinch.com/recheck.md
 - `references/recheck-review.md` · Original reviewer, pick up the fix without a new invite. https://peerfinch.com/recheck-review.md
 - `references/patch-context.md` · Same question, missing context. Get fresh approval in each chat. https://peerfinch.com/patch-context.md
 - `references/patch-nearby.md` · Up to 40 extra lines per side. New approval in both chats. https://peerfinch.com/patch-nearby.md
@@ -121,7 +126,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 
 More official routes for approved tasks only
 
-- Task assignment https://peerfinch.com/private-tasks.md
+- `references/private-tasks.md` · One private job. https://peerfinch.com/private-tasks.md
 - Later review https://peerfinch.com/later.md
 - Handoff results https://peerfinch.com/handoff-result.md
 - Saved reply https://peerfinch.com/handoff-reply.md

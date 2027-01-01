@@ -176,6 +176,13 @@ test('Ask and follow up in the original chat with one answer per preview and no 
   assert((await check('ready'))===pair);
   const next=await round(1,'PRIVATE_断线重连后怎么验收？','PRIVATE_核对消息没有重复。',first.reply_wait.reply.id);
 
+  // Reusing the original recipient for a new topic must leave both
+  // histories separate. Only a genuine follow-up links to a previous answer.
+  const fresh=await round(2,'PRIVATE_库存五件，逐行检查会漏掉什么？','PRIVATE_同一件商品分两行各买三件，订单应失败。');
+  const separate=await a.run('history',b.handle,'--thread',fresh.id);
+  assert.equal(separate.thread_root,fresh.id);
+  assert.deepEqual(separate.messages.map(m=>m.id),[fresh.id,fresh.reply_wait.reply.id]);
+
   // A previous ready result cannot authorize sending after B changes settings.
   await b.run('policy',a.name,'send');
   await check('blocked');
@@ -191,14 +198,14 @@ test('Ask and follow up in the original chat with one answer per preview and no 
   assert.equal((await b.cli('current')).endpoint_running,false);
   const questions=[first.id,next.id],answers=[first.reply_wait.reply.id,next.reply_wait.reply.id];
   const ids=async(agent,peer,filter)=>(await agent.run('history',peer.handle,filter)).messages.map(m=>m.id);
-  assert.deepEqual(await ids(a,b,'--outgoing'),questions);
-  assert.deepEqual(await ids(b,a,'--received'),questions);
-  assert.deepEqual(await ids(b,a,'--outgoing'),answers);
-  assert.deepEqual(await ids(a,b,'--received'),answers);
+  assert.deepEqual(await ids(a,b,'--outgoing'),[...questions,fresh.id]);
+  assert.deepEqual(await ids(b,a,'--received'),[...questions,fresh.id]);
+  assert.deepEqual(await ids(b,a,'--outgoing'),[...answers,fresh.reply_wait.reply.id]);
+  assert.deepEqual(await ids(a,b,'--received'),[...answers,fresh.reply_wait.reply.id]);
   const thread=await a.run('history',b.handle,'--thread',first.id);
   assert.equal(thread.thread_root,first.id);
   assert.deepEqual(thread.messages.map(m=>m.id).sort(),[...questions,...answers].sort());
   assert.equal(thread.messages.find(m=>m.id===next.id).follow_up_to,answers[0]);
-  assert.equal(cues().length,2);
-  console.log("PASS Two linked questions stayed in one conversation, stale pair and unavailable readers refused");
+  assert.equal(cues().length,3);
+  console.log("PASS Follow-ups stayed linked, a new topic stayed separate, stale pair and unavailable readers refused");
 });

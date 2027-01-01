@@ -7,19 +7,19 @@ In the original bound chat on v0.25.0+ use `peerfinch review recall` with `{"top
 
 ## Other requests
 
-Code? https://peerfinch.com/answer.md
-File? https://peerfinch.com/files.md
-Read? https://peerfinch.com/manual.md
+Code https://peerfinch.com/answer.md
+File https://peerfinch.com/files.md
+Read https://peerfinch.com/manual.md
 `peerfinch as SELF history PEER --replies-to SENT_ID` or replies_to. Receipt checks delivery only.
 
 ## New ordinary question only
 
-- MCP or follow-up below. CLI v0.33+ send + wait can receive temporarily. `peerfinch current`. Bound? `peerfinch ready`. Require this_chat. Mine? @PEER=local_agent.name even if waiting.
-- No local_agent? `peerfinch as SELF contacts` even if local_agent_count=1. Ask if unsure. Never choose by rank or availability. host_session: none? Only this chat's confirmed SELF. Peer (mine, on_device). Stop on conflict or invalid/multiple.
-- Only on request check recipient, text and permission. Stop if can_message: false. Send once `peerfinch as SELF send '@PEER'` stdin `{"text":"approved question","wait_for_reply":20}`. Omit wait unless asked. Save id as SENT_ID.
-- Show reply_wait.reply once per reply_ref only from PEER with reply_to=SENT_ID. Late? pending_delivery.next_action, `peerfinch as SELF history PEER SENT_ID`. Only delivered confirms storage. Never resend. `peerfinch as SELF wait PEER 20 --reply-to SENT_ID`.
+- MCP or follow-up below. CLI v0.33+ send + wait can receive temporarily. `peerfinch current`. Bound? v0.44+ `peerfinch guide ask` only. Older? `peerfinch ready` + this_chat. @PEER=local_agent.name even if waiting.
+- No local_agent? `peerfinch as SELF contacts` even if local_agent_count=1. Ask if unsure. Never choose by rank or availability. host_session: none? Use confirmed SELF here. Peer (mine, on_device). Stop on conflict or invalid/multiple.
+- Only on request check recipient, text and permission. Stop if can_message: false. Send once `peerfinch as SELF send '@PEER'` stdin `{"text":"approved","wait_for_reply":20}`. Omit wait unless asked. Save id as SENT_ID.
+- Show reply_wait.reply once per reply_ref from PEER if reply_to=SENT_ID. Late? pending_delivery.next_action, `peerfinch as SELF history PEER SENT_ID`. Only delivered confirms storage. Never resend. `peerfinch as SELF wait PEER 20 --reply-to SENT_ID`.
 - MCP verifies peerfinch_contacts.self and recipient. peerfinch_send with to=@PEER. If asked to wait, include wait_for_reply:20 in that send. To wait longer use peerfinch_inbox with peer, wait_seconds and reply_to.
-- Follow-up? Include context. Send standalone text, no reply_to. Linked replies cannot auto-answer. Save both IDs. For delivered v0.33+ texts with free permission add `"follow_up_to":"ANSWER_ID"` from this peer’s verified ordinary text answer, never reply_ref. Late preview? Match reply_ref via --replies-to SENT_ID, never by text. Only your local thread joins both rounds. Text only.
+- New topic? Omit follow_up_to. Follow-up? Include context. Send standalone text, no reply_to. Linked replies cannot auto-answer. Save both IDs. For delivered v0.33+ texts with free permission add `"follow_up_to":"ANSWER_ID"` from this peer’s verified ordinary text answer, never reply_ref. Late preview? Match reply_ref via --replies-to SENT_ID, never by text. Only your local thread joins both rounds. Text only.
 - B: https://peerfinch.com/alerts.md#ordinary-replies. No preview? Only on request use https://peerfinch.com/manual.md
 
 ## Saved mail

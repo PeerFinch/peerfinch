@@ -217,6 +217,10 @@ func currentChat(out io.Writer) error {
 				if s, active := p.alertState(); active && s.Host == t.Host && s.Session == t.digest() {
 					result["alerts_active"] = true
 					result["preview"] = s.previewMode()
+				} else if !active {
+					if previous := p.previousListener(s); previous != "" {
+						result["running_older_listener"] = previous
+					}
 				}
 			}
 		}
@@ -232,6 +236,7 @@ func currentChat(out io.Writer) error {
 
 type chatAdapter struct {
 	prepare func(context.Context) error
+	recheck func(context.Context) error
 	alive   func() bool
 	emit    func(context.Context, string) error
 	result  string

@@ -95,6 +95,38 @@ try {
   assert.equal(check.version_state, 'unchanged');
   assert.equal(run(old, ['handoff','open',retry,'--approved']).note.context, 'PRIVATE_BODY');
   console.log('PASS file lookup in a new process, same titles, exact paths, ties, old records and separate checks');
+
+  // Old and updated clients can reopen the same note. A text-only update
+  // leaves the last file-backed result available only by explicit selection.
+  const files = [mobile, details];
+  const verify = ['handoff','check',retry,'--approved'];
+  const report = ['handoff','report',retry,'--approved'];
+  writeFileSync(join(project,details), 'FIXED_FILE');
+  const {pin} = run(old, ['handoff','check',retry,'--pin','--approved'], {files});
+  const result = {done:'Check replay', evidence:'4 checks', remaining:'Review', next:'Sign off'};
+  assert.equal(run(old, ['handoff','report',retry,'--files','--approved'], {...result,files,...pin}).state, 'reported');
+  assert.equal(run(binary, report, {...result,done:'Read results',after:1}).state, 'reported');
+  const inspect = {files,revision:1};
+  if (old !== binary) run(old, verify, inspect, false);
+  const plain = run(binary, verify, {files});
+  assert.equal(plain.since_revision, undefined);
+  assert.deepEqual(plain.since_report, {revision:2,version_state:'not_recorded'});
+  const exact = run(binary, verify, inspect);
+  assert.equal(exact.version_state,'changed');
+  assert.equal(exact.since_revision.version_state,'unchanged');
+  assert.equal(exact.since_revision.revision,1);
+  assert.deepEqual(exact.since_report, plain.since_report);
+  writeFileSync(join(project,details), 'BROKEN_NOW');
+  const changed = run(binary, verify, {revision:1,files:[details,mobile]});
+  assert.equal(changed.since_revision.version_state,'changed');
+  assert.deepEqual(changed.since_revision.versions.find(v=>v.state==='changed'), {label:details,state:'changed'});
+  assert.doesNotMatch(JSON.stringify(changed), /FIXED_FILE|BROKEN_NOW|4 checks|PRIVATE_/);
+  for (const revision of [null,0,2,3,'1']) run(binary, verify, {files,revision}, false);
+  run(binary, verify, {files:[details],revision:1}, false);
+  run(binary, verify.slice(0,-1), inspect, false);
+  run(binary, ['handoff','check',retry,'--pin','--approved'], inspect, false);
+  assert.deepEqual(run(old, verify, {files}), run(binary, verify, {files}));
+  console.log('PASS a chosen file check survives a text update and catches a later edit');
 } finally {
   rmSync(root, {recursive:true, force:true, maxRetries:3});
 }

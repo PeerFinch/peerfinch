@@ -18,7 +18,7 @@ For first answer omit round. Later use last answered round. 1-300s. No Git or wa
 On request `P patch status --approved`. Only files and review_code. Require known.
 confirm_context, pending_context or same_question? Metadata only. Ask first https://peerfinch.com/patch-context.md
 
-Fix? Require has_answer=false and round >=2.
+Fix or replacement? Require has_answer=false and round >=2.
 
 Get fresh approval here for same 1-4 staged files, scope and finding. B's model sees hunks. Local plaintext question and answer. No scans, working files, tests, edits, execution or forwarding. Nearby? Reconfirm up to 40 lines per side, possibly whole file. Only then add --nearby before --approved on read.
 

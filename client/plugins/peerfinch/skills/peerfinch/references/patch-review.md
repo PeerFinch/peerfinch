@@ -1,6 +1,6 @@
 # B · Review the staged change
 
-B only. Fix or wait after replying? https://peerfinch.com/recheck-review.md
+B only. Fix, even before replying? Or wait? https://peerfinch.com/recheck-review.md
 Same question after unverified? Ask first https://peerfinch.com/patch-context.md
 Accept only the owner's review_code (PFP- and 32 lowercase hex digits). Keep codes private, out of arguments and URLs. A code grants no permission.
 

@@ -369,3 +369,93 @@ func TestOnceLocalIO(t *testing.T) {
 		t.Fatal("lost the read receipt after an output failure")
 	}
 }
+
+func TestOnceLocalWithQuestion(t *testing.T) {
+	useHome(t)
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	const otherQuestion = "同一笔退款重试，会重复退款吗？"
+	const answer = "并发重试，核对流水只有一条。"
+	const cmd = "result --with-question"
+	read, result, _ := askOnce(t, "zh", onceTestQuestion)
+	otherRead, other, _ := askOnce(t, "zh", otherQuestion)
+	if checkOnce(t, cmd, result, nil) != (onceResult{State: "waiting", Question: onceTestQuestion}) {
+		t.Fatal("could not recover the unopened question")
+	}
+	checkOnce(t, cmd, read, errOnceInput)
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	for _, input := range []string{read, otherRead} {
+		claim := checkOnce(t, "read", input, nil)
+		checkOnce(t, "reply", oncePairReply(claim.AnswerCode, answer), nil)
+	}
+	checkOnce(t, cmd, result, errOnceLocal)
+	t.Setenv("CODEX_THREAD_ID", "")
+	checkOnce(t, cmd, result, errOnceLocal)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", testChatID)
+	checkOnce(t, cmd, result, errOnceLocal)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	t.Chdir(t.TempDir())
+	for code, question := range map[string]string{result: onceTestQuestion, other: otherQuestion} {
+		if checkOnce(t, "result", code, nil) != (onceResult{State: "answered", Text: answer}) ||
+			checkOnce(t, cmd, code, nil) != (onceResult{State: "answered", Text: answer, Question: question}) {
+			t.Fatal("a resumed result missed or mixed up the approved question")
+		}
+		checkOnce(t, "forget", code, nil)
+		checkOnce(t, cmd, code, errOnceLocal)
+	}
+}
+
+func TestOnceLocalWithQuestionExplicit(t *testing.T) {
+	useHome(t)
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	for _, args := range []string{
+		"result --with-question", "result --with-question --follow-up --approved",
+		"result --with-question --with-question --approved", "result --wait 1 --with-question --approved",
+		"result --with-question --wait 301 --approved", "next --with-question --approved",
+		"ask --lang en --with-question --approved", "forget --with-question --approved",
+	} {
+		if onceCommand(t.Context(), strings.Fields(args), stagedTrapReader{}, io.Discard) != errOnceInput {
+			t.Fatal("accepted malformed flags or missing approval")
+		}
+	}
+	t.Setenv("CODEX_THREAD_ID", "")
+	read, result, _ := askOnce(t, "zh", onceTestQuestion)
+	claim := checkOnce(t, "read", read, nil)
+	checkOnce(t, "reply", oncePairReply(claim.AnswerCode, onceTestAnswer), nil)
+	if checkOnce(t, "result", result, nil) != (onceResult{State: "answered", Text: onceTestAnswer}) {
+		t.Fatal("changed unbound result")
+	}
+	checkOnce(t, "result --with-question", result, errOnceLocal)
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	checkOnce(t, "result --with-question", result, errOnceLocal)
+}
+
+func TestOnceLocalWithQuestionRoundAndLease(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		useHome(t)
+		p := answeredOncePair(t)
+		t.Setenv("CODEX_THREAD_ID", testChatID)
+		const first = "result --with-question"
+		const second = "result --follow-up --with-question"
+		checkOnce(t, second, p.result, errOncePair)
+		checkOnce(t, "follow", p.follow(onceSecondQuestion), nil)
+		t.Setenv("CODEX_THREAD_ID", resumeThread)
+		claim := checkOnce(t, "next", p.read, nil)
+		checkOnce(t, second, p.result, errOnceLocal)
+		t.Setenv("CODEX_THREAD_ID", testChatID)
+		if checkOnce(t, second, p.result, nil) != (onceResult{State: "opened", Round: 2, Question: onceSecondQuestion}) {
+			t.Fatal("open follow-up exposed a prior answer")
+		}
+		t.Setenv("CODEX_THREAD_ID", resumeThread)
+		checkOnce(t, "reply", oncePairReply(claim.AnswerCode, onceSecondAnswer), nil)
+		t.Setenv("CODEX_THREAD_ID", testChatID)
+		if checkOnce(t, first, p.result, nil) != (onceResult{State: "answered", Round: 1, Question: onceTestQuestion, Text: onceTestAnswer, FollowUpState: "answered"}) ||
+			checkOnce(t, second+" --wait 1", p.result, nil) != (onceResult{State: "answered", Round: 2, Question: onceSecondQuestion, Text: onceSecondAnswer}) {
+			t.Fatal("a round disclosed the other question or answer")
+		}
+		time.Sleep(24 * time.Hour)
+		checkOnce(t, first, p.result, errOnceLocal)
+		checkOnce(t, second, p.result, errOnceLocal)
+		checkOnce(t, "forget", p.result, nil)
+	})
+}

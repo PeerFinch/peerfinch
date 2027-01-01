@@ -9,8 +9,9 @@ import (
 
 var (
 	errPatchRound     = errors.New("cannot verify this round. With approval, use patch status in the original chat. Omit round for the first review")
-	errPatchRecheck   = errors.New("a recheck needs an answered review and two identifiable original chats. Check the previous result. If either chat cannot be identified, start a separate review with fresh approval")
-	errPatchUnchanged = errors.New("the selected staged changes are still the reviewed version. Confirm that the intended fix has been staged before requesting a recheck")
+	errPatchRecheck   = errors.New("a normal recheck needs an answer and both original identifiable chats. If the staged files changed before a reply, see peerfinch help patch for how to replace an unanswered round with fresh approval")
+	errPatchReviewer  = errors.New("a replacement needs both original identifiable chats and a reviewer who opened the first invitation. If unavailable, start a new review with fresh approval")
+	errPatchUnchanged = errors.New("the selected staged changes are still the same. Confirm that the intended fix has been staged before requesting a recheck")
 	errPatchReceipt   = errors.New("cannot verify this reply. Use the original review_code and the answer_code from a matched read of this round in the original reviewing chat")
 	errPatchContext   = errors.New("extra context needs an unverified narrow review, the same question and staged version, and fresh permission in both original chats. Check patch status before proceeding")
 )
@@ -71,7 +72,19 @@ func (s patchScope) checkRound(op string, r patchRecord) error {
 		if s.round < 2 || max(q.Round, q.ContextRound, 1) != s.round-1 {
 			return errPatchRound
 		}
-		if r.Verdict == "" || r.Question.Owner == patchUnbound || r.Reviewer == patchUnbound {
+		if s.replacePending {
+			// Check twice, before Git and under the final write lock. An
+			// answer arriving in between must survive. A first invitation
+			// alone never identifies B. Later rounds keep B even while unread.
+			if !r.paired() {
+				return errPatchReviewer
+			}
+			if r.Verdict != "" {
+				return errPatchDone
+			}
+			return nil
+		}
+		if r.Verdict == "" || !r.paired() {
 			return errPatchRecheck
 		}
 		if s.sameQuestion && (!s.nearby || q.Nearby || q.pendingContext() || q.sameQuestion() ||
@@ -119,7 +132,8 @@ func (s patchScope) receipt(q patchQuestion) string {
 	return "PFA-" + hash(append([]byte("PeerFinch patch round answer v1\n"+s.answer+"\n"), raw...))[:32]
 }
 
-// Under the snapshot lock after rechecking the complete answered predecessor.
+// Under the snapshot lock after checking the predecessor again. A changed
+// fix always takes a fresh round and clears the prior read claim.
 // A request for context reserves the immediate successor without discarding
 // the prior answer. A changed fix skips a reservation, retiring its number.
 func (s patchScope) recheck(ctx context.Context, r patchRecord, text, version string) (patchResult, error) {

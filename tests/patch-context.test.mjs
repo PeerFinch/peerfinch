@@ -69,3 +69,17 @@ test('Only a matched read replaces the finding, and later fixes return to narrow
   assert.match(fix, /pending_context.*round for Result.*fix_round/);
   assert.match(fix, /--nearby.*same_question omit it/);
 });
+
+test('Retiring a pending review requires a changed snapshot, the original chats and fresh approvals', () => {
+  const a = guide('recheck');
+  const b = guide('recheck-review');
+  assert.match(guide('patch'), /B still reading.*https:\/\/peerfinch\.com\/recheck\.md/);
+  assert.match(guide('patch-review'), /before replying.*https:\/\/peerfinch\.com\/recheck-review\.md/);
+  assert.match(a, /Changed staging only.*fresh approval.*24h from first ask/);
+  assert.match(a, /has_answer=false:.*B opened the first invite.*A v0\.46\+.*B v0\.46\+.*Ask before retiring.*recheck --replace-pending --approved.*Never on timeout alone/);
+  assert.match(a, /exact round and original expiry.*notify B.*No new invitation or wake/);
+  assert.match(b, /Original reviewer, same identifiable chat/);
+  assert.match(b, /replacement.*has_answer=false.*round >=2[^]*fresh approval here[^]*P patch read --approved/);
+  assert.match(b, /fresh answer_code[^]*never guess a round or reuse an answer/i);
+  assert(!b.includes('--replace-pending'));
+});

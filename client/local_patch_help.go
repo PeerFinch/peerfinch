@@ -56,7 +56,7 @@ Check nearby=true on creation and matched read. A code grants no consent.
 Need context after an unverified answer? Both original identifiable
 chats must approve up to 40 lines on each side, possibly the entire
 file. Keep the exact files, staged version, question and expiry.
-Older clients cannot read or erase the record after this request.
+Clients before v0.46 cannot read or erase it after this request.
 
  A   peerfinch patch recheck --same-question --nearby --approved
      {"files":["src/cart.ts"],"result_code":"PFR-…","round":2}
@@ -71,16 +71,17 @@ Older clients cannot read or erase the record after this request.
      A match replaces the old finding. Use the new receipt and round
      for reply and result as below. Future fixes return to three lines.
 
-Fix staged? Ask the same reviewer again (v0.43+).
-Keep both original identifiable chats, the same files and context.
-After the first answer, a new approved question replaces the previous
-local question and finding. Save a project note before restaging if
-needed. The original deadline holds. Older clients cannot read or
-erase a review once you start a later round. No new invite or wake.
+Fix staged? Ask the same reviewer again.
+Keep both original identifiable chats, the same files and scope.
+After an answer, a new approved question replaces the previous local
+question and finding. Save a project note before restaging if needed.
+The original deadline holds. Later rounds need v0.43+, or v0.46+
+after a same-question request. No new invitation or wake.
 
  A/B peerfinch patch status --approved
      A uses files + result_code. B uses files + review_code.
      Check state=known for the round, has_answer, nearby and expiry.
+     A missing status cannot authorize a replacement.
      This checks no Git data and never returns a finding.
  B   peerfinch patch next --wait 1..300 --approved
      {"files":["src/cart.ts"],"review_code":"PFP-…"}
@@ -95,6 +96,20 @@ erase a review once you start a later round. No new invite or wake.
      Use the next round only after an answer and a staged change.
      Require waiting and the expected round. Have the owner ask B
      only if B isn't already waiting for the fix.
+ A   peerfinch patch recheck --replace-pending [--nearby] --approved
+     {"files":["src/cart.ts"],"result_code":"PFR-…","round":2,"text":"Can a retry still place two orders?"}
+     Restaged before B replied? Only A needs this option. B can use
+     v0.46 or later. First check status in A. Require known
+     and has_answer=false. If B never opened the first invitation,
+     start a new review with fresh approval. A timeout alone is no reason
+     to replace a request. Confirm retiring the unanswered round and
+     approve the same paths, new staged version and question for B.
+     Request status.round + 1 only once. Repeat --nearby only for an
+     originally wider review. After same_question, return to three lines.
+     Require waiting and the expected round. If an answer arrived or
+     output was lost, check status before taking any other action.
+ B   Check status again. An old wait may stop when a round is replaced.
+     Approve the current files and scope before reading the new round.
  B   peerfinch patch read [--nearby] --approved
      {"files":["src/cart.ts"],"review_code":"PFP-…","round":2}
      Get fresh approval in both chats. Repeat --nearby only if the

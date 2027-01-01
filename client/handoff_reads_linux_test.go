@@ -240,3 +240,52 @@ func TestHandoffHereFilesMissingFolder(t *testing.T) {
 		t.Fatalf("a list-only search should explain the missing folder, got %v", err)
 	}
 }
+
+func TestHandoffReportRevisionReadScope(t *testing.T) {
+	useHome(t)
+	project, other := t.TempDir(), t.TempDir()
+	t.Chdir(project)
+	for _, name := range []string{"x", "y", "z", filepath.Join(other, "x")} {
+		must(t, os.WriteFile(name, []byte("same"), 0600))
+	}
+	note, err := runHandoff(t, noteFilesInput(true, "x", "y"), "save", "--here", "--files", "--approved")
+	must(t, err)
+	pin := pinHandoff(t, note.Code, "x", "y")
+	_, err = runHandoff(t, pin.testInput("x", "y"), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	_, err = runHandoff(t, reportInput(1), "report", note.Code, "--approved")
+	must(t, err)
+	x, y := watchNoteFile(t, "x"), watchNoteFile(t, "y")
+	neighbor, elsewhere := watchNoteFile(t, "z"), watchNoteFile(t, filepath.Join(other, "x"))
+	const input = `{"files":["x","y"],"revision":1}`
+	deny := func(body string, args ...string) {
+		t.Helper()
+		if _, err := runHandoff(t, body, args...); err == nil {
+			t.Fatal("accepted an invalid revision, scope or operation")
+		}
+		x(false)
+		y(false)
+		neighbor(false)
+		elsewhere(false)
+	}
+	for _, value := range []string{"0", "-1", "2", "3", "1.0", "1e0", "null", "false", `"1"`, "18446744073709551616", `1,"revision":1`, `1,"Revision":1`} {
+		deny(strings.Replace(input, ":1}", ":"+value+"}", 1), "check", note.Code, "--approved")
+	}
+	for _, files := range []string{`"x"`, `"x","z"`, `"x","x"`, `"x","y","z"`} {
+		deny(strings.Replace(input, `"x","y"`, files, 1), "check", note.Code, "--approved")
+	}
+	deny(input, "check", note.Code)
+	deny(input, "check", note.Code, "--pin", "--approved")
+	deny(input, "check", note.Code, "--patch", "--approved")
+	deny(input, "here", "--files", "--approved")
+	deny(`{"revision":1,`+noteFilesInput(true, "x", "y")[1:], "save", "--here", "--files", "--approved")
+	t.Chdir(other)
+	deny(input, "check", note.Code, "--approved")
+	t.Chdir(project)
+	_, err = runHandoff(t, input, "check", note.Code, "--approved")
+	must(t, err)
+	x(true)
+	y(true)
+	neighbor(false)
+	elsewhere(false)
+}

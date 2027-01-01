@@ -15,6 +15,9 @@
 .step .note{margin-top:16px;max-width:44ch}
 [role=status]:not(:empty){display:block;margin-top:10px;color:var(--soft);font-size:14px}
 .terms{font-size:14px;color:var(--soft);margin:18px 0 clamp(30px,4vw,60px)}
+#plain{scroll-margin-top:4.5rem}
+#plain .btn:not([hidden])~.note{display:none}
+#plain:not(:target),#plain:target~:is(#ask-brief,[data-prompt=ask-brief],#status-brief){display:none}
 .portable figure{background:#e9f6ed;border-color:#c6e8d5;padding:clamp(20px,3vw,32px);display:grid;align-content:center;line-height:1.66;font-size:17px}
 .portable figcaption{margin:0 0 4px}
 .portable figcaption span{border-color:#adcfbf}

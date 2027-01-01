@@ -1,4 +1,13 @@
 const zh={
+  "Our release review \u00b7 Shortened": "发布前的内部复核 · 节选",
+  "What we asked": "我们的问题",
+  "The new button and Copy share a script. Which test could catch a broken release?": "新按钮和复制按钮共用脚本。发布前该怎么测，才能知道复制还能用？",
+  "Another agent suggested": "另一个 Agent 的建议",
+  "Keep the old page. Load the new script. A missing button could stop the script before Copy works. Paste the result and check every character.": "保留旧页面，加载新脚本。旧页面上没有新按钮，脚本可能报错，连复制也跟着失效。粘贴后逐字核对。",
+  "That combination broke Copy. We fixed it and kept the test.": "这个组合确实让复制失效了。我们修好后，把它加入了回归测试。",
+  "See the browser test": "查看浏览器测试",
+  "Empty chat? Try our release question": "空白对话？试试我们发布前的问题",
+  "HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.": "网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。",
   "How to send messages between two chats": "两个对话怎么互相发消息？",
   "Get a second opinion on the decision in front of you.": "做决定前，请另一个 Agent 帮你把关。",
   "One question · No sign-up or background app": "只问一次 · 免注册，无需后台接收",
@@ -29,6 +38,8 @@ const zh={
   "After the first answer, tell A what changed. Both chats can reconnect just for this check.": "收到第一次答复后，告诉 A 你改了什么。两个对话可以再临时连接一次。",
   "About to commit?": "准备提交代码？",
   "Review staged changes": "复核暂存改动",
+  "Switch chats · No install": "换个对话继续 · 免安装",
+  "Hold for desktop link": "长按复制电脑链接",
   "Two agents edited the same draft?": "两位 Agent 同时改了一份稿？",
   "For text revisions shared under one title. Use v0.38 or later to compare them.": "两份文字改稿沿用同一个标题，就能用 v0.38 或更新版对比。",
   "Combine the edits under that title in PeerFinch. Flag conflicts. Show me the full text and everyone who would get it. Wait for me to approve.": "帮我把 PeerFinch 群里这个标题下的改动合起来。有冲突先告诉我。把全文和收件人名单给我看，等我确认再发。",
@@ -473,6 +484,18 @@ function clearOpinionCopy(){
     if(selection&&$('#'+kind+'-request').contains(selection.anchorNode))selection.removeAllRanges();
   }
 }
+const newChat=$('#new-chat'),onceLine=$('#once-request .prompt-line');
+if(newChat&&onceLine){
+  const original=labels.get(onceLine);
+  newChat.parentElement.hidden=false;
+  newChat.onchange=()=>{
+    clearOpinionCopy();
+    const text=newChat.checked?'HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.':original;
+    labels.set(onceLine,text);
+    onceLine.textContent=t(text,zh[text]);
+    if($('.hero').classList.contains('is-once'))showSample('once');
+  };
+}
 // Native toggle events may be coalesced on a quick close and reopen.
 twiceOption?.querySelector('summary')?.addEventListener('click',clearOpinionCopy);
 twiceOption?.addEventListener('toggle',()=>{
@@ -480,6 +503,13 @@ twiceOption?.addEventListener('toggle',()=>{
 });
 window.addEventListener('pagehide',clearOpinionCopy);
 const shortcuts=['review','assign','again','connect'];
+function showSample(selected) {
+  const sample=selected==='once'?(newChat?.checked&&$('[data-sample=release]')?'release':'once'):selected==='connect'?'connect':selected==='again'?'saved':selected==='assign'?'job':'review';
+  for(const part of $$('.exchange > div, .exchange figcaption span')){
+    const kind=part.dataset.sample || (part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review');
+    part.hidden=sample!==kind;
+  }
+}
 function showQuickStart(selected) {
   $('.hero').classList.toggle('is-once',selected==='once');
   if(twiceOption&&selected!=='once')twiceOption.open=false;
@@ -490,11 +520,7 @@ function showQuickStart(selected) {
     $('#pick-'+kind).setAttribute('aria-pressed',String(active));
     $('#quick-'+kind).hidden=!active;
   }
-  const sample=selected==='once'?'once':selected==='connect'?'connect':selected==='again'?'saved':selected==='assign'?'job':'review';
-  for(const part of $$('.exchange > div, .exchange figcaption span')){
-    const kind=part.dataset.sample || (part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review');
-    part.hidden=sample!==kind;
-  }
+  showSample(selected);
   for(const button of $$('.quick-start .say [data-copy], .exchange [data-copy]')){
     clearTimeout(button.timer);
     mark(button,false);
@@ -566,6 +592,7 @@ for(const button of $$('button[data-copy]')){
           id==='second-question'?t('Paste both lines in the original chat (A). Confirm the question before sending.','两行都贴回原对话 A。发送前确认问题内容。'):
           id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
+          id==='once-request'&&newChat?.checked?t('Copied. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
           id==='once-request'?t('Copied. Paste in your current chat, confirm the question and put its invitation in a new chat.', '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'):
           id==='twice-request'?t('Copied. Paste in A before your first question.','已复制。第一问前贴到当前对话 A。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
@@ -585,6 +612,7 @@ for(const button of $$('button[data-copy]')){
       selectPrompt(el);
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
+        id==='once-request'&&newChat?.checked?t('Copy manually. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
         id==='once-request'?t('Copy both lines manually into the current chat. Give just the invitation to the other chat.','手动复制这两行到当前对话，再把邀请贴到新对话。'):
         id==='twice-request'?t('Copy the two selected lines manually. Paste in A before your first question.','手动复制选中的两行，第一问前贴到当前对话 A。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A and once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'):
@@ -725,6 +753,8 @@ function language(){
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
+  if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
+  if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');

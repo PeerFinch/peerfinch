@@ -78,6 +78,8 @@ https://peerfinch.com/review.md
 
 ## After coding · 写完代码之后
 
+[Review staged code](packing-review.md#review-staged-code) · [复核暂存代码](packing-review.md#复核暂存代码)
+
 Choose a change you just made. Paste both lines into the chat that knows the change.
 
 ```text

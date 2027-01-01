@@ -47,6 +47,13 @@
     <div class="prompts portable">
       <div class="step" id="brief">
         <h2>Ask your current chat</h2>
+        <div id="plain">
+          <p id="ask-plain" class="review-request">Use only this chat. Omit private details and use no tools.
+Write a plain-text brief with the goal, facts and evidence, unknowns, next check and expected result.</p>
+          <button type="button" class="btn" data-prompt="ask-plain" aria-describedby="status-plain" hidden>Copy request</button>
+          <span id="status-plain" role="status"></span>
+          <p class="note">Select and copy the text above. Paste it into your current chat.</p>
+        </div>
         <p id="ask-brief" class="review-request">Make a PeerFinch brief for my next chat. Keep the goal, evidence, unknowns and next step. Omit private details.
 <a href="https://peerfinch.com/handoff.md">https://peerfinch.com/handoff.md</a></p>
         <button type="button" class="btn" data-prompt="ask-brief" aria-describedby="status-brief" hidden>Copy request</button>

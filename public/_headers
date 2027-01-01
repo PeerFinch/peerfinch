@@ -141,6 +141,9 @@
 /patch.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/restore.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /reconnect.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
@@ -199,6 +202,12 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /.well-known/skills/peerfinch/SKILL.md
   Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/.well-known/skills/peerfinch/references/*
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/.well-known/agent-skills/peerfinch.zip
+  Content-Type: application/zip
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /.well-known/agent-skills/index.json
   Content-Type: application/json; charset=utf-8

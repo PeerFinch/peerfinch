@@ -182,7 +182,7 @@ func (p *Profile) checkReferences(g *groupState, h groupHeader) error {
 		}
 		titles[id] = e.Header.Title
 		if sameTitle && len(h.Parents) == 0 {
-			return errors.New("this draft already exists. Read the current versions and include their post IDs in parents")
+			return errors.New("this draft already exists. Check group draft first. For one approved edit use only the chosen post_id in parents. For a merge review all current versions and require merge_guard")
 		}
 	}
 	if _, ok := titles[h.ReplyTo]; h.ReplyTo != "" && !ok {
@@ -190,17 +190,19 @@ func (p *Profile) checkReferences(g *groupState, h groupHeader) error {
 	}
 	for _, parent := range h.Parents {
 		if h.Title == "" || titles[parent] != h.Title {
-			return errors.New("use parents from the same title in this group")
+			return errors.New("use shared post_id values from the same title in this group for parents. Never use a copy id")
 		}
 	}
 	return nil
 }
 
+const groupHistoryNotice = Notice + " For group posts use messages[].from for the author and messages[].post_id for replies and draft parents. The messages[].id and deliveries[].id fields identify individual copies. Check group draft by exact title before editing."
+
 func (p *Profile) groupHistory(g *groupState, only string) (GroupHistory, error) {
 	return p.groupPage(g, only, "")
 }
 func (p *Profile) groupPage(g *groupState, only, before string) (GroupHistory, error) {
-	result := GroupHistory{Source: Notice, Group: p.groupInfo(g), Messages: []GroupMessage{}, Heads: map[string][]string{}}
+	result := GroupHistory{Source: groupHistoryNotice, Group: p.groupInfo(g), Messages: []GroupMessage{}, Heads: map[string][]string{}}
 	events, err := p.groupPosts(g)
 	if err != nil {
 		return result, err

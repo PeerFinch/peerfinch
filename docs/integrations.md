@@ -2,6 +2,8 @@
 
 [Ask once from GitHub · 只问一次](github-once.md) · [Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
 
+[Review staged code](packing-review.md#review-staged-code) · [复核暂存代码](packing-review.md#复核暂存代码)
+
 [Connect your chat · 接入当前对话](first-message.md) · [GitHub setup · 官网打不开？](first-message.md#github-setup)
 
 [Switch AI chats mid-task · 换对话继续](resume-project.md) — Take a short brief to your next chat. No installation required. For project lookup and file checks use the local client.
