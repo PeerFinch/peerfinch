@@ -162,16 +162,16 @@ async function exercise(page, zh, js, mobile) {
   await page.evaluate(() => document.body.append(document.createElement('textarea')))
   const target = page.locator('textarea')
   const patterns = zh ? {
-    ask: /本机.*改动.*确认.*发给谁.*等它回复/, connect: /帮我接入 PeerFinch/,
+    'ask-two': /两个 Agent.*分别.*漏掉/, ask: /本机.*改动.*确认.*发给谁.*等它回复/, connect: /帮我接入 PeerFinch/,
     follow: /改好了.*刚才那位.*风险.*确认.*等它回复/, check: /已送达.*提醒.*别重发/
   } : {
-    ask: /on this computer.*this change.*Confirm.*recipient.*Wait/, connect: /Connect me to PeerFinch/,
+    'ask-two': /two agents separately.*plan/, ask: /on this computer.*this change.*Confirm.*recipient.*Wait/, connect: /Connect me to PeerFinch/,
     follow: /fix.*same agent.*risk.*confirm.*Wait/, check: /delivered.*reminder.*Don’t resend/
   }
   async function copy(id, denied = false) {
     const prompt = page.locator('#' + id)
     const button = page.locator('[data-prompt=' + id + ']')
-    const guide = { ask: 'ask', follow: 'ask', connect: 'connect', check: 'answer' }[id]
+    const guide = { 'ask-two': 'once-two', ask: 'ask', follow: 'ask', connect: 'connect', check: 'answer' }[id]
     const url = 'https://peerfinch.com/' + guide + '.md'
     const text = await prompt.innerText()
     if (id === 'by-hand-ask') {
@@ -226,14 +226,28 @@ async function exercise(page, zh, js, mobile) {
          'public/' + (zh ? 'zh' : 'guide') + '/review-staged-changes/index.html']) {
       assert(readFileSync(name, 'utf8').includes(path + manual), name)
     }
-    await page.locator('a[href="#by-hand"]').click()
+    await page.locator('.routes a[href="#by-hand"]').click()
     await page.waitForURL(origin + path + manual)
-    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=49' + manual)
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=50' + manual)
     const section = page.locator(manual)
     assert.match(await section.innerText(), zh ? /手动转发.*敏感信息.*新开一个对话.*贴回原对话/s : /Copy the question.*private details.*fresh chat.*original chat/s)
     const manualButton = section.locator(js ? 'button' : '#by-hand-ask')
     await page.waitForFunction(el => el.getBoundingClientRect().bottom <= innerHeight, await manualButton.elementHandle())
     await copy('by-hand-ask', denied)
+    const pick = path + '?v=50#two-opinions'
+    const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
+    assert(readme.includes('https://peerfinch.com' + pick))
+    assert(readme.includes(await page.locator('#ask-two').innerText()))
+    await page.evaluate(() => { location.hash = '#two-opinions' })
+    await page.waitForURL(origin + path + '#two-opinions')
+    const panel = page.locator('#two-opinions')
+    const copyTwo = panel.locator(js ? 'button' : '#ask-two')
+    await page.waitForFunction(el => el.getBoundingClientRect().bottom <= innerHeight, await copyTwo.elementHandle())
+    assert.match(await panel.innerText(), zh
+      ? /确认同一道题.*B 和 C.*对比两份答复.*稳定.*v0\.50.*24 小时.*明文.*删除/s
+      : /Approve one question.*B.*C.*Compare both answers.*stable.*v0\.50.*24 hours.*plain text.*delete/s)
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=50#two-opinions')
+    await copy('ask-two', denied)
     await page.locator('nav a[href="#waiting"]').click()
     await page.waitForURL(origin + path + '#waiting')
     await page.locator('summary').press('Enter')
@@ -258,7 +272,7 @@ try {
     await page.route('**/*', route => {
       const req = route.request()
       const path = new URL(req.url()).pathname
-      const version = ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path) ? '?v=49' : ''
+      const version = ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path) ? '?v=50' : ''
       if (req.method() !== 'GET' || req.url() !== origin + path + version || !files.includes(path)) {
         errors.push('Unexpected request ' + req.url())
         return route.abort()
@@ -271,7 +285,7 @@ try {
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('✓ Chat to chat · offline English and Chinese, setup, ask, follow-up, late answer, manual handoff, paste fallback, 320px and no scripts')
+  console.log('✓ Chat to chat · offline English and Chinese, setup, ask, follow-up, late answer, manual handoff, two opinions, paste fallback, 320px and no scripts')
 } finally {
   await browser.close()
 }

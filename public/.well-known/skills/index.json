@@ -30,8 +30,10 @@
         "references/manual.md",
         "references/merge.md",
         "references/once-here.md",
+        "references/once-opinion.md",
         "references/once-pair.md",
         "references/once-review.md",
+        "references/once-two.md",
         "references/once.md",
         "references/patch-compare.md",
         "references/patch-context.md",
@@ -49,7 +51,8 @@
         "references/send-approval.md",
         "references/send.md",
         "references/staged.md",
-        "references/task-draft.md"
+        "references/task-draft.md",
+        "references/two-here.md"
       ]
     }
   ]

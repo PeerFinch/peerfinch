@@ -1,10 +1,10 @@
 # Same question, more context · 原题补看
 
-Owner's language. Both original identifiable chats, same private OS login and trusted Git root. Check `P version` in both first (verified absolute CLI). Require v0.46+ even with new docs. No auto-update. Older clients can't read or erase this record once requested. 24h from first ask.
+Both original identifiable chats, same private OS login and trusted Git root. Check `P version` in both (verified CLI). Require v0.46+. No auto-update. Older clients can't read or erase this record once requested. 24h from first ask.
 
 Get fresh approval in each chat for the same question, staged version and 1-4 files. B's model may see up to 40 lines on each side of each change, possibly the entire file. UTF-8 up to 8 MiB each. 128 KiB total patch with context. No scans, working files, edits, tests or project commands. JSON stdin only. Keep codes in their own chat.
 
-With approval run `P patch status --approved`. Only files and result_code (A) or review_code (B). Require known. Round 2 shown.
+With approval `P patch status --approved`. Only files and result_code (A) or review_code (B). Require known.
 
 ## A
 
@@ -18,6 +18,7 @@ Require waiting and exact pending_context.round. Never resend. Until B matches, 
 ## B
 
 confirm_context is metadata only. Ask here before reading or retrying. Use pending_context.round. Lost output? Only recover same_question=true with has_answer=false at status.round.
+2+ files on v0.50+? Add --file-numbers just before --approved on read.
 
 `P patch read --same-question --nearby --approved`
 `{"files":["cart.ts"],"review_code":"PFP-...","round":2}`

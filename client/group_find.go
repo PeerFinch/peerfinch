@@ -68,8 +68,8 @@ func parseGroupFind(raw []byte) (*GroupFindQuery, error) {
 	return &q, nil
 }
 
-// Remember an earlier find or draft even if a repeated action key later changes it
-// to history. Older actions can still use their own optional nullable fields.
+// Remember scoped lookups even if a repeated action key later changes one
+// to history or send. Older actions can still use their optional nullable fields.
 type groupFindAction struct{ find, draft, publication bool }
 
 func (seen *groupFindAction) UnmarshalJSON(raw []byte) error {
@@ -83,7 +83,7 @@ func (seen *groupFindAction) UnmarshalJSON(raw []byte) error {
 	if action == "find" {
 		seen.find = true
 	}
-	if action == "draft" {
+	if action == "draft" || draftFeedbackAction(action) {
 		seen.draft = true
 	}
 	return nil
@@ -106,7 +106,14 @@ func checkGroupFindInput(raw []byte) error {
 	if probe.Action.draft || probe.Draft != nil {
 		var in GroupInput
 		fields := strictInputFields(raw, maxDraftInput+2048, &in)
-		if fields == nil || !fields.only("action", "group", "draft") || in.Action != "draft" || strings.TrimSpace(in.Group) == "" || in.Draft == nil {
+		if fields == nil || !fields.only("action", "group", "draft") || strings.TrimSpace(in.Group) == "" || in.Draft == nil {
+			return errGroupDraftInput
+		}
+		if draftFeedbackAction(in.Action) {
+			_, err := parseDraftFeedback(fields["draft"], in.Action == "discussion")
+			return err
+		}
+		if in.Action != "draft" {
 			return errGroupDraftInput
 		}
 		_, err := parseGroupDraft(fields["draft"])

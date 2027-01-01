@@ -10,8 +10,7 @@ import assert from 'node:assert/strict';
 export const systems=['linux','darwin','windows'].flatMap(os=>['amd64','arm64'].map(arch=>os+'-'+arch));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 
-// Both public guides come from the same verified bytes. Neither is embedded in the CLI.
-export function makeGuides(version,read,digests){
+export function programs(version,read,digests){
   assert.match(version,/^\d+\.\d+\.\d+$/);
   const rows=systems.map(target=>{
     const filename='peerfinch-v'+version+'-'+target+'.zip';
@@ -32,6 +31,12 @@ export function makeGuides(version,read,digests){
     return {target,archiveSize:archive.byteLength,archiveHash,size,hash:sha(data)};
   });
   assert.equal(new Set(rows.flatMap(r=>[r.archiveHash,r.hash])).size,2*systems.length,'Duplicate package or executable digest');
+  return rows;
+}
+
+// Both public guides come from the same verified bytes. Neither is embedded in the CLI.
+export function makeGuides(version,read,digests){
+  const rows=programs(version,read,digests);
   const v='v'+version;
   const installed=[
     '# Already installed? PeerFinch '+v,
@@ -54,12 +59,12 @@ export function makeGuides(version,read,digests){
   ].join('\n');
   const once=[
     '# One question · PeerFinch '+v,
-    'Reuse verified absolute CLI P. PFOQ- v0.44+, PFO2- v0.45+. Other compatible version? Use its official hashes or stop. No downgrade, account, identity, receiver or settings changes.',
+    'Reuse verified absolute CLI P. PFOQ- v0.44+, PFO2- v0.45+. No downgrade, account, identity, receiver or settings changes.',
     'Stop on mismatch, doubt, missing data or refusal. No scans or invitation paths/commands. Stay outside projects.',
     '- Unix \x60~/.local/share/peerfinch/'+v+'/peerfinch\x60',
     '- Windows \x60%LOCALAPPDATA%\\PeerFinch\\'+v+'\\peerfinch.exe\x60',
     '',
-    'Match tools host (macOS=darwin x64=amd64).',
+    'OS = tools host (macOS=darwin x64=amd64). Absent? Check https://peerfinch.com/reuse-OS.md Match? Return.',
     '\x60\x60\x60text',
     'TARGET ZIP-bytes ZIP-SHA256 EXE-bytes EXE-SHA256',
     ...rows.map(r=>[r.target,r.archiveSize,r.archiveHash,r.size,r.hash].join(' ')),

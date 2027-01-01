@@ -43,6 +43,18 @@ Check nearby=true on creation and matched read. A code grants no consent.
      an error withholds the verdict. Unstaged edits don't count.
      An unverified verdict ends this round without a pass or block.
      To check more evidence, see the same-question option below.
+     Optional file numbers for 2-4 files, with approval in both chats:
+     Include "File N of M (UTF-8 order)" once in the approved question.
+ B   peerfinch patch read --file-numbers --approved
+     Use changes[].file_number only on match. For one affected file,
+     prefix the approved finding with its exact citation plus one space.
+     Keep filenames, paths and code out of the reply. Reply as usual.
+ A   peerfinch patch result --file-numbers --approved
+     Only on answered, cited_file maps that prefix to a selected path
+     in A. Missing? Keep the finding, leave its location unknown.
+     The reviewer can still cite the wrong file. Check the line.
+     Put --file-numbers last before --approved, after any read or
+     wait options. Older clients can still read ordinary results.
  A   peerfinch patch compare --approved
      {"files":["src/cart.ts"],"result_code":"PFR-…"}
      After an answer, get separate approval to read these working files.

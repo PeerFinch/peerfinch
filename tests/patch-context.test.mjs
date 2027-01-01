@@ -83,3 +83,45 @@ test('Retiring a pending review requires a changed snapshot, the original chats 
   assert.match(b, /fresh answer_code[^]*never guess a round or reuse an answer/i);
   assert(!b.includes('--replace-pending'));
 });
+
+test('Multiple staged files have a shared order only when both chats agree on it', () => {
+  const a=guide('patch'), b=guide('patch-review');
+  const requested=a.match(/Request "([^"]+)" in approved text/)?.[1];
+  assert.equal(requested,'File N of M (UTF-8 order)');
+  assert(a.includes('Add --file-numbers just before --approved on result'));
+  assert(a.includes('Use cited_file.path if present. Else location unknown. Never guess.'));
+  assert(b.includes('question requests "'+requested+'"'));
+  assert(b.includes('Add --file-numbers just before --approved on read'));
+  assert.match(b,/exact changes\[\]\.citation and a space.*Omit if missing.*Never use invite order/);
+  assert.match(a,/Block\? Offer to save before restaging.*7 days, opt-in.*patch-tomorrow\.md/);
+  for(const topic of ['recheck','recheck-review']) assert(guide(topic).includes('UTF-8 order'));
+  for(const lang of ['zh','guide']) {
+    const page=readFileSync('public/'+lang+'/review-staged-changes/index.html','utf8');
+    assert.match(page,lang==='zh'?/id="ask-result">.*先问我.*重新暂存前保存/:/id="ask-result">.*ask whether to save.*before restaging/);
+    assert.match(page,/id="patch-block">.*href="#patch-tomorrow"/);
+    assert.match(page,/id="patch-location">.*app\/cart\.ts.*web\/cart\.ts/);
+    assert.match(page,lang==='zh'?/位置未确认，别按邀请顺序猜/:/location is unknown.*Never guess from invitation order/);
+  }
+});
+
+test('Multiple-file steps appear before the command, including when A returns directly to Result', () => {
+  const request = 'File N of M (UTF-8 order)';
+  for (const [name, action] of [['patch','ask'], ['recheck','recheck']]) {
+    const doc = guide(name);
+    assert(doc.split('P patch ' + action)[0].includes(request), name);
+    const result = doc.split('## Result\n')[1];
+    assert.match(result.split('P patch result')[0], /2\+ files.*v0\.50\+.*approval.*path here.*--file-numbers.*--approved/);
+    assert(result.includes('cited_file.path') && result.includes('Never guess.'));
+  }
+  for (const name of ['patch-review','patch-nearby','patch-context','recheck-review']) {
+    const doc = guide(name);
+    const reader = name === 'patch-context' || name === 'patch-nearby' ? doc.split('## B\n')[1] : doc;
+    assert.match(reader.split('P patch read')[0], /2\+ files.*v0\.50\+.*--file-numbers.*--approved/, name);
+  }
+  for (const name of ['patch-review','recheck-review']) {
+    const doc = guide(name);
+    const reply = (doc.split('## Reply\n')[1] || doc).split('P patch reply')[0];
+    assert(reply.includes(request) && reply.includes('changes[].citation') && reply.includes('Omit if missing.'), name);
+  }
+  assert.doesNotMatch(guide('patch').match(/P patch ask --invite [^`]+/)[0], /--share-paths/);
+});

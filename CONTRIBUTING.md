@@ -20,12 +20,14 @@ Ask the first chat for one unchecked test with an expected result. If you run it
 PeerFinch keeps the client in `client/` and the site in `public/`. Node 24 and Go are used by the checks. From a trusted checkout:
 
 ```sh
-npm install
+npm ci --ignore-scripts
 npm test
 (cd client && go test ./...)
 ```
 
-Run the local checks from the repository root.
+Run the full checks from the repository root. A full clone with tags has the three older clients the compatibility tests need. For a shallow clone or a source ZIP, save the [v0.11.0](https://github.com/PeerFinch/peerfinch/releases/download/v0.11.0/peerfinch-v0.11.0-source.zip), [v0.13.0](https://github.com/PeerFinch/peerfinch/releases/download/v0.13.0/peerfinch-v0.13.0-source.zip) and [v0.14.0](https://github.com/PeerFinch/peerfinch/releases/download/v0.14.0/peerfinch-v0.14.0-source.zip) source ZIPs in `.build/previous/`. Keep their filenames and leave them zipped. The checks verify each archive before building and never download these files for you.
+
+用浅克隆或源码包做完整回归时，将上面三份旧版源码 ZIP 按原名放在 `.build/previous/`，无需解压。完整克隆已有对应标签时可直接运行。
 
 ```sh
 node scripts/check.mjs

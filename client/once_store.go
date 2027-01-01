@@ -20,6 +20,12 @@ type onceRecord struct {
 	Question string `json:"question"`
 	Reviewer string `json:"reviewer,omitempty"`
 	Answer   string `json:"answer,omitempty"`
+	// In two-reviewer mode Reviewer and Answer belong to B. Optional
+	// fields keep ordinary and follow-up records byte-for-byte compatible.
+	ClaimB    string `json:"claim_b,omitempty"`
+	ClaimC    string `json:"claim_c,omitempty"`
+	ReviewerC string `json:"reviewer_c,omitempty"`
+	AnswerC   string `json:"answer_c,omitempty"`
 	// Omit the entire extension for original one-question records, including
 	// when calculating their original digest. Old readers reject new fields.
 	Pair           bool   `json:"pair,omitempty"`
@@ -56,7 +62,7 @@ func (r onceRecord) validContent(now int64) bool {
 	return r.Created > 0 && r.Created <= now && (!r.KeepHere || r.Owner != patchUnbound) &&
 		actor(r.Owner) && validOnceText(r.Question) &&
 		(r.Reviewer == "" || actor(r.Reviewer) && (r.Reviewer == patchUnbound || r.Reviewer != r.Owner)) &&
-		(r.Answer == "" || r.Reviewer != "" && validOnceText(r.Answer)) && r.validPair(now)
+		(r.Answer == "" || r.Reviewer != "" && validOnceText(r.Answer)) && r.validPair(now) && r.validTwo()
 }
 
 func (r onceRecord) permits(op, actor string) bool {
@@ -168,7 +174,7 @@ func (q onceRequest) removeUnclaimed(result onceResult) bool {
 		return false
 	}
 	defer unlock()
-	want := onceRecord{Created: result.ExpiresAt - patchTTL, Owner: q.actor, Question: q.text, Pair: q.followUp, KeepHere: q.keepHere}
+	want := q.newRecord(result.ExpiresAt - patchTTL)
 	want.seal(q.answer)
 	path := q.recordPath()
 	var stored onceRecord
@@ -213,8 +219,9 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 		if _, err := os.Lstat(path); !os.IsNotExist(err) {
 			return onceResult{}, errOnceStore
 		}
-		r = onceRecord{Created: time.Now().UnixMilli(), Owner: q.actor, Question: q.text, Pair: q.followUp, KeepHere: q.keepHere}
-	} else if exchangeRecord(path, onceRecordLimit, &r) != nil || !r.valid(q.answer, time.Now().UnixMilli()) || !r.permits(q.op, q.actor) {
+		r = q.newRecord(time.Now().UnixMilli())
+	} else if exchangeRecord(path, onceRecordLimit, &r) != nil || !r.valid(q.answer, time.Now().UnixMilli()) ||
+		q.two != (r.ClaimB != "") || (!q.two && !r.permits(q.op, q.actor)) {
 		return onceResult{}, errOnceLocal
 	}
 	if (q.op == "read" || q.op == "next") && q.followUp != r.Pair {
@@ -226,6 +233,9 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	expires := r.Created + patchTTL
 	if q.op != "forget" && time.Now().UnixMilli() >= expires {
 		return onceResult{}, errOnceLocal
+	}
+	if q.two {
+		return q.stepTwo(r, expires)
 	}
 	if (q.op == "read" || q.op == "reply" && q.followCode == "") && r.Answer != "" {
 		// A returning reviewer may repeat read instead of next. Give the
@@ -310,6 +320,12 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	if q.op != "ask" && r == before {
 		return result, nil
 	}
+	return q.commitOnce(r, result)
+}
+
+// The opt-in lookup and the question must agree even on an interrupted
+// write. Both the single and two-reviewer flows hold this question lock.
+func (q onceRequest) commitOnce(r onceRecord, result onceResult) (onceResult, error) {
 	r.seal(q.answer)
 	item := onceHereItem{ID: onceRecordID(q.answer), CreatedAt: r.Created}
 	if q.op == "ask" && r.KeepHere {
@@ -317,7 +333,7 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 			return onceResult{}, err
 		}
 	}
-	if writeJSON(path, r) != nil {
+	if writeJSON(q.recordPath(), r) != nil {
 		if q.op == "ask" && r.KeepHere {
 			_ = q.updateHereIndex(item, false)
 		}

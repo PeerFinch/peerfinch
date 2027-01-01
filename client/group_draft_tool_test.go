@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -542,4 +544,186 @@ func TestGroupDraftFileListRequiresOneVerifiedVersion(t *testing.T) {
 	storePageEntry(t, b, "inbox", duplicate)
 	must(t, b.indexIncoming(duplicate))
 	reject(good)
+}
+
+// A request for individual opinions is often a reply to the draft. Reading
+// only direct comments misses the replies to that request. Reading only the
+// revised draft's ordinary thread also misses the earlier version.
+func TestGroupDraftFeedbackTool(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		useHome(t)
+		product, dev, ops := newOwned(t, "product"), newOwned(t, "developer"), newOwned(t, "operations")
+		room := newGroupTest(t, product, "Launch", dev.self.Name, ops.self.Name)
+		for _, peer := range []*Profile{dev, ops} {
+			copyTaskEvent(t, product, peer, room)
+		}
+		const title = "Release"
+		send := func(p *Profile, in GroupInput) GroupChange {
+			t.Helper()
+			in.Action, in.Group = "send", room.ID
+			change := offerChange(t, p, in)
+			for _, peer := range []*Profile{product, dev, ops} {
+				if p != peer {
+					copyTaskEvent(t, p, peer, change)
+				}
+			}
+			return change
+		}
+		root := send(product, GroupInput{Title: title, Text: "PRIVATE_original"})
+		ask := send(product, GroupInput{ReplyTo: root.PostID, Mentions: []string{dev.self.Name, ops.self.Name}, Text: "One opinion each?"})
+		first := send(dev, GroupInput{ReplyTo: ask.PostID, Text: "Try 5%. Ops says Friday is fine."})
+		revised := send(product, GroupInput{Title: title, Parents: []string{root.PostID}, Text: "PRIVATE_revised"})
+		sibling := send(dev, GroupInput{Title: title, Parents: []string{root.PostID}, Text: "PRIVATE_parallel"})
+		send(ops, GroupInput{ReplyTo: sibling.PostID, Text: "PRIVATE_other opinion"})
+		send(ops, GroupInput{Text: "PRIVATE_forwarded"})
+		update := send(dev, GroupInput{ReplyTo: revised.PostID, Text: "Add rollback."})
+		time.Sleep(25 * time.Hour)
+		p, err := namedProfile(product.self.Name)
+		must(t, err)
+		client, err := probeClient(t.Context(), p)
+		must(t, err)
+		defer client.Close()
+		before := mergeRecords(t, p)
+		page := func(action, cursor string) draftCommentsPage {
+			t.Helper()
+			q := GroupDraftQuery{Title: title, PostID: messageRef(revised.PostID), Before: messageRef(cursor)}
+			in, err := json.Marshal(q)
+			must(t, err)
+			var raw bytes.Buffer
+			must(t, p.groupCommand(t.Context(), []string{"draft", room.ID, "--" + action}, bytes.NewReader(in), &raw))
+			result, err := client.CallTool(t.Context(), &mcp.CallToolParams{Name: "peerfinch_group", Arguments: GroupInput{Action: action, Group: room.ID, Draft: &q}})
+			must(t, err)
+			if result.IsError || len(result.Content) != 1 {
+				t.Fatal("missing feedback", result)
+			}
+			structured, err := json.Marshal(result.StructuredContent)
+			must(t, err)
+			var expected any
+			must(t, json.Unmarshal(raw.Bytes(), &expected))
+			for _, data := range [][]byte{structured, []byte(result.Content[0].(*mcp.TextContent).Text)} {
+				var actual any
+				must(t, json.Unmarshal(data, &actual))
+				if !reflect.DeepEqual(actual, expected) || bytes.Contains(data, []byte("PRIVATE_")) {
+					t.Fatal("MCP broadened or changed the lookup", string(data))
+				}
+			}
+			var out draftCommentsPage
+			must(t, json.Unmarshal(raw.Bytes(), &out))
+			return out
+		}
+		early := page("discussion", "")
+		if early.CommentCount != 3 || !early.OtherVersions || !early.IncludesReplies || slices.ContainsFunc(early.Comments, func(c draftComment) bool { return c.From == ops.self.Name }) {
+			t.Fatal("credited a quote, forward or parallel review to operations", early)
+		}
+		question := send(ops, GroupInput{ReplyTo: update.PostID, Text: "Who is on call?"})
+		late := send(ops, GroupInput{ReplyTo: ask.PostID, Text: "Avoid Friday."})
+		current := page("discussion", "")
+		if current.Snapshot == early.Snapshot || current.NextBefore == "" || current.CommentCount != 5 {
+			t.Fatal("late answer missing", current)
+		}
+		older := page("discussion", current.NextBefore)
+		if current.Snapshot != older.Snapshot || older.NextBefore != "" {
+			t.Fatal("mixed pages")
+		}
+		want := map[string]string{ask.PostID: root.PostID, first.PostID: root.PostID, late.PostID: root.PostID, update.PostID: revised.PostID, question.PostID: revised.PostID}
+		for _, c := range append(older.Comments, current.Comments...) {
+			if want[c.PostID] != c.VersionPostID || (c.ReplyTo == ask.PostID) != (c.PostID == first.PostID || c.PostID == late.PostID) {
+				t.Fatal("wrong version or addressee", c)
+			}
+			delete(want, c.PostID)
+		}
+		direct := page("comments", "")
+		if len(want) != 0 || direct.IncludesReplies || direct.CommentCount != 2 {
+			t.Fatal("lost an opinion or counted indirect replies as direct", want, direct)
+		}
+		send(dev, GroupInput{ReplyTo: question.PostID, Text: "I am."})
+		q := `{"title":"Release","post_id":"` + revised.PostID + `"}`
+		prefix := `{"action":"discussion","group":"` + room.ID + `",`
+		for _, raw := range []string{
+			prefix + `"draft":` + strings.TrimSuffix(q, "}") + `,"before":"` + current.NextBefore + `"}}`,
+			prefix + `"draft":{"title":"Release"}}`,
+			prefix + `"draft":` + strings.TrimSuffix(q, "}") + `,"list_files":false}}`,
+			prefix + `"draft":` + strings.TrimSuffix(q, "}") + `,"title":"Release"}}`,
+			prefix + `"draft":` + q + `,"before":"` + current.NextBefore + `"}`,
+			prefix + `"action":"history"}`, prefix + `"action":"send","text":"never"}`,
+			`{"action":"comments","group":"Launch","draft":` + q + `}`,
+			prefix + `"draft":` + strings.Replace(q, revised.PostID, revised.Deliveries[0].ID, 1) + `}`,
+		} {
+			rejectDraftTool(t, client, raw)
+		}
+		t.Setenv("CLAUDE_CODE_SESSION_ID", testChatID)
+		rejectDraftTool(t, client, prefix+`"draft":`+q+`}`)
+		if !reflect.DeepEqual(before, mergeRecords(t, p)) {
+			t.Fatal("feedback lookup changed outgoing records")
+		}
+	})
+}
+
+func TestGroupDraftFileOnlyReplies(t *testing.T) {
+	a, b := friends(t)
+	room := newGroupTest(t, a, "Review", b.self.Name)
+	copyTaskEvent(t, a, b, room)
+	root := offerChange(t, a, GroupInput{Action: "send", Group: room.ID, Title: "Issue", Text: "PRIVATE_body"})
+	copyTaskEvent(t, a, b, root)
+	const name = "PRIVATE_notes.md"
+	must(t, os.WriteFile(filepath.Join(b.path, "share", name), nil, 0600))
+	want := map[string]bool{}
+	for i := 0; i < draftPageSize+1; i++ {
+		post := offerChange(t, b, GroupInput{Action: "send", Group: room.ID, ReplyTo: root.PostID, Files: []string{name}})
+		copyTaskEvent(t, b, a, post)
+		want[post.PostID] = true
+	}
+	client, err := probeClient(t.Context(), a)
+	must(t, err)
+	defer client.Close()
+	before := mergeRecords(t, a)
+	q := GroupDraftQuery{Title: "Issue", PostID: messageRef(root.PostID)}
+	read := func() draftCommentsPage {
+		t.Helper()
+		var raw json.RawMessage
+		must(t, invoke(t.Context(), client, "group", GroupInput{Action: "discussion", Group: room.ID, Draft: &q}, &raw))
+		var result draftCommentsPage
+		must(t, json.Unmarshal(raw, &result))
+		for _, term := range []string{"PRIVATE_", `"files"`, `"sha256"`, `"received_id"`, `"deliveries"`, `"members"`} {
+			if bytes.Contains(raw, []byte(term)) {
+				t.Fatal("unrelated data returned", term)
+			}
+		}
+		return result
+	}
+	plain := read()
+	if plain.CommentCount != 0 || plain.FileOnly != len(want) || plain.IncludesFileReplies || plain.NextBefore != "" || len(plain.FileOnlyReplies) != 0 {
+		t.Fatal("changed a text-only lookup")
+	}
+	q.IncludeFileReplies = true
+	first := read()
+	q.Before = messageRef(first.NextBefore)
+	last := read()
+	if first.NextBefore == "" || len(first.FileOnlyReplies) != draftPageSize || len(last.FileOnlyReplies) != 1 || last.NextBefore != "" {
+		t.Fatal("a page without text must still page file-only replies")
+	}
+	for _, page := range []draftCommentsPage{first, last} {
+		if page.CommentCount != 0 || len(page.Comments) != 0 || !page.IncludesFileReplies || page.FileOnly != plain.FileOnly || page.Snapshot != plain.Snapshot {
+			t.Fatal("changed the discussion or combined counts")
+		}
+		for _, r := range page.FileOnlyReplies {
+			if !want[r.PostID] || r.From != b.self.Name || r.VersionPostID != root.PostID || r.ReplyTo != root.PostID || r.Depth != 1 {
+				t.Fatal("wrong sender, link or repeated file-only post", r)
+			}
+			delete(want, r.PostID)
+		}
+	}
+	if len(want) != 0 || !reflect.DeepEqual(before, mergeRecords(t, a)) {
+		t.Fatal("missing replies or changed local queue")
+	}
+	input := `{"action":"discussion","group":"` + room.ID + `","draft":{"title":"Issue","post_id":"` + root.PostID + `","include_file_replies":true}}`
+	for _, bad := range []string{
+		strings.Replace(input, "discussion", "draft", 1),
+		strings.Replace(input, "discussion", "comments", 1),
+		strings.Replace(input, "true", "false", 1),
+		strings.Replace(input, "true", "null", 1),
+		strings.Replace(input, "true", `true,"include_file_replies":true`, 1),
+	} {
+		rejectDraftTool(t, client, bad)
+	}
 }

@@ -198,6 +198,17 @@ async function exercise(page, zh, js, mobile) {
   assert.equal(await at('#packing details a[href$="/tests/packing_review.py"]').count(), 1)
   await fits()
   await summary.press('Enter')
+  if (js) {
+    // The failed clipboard write above should still let A copy the reminder.
+    await press('[data-prompt=ask-result]')
+    const result = await at('#ask-result').innerText()
+    assert.match(result, zh ? /先问我.*重新暂存前保存/ : /ask whether to save.*before restaging/)
+    assert.equal(await page.evaluate(() => String(getSelection())), result)
+    await press('#patch-block a[href="#patch-tomorrow"]')
+    await page.waitForURL(start + '#patch-tomorrow')
+    await at('#patch-tomorrow[open] #ask-patch-save').waitFor()
+    await press('#patch-tomorrow > summary')
+  }
   await press('#packing a[href="#patch-compare"]')
   await page.waitForURL(start + '#patch-compare')
   if (!js && !(await at('#patch-compare').evaluate(el => el.open))) await at('#patch-compare summary').press('Enter')

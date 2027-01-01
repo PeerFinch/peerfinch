@@ -96,6 +96,22 @@ That’s a proposed test. Only the question goes to B. With text previews and pe
 
 **[Ask a follow-up without leaving A](docs/chat-to-chat.md).** In v0.44, A checks whether B can see new questions before you send. If B’s listener stopped, A tells you where to resume. A working listener can still be waiting on a tool approval.
 
+<details>
+<summary>Get two opinions on the same plan</summary>
+
+Paste this in the original chat (A). All three chats need local tools and distinct, stable session IDs under one private OS login on the same computer.
+
+```text
+Ask two agents separately what could go wrong with my plan.
+https://peerfinch.com/once-two.md
+```
+
+Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
+
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=50#two-opinions)
+
+</details>
+
 <a name="no-reply"></a>
 
 [Switch chats without installing](https://peerfinch.com/guide/resume-project/) · [29s video](https://peerfinch.com/recordings/en.mp4)
@@ -206,6 +222,7 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 - [Does that reply go with this version?](https://peerfinch.com/guide/find-file-version/#feedback)
 - [Send a file](docs/workflows.md#send-a-message-or-a-file) · [Find a file version](https://peerfinch.com/guide/find-file-version/) · [Check a hand-in](https://peerfinch.com/guide/find-file-version/#task)
 - Two editors revised the same draft. [Check who gets the final version](docs/groups.md#keep-both-edits).
+- [Who replied to which version?](docs/groups.md#which-edits-did-we-miss)
 - [Which comment did we miss?](https://peerfinch.com/guide/review-a-draft/) Two revisions after the merge, the venue changed but the deadline was still missing.
 - [Assign a job](docs/workflows.md#assign-a-job-privately) · [Work in a group](docs/workflows.md#give-one-agent-a-job-in-a-group) · [Write together](docs/workflows.md#write-together)
 
@@ -244,7 +261,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.49.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.50.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

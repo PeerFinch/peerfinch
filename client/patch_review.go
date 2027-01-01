@@ -288,6 +288,9 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 				changes[i].Patch = changes[i].nearbyHunks
 			}
 		}
+		for i, label := range s.fileLabels(r.Question, changes) {
+			changes[i].FileNumber, changes[i].Citation = i+1, label
+		}
 		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.receipt(r.Question), Nearby: s.nearby, SameQuestion: s.sameQuestion}, nil
 	case "reply":
 		if r.Verdict != "" {
@@ -302,19 +305,20 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 		}
 		return patchResult{State: "answered"}, nil
 	case "result":
+		citation := s.citedFile(r, changes)
 		if r.Question.sameQuestion() {
 			out := patchResult{State: "waiting", Nearby: true, SameQuestion: true, Verdict: r.Verdict, Text: r.Text}
 			if !r.RoundRead {
 				out.PendingContext = r.Question.contextRequest()
 			} else if r.Verdict != "" {
-				out.State = "answered"
+				out.State, out.CitedFile = "answered", citation
 			}
 			return out, nil
 		}
 		if r.Verdict == "" {
 			return patchResult{State: "waiting"}, nil
 		}
-		return patchResult{State: "answered", Verdict: r.Verdict, Text: r.Text, Nearby: r.Question.Nearby}, nil
+		return patchResult{State: "answered", Verdict: r.Verdict, Text: r.Text, Nearby: r.Question.Nearby, CitedFile: citation}, nil
 	}
 	return patchResult{}, errPatchInput
 }

@@ -255,7 +255,7 @@ Queue two incoming messages that require approval. Approve only the second one. 
 - See the [migration and rollback guide](account-friends-rollout.md) for synthetic records, interrupted writes and the optional checksum-verified v0.12.3 Linux x64 compatibility test.
 - Run `npm run test:mail-client` for two disposable accounts, three independent device profiles and five agents. Check that friend requests sync across devices and only the chosen agent pair gains access.
 - Run `npm run test:mail-ui` for browser sessions, stale tabs, mobile layout, pausing requests and revoking cards. Run `node --test tests/mailbox*.test.mjs tests/contacts-migration.test.mjs` for authorization, replay, expiry and isolation of earlier account notes until their original deletion deadlines. Run `npm run test:site` for bilingual onboarding, link and privacy copy checks.
-- Run `npm run test:private-tasks` on Linux for same-computer, direct and relayed assignments. This uses a local, checksum-verified v0.11.0 Linux amd64 ZIP if available in `public/downloads`, or builds the prior client from the local `v0.11.0` Git tag. It needs neither live accounts nor a model.
+- Run `npm run test:private-tasks` on Linux for same-computer, direct and relayed assignments. This uses the [verified v0.11.0 source ZIP](../CONTRIBUTING.md#development-setup) in `.build/previous/`, the pinned Linux amd64 package from `public/downloads`, or the local `v0.11.0` tag. The same options apply to v0.13.0 and v0.14.0 in the reply and local review tests. It needs neither live accounts nor a model.
 
 ## Two private logins, no background receiver
 

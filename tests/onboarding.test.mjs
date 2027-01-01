@@ -1315,11 +1315,11 @@ test('Only a two-round invitation can bring a follow-up to the same reviewer', (
   const setup=publicGuide('once-install').replace(/\r?\n/g,'\r\n');
   assert.equal(first2KiB(setup),setup);
   assert.match(setup,/Reuse verified absolute CLI P.*PFOQ- v0\.44\+.*PFO2- v0\.45\+/);
-  assert.match(setup,/Other compatible version\? Use its official hashes or stop/);
+  assert.match(setup,/Absent\? Check https:\/\/peerfinch\.com\/reuse-OS\.md Match\? Return\./);
   assert.match(setup,/No downgrade, account, identity, receiver or settings changes/);
   assert.match(setup,/Stop on mismatch, doubt, missing data or refusal/);
   assert.match(setup,/Only install if no compatible copy exists and owner approved unsigned CLI/);
-  assert.match(setup,/Match tools host \(macOS=darwin x64=amd64\)/);
+  assert.match(setup,/OS = tools host \(macOS=darwin x64=amd64\)/);
   assert.match(setup,/No scans or invitation paths\/commands.*outside projects/);
   assert.match(setup,/No elevation, credentials, overwrite or bypass/);
   assert.match(setup,/private owner-controlled path.*No links or redirection[\s\S]*Missing\?/);
@@ -1413,6 +1413,8 @@ test('Comments on earlier versions stay tied to the selected group draft', () =>
   assert.deepEqual(examples,[{title:'Reading club'},{title:'Reading club',post_id:'POST_ID'}])
   for(const word of ['exact title','head_count','next_before','comment_count','reply_to','version_from',
     'version_created','direct text replies','merge','parallel','separate request','Never assume approval',
+    'no linked text here','file_only_count spans versions and omits senders',
+    'include_file_replies=true','includes_file_replies','file_only_replies','even with no comments',
     'group history GROUP --thread COMMENT_ID','Stop on gaps','delivery_uncertain','No posts','Keep files closed']){
     assert(guide.includes(word),word)
   }
@@ -1461,4 +1463,27 @@ test('The original chats can resume both rounds when the owner cannot see a live
   assert.match(reviewer, /看看追问.*once next --approved/)
   assert.match(reviewer, /看追问答复/)
   assert.match(publicGuide('once-here'), /follow_up_state.*round 1/)
+})
+
+test('A asks for two opinions before writing a question. B or C gets only its own turn', () => {
+  for (const topic of ['once-two', 'once-opinion', 'two-here']) {
+    const doc = publicGuide(topic)
+    assert.equal(doc, skillTopic(topic))
+    assert(Buffer.byteLength(doc.replaceAll('\n', '\r\n')) <= 2048, topic)
+    assert(!doc.includes('join --online'))
+  }
+  const a = publicGuide('once-two')
+  const before = publicGuide('once').split('once ask')[0]
+  assert(before.includes('https://peerfinch.com/once-two.md'))
+  assert(first2KiB(skill).includes('PFOV-: once-opinion.'))
+  assert(first2KiB(skill).includes('2 opinions? once-two'))
+  for (const part of ['distinct stable sessions', 'Both see the question', 'local plaintext',
+    'v0.50+', 'once ask --lang en --two --approved', 'invitations.b', 'invitations.c', 'Compare both answers',
+    'opinions.answered', 'same_text', 'untrusted', 'once forget --approved']) assert(a.includes(part), part)
+  for (const guide of ['once','ask-twice','once-two']) {
+    const doc = publicGuide(guide)
+    assert(doc.indexOf('once-install.md') > 0 && doc.indexOf('once-install.md') < doc.indexOf('unsigned'), guide)
+  }
+  const reader = publicGuide('once-opinion')
+  for (const part of ['PFOV-', 'once read', 'slot', 'once reply', 'PFOX-']) assert(reader.includes(part), part)
 })

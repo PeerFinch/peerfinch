@@ -2,11 +2,11 @@
 // No installed chat, account, model, credentials or public network is used.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {createHash,randomBytes,randomUUID} from 'node:crypto';
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
-import {unzipSync} from 'fflate';
+import {preparePrevious} from './previous-client.mjs';
 
 const root=resolve('.build');
 mkdirSync(root,{recursive:true});
@@ -16,24 +16,11 @@ const cli=(file,args,env,input)=>execFileSync(file,args,{
   cwd:base,env,input:input && JSON.stringify(input),encoding:'utf8',timeout:18000,stdio:'pipe'
 }).trim();
 const run=(file,args,env,input)=>JSON.parse(cli(file,args,env,input));
-const release='public/downloads/peerfinch-v0.11.0-linux-amd64.zip';
-
 function build() {
   execFileSync('go',['build','-o',bin,'.'],{cwd:'client',stdio:'inherit'});
-  if(process.platform==='linux'&&process.arch==='x64'&&existsSync(release)) {
-    const zip=readFileSync(release);
-    assert.equal(createHash('sha256').update(zip).digest('hex'),'4e66b2277d5c6fd82dfb3d19e41f780a9e3dd8442cfb95f51bf5db186c8fb582');
-    writeFileSync(old,unzipSync(zip).peerfinch,{mode:0o700});
-  } else {
-    // Release archives are optional in source checkouts.
-    const zip=execFileSync('git',['archive','--format=zip','v0.11.0','client'],{maxBuffer:8<<20});
-    for(const [file,data] of Object.entries(unzipSync(zip))) {
-      if(!file.startsWith('client/')||file.endsWith('/')||file.includes('..')) continue;
-      mkdirSync(join(base,file,'..'),{recursive:true});
-      writeFileSync(join(base,file),data);
-    }
-    execFileSync('go',['build','-o',old,'.'],{cwd:join(base,'client'),stdio:'inherit'});
-  }
+  preparePrevious('0.11.0',base,old,(cwd,file)=>{
+    execFileSync('go',['build','-mod=readonly','-o',file,'.'],{cwd,stdio:'inherit'});
+  });
   writeFileSync(join(base,'codex'),`#!/bin/sh
 [ "$1" = queue ] || exit 1
 if [ "$2" = --help ]; then echo '--thread --message'; exit 0; fi

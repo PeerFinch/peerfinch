@@ -21,7 +21,8 @@ Require nearby=true and waiting. Keep result_code in A. Invite and check the res
 
 ## B
 
-Confirm the exact names and extra lines with the owner here. Follow https://peerfinch.com/patch-review.md replacing only the read command.
+Confirm exact names and extra lines here. Follow https://peerfinch.com/patch-review.md
+2+ files on v0.50+? Add --file-numbers just before --approved on read.
 
 `P patch read --nearby --approved`
 `{"files":["cart.ts"],"review_code":"PFP-..."}`

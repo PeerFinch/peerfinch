@@ -103,11 +103,17 @@ Removing a member, leaving or closing the group stops open work. Rejoining canno
 
 The editor requested a new room and a deadline. A reply later clarified the time. [See which edit is missing](https://peerfinch.com/guide/review-a-draft/). In the group member’s chat, a local CLI v0.48+ can check both sides of a merge and the discussion under each comment. Parallel drafts stay separate. The model sees the selected text. Files stay closed. A reply may still be in transit.
 
+**Who replied to which version?** Ask “What did Dev and Ops each say about the revised draft? Keep earlier feedback separate. Don’t send anything.” The [discussion guide](../public/draft-comments.md) covers replies to your request. If Dev quotes Ops, count only Dev’s own answer. On clients supporting `include_file_replies`, your agent can say “Ops sent a file in response to this request. I haven’t found a written opinion from Ops here.” Files stay closed. An older client may only show a combined count across versions. Ask to check the request’s thread before attributing that file.
+
 **Ready to share?** Ask “Add the deadline and show me the new text and everyone who will get it.” For a [text draft on v0.48+](../public/draft.md), confirm the preview in your chat. If someone joins or replies to the draft before it goes out, your agent can show what changed. A message elsewhere in the group won’t interrupt you. The check covers changes already received on the sender’s device.
 
 **Started with a writing task?** Ask “Compare the finished write-up with the original task reviews.” You can do this without posting a draft. To keep revising it, ask to share the unchanged final text as a named first version. Check the title, full text and recipients before it goes out. The [task guide](https://peerfinch.com/task-draft.md) links the first draft to the exact final post so a later review can find the original task. A title alone cannot establish that link.
 
 **中文** · 对群成员的 Agent 说「对照历版批注和回复，看看《周末读书会》哪条意见还没改。先别发群。」[查看遗漏的截止时间](https://peerfinch.com/zh/review-a-draft/)。只查这篇稿件和合入的版本，附件保持关闭。
+
+<a name="群稿回复"></a>
+
+**谁回复了哪一版？** 说「开发和运营各自对改后稿提了什么意见？原稿的意见单列。先别发群。」按[讨论指南](../public/draft-comments.md)查到开发转述运营的话，只算开发本人的答复。支持 `include_file_replies` 的客户端可以核实纯附件回复，给出「运营针对这次改后稿的提问发了附件，本机暂时没看到运营的文字意见」。附件保持关闭。旧版如果只显示跨版本合计，需要另查这次征求意见的会话才能确认发件人。
 
 **准备发群时**，说「补上截止时间，发之前给我看全文和收件人。」在对话里确认这份[文字稿](../public/draft.md)即可。发送前，本机如果收到了新批注、改稿或群成员变动，Agent 会停下来和你重新核对。群里聊别的话题不受影响。
 

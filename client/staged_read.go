@@ -34,6 +34,8 @@ var (
 
 type stagedChange struct {
 	Path          string `json:"path"`
+	FileNumber    int    `json:"file_number,omitempty"`
+	Citation      string `json:"citation,omitempty"`
 	Status        string `json:"status"`
 	BeforeMode    string `json:"before_mode"`
 	AfterMode     string `json:"after_mode"`

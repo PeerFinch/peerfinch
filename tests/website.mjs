@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core';
 import {pilot,chrome} from './fixture.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {unzipSync} from 'fflate';
 
 const {url,close}=await pilot({relay:false,locked:false});
@@ -224,11 +224,28 @@ try {
  assert(linked.includes('P version') && linked.includes('handoff-install.md'));
  assert(linked.includes('No has_reply_link'));
  assert(install.includes('https://peerfinch.com/handoff-local.md'));
- const archives=readFileSync('public/downloads/SHA256SUMS','utf8').trim().split('\n').filter(line=>!line.includes('-source.zip'));
- assert.equal(archives.length,6);
- for(const line of archives) {
-   const [hash,file]=line.split(/\s+/);
-   assert(install.includes('https://peerfinch.com/downloads/'+file+' `'+hash+'`'));
+ // A clean checkout has no generated downloads. The source ZIP cannot
+ // pin its own digest. Compare all six links in these cases too, and
+ // check every available manifest on a release build.
+ const release=JSON.parse(readFileSync('package.json','utf8')).version;
+ const setup=readFileSync('public/setup.md','utf8').split(/\r?\n/);
+ const pins=['docs/releases/v'+release+'.SHA256SUMS','public/downloads/SHA256SUMS']
+   .filter(existsSync).map(path=>{
+     const rows=readFileSync(path,'utf8').trim().split(/\r?\n/);
+     assert.equal(rows.length,7,path);
+     const source=path.startsWith('docs/')?'peerfinch-v'+release+'-source.zip':'peerfinch-source.zip';
+     assert.equal(rows.filter(row=>row.endsWith('  '+source)).length,1,path);
+     return rows;
+   });
+ for(const os of ['darwin','linux','windows']) for(const cpu of ['amd64','arm64']){
+   const file='peerfinch-v'+release+'-'+os+'-'+cpu+'.zip';
+   const prefix='- https://peerfinch.com/downloads/'+file+' ';
+   const lines=setup.filter(line=>line.startsWith(prefix));
+   assert.equal(lines.length,1,file);
+   const hash=lines[0].slice(prefix.length);
+   assert.match(hash,/^`[a-f0-9]{64}`$/);
+   assert.deepEqual(install.split(/\r?\n/).filter(line=>line.startsWith(prefix)),lines,file);
+   for(const rows of pins) assert(rows.includes(hash.slice(1,-1)+'  '+file),file);
  }
  console.log('✓ Project handoff · two languages, short guides, copyable brief, six installation hashes, local pause, resume and report without joining');
  }
@@ -803,7 +820,7 @@ try {
    assert(readme.split('```')[0].includes(remoteLink));
    assert(readme.split('```')[0].includes(remoteLink.replace('#devices','#next')));
    const oneReview=p.locator('#review-once');
-   assert.equal(await oneReview.innerText(),zh?'只问一次，无需后台接收':'One review without background access');
+   assert.equal(await oneReview.innerText(),zh?'临时连接，保留问答记录':'Temporary review · Keep the conversation');
    assert(readme.includes(remoteLink.replace('#devices','#review')));
    await oneReview.click();
    await p.locator('#quick-review:not([hidden]) #start-review').waitFor();

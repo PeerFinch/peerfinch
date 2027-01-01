@@ -38,6 +38,10 @@ func (i onceHereIndex) digest() string {
 }
 
 func (q onceRequest) hereIndexPath() string {
+	// Keep older readers and ordinary lookups out of the two-opinion index.
+	if q.two {
+		return filepath.Join(q.dir, "two-here-"+q.actor+".json")
+	}
 	return filepath.Join(q.dir, "here-"+q.actor+".json")
 }
 

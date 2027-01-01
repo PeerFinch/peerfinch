@@ -59,14 +59,14 @@ const privateText=/会议室|预约|接档|倒序|零时长/;
 const roleCode=/PFO[A-Z0-9]-[0-9a-f]{32}/i;
 const codes=new Set();
 function fresh(code,prefix){
-  const format=prefix==='PFOB-'?/^[0-9a-f]{32}-[0-9a-f]{32}$/:/^[0-9a-f]{32}$/;
+  const format=['PFOB-','PFOV-','PFOX-'].includes(prefix)?/^[0-9a-f]{32}-[0-9a-f]{32}$/:/^[0-9a-f]{32}$/;
   assert(typeof code==='string'&&code.startsWith(prefix)&&format.test(code.slice(prefix.length))
     &&!codes.has(code),'Expected a fresh '+prefix+' role code');
   codes.add(code);
 }
-async function cli(actor,op,input,{lang,follow=false,withQuestion=false,keep=false,here=false,wait,approve=true,fail=false,race=false,binary=bin}={}){
+async function cli(actor,op,input,{lang,two=false,follow=false,withQuestion=false,keep=false,here=false,wait,approve=true,fail=false,race=false,binary=bin,configHint=false}={}){
   const args=['once',op,...lang?['--lang',lang]:[],...follow?['--follow-up']:[],
-    ...keep?['--keep-here']:[],...here?['--here']:[],...withQuestion?['--with-question']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
+    ...two?['--two']:[],...keep?['--keep-here']:[],...here?['--here']:[],...withQuestion?['--with-question']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
   const call=exec(binary,args,{...actor,encoding:'utf8',timeout:20000,windowsHide:true});
   let inputError;
   call.child.stdin.on('error',err=>{inputError=err});
@@ -78,6 +78,7 @@ async function cli(actor,op,input,{lang,follow=false,withQuestion=false,keep=fal
     'Private data in '+op+' output');
   if(fail||race&&result.code===1){
     assert(result.code===1&&!stdout&&stderr.trim(),'Expected a private refusal from '+op);
+    if(configHint)assert.match(stderr,/same computer.*configuration directory.*Reinstalling cannot.*Do not copy data, change permissions or resend/);
     return;
   }
   assert(!(result instanceof Error)&&!stderr,'Unexpected failure from '+op);
@@ -223,6 +224,56 @@ async function recall(a,b,c,unbound,ambiguous,wrongLogin){
   console.log('PASS Original chat found two answers without codes, refused ambiguous matches and removed one chosen exchange.');
 }
 
+async function twoOpinions(a,b,c,unbound,ambiguous,wrongLogin){
+  const ask={lang:'zh',two:true,keep:true};
+  for(const actor of [unbound,ambiguous])await cli(actor,'ask',{text:question},{...ask,...denied});
+  await cli(a,'ask',{text:question},{...ask,...unapproved});
+  const {invitations,result_code,expires_at,...fields}=await cli(a,'ask',{text:question},ask);
+  same(fields,{state:'waiting'},'Unexpected opinion receipt');
+  fresh(result_code,'PFOT-');
+  const receipt={result_code};
+  const invites=['B','C'].map(label=>{
+    const invitation=invitations[label.toLowerCase()];
+    const [review_code,...extras]=invitation.match(/PFOV-[0-9a-f]{32}-[0-9a-f]{32}/g)||[];
+    assert(review_code&&!extras.length&&!/[a-f0-9]{32}/i.test(invitation.replace(review_code,''))&&
+      invitation.includes('邀请 '+label)&&invitation.includes('按题找回')&&invitation.includes('once-opinion')&&
+      !privateText.test(invitation),'Incorrect invitation scope or label');
+    fresh(review_code,'PFOV-');
+    return {review_code};
+  });
+  const [left,right]=invites;
+  for(const actor of [a,unbound,ambiguous,wrongLogin])await cli(actor,'read',left,denied);
+  if(legacy!==bin)await cli(b,'read',right,{...denied,binary:legacy});
+  const read=async(actor,input,slot)=>{
+    const {answer_code,...visible}=await cli(actor,'read',input);
+    same(visible,{state:'question',text:question,slot,expires_at},'Each reviewer only sees its slot and the question');
+    fresh(answer_code,'PFOX-');
+    return answer_code;
+  };
+  const last=await read(c,right,'C');
+  await cli(c,'read',left,denied);
+  await cli(c,'result',receipt,denied);
+  const answerC={answer_code:last,text:'确认预约后重复提交可能多扣钱。重发一次，只能扣一次。'};
+  same(await cli(c,'reply',answerC),{state:'answered',slot:'C'},'C reply disclosed more than its own label');
+  await cli(c,'reply',answerC,denied);
+  const partial=await cli(a,'result',receipt);
+  same(partial,{state:'partial',opinions:{b:{state:'waiting'},c:{state:'answered',text:answerC.text},answered:1}},'Missing first answer, wrong label or leaked question');
+  const first=await read(b,left,'B');
+  const answerB={answer_code:first,text:'同时预约一个会议室，两次请求只有一次能成功。'};
+  await cli(c,'reply',answerB,denied);
+  const waiting=cli(a,'result',receipt,{wait:8});
+  same(await cli(b,'reply',answerB),{state:'answered',slot:'B'},'B reply disclosed more than its own label');
+  const complete={state:'answered',opinions:{b:{state:'answered',text:answerB.text},c:{state:'answered',text:answerC.text},answered:2}};
+  same(await waiting,complete,'C answered first but B and C must keep their labels');
+  const recalled=await cli(a,'here',{keyword:'会议室'},{two:true,withQuestion:true});
+  same(recalled,{...complete,question,created_at:expires_at-86400000},'Lookup differs from receipt');
+  await cli(b,'here',{keyword:'会议室'},{two:true,...denied});
+  same(await cli(a,'forget',receipt),{state:'forgotten'},'Could not remove the two answers');
+  await cli(a,'result',receipt,denied);
+  records(0);
+  console.log('PASS Two opinions, C answered first, private slot receipts, correct labels and exact lookup.');
+}
+
 async function run(){
   const a=chat('planner',codex),b=chat('reviewer',claude),c=chat('other reviewer',claude);
   const unbound={...b,env:{...b.env,[claude]:''}},ambiguous={...a,env:{...a.env,...b.env}};
@@ -242,6 +293,12 @@ async function run(){
     for(const input of [pair.review,downgraded])await cli(b,'read',input,{...denied,binary:legacy});
   }
   for(const actor of [a,unbound,wrongLogin])await cli(actor,'read',pair.review,denied);
+  // No account change. A different config root alone can hide the same question.
+  // The refusal gives the same next step without confirming an invitation exists.
+  if(process.platform==='linux'){
+    const isolatedConfig={...b,env:{...b.env,XDG_CONFIG_HOME:other}};
+    for(const actor of [isolatedConfig,a])await cli(actor,'read',pair.review,{...denied,configHint:true});
+  }
   await cli(b,'read',pair.review,unapproved);
   await cli(a,'follow',pair.follow,denied);
   await cli(b,'next',pair.review,denied);
@@ -349,6 +406,7 @@ async function run(){
   await cli(a,'follow',left.follow,denied);
   records(0);
   await recall(a,b,c,unbound,ambiguous,wrongLogin);
+  await twoOpinions(a,b,c,unbound,ambiguous,wrongLogin);
   for(const dir of [...folders,other,empty])same(readdirSync(dir),[],'Created unrelated chat or project state');
 }
 

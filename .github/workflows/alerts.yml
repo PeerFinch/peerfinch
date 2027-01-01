@@ -48,12 +48,15 @@ jobs:
       - name: Revisit the right answer and show lapsed send approvals after a restart
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceRevisit|ReviewRevisit|ReviewRecall|ExpiredReplyReceipt|DirectApprovalAfterOffer|FriendWaitWithApproval|OncePairRecoveryHints|OnceHelpReturnRoutes)' .
+      - name: Keep separate opinions and file-only draft replies with their original question
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^Test(OnceTwo|GroupDraftFileOnly)' .
       - name: Check local questions and task status after restart
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(OnceLocal|OncePair|FollowTask)' .
       - name: Ask and answer once across two local chats
         run: node tests/compat/once.mjs
-      - name: Verify a second question with the two original chats
+      - name: Compare two separate replies and verify follow-ups in the original chats
         run: node tests/compat/once-pair.mjs
       - name: Revisit a decision in a new chat
         run: node tests/compat/decision.mjs
@@ -68,11 +71,13 @@ jobs:
         run: node tests/compat/project-review.mjs
       - name: Verify local Git selection before opening any patch
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch|Guide)' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch|Guide)' .
       - name: Verify the same staged edits in two independent repositories
         run: node tests/compat/staged-exact.mjs
       - name: Review one local commit without a receiver or an account
         run: node tests/compat/patch.mjs
+      - name: Identify the selected file when four filenames match
+        run: node tests/compat/patch-order.mjs
       - name: Compare reviewed changes with selected working files
         run: node tests/compat/patch-compare.mjs
       - name: Resume a checked scenario and distinguish Git staging from the working copy

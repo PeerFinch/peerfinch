@@ -73,6 +73,16 @@ func readCodexPreview(t *testing.T) previewPage {
 	return page
 }
 
+// The simulated clock advances instantly. Real writes can share the
+// directory mtime, deferring the scan until its five-second fallback.
+// These tests measure alert handling at the first poll after a delivery.
+func storeCodexArrival(t *testing.T, p, from *Profile, file bool) {
+	t.Helper()
+	storedAlert(t, p, from, file)
+	now := time.Now()
+	must(t, os.Chtimes(filepath.Join(p.path, "inbox"), now, now))
+}
+
 func TestCodexAlertRecovery(t *testing.T) {
 	for _, name := range []string{"gap", "launch", "gap_single", "launch_single", "gap_read", "launch_read", "timeout", "nonzero_exit", "nonzero_exit_read", "blocked", "off", "unbound"} {
 		t.Run(name, func(t *testing.T) {
@@ -130,7 +140,7 @@ func TestCodexAlertRecovery(t *testing.T) {
 				defer func() { cancel(); <-done }()
 				synctest.Wait()
 				wait := func(d time.Duration) { time.Sleep(d); synctest.Wait() }
-				storedAlert(t, p, from, false)
+				storeCodexArrival(t, p, from, false)
 				wait(600 * time.Millisecond)
 				s, active := p.alertState()
 				if !active {
@@ -204,7 +214,7 @@ func TestCodexAlertRecovery(t *testing.T) {
 				// to wake the observer. Also retain the two-arrival batch cases.
 				arrivals := 1
 				if !single {
-					storedAlert(t, p, from, true)
+					storeCodexArrival(t, p, from, true)
 					arrivals++
 				}
 				wait(8 * time.Second)
@@ -392,11 +402,11 @@ func TestCodexAlertUnreadBatch(t *testing.T) {
 				useHome(t)
 				sender, p := newOwned(t, "sender"), newOwned(t, "receiver")
 				wait := watchCodexPreviews(t, p)
-				storedAlert(t, p, sender, false)
+				storeCodexArrival(t, p, sender, false)
 				if cues := wait(600 * time.Millisecond); len(cues) != 1 {
 					t.Fatal("missing first cue", cues)
 				}
-				storedAlert(t, p, sender, true)
+				storeCodexArrival(t, p, sender, true)
 				wait(600 * time.Millisecond)
 				switch scenario {
 				case "read":
@@ -408,11 +418,11 @@ func TestCodexAlertUnreadBatch(t *testing.T) {
 					if cues := wait(32 * time.Second); len(cues) != 1 {
 						t.Fatal("queued an empty cue after a combined read", cues)
 					}
-					storedAlert(t, p, sender, false)
+					storeCodexArrival(t, p, sender, false)
 					if cues := wait(time.Second); len(cues) != 2 || len(readCodexPreview(t).Messages) != 1 {
 						t.Fatal("new mail suppressed after combined read", cues)
 					}
-					storedAlert(t, p, sender, false)
+					storeCodexArrival(t, p, sender, false)
 					if cues := wait(4 * time.Second); len(cues) != 2 {
 						t.Fatal("queued again within five seconds of the last cue", cues)
 					}
@@ -429,7 +439,7 @@ func TestCodexAlertUnreadBatch(t *testing.T) {
 				}
 				// New arrivals must not push back the original 30s deadline.
 				wait(15 * time.Second)
-				storedAlert(t, p, sender, false)
+				storeCodexArrival(t, p, sender, false)
 				if cues := wait(14 * time.Second); len(cues) != 1 {
 					t.Fatal("queued another cue while the first was still unread", cues)
 				}
@@ -445,4 +455,28 @@ func TestCodexAlertUnreadBatch(t *testing.T) {
 			})
 		})
 	}
+}
+
+// Two commits to the same inbox directory can have identical timestamps.
+// Even without an mtime signal the periodic scan must deliver the second one.
+func TestCodexAlertSameInboxStamp(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		useHome(t)
+		sender, p := newOwned(t, "sender"), newOwned(t, "receiver")
+		wait := watchCodexPreviews(t, p)
+		stamp := time.Now()
+		for i := 1; i <= 2; i++ {
+			storedAlert(t, p, sender, i == 2)
+			must(t, os.Chtimes(filepath.Join(p.path, "inbox"), stamp, stamp))
+			if cues := wait(7 * time.Second); len(cues) != i {
+				t.Fatalf("arrival %d: %d cues", i, len(cues))
+			}
+			if page := readCodexPreview(t); len(page.Messages) != 1 || len(page.Messages[0].Filenames) != i-1 {
+				t.Fatalf("lost or duplicated arrival %d", i)
+			}
+		}
+		if cues := wait(35 * time.Second); len(cues) != 2 {
+			t.Fatal("unexpected repeat for a read preview")
+		}
+	})
 }

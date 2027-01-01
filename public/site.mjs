@@ -25,6 +25,7 @@ const zh={
   "HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.": "网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。",
   "How to send messages between two chats": "两个对话怎么互相发消息？",
   "Get a second opinion in your chat.": "让另一个 Agent 把关，回原对话看答复。",
+  "Ask two agents separately": "请两个 Agent 分别看",
   "Compare two options": "用数据复核决策",
   "Staged code review · Internal test with a sample order": "暂存代码复核 · 内部测试，模拟订单",
   "Your coding chat": "写代码的对话",
@@ -61,7 +62,7 @@ const zh={
   "Wait. B did better on both devices. Mobile visitors made up 90% of B and only 50% of A. Check the traffic split first.": "先别停。分开看，B 在电脑和手机上都更高。B 的用户有 90% 来自手机，A 只有 50%。先查流量分配。",
   "At 70% mobile for both versions": "都按 70% 的手机用户重算",
   "Check the numbers": "看看怎么算的",
-  "One question without a profile": "不建身份，只问一次",
+  "Ask once · No profile": "直接提问，无需创建身份",
 
   "I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.": "我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。",
   "After the first answer, tell A what changed. Both chats can reconnect just for this check.": "收到第一次答复后，告诉 A 你改了什么。两个对话可以再临时连接一次。",
@@ -183,7 +184,7 @@ const zh={
   "Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
   "Keep your chat (A) open. Once A connects, set up a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A。等 A 接入后，在同一应用里新开独立对话 B。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
-  "One review without background access": "只问一次，无需后台接收",
+  "Temporary review · Keep the conversation": "临时连接，保留问答记录",
   "No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.": "无需注册。核对未签名客户端和后台接收请求。可选文字预览查看回复，可能消耗模型额度。",
   "Copy": "复制",
   "Already connected? Get in-chat alerts": "已接入？开启对话内提醒",
@@ -813,13 +814,14 @@ function language(){
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   clearOpinionCopy();
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=50#two-opinions','/zh/chat-to-chat/?v=50#two-opinions');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=49#by-hand','/zh/chat-to-chat/?v=49#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=50#by-hand','/zh/chat-to-chat/?v=50#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

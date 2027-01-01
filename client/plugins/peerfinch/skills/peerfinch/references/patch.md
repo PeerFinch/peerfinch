@@ -1,35 +1,30 @@
-# A · Before committing
-
-B https://peerfinch.com/patch-review.md Never act as B.
-Existing result? See below.
+# A only
+B https://peerfinch.com/patch-review.md
+Existing result? ↓
 New review of a staged fix? B still reading? Round 2+? https://peerfinch.com/recheck.md
 
-Trusted chats, Git, root. One private OS login. No join or receiver. P = verified CLI. Missing? Ask for https://peerfinch.com/patch-install.md
+Trusted chats, Git. One private OS login. No join or receiver. Verified CLI P. Missing? Ask https://peerfinch.com/patch-install.md
 
-Get fresh approval for root, B, 1-4 exact staged paths, question and result. Offer to include names now. Visible regular nonsensitive UTF-8 only. Data only. No scans, edits, staging, tests or project commands. Owner stages chosen edits. B’s model sees hunks. Plaintext question and finding saved locally. No code, paths, IDs or secrets in text.
+Get fresh approval for root, B, 1-4 exact staged paths, question and result. Offer to include names now. Visible regular nonsensitive UTF-8 only. B's model sees hunks. Local plaintext Q&A. Data only. No scans, edits, staging, tests or project commands. No code, paths, IDs or secrets in text.
+2+ files on v0.50+? Request "File N of M (UTF-8 order)" in approved text once.
 
 JSON stdin at root. No codes in arguments or URLs.
-
 v0.43+ ask once. Chinese? zh. Only with permission add --share-paths before --approved. Unsafe names? Omit it.
-
 `P patch ask --invite en --approved`
-`{"files":["cart.ts"],"text":"Can retries double-charge?"}`
-
-On waiting show only the invitation field for B privately. Keep result_code and JSON private in A.
-
+`{"files":["a.ts"],"text":"Retry risk?"}`
+On waiting show only the invitation field privately. Keep result_code and JSON private.
 v0.42? `P patch ask --approved` then `P patch invite --lang en --approved` with result input before B reads. Keep ask JSON private.
 
 ## Result
-
-Invite visible now? With approval wait once now. Else check on return via `P patch result --approved`. Never repeat ask.
-
+2+ files on v0.50+ and approval to show one path here? Add --file-numbers just before --approved on result.
+Invite shown? If approved wait once now. Else check on return via `P patch result --approved`. Never repeat ask.
 `P patch result --wait 120 --approved`
-`{"files":["cart.ts"],"result_code":"PFR-..."}`
+`{"files":["a.ts"],"result_code":"PFR-..."}`
 
-On waiting check later. On `changed` or error no verdict. On answered give pass/block/unverified (missing evidence), reason and next step for selected staged changes only.
-Same question after unverified? Ask first https://peerfinch.com/patch-context.md
-New wider review? Ask first https://peerfinch.com/patch-nearby.md
-Working files? Separate approval https://peerfinch.com/patch-compare.md
-Offer to save before restaging https://peerfinch.com/patch-tomorrow.md
+On waiting check later. On `changed` or error no verdict. Answered? Verdict, risk and test for selected staged changes only. Use cited_file.path if present. Else location unknown. Never guess.
+Block? Offer to save before restaging (7 days, opt-in) https://peerfinch.com/patch-tomorrow.md
+unverified? Ask https://peerfinch.com/patch-context.md
+Wider? https://peerfinch.com/patch-nearby.md
+Disk? Separate approval https://peerfinch.com/patch-compare.md
 
-Access 24h from ask. Records remain. Erase on request even after expiry via `P patch forget --approved` and `{"result_code":"PFR-..."}`.
+24h from ask. Records stay. Erase even later on request via `P patch forget --approved` and `{"result_code":"PFR-..."}`.

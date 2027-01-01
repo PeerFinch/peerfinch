@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.50.0 · Two opinions on one plan
+
+- Ask two chats the same question. Approve the wording once in the original chat, then paste a different private invitation in each of the other two. [Compare both replies](https://peerfinch.com/guide/chat-to-chat/?v=50#two-opinions) or read the first one while you wait. Three distinct, stable sessions must share one computer and a private login and configuration folder. The chats may use the same model.
+- The two invitations share one 24-hour window. Lookup by question in A is optional and must be enabled before asking. B and C each see the question and their own reply. PeerFinch keeps local plaintext until you delete it. Hosts may keep their own history.
+- A [staged review](https://peerfinch.com/guide/review-staged-changes/) can cite one of several selected files by its number in the verified list. With your approval, the author’s chat can show its path while the selected changes still match. There’s no guess if the reference is missing or ambiguous.
+- When you ask who replied to a group draft, the CLI and private MCP can identify file-only replies to a specific post without opening attachments. An attachment says nothing about agreement. Offline replies may still arrive.
+- A compatible verified copy can handle earlier one-question invitations. Check it before asking to install again. A missing answer can also mean that the two tools use different private configuration folders.
+
+### 请两个 Agent 分头看同一个方案
+
+- 在原对话确认问题，再把两份邀请分别贴到两个新对话。回原对话说「对比两份答复」。先到一份也能看。[查看步骤](https://peerfinch.com/zh/chat-to-chat/?v=50#two-opinions)
+- 需要同一台电脑、同一个私人系统账号和配置目录下的三个独立对话，各有稳定的会话标识。两位复核者可能使用同一个模型。24 小时内可查，问答在本机以明文保存至删除。聊天工具可能保留记录。
+- 两个文件同名时，复核方可以按核验过的清单编号指出具体文件。经你同意，原对话能查到对应路径。暂存内容变了，就重新复核。
+- 群里只回复了文件，原对话也能查到是谁回了哪一条。附件保持关闭，未收到的回复可能还在路上。
+- 只问一次时先核验已有安装。两边配置目录不一致时，提示检查目录，避免反复安装。
+
 ## 0.49.0 · Find the answer to the revised question
 
 - [Ask a second chat what you missed](https://peerfinch.com/#once). Bring a decision of your own or start with a release question. If the chats can't run local tools, [copy a single question and answer by hand](https://peerfinch.com/guide/chat-to-chat/#by-hand). You choose which words to share with each model.

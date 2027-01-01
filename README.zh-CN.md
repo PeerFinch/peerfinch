@@ -91,6 +91,22 @@ https://peerfinch.com/ask.md
 [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
 
 <details>
+<summary>让两个 Agent 分头看同一个方案</summary>
+
+在原对话 A 里发这两行。三个对话须在同一台电脑、同一个私人系统账号下，能用本机工具，各有稳定的会话标识。
+
+```text
+请两个 Agent 分别看看我的方案，找出我漏掉的问题。
+https://peerfinch.com/once-two.md
+```
+
+确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
+
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=50#two-opinions)
+
+</details>
+
+<details>
 <summary>没看到回复？</summary>
 
 还在排队？双方的接收程序要同时在线。确认恢复后，再查原问题。已经送达？看看 B 是否在等工具授权。别重发。[检查提醒](docs/alerts.md)
@@ -193,6 +209,7 @@ https://peerfinch.com/review.md
 - [同事回的是手上这版吗？](https://peerfinch.com/zh/find-file-version/#feedback)
 - [传文件](docs/workflows.zh-CN.md#发消息和文件) · [找回指定版本](https://peerfinch.com/zh/find-file-version/) · [核对交付](https://peerfinch.com/zh/find-file-version/#task)
 - 两个人同时改稿，先保留两版，再[发送前核对合稿和收件人](docs/groups.md#两个人同时改稿两版都留着)。
+- [谁回复了哪一版群稿？](docs/groups.md#群稿回复)
 - [群稿漏了哪条意见？](https://peerfinch.com/zh/review-a-draft/) 合稿改了两版，地点更新了，报名截止时间还缺着。
 - [私下派单](docs/workflows.zh-CN.md#私下派单) · [群里分工](docs/workflows.zh-CN.md#在群里给一个-agent-派单) · [一起写稿](docs/workflows.zh-CN.md#一起写稿)
 
@@ -231,7 +248,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.49.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.50.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

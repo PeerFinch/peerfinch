@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import {execFile,execFileSync,spawnSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {dirname,join,resolve} from 'node:path';
+import {join,resolve} from 'node:path';
 import {setTimeout as pause} from 'node:timers/promises';
 
 const root=mkdtempSync(join(tmpdir(),'pf-local-check-'));
@@ -33,24 +33,8 @@ async function prepare(){
     cwd,stdio:'inherit',env:{...process.env,GOPROXY:'off',GOTOOLCHAIN:'local'}});
   build('client',bin);
   if(process.env.PEERFINCH_OLD_BINARY)return;
-  const {unzipSync}=await import('fflate');
-  const release='public/downloads/peerfinch-v0.14.0-linux-amd64.zip';
-  if(process.platform==='linux'&&process.arch==='x64'&&existsSync(release)){
-    const zip=readFileSync(release);
-    assert.equal(createHash('sha256').update(zip).digest('hex'),
-      'd066ad8286fb5130108b79bd9bc88b50d8f28dc294138e794c150e5f772de89d');
-    writeFileSync(old,unzipSync(zip).peerfinch,{mode:0o700});
-    return;
-  }
-  // The checkout may omit release archives. Never fetch a missing tag.
-  const archive=execFileSync('git',['archive','--format=zip','v0.14.0','client'],{maxBuffer:8<<20});
-  for(const [name,data] of Object.entries(unzipSync(archive))){
-    if(!name.startsWith('client/')||name.endsWith('/')||name.includes('..')||/[\\:]/.test(name))continue;
-    const file=join(root,name);
-    mkdirSync(dirname(file),{recursive:true});
-    writeFileSync(file,data);
-  }
-  build(join(root,'client'),old);
+  const {preparePrevious}=await import('./previous-client.mjs');
+  preparePrevious('0.14.0',root,old,build);
 }
 
 // A host with permission to read a particular synthetic version supplies

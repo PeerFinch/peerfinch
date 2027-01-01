@@ -2,7 +2,7 @@ package main
 
 const onceUsage = `peerfinch once · get a second opinion on one question
 
-Two trusted chats on one computer, one private login and configuration
+Trusted chats on one computer, one private login and configuration
 directory. No identity, Git, receiver or network needed. Get approval for
 the question and destination. A follow-up requires --follow-up on ask.
 
@@ -37,6 +37,17 @@ answer_code for reply 2. Back in A, check once result --follow-up.
 With follow_up_state, the default result still shows round 1.
 Same 24h. Forget removes both local rounds. Chat history is separate.
 See peerfinch guide ask-twice and peerfinch guide once-pair.
+
+Two opinions. Three distinct, identifiable chats. See guide once-two.
+  once ask --lang en|zh --two --approved  {"text":"…"}
+Give invitations.b and invitations.c privately to different chats.
+Each uses read and reply as above. With this single result_code, result
+shows opinions.b and opinions.c. Partial means one answer is still missing.
+Only two answers finish the wait. Forget deletes both. No follow-up.
+For opt-in lookup add --keep-here after --two. Use once here --two.
+For those questions only, use once cleanup --two or once forget --here --two
+with the same approval, inputs and limits as below.
+Labels identify invitations. They cannot establish who or what replied.
 
 Optional recall in A. Both chats need v0.47+. Ask for permission up front.
   once ask --lang en|zh [--follow-up] --keep-here --approved  {"text":"…"}

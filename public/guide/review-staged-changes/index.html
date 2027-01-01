@@ -38,7 +38,7 @@
         <h1><span>Which version</span> <span>passed review?</span></h1>
         <p class="lead">Ask a second AI to review selected staged changes. When you get the result in your first chat, PeerFinch returns the verdict only if those changes still match.</p>
         <a class="connected-link" href="#connected-review">Already connected? Get a review without an invite</a>
-        <p class="prompt" id="ask-patch">Ask another agent what could break in my staged changes. Let me choose the files. Wait for the answer and verify it here.
+        <p class="prompt" id="ask-patch">Ask an agent which test I missed. For several staged files, offer the file and line. Wait for the answer and verify it here.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
         <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>Copy for my chat to create an invite</button>
         <span id="copied-patch" role="status"></span>
@@ -112,10 +112,12 @@
           <li><strong>Second chat</strong>　Open the same trusted checkout under the same private login. Paste only the invitation line. Confirm the files, or name them here if omitted. This agent can suggest a test if the patch matches.</li>
           <li><strong>Back in the coding chat</strong>　If your chat can show an invitation while it works, it can wait up to two minutes and check the answer for you. To check the same request later, paste the prompt below in the original chat. If the chosen staged changes differ when you check, the result contains no old verdict or reply. Unstaged edits stay out.</li>
         </ol>
-        <p class="prompt" id="ask-result">Check the review against what’s staged now. Did anything change? Don’t edit or commit.
+        <p class="prompt" id="ask-result">Check the review against what’s staged now. If blocked, ask whether to save the test case before restaging. Don’t edit or commit.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
         <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>Reviewed by invite? Copy for A</button>
         <span id="copied-result" role="status"></span>
+        <p class="note" id="patch-block"><strong>Fix needed?</strong> To keep the test case, <a href="#patch-tomorrow">save it before restaging</a>. Once the selected staged changes differ, you can’t save it from the old answer.</p>
+        <p class="note" id="patch-location"><strong>Two files named cart.ts?</strong> Ask the reviewer to point to the affected file and line. With v0.50+, PeerFinch can match a numbered finding to app/cart.ts or web/cart.ts in your approved selection. Check the line before editing. If an older reply just says “the second file”, the location is unknown. Never guess from invitation order.</p>
         <p id="patch-verdict">Every reply needs your approval. If the selected changes don’t justify a pass or a block, the reviewer can reply <strong>unverified</strong> and explain what’s missing. Any reply ends the wait. If you decline or delivery fails, no answer arrives. You can end the review in the original chat.</p>
         <p class="note">No account or background receiver needed. Use v0.42+ and local Git in both chats. The review expires 24 hours after you ask. The original chat can erase the record later with its private result code.</p>
         <p class="scope">For the 1–4 files you approve, PeerFinch runs Git locally. The second chat and its model provider can see the selected changes. The question and answer stay in a local plain-text record until you delete it. Keep invitation codes private.</p>

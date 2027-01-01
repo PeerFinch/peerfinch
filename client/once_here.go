@@ -14,7 +14,7 @@ import (
 
 var (
 	errOnceHereChat   = errors.New("local lookup requires the original asking chat with one identifiable host session")
-	errOnceHereInput  = errors.New("use once here [--follow-up] [--with-question] --approved with a question keyword or exact created_at in Unix milliseconds on stdin")
+	errOnceHereInput  = errors.New("use once here [--follow-up|--two] [--with-question] --approved with a question keyword or exact created_at in Unix milliseconds on stdin")
 	errOnceHere       = errors.New("cannot verify a saved question here. Check the original asking chat, prior lookup consent and 24-hour limit. Use words from the selected round's question")
 	errOnceHereOutput = errors.New("could not return the read-only lookup. Check once here again with the same approved search")
 )
@@ -41,6 +41,7 @@ const onceHereChoices = 8
 
 // Deliberately has no fields capable of returning a role or an invitation.
 type onceHereResult struct {
+	Opinions      *onceTwoOpinions `json:"opinions,omitempty"`
 	State         string           `json:"state"`
 	Round         int              `json:"round,omitempty"`
 	CreatedAt     int64            `json:"created_at,omitempty"`
@@ -143,6 +144,10 @@ func (q onceRequest) lookupHere(ctx context.Context, query onceHereQuery) (onceH
 	if len(choices) > 1 {
 		return onceHereResult{State: "ambiguous", Choices: choices}, expires, nil
 	}
+	if q.two {
+		view := q.twoResult(first, expires)
+		return onceHereResult{CreatedAt: first.Created, Question: view.Question, State: view.State, Opinions: view.Opinions}, expires, nil
+	}
 	result := onceHereResult{CreatedAt: first.Created, Round: 1, Text: first.Answer,
 		State: onceAnswerState(first.Answer, first.Reviewer != "")}
 	if q.withQuestion {
@@ -168,7 +173,7 @@ func (q onceRequest) indexedQuestion(item onceHereItem, now int64) (onceRecord, 
 	if err := exchangeRecord(filepath.Join(q.dir, item.ID+".json"), onceRecordLimit, &r); err != nil {
 		return onceRecord{}, err
 	}
-	if !r.KeepHere || r.Owner != q.actor || r.Created != item.CreatedAt ||
+	if !r.KeepHere || q.two != (r.ClaimB != "") || r.Owner != q.actor || r.Created != item.CreatedAt ||
 		!validHash.MatchString(r.Digest) || r.HereDigest != r.hereDigest(item.ID) || !r.validContent(now) {
 		return onceRecord{}, errOnceHere
 	}

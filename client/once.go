@@ -12,11 +12,13 @@ import (
 	"unicode"
 )
 
+const onceConfigHint = " Check that all chats use the same computer, private login and configuration directory. Reinstalling cannot join different directories. Do not copy data, change permissions or resend"
+
 var (
-	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up] [--keep-here], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300], here [--follow-up] [--with-question], cleanup [--before MS] or forget [--here] with --approved last. Use JSON stdin except for cleanup")
+	errOnceInput        = errors.New("use once ask --lang en|zh [--two | [--follow-up] [--keep-here]], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300], here [--follow-up] [--with-question], cleanup [--before MS] or forget [--here] with --approved last. Use JSON stdin except for cleanup")
 	errOnceText         = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
-	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period")
-	errOnceStore        = errors.New("cannot use the private local question folder. Both chats need the same private configuration directory. Do not copy data or change permissions")
+	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period." + onceConfigHint)
+	errOnceStore        = errors.New("cannot use the private local question folder." + onceConfigHint)
 	errOnceReviewCode   = errors.New("send only the private code from the invitation as review_code on JSON stdin. For once next use the code from the original two-question invitation")
 	errOnceResultCode   = errors.New("use the asking chat's private result_code on JSON stdin. The invitation cannot replace it. A follow-up always needs that receipt. For previously approved lookup see peerfinch guide once-here. Do not repeat ask")
 	errOncePairChat     = errors.New("each chat needs one stable host-provided chat ID for a follow-up. Check that Codex or Claude Code can identify each original chat. Do not copy or invent IDs")
@@ -47,6 +49,8 @@ var (
 type onceRequest struct {
 	op, lang, actor, dir         string
 	text, result, review, answer string
+	two                          bool   // One question and two strictly separate reviewer slots.
+	slotCode                     string // Until reply only, never persisted.
 	followUp                     bool   // --follow-up on ask/result, or the two-question review prefix
 	keepHere                     bool   // Explicit permission at creation, never inferred from a later lookup.
 	withQuestion                 bool   // Explicit result opt-in by the original identifiable asker.
@@ -57,16 +61,20 @@ type onceRequest struct {
 }
 
 type onceResult struct {
+	// Only an invited reviewer sees their own B or C label on read and reply.
+	Slot string `json:"slot,omitempty"`
 	// Only the owner reads these fields, and only for paired questions.
-	Round         int    `json:"round,omitempty"`
-	FollowUpState string `json:"follow_up_state,omitempty"`
-	State         string `json:"state"`
-	Invitation    string `json:"invitation,omitempty"`
-	ResultCode    string `json:"result_code,omitempty"`
-	Question      string `json:"question,omitempty"`
-	Text          string `json:"text,omitempty"`
-	AnswerCode    string `json:"answer_code,omitempty"`
-	ExpiresAt     int64  `json:"expires_at,omitempty"`
+	Round         int              `json:"round,omitempty"`
+	FollowUpState string           `json:"follow_up_state,omitempty"`
+	State         string           `json:"state"`
+	Invitations   *onceTwoInvites  `json:"invitations,omitempty"`
+	Opinions      *onceTwoOpinions `json:"opinions,omitempty"`
+	Invitation    string           `json:"invitation,omitempty"`
+	ResultCode    string           `json:"result_code,omitempty"`
+	Question      string           `json:"question,omitempty"`
+	Text          string           `json:"text,omitempty"`
+	AnswerCode    string           `json:"answer_code,omitempty"`
+	ExpiresAt     int64            `json:"expires_at,omitempty"`
 }
 
 func onceInvitation(lang, review string) string {
@@ -96,7 +104,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 			q.keepHere = true
 			args = args[:len(args)-1]
 		}
-		if len(args) == 3 && args[2] == "--follow-up" {
+		if len(args) == 3 && args[2] == "--two" {
+			q.two = true
+			args = args[:2]
+		} else if len(args) == 3 && args[2] == "--follow-up" {
 			q.followUp = true
 			args = args[:2]
 		}
@@ -105,6 +116,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 			return q, 0, nil
 		}
 	case "cleanup":
+		if len(args) > 0 && args[0] == "--two" {
+			q.two = true
+			args = args[1:]
+		}
 		if len(args) == 0 {
 			return q, 0, nil
 		}
@@ -120,7 +135,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 		if q.op == "next" {
 			maxWait = 60
 		} else {
-			if len(args) > 0 && args[0] == "--follow-up" {
+			if q.op == "here" && len(args) > 0 && args[0] == "--two" {
+				q.two = true
+				args = args[1:]
+			} else if len(args) > 0 && args[0] == "--follow-up" {
 				q.followUp = true
 				args = args[1:]
 			}
@@ -140,7 +158,8 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 		}
 		fallthrough
 	case "read", "reply", "follow", "forget":
-		if q.op == "forget" && len(args) == 1 && args[0] == "--here" {
+		if q.op == "forget" && (len(args) == 1 || len(args) == 2 && args[1] == "--two") && args[0] == "--here" {
+			q.two = len(args) == 2
 			q.op = "forget-here"
 			return q, 0, nil
 		}
@@ -164,12 +183,19 @@ func (q *onceRequest) parse(in io.Reader) error {
 		if len(f) != 1 || !f.only("text") {
 			return errOnceInput
 		}
-		q.result = "PFOR-" + randomID()
+		if q.two {
+			q.result = "PFOT-" + randomID()
+		} else {
+			q.result = "PFOR-" + randomID()
+		}
 	case "read", "next":
 		q.review = v["review_code"]
 		q.followUp = validPatchCode(q.review, "PFO2-")
 		if len(f) != 1 || !f.only("review_code") {
 			return errOnceInput
+		}
+		if q.op == "read" && strings.HasPrefix(q.review, "PFOV-") {
+			return q.parseTwoSlot(q.review)
 		}
 		if !q.followUp && (q.op == "next" || !validPatchCode(q.review, "PFOQ-")) {
 			return errOnceReviewCode
@@ -179,7 +205,11 @@ func (q *onceRequest) parse(in io.Reader) error {
 			return errOnceInput
 		}
 		q.answer = v["answer_code"]
-		if !validPatchCode(q.answer, "PFOA-") {
+		if strings.HasPrefix(q.answer, "PFOX-") {
+			if err := q.parseTwoSlot(q.answer); err != nil {
+				return err
+			}
+		} else if !validPatchCode(q.answer, "PFOA-") {
 			locator, proof, ok := strings.Cut(strings.TrimPrefix(q.answer, "PFOB-"), "-")
 			if !strings.HasPrefix(q.answer, "PFOB-") || !ok || !validID.MatchString(locator) || !validID.MatchString(proof) {
 				return errOnceInput
@@ -194,7 +224,8 @@ func (q *onceRequest) parse(in io.Reader) error {
 		if len(f) != len(required) || !f.only(required...) {
 			return errOnceInput
 		}
-		if !validPatchCode(v["result_code"], "PFOR-") {
+		q.two = q.op != "follow" && !q.followUp && validPatchCode(v["result_code"], "PFOT-")
+		if !q.two && !validPatchCode(v["result_code"], "PFOR-") {
 			return errOnceResultCode
 		}
 		q.result = v["result_code"]
@@ -205,6 +236,10 @@ func (q *onceRequest) parse(in io.Reader) error {
 	}
 	// The narrow codes locate the same record without exposing the
 	// result code. An answer also requires a claim saved by read.
+	if q.result != "" && q.two {
+		q.answer = "PFOA-" + hash([]byte("PeerFinch once two v1\n" + q.result))[:32]
+		return nil
+	}
 	if q.result != "" {
 		prefix := "PFOQ-"
 		if q.op == "ask" && q.followUp {
@@ -255,6 +290,9 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 	}
 	// Explain missing chat support before reading a first question. This
 	// check uses only the requested mode, never a saved record or identity.
+	if q.two && (q.actor == "" || q.actor == patchUnbound) {
+		return errOnceTwoChat
+	}
 	if q.op == "ask" && q.followUp && (q.actor == "" || q.actor == patchUnbound) {
 		return errOncePairChat
 	}
@@ -264,6 +302,9 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 	}
 	if err := q.parse(in); err != nil {
 		return err
+	}
+	if q.two && q.actor == patchUnbound {
+		return errOnceTwoChat
 	}
 	// The two-question prefix alone tells an unbound reviewer that their
 	// chat must supply an ID. Do not look up the invitation to explain this.
@@ -282,6 +323,11 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 	}
 	result, err := q.run(ctx, wait)
 	if err != nil {
+		// main treats listener cancellation as success. An interrupted
+		// two-opinion wait returned no snapshot and must never count as one.
+		if q.two && q.op == "result" && errors.Is(err, context.Canceled) {
+			return errOnceOutput
+		}
 		return err
 	}
 	data, err := json.Marshal(result)

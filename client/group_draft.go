@@ -13,11 +13,12 @@ const (
 )
 
 type GroupDraftQuery struct {
-	Title     string     `json:"title" jsonschema:"Exact case-sensitive title of the document."`
-	PostID    messageRef `json:"post_id,omitempty" jsonschema:"Return just this shared version of the same title. Omit before."`
-	Before    messageRef `json:"before,omitempty" jsonschema:"Copy next_before from this title for older current versions. Omit post_id."`
-	ForMerge  bool       `json:"for_merge,omitempty" jsonschema:"True only to review the current recipients and all branches for a possible merge. Repeat on every page. Omit post_id. Never send without owner approval and a returned merge_guard."`
-	ListFiles bool       `json:"list_files,omitempty" jsonschema:"True only when asked for the attachment list of one exact post_id. Return metadata instead of text. No opening, saving or sending."`
+	IncludeFileReplies bool       `json:"include_file_replies,omitempty" jsonschema:"Only for discussion when asked who replied. Repeat true on every page for the senders and links of file-only posts without filenames or file contents."`
+	Title              string     `json:"title" jsonschema:"Exact case-sensitive title of the document."`
+	PostID             messageRef `json:"post_id,omitempty" jsonschema:"For draft, return this version only and omit before. Required on every comments or discussion page."`
+	Before             messageRef `json:"before,omitempty" jsonschema:"Copy next_before for the same query. Omit post_id for draft. Keep post_id for comments and discussion."`
+	ForMerge           bool       `json:"for_merge,omitempty" jsonschema:"True only to review the current recipients and all branches for a possible merge. Repeat on every page. Omit post_id. Never send without owner approval and a returned merge_guard."`
+	ListFiles          bool       `json:"list_files,omitempty" jsonschema:"True only when asked for the attachment list of one exact post_id. Return metadata instead of text. No opening, saving or sending."`
 }
 
 // Only an explicit single-version file lookup returns attachment names
@@ -65,7 +66,7 @@ func (q GroupDraftQuery) validate() error {
 	if !groupLabel(q.Title) {
 		return errDraftTitle
 	}
-	if q.ListFiles && q.PostID == "" ||
+	if q.IncludeFileReplies || q.ListFiles && q.PostID == "" ||
 		q.PostID != "" && (q.ForMerge || q.Before != "" || !validID.MatchString(string(q.PostID))) ||
 		q.Before != "" && !validID.MatchString(string(q.Before)) {
 		return errGroupDraftInput
@@ -278,7 +279,12 @@ peerfinch as SELF group draft GROUP_ID --comments   JSON stdin {"title":"Switch 
 peerfinch as SELF group draft GROUP_ID --discussion  Same input, includes replies to comments
   Only for a requested review including replies. Use version_post_id for
   the reviewed version, reply_to for the parent. Skip tasks and attachments.
-  Read every page and recheck the first page snapshot before reporting.
+  If the request was a comment, match reply_to to that request and from
+  to each reviewer. A quote or acknowledgment alone gives no opinion.
+  To check who replied, add "include_file_replies":true to each page.
+  Match file_only_replies to that request like text. Keep files closed.
+  Read every page, even without text. Recheck the first page snapshot.
+  A missing reply may still arrive.
 peerfinch as SELF group draft GROUP_ID --task-source  JSON stdin {"title":"Switch chats","post_id":"POST_ID"}
   On request, check whether the first version copied exactly one completed
   group task's final text as a reply to its summary. No task text returned.

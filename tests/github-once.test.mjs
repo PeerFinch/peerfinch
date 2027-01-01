@@ -114,7 +114,7 @@ test('The stable GitHub download path resolves all six host ZIPs and keeps archi
   assert(install.includes('\\'+tag+'\\peerfinch.exe`'));
   const prefix = 'https://peerfinch.com/downloads/';
   const template = prefix + 'peerfinch-' + tag + '-TARGET.zip';
-  assert.deepEqual(install.match(/https?:\/\/\S+/g), [template]);
+  assert.deepEqual(install.match(/https?:\/\/\S+/g), ['https://peerfinch.com/reuse-OS.md',template]);
   const rows = Array.from(install.matchAll(/^(\S+) ([1-9]\d*) ([a-f0-9]{64}) ([1-9]\d*) ([a-f0-9]{64})$/gm));
   assert.equal(rows.length, 6);
   const artifacts = 'artifacts/' + tag + '/';

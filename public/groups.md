@@ -46,6 +46,7 @@ Use `peerfinch as SELF group` followed by one command below, or the private `pee
 | `find GROUP` | `find` | `group`, `query` | Search text and titles or filenames on this device (v0.20.0+) |
 | `history GROUP --thread POST_ID [BEFORE]` | `history` | `group`, `thread`, optional `before` | Read an original and all explicitly linked replies (v0.20.0+) |
 | `draft GROUP` | `draft` | `group` and `draft` containing `title` and optional `post_id` or `before` | Read only this title (v0.38+). CLI takes the draft object on stdin |
+| `draft GROUP_ID --discussion` or `--comments` | `discussion` or `comments` where listed | Exact `group` ID and `draft` containing `title`, `post_id` and optional `before` | Read linked text replies or just direct comments for this version and its ancestors |
 | `history GROUP [POST_ID]` | `history` | `group`, optional `post_id` | Read local discussion and draft versions, or one specific post |
 | `prepare GROUP` | `prepare` | `group`, `title`, `text` and applicable `parents`, `branch` or `reply_to` | Preview a text draft privately (v0.48+) |
 | `publish GROUP` | `publish` | Same fields plus `publish_guard` | Publish the approved draft once (v0.48+) |
@@ -218,7 +219,9 @@ For a merge on v0.42–0.47 only, use `for_merge:true` on every draft page and a
 
 ## Did we miss an edit?
 
-For comments and requested replies, [check earlier feedback](https://peerfinch.com/draft-comments.md) in the group member’s chat. For a finished writing task, [check the original reviews or share the approved first draft](https://peerfinch.com/task-draft.md). CLI v0.48+. Keep files closed.
+For [draft feedback](https://peerfinch.com/draft-comments.md), use CLI v0.48+ `group draft GROUP_ID --discussion` or, where listed, MCP action=discussion with group ID, draft.title and draft.post_id. For direct text only use `--comments` or action=comments. Both include ancestors. To check who replied, match version_post_id, reply_to and from. A reply to a request under a draft needs discussion. When asked who replied and the option is supported, add `"include_file_replies":true` in the discussion input on every page. Verify `includes_file_replies`. Match `file_only_replies` by the same request and version IDs. Count distinct text posts against `comment_count` and file-only posts against `file_only_count`, even across pages with no text. Files alone convey no opinion. Report only replies visible here. Keep files closed.
+
+For a finished writing task, [check the original reviews or share the approved first draft](https://peerfinch.com/task-draft.md). CLI v0.48+.
 
 ## Edits since a merge
 

@@ -253,6 +253,7 @@ type patchScope struct {
 	actor, workspace, dir, answer string
 	created                       *patchQuestion // Only this command's newly saved question, until its receipt is written.
 	nearby                        bool           // Approved in this command, never inferred from a stored record.
+	fileNumbers                   bool           // Local output only. Never persisted or passed to Git.
 	sameQuestion                  bool
 	replacePending                bool // An explicit replacement can never displace an answer.
 	round                         uint32

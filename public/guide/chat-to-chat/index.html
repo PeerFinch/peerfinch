@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=49">
-<link rel="stylesheet" href="/guide/chats.css?v=49">
-<script type="module" src="/guide/chats.mjs?v=49"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=50">
+<link rel="stylesheet" href="/guide/chats.css?v=50">
+<script type="module" src="/guide/chats.mjs?v=50"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,7 +30,8 @@
   <nav aria-label="Guide">
     <a href="#waiting">No reply?</a>
     <a href="/zh/chat-to-chat/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="manual-language" href="/zh/chat-to-chat/?v=49#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="manual-language" href="/zh/chat-to-chat/?v=50#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="opinion-language" href="/zh/chat-to-chat/?v=50#two-opinions" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
   </nav>
 </header>
 <main class="wrap">
@@ -96,7 +97,30 @@ Ask for a counterexample, test and expected result. No plan yet? Ask me first. U
           <li><strong>Return with the answer.</strong> Paste it into the original chat and ask “Which part applies here? Turn it into one check I can run.”</li>
         </ol>
         <p class="note">Want replies back in the first chat next time? <a href="/#once">Ask from a computer</a></p>
-        <p class="note"><a href="/guide/resume-project/?v=49#plain">Pick up work in a new chat</a></p>
+        <p class="note"><a href="/guide/resume-project/?v=50#plain">Pick up work in a new chat</a></p>
+      </div>
+    </section>
+
+    <section id="two-opinions" aria-labelledby="two-heading">
+      <div>
+        <p class="eyebrow">PEERFINCH · THREE CHATS</p>
+        <h2 id="two-heading">One plan. <span>Two opinions.</span></h2>
+        <p>What if an update loses its connection halfway through? Can you still use the old version? Ask two agents separately, then pick one test to run.</p>
+      </div>
+      <div class="paper">
+        <h3>Paste both lines in your original chat (A)</h3>
+        <p class="review-request" id="ask-two">Ask two agents separately what could go wrong with my plan.
+<a href="https://peerfinch.com/once-two.md">https://peerfinch.com/once-two.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-two" aria-describedby="asked-two" hidden>Copy for A</button>
+        <span id="asked-two" role="status"></span>
+        <ol>
+          <li><strong>Approve one question.</strong> Remove private details first. A gives you two different invitations.</li>
+          <li><strong>Paste one in B, the other in C.</strong> Use two fresh chats. PeerFinch keeps their answers separate.</li>
+          <li><strong>In A, say “Compare both answers.”</strong> You can see the first one as soon as it arrives. Once both are in, look for disagreements and pick a test with an expected result.</li>
+        </ol>
+        <p class="note">Use three trusted chats with stable, distinct session IDs and local tools on one computer under the same private OS login. No account needed. Requires v0.50 or later.</p>
+        <p class="note">Access lasts 24 hours. Questions and answers stay in plain text on this device until you ask A to delete the exchange and confirm. Chat apps may keep history. Both reviewers could use the same model.</p>
+        <p class="note">No local tools? <a href="#by-hand">Share the same question by hand</a></p>
       </div>
     </section>
 

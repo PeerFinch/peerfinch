@@ -51,6 +51,7 @@ type patchResult struct {
 	Text           string               `json:"text,omitempty"`
 	Verdict        string               `json:"verdict,omitempty"`
 	Changes        []stagedChange       `json:"changes,omitempty"`
+	CitedFile      *patchCitedFile      `json:"cited_file,omitempty"`
 	Nearby         bool                 `json:"nearby,omitempty"`
 	Files          []patchFileState     `json:"files,omitempty"`
 	Round          uint32               `json:"round,omitempty"`
@@ -139,6 +140,14 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		return errPatchInput
 	}
 	op := args[0]
+	// This optional local view is always the final flag before approval.
+	fileNumbers := len(args) >= 3 && args[len(args)-2] == "--file-numbers"
+	if fileNumbers {
+		if op != "read" && op != "result" {
+			return errPatchInput
+		}
+		args = append(slices.Clone(args[:len(args)-2]), "--approved")
+	}
 	var wait time.Duration
 	var nearby, sharePaths, sameQuestion, replacePending bool
 	var invitationLang string
@@ -200,7 +209,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		return errPatchInput
 	}
 	if op == "compare" {
-		// Only comparison results echo the approved names to the asker.
+		// Comparisons echo every name. A numbered result filters its single citation separately.
 		for _, name := range input.Files {
 			if patchPrivateText.MatchString(name) || stagedObjectText.MatchString(name) {
 				return errPatchCompareName
@@ -219,7 +228,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	}
 	scope := patchScope{
 		actor: actor, workspace: workspace, nearby: nearby,
-		sameQuestion: sameQuestion, replacePending: replacePending,
+		sameQuestion: sameQuestion, replacePending: replacePending, fileNumbers: fileNumbers,
 	}
 	if op == "status" || op == "next" {
 		status, err := scope.status(ctx, input, wait)

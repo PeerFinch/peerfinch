@@ -27,9 +27,9 @@ type GroupInput struct {
 	PublishGuard messageRef       `json:"publish_guard,omitempty" jsonschema:"Publish only. Prepare the final text first. Use its exact publish_guard after the owner approves the group, recipients, versions and full text. Never retry with send."`
 	Branch       bool             `json:"branch,omitempty" jsonschema:"Prepare or publish only. Set true only for an explicitly requested branch from an older draft or one of several versions. Otherwise omit."`
 	Task         *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
-	Action       string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, prepare, publish, send or task."`
+	Action       string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, comments, discussion, prepare, publish, send or task."`
 	Group        string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
-	Draft        *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft only. Supply the exact title. Read every page of current versions or one earlier version by post_id."`
+	Draft        *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft, supply the exact title to read current versions or add post_id for one version. For comments and discussion, pass title, post_id and optional before. Only discussion accepts include_file_replies. Use the exact group ID."`
 	Query        *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
 	Name         string           `json:"name,omitempty" jsonschema:"For create and rename."`
 	Members      []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
@@ -330,7 +330,11 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 	if err := in.validateMerge(); err != nil {
 		return nil, err
 	}
-	if (in.Action == "draft") != (in.Draft != nil) || (in.Action == "find") != (in.Query != nil) || (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
+	feedback := draftFeedbackAction(in.Action)
+	if feedback && !validID.MatchString(in.Group) {
+		return nil, errDraftCommentsInput
+	}
+	if (in.Action == "draft" || feedback) != (in.Draft != nil) || (in.Action == "find") != (in.Query != nil) || (in.Action == "task") != (in.Task != nil) || (in.Action == "create" || in.Action == "list") != (in.Group == "") ||
 		(in.Action == "create" || in.Action == "rename") != (in.Name != "") ||
 		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
 		in.Thread != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(string(in.Thread))) ||
@@ -372,13 +376,16 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			return p.localTask(ctx, in.Group, *in.Task)
 		}
 	}
-	if in.Action == "show" || in.Action == "history" || in.Action == "find" || in.Action == "draft" {
+	if in.Action == "show" || in.Action == "history" || in.Action == "find" || in.Draft != nil {
 		g, err := p.findGroup(in.Group)
 		if err != nil {
 			return nil, err
 		}
 		if in.Action == "show" {
 			return p.groupInfo(g), nil
+		}
+		if feedback {
+			return p.draftFeedback(ctx, g, *in.Draft, in.Action == "discussion")
 		}
 		if in.Draft != nil {
 			return p.groupDraft(ctx, g, *in.Draft)
