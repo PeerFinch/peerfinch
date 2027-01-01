@@ -334,7 +334,10 @@ func TestProjectReviewerFreshCheckout(t *testing.T) {
 	storedReviewer(t, s, r)
 	here, err := os.Getwd()
 	must(t, err)
-	t.Chdir(filepath.Dir(here))
+	// reviewerFixture already registered cleanup for the previous directory.
+	// A second t.Chdir here would keep the outgoing directory open until
+	// cleanup, preventing this rename on Windows.
+	must(t, os.Chdir(filepath.Dir(here)))
 	must(t, os.Rename(here, here+"-moved"))
 	must(t, os.Mkdir(here, 0700))
 	t.Chdir(here)
