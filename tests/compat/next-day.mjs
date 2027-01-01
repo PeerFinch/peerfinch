@@ -181,6 +181,11 @@ try{
   assert(choices.length===2&&!JSON.stringify(choices).includes(file),'Folder lookup must show only previews');
   const staged=choices.find(c=>c.has_patch_snapshot),plain=choices.find(c=>!c.has_patch_snapshot);
   assert(staged.code===saved&&staged.goal===brief.goal&&plain.code===working.code);
+  const byPatch=[...here,'--patch'];
+  run(offline,byPatch,{files},unapproved);
+  same(run(offline,byPatch,{files}).choices,[staged],'Wrong staged note for this file');
+  same(run(offline,[...here,'--files'],{files}).choices,[plain],'Working search crossed into staged notes');
+  for(const paths of [[helper],['pack.js'],[file,helper]])assert(run(offline,byPatch,{files:paths}).state==='empty');
   const opened=run(offline,['handoff','open',staged.code]);
   assert(opened.state==='open'&&opened.has_patch_snapshot===true&&!opened.has_review_link);
   same(opened.note,brief,'Lost the approved scenario or mixed working versions into the note');
@@ -196,11 +201,22 @@ try{
   const checkWorking=()=>assert(run(C,['handoff','check',plain.code],{files}).version_state==='unchanged');
   checkWorking();
   compare(C,staged.code,selection,'same_staged_changes');
+  const disk=[...check(staged.code),'--working'];
+  run(C,disk,{files},unapproved);
+  run(C,disk,{files:[helper]},refused);
+  run({...C,cwd:other},disk,{files},refused);
+  const localDiff=run(C,disk,{files});
+  assert(localDiff.state==='same_staged_changes'&&localDiff.working_state==='different_files');
+  same(localDiff.working_files,[{path:file,state:'different_bytes'}],'A saved fix never reached staging');
+  assert(!/([0-9a-f]{64}|"text"|"note"|库存)/i.test(JSON.stringify(localDiff)));
   same(index(),before,'Resuming a project changed the index');
   git(cwd,'add','--',file);
   assert(!acceptsSix(git(cwd,'show',':'+file)));
   checkWorking();
   compare(C,staged.code,selection,'changed');
+  const invalid=run(C,disk,{files});
+  assert(invalid.state==='changed'&&!('working_state' in invalid)&&!('working_files' in invalid));
+  console.log('PASS New chat identified the unstaged fix by path. After staging, no stale comparison.');
   console.log('PASS A new chat found both notes. Staging the fix changed only the staged comparison.');
 
   // Script a new, separately approved review using the recovered scenario.
@@ -231,6 +247,15 @@ try{
   writeFileSync(join(cwd,helper),'// UNSELECTED_CONTENT\nexport const hasStock = () => false;\n');
   git(cwd,'add','--',helper);
   compare(C,uncertain,[...examples,file],'same_staged_changes');
+  const byExample=run(offline,byPatch,{files:examples.slice(0,2)});
+  assert(byExample.choices.length===1&&byExample.choices[0].code===uncertain);
+  assert(!JSON.stringify(byExample).includes(file));
+  const fullCheck=[...check(uncertain),'--working'];
+  run(C,fullCheck,{files:examples},refused);
+  const current=run(C,fullCheck,{files:[...examples,file]});
+  assert(current.state==='same_staged_changes'&&current.working_state==='same_files');
+  same(current.working_files,[...examples,file].sort().map(path=>({path,state:'same_bytes'})),
+    'A different path influenced the comparison');
   run(C,check(uncertain),{files:[file,...examples,helper]},refused);
   run(C,check(uncertain),{files:[file]},refused);
   same(readdirSync(config).sort(),['handoffs-v1','patches-v1'],'Unexpected account or agent data');

@@ -69,6 +69,14 @@ test('Both discovery paths index the bundled guides and short topics match their
   }
 });
 
+test('The skill explains how to keep the same reviewer even if a separate guide is missing or stale', () => {
+  const beforeRoutes = asText(skill.split('### Return to the right chat')[0]);
+  assert.match(beforeRoutes, /once.*ask-twice.*matching the reviewer later.*v0\.51\+ in both chats from the first question/);
+  assert.match(beforeRoutes, /verified PeerFinch CLI by absolute path[\s\S]*verified ZIP or a plugin.*files downloaded separately.*skip local references/);
+  assert.match(beforeRoutes, /peerfinch guide TOPIC.*offline.*peerfinch guide same-chat.*official URL.*Stop on conflict/);
+  assert(skillTopic('same-chat').includes('v0.51+ from first ask'));
+});
+
 test('A text-only reader can find setup, then distinguish the first question from setup', () => {
   const url = 'https://peerfinch.com/connect.md';
   const setup = first2KiB(asText(skill)).split('## One question')[0];
@@ -1526,5 +1534,36 @@ test('Ask the original reviewer again through one private answered receipt', () 
         'v0.51+ from first ask', 'Setup only?', 'Nothing sent.', 'ready --from-once --approved', 'result_code',
         'stdin only', 'identical self, peer and pair', 'No follow_up_to', 'Never resend']) assert(view.includes(term), term)
     assert.doesNotMatch(view,/join --online|alerts on|contact add|ask @|send @|--for @/)
+  }
+})
+
+test('An owner can keep a local reviewer without delegating any permissions', () => {
+  const doc = publicGuide('reviewer')
+  assert.equal(skillTopic('reviewer'), doc)
+  const link = 'https://peerfinch.com/reviewer.md'
+  for (const name of ['README.md','README.zh-CN.md','public/llms.txt','public/sitemap.xml','public/same-chat.md','public/patch.md','public/patch-tomorrow.md'])
+    assert(readFileSync(name,'utf8').includes(link), name)
+  for (const view of [doc, asText(doc), doc.replaceAll('\n','\r\n')]) {
+    assert.equal(first2KiB(view), view)
+    for (const term of ['v0.52+', 'same-chat.md','ready --for @B','Never guess','Other connected chats',
+      'reviewer save --approved','reviewer show --approved','reviewer forget --approved',
+      'identical self, peer and pair', 'No substitution','No answer or permission saved',
+      'B can be offline','get separate approval in both chats',
+      'P ready --from-patch --receipt-only --approved','P ready --from-patch --approved',
+      'matched_by=staged_receipt','matched_by=project_choice','A saved note cannot identify',
+      'exact round if 2+','Within 24h']) assert(view.includes(term), term)
+    assert.doesNotMatch(view, /join --online|contact add|alerts on|send @|ask @|PFR-/)
+  }
+})
+
+test('Looking up a staged note does not authorize reading a working copy', () => {
+  const doc = publicGuide('patch-tomorrow')
+  assert.equal(skillTopic('patch-tomorrow'), doc)
+  for (const view of [doc, asText(doc), doc.replaceAll('\n','\r\n')]) {
+    assert.equal(first2KiB(view), view)
+    for (const item of ['here --patch --approved','No Git or file reads','Never broaden silently',
+      'handoff check CODE --patch --approved','all patch_files','get separate permission',
+      'handoff check CODE --patch --working --approved','Only same_staged_changes matches',
+      'Only then show working_files','Unsaved edits and tests unchecked']) assert(view.includes(item),item)
   }
 })

@@ -110,6 +110,8 @@ type handoffComparison struct {
 type handoffResult struct {
 	HasPatchSnapshot  bool                     `json:"has_patch_snapshot,omitempty"`
 	PatchFiles        []string                 `json:"patch_files,omitempty"`
+	WorkingState      string                   `json:"working_state,omitempty"`
+	WorkingFiles      []patchFileState         `json:"working_files,omitempty"`
 	FileCount         int                      `json:"file_count,omitempty"`
 	HasReplyLink      bool                     `json:"has_reply_link,omitempty"`
 	HasReviewLink     bool                     `json:"has_review_link,omitempty"`
@@ -322,7 +324,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 		return errHandoffInput
 	}
 	op := args[0]
-	var here, withFiles, filterFiles, moved, pin, withPatch bool
+	var here, withFiles, filterFiles, moved, pin, withPatch, withWorking bool
 	var linkMode string
 	switch op {
 	case "save":
@@ -344,7 +346,8 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 			return errHandoffInput
 		}
 	case "here":
-		filterFiles = len(args) == 3 && args[1] == "--files"
+		withPatch = len(args) == 3 && args[1] == "--patch"
+		filterFiles = withPatch || len(args) == 3 && args[1] == "--files"
 		if len(args) != 2 && !filterFiles {
 			return errHandoffInput
 		}
@@ -356,7 +359,8 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 		}
 	case "open", "check", "forget":
 		moved = op == "open" && len(args) == 4 && args[2] == "--moved"
-		withPatch = op == "check" && len(args) == 4 && args[2] == "--patch"
+		withWorking = op == "check" && len(args) == 5 && args[2] == "--patch" && args[3] == "--working"
+		withPatch = withWorking || op == "check" && len(args) == 4 && args[2] == "--patch"
 		pin = op == "check" && len(args) == 4 && args[2] == "--pin"
 		if op == "open" && len(args) == 4 && handoffLinkMode(args[2]) {
 			linkMode = args[2]
@@ -445,6 +449,10 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 				request.Revision < 1 || !validHandoffPaths(request.Files) {
 				return errHandoffRevision
 			}
+		} else if filterFiles && withPatch {
+			if len(fields) != 1 || !fields.only("files") || !validStagedFiles(request.Files) {
+				return errors.New("for handoff here --patch, supply files with 1–4 distinct, visible, nonsensitive relative paths on stdin")
+			}
 		} else if len(fields) != 1 || !fields.only("files") || !validHandoffPaths(request.Files) {
 			if filterFiles {
 				return errors.New("for handoff here --files, supply files with 1–4 distinct, visible relative paths on stdin")
@@ -462,9 +470,10 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 		}
 		workspace = marker
 	}
+	search := handoffSearch{files: request.Files, patch: withPatch}
 	dir, err := handoffDir(op == "save")
 	if op == "here" && errors.Is(err, errHandoffUnavailable) {
-		return json.NewEncoder(out).Encode(emptyHandoffs(request.Files))
+		return json.NewEncoder(out).Encode(search.empty())
 	}
 	if err != nil {
 		return err
@@ -472,8 +481,17 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	if op == "here" {
 		// No need to create a lock file in an otherwise unused store.
 		if _, err := os.Lstat(handoffIndexPath(dir, workspace)); os.IsNotExist(err) {
-			return json.NewEncoder(out).Encode(emptyHandoffs(request.Files))
+			return json.NewEncoder(out).Encode(search.empty())
 		}
+	}
+	// The working comparison rechecks the note under its own short locks.
+	// Leave forget available while it reads Git and the selected files.
+	if withWorking {
+		result, err := checkHandoffPatchWorking(ctx, dir, args[1], request.Files, time.Now().UnixMilli())
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(result)
 	}
 	// Only this directory's writers and readers share the lock. Never take
 	// an account lock or hold the lock while waiting for the caller's stdin.
@@ -494,7 +512,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	} else if op == "report" {
 		result, err = appendHandoffReport(dir, args[1], update, now)
 	} else if op == "here" {
-		result, err = listHandoffs(dir, workspace, now, request.Files...)
+		result, err = search.list(dir, workspace, now)
 	} else {
 		result, err = useHandoff(dir, op, args[1], &request.handoffFileCheck, moved, pin, now)
 		if err == nil && op == "open" && result.State == "open" && !moved {

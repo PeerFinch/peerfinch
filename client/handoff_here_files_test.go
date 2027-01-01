@@ -18,14 +18,22 @@ import (
 // Compare the actual wire format so new fields cannot escape via decoding.
 func expectHereFiles(t *testing.T, paths []string, want ...handoffChoice) {
 	t.Helper()
+	expectHandoffPaths(t, "--files", paths, want...)
+}
+
+func expectHandoffPaths(t *testing.T, flag string, paths []string, want ...handoffChoice) {
+	t.Helper()
 	var out bytes.Buffer
 	input := strings.NewReader(noteFilesInput(false, paths...))
-	must(t, handoffCommand(t.Context(), []string{"here", "--files", "--approved"}, input, &out))
+	must(t, handoffCommand(t.Context(), []string{"here", flag, "--approved"}, input, &out))
 	var got handoffResult
 	fields := strictInputFields(out.Bytes(), 1<<20, &got)
 	if fields == nil || !fields.only("state", "choices", "source_notice") ||
 		!strings.Contains(got.Notice, "every requested") || !strings.Contains(got.Notice, "versions") {
 		t.Fatal("missing file search scope or unexpected output")
+	}
+	if flag == "--patch" && (!strings.Contains(got.Notice, "staged") || bytes.Contains(out.Bytes(), []byte("NO_EXPORT"))) {
+		t.Fatal("unexpected disclosure or missing staged search scope")
 	}
 	if len(want) == 0 {
 		if got.State != "empty" || fields["choices"] != nil {
@@ -150,4 +158,86 @@ func TestHandoffHereFilesExcludesPatch(t *testing.T) {
 		t.Fatal("missing staged handoff in the default list")
 	}
 	expectHereFiles(t, in.Files)
+}
+
+func TestHandoffHerePatch(t *testing.T) {
+	in, payload := verifiedDayRequest(t, patchNeighbor)
+	save := func() string {
+		h, err := runHandoff(t, payload, "save", "--here", "--patch", "--approved")
+		must(t, err)
+		if !h.HasPatchSnapshot || h.FileCount != 2 {
+			t.Fatal("need two staged files")
+		}
+		return h.Code
+	}
+	a := save()
+	note, err := runHandoff(t, noteFilesInput(true, in.Files...), "save", "--here", "--files", "--approved")
+	must(t, err)
+	b := save()
+	items, err := runHandoff(t, "", "here", "--approved")
+	must(t, err)
+	if len(items.Choices) != 3 || items.Choices[0].Code != b || items.Choices[1].Code != note.Code || items.Choices[2].Code != a {
+		t.Fatal("three separate local notes expected")
+	}
+	t.Setenv("CODEX_THREAD_ID", "")
+	t.Setenv("PATH", t.TempDir())
+	first, second := items.Choices[0], items.Choices[2]
+	must(t, os.Remove(patchDoc))
+	for _, names := range [][]string{{patchDoc}, {patchNeighbor}, {patchNeighbor, patchDoc}, in.Files} {
+		expectHandoffPaths(t, "--patch", names, first, second)
+		expectHereFiles(t, names, items.Choices[1])
+	}
+	for _, names := range [][]string{{filepath.Base(patchDoc)}, {strings.ToLower(patchDoc)}, {patchDoc, "other"}, {patchNeighbor, "other"}} {
+		expectHandoffPaths(t, "--patch", names)
+	}
+	if _, err := runHandoff(t, noteFilesInput(false, patchDoc), "check", a, "--patch", "--working", "--approved"); err == nil {
+		t.Fatal("finding by a subset cannot authorize a partial comparison")
+	}
+	_, err = runHandoff(t, "", "forget", b, "--approved")
+	must(t, err)
+	expectHandoffPaths(t, "--patch", in.Files, second)
+	dir, err := handoffDir(false)
+	must(t, err)
+	must(t, os.WriteFile(handoffReplyPath(dir, a), []byte("{}"), 0600))
+	expectHandoffPaths(t, "--patch", in.Files)
+}
+
+func TestHandoffHerePatchScope(t *testing.T) {
+	in, payload := verifiedDayRequest(t)
+	code := saveForNextChat(t, payload)
+	dir, err := handoffDir(false)
+	must(t, err)
+	record, err := readHandoff(dir, code, time.Now().UnixMilli())
+	must(t, err)
+	q := handoffSearch{files: in.Files, patch: true}
+	expired, err := q.list(dir, record.Workspace, record.Expires)
+	must(t, err)
+	if expired.State != "empty" {
+		t.Fatal("expired review discoverable")
+	}
+	t.Chdir(t.TempDir())
+	expectHandoffPaths(t, "--patch", in.Files)
+}
+
+func TestHandoffHerePatchInput(t *testing.T) {
+	useHome(t)
+	t.Chdir(t.TempDir())
+	expectHandoffPaths(t, "--patch", []string{"src/order.go"})
+	valid := noteFilesInput(false, patchDoc)
+	for _, args := range [][]string{
+		{"here", "--patch"}, {"here", "--patch", "--patch", "--approved"}, {"here", "--approved", "--patch"},
+		{"here", "--patch", "--files", "--approved"}, {"here", "--patch", "--working", "--approved"},
+	} {
+		if _, err := runHandoff(t, valid, args...); err == nil {
+			t.Fatal("mixed flags or absent consent")
+		}
+	}
+	for _, bad := range []string{"", "{}", `{"files":[]}`, `{"files":["x"],"files":["x"]}`, `{"files":["x"],"revision":1}`,
+		valid + valid, noteFilesInput(false, "a", "b", "c", "d", "e"), noteFilesInput(false, ".secret"),
+		noteFilesInput(false, "keys/app.pem"), noteFilesInput(false, "credentials.json"),
+		noteFilesInput(false, "x", "X"), noteFilesInput(false, "../NO_EXPORT")} {
+		if _, err := runHandoff(t, bad, "here", "--patch", "--approved"); err == nil {
+			t.Fatal("accepted invalid or sensitive input")
+		}
+	}
 }

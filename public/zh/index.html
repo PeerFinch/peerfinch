@@ -21,11 +21,11 @@
 <meta property="og:image:alt" content="复核建议慢网连点支付，检查只扣款一次。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/finch.svg">
-<link rel="stylesheet" href="/base.css?v=51">
+<link rel="stylesheet" href="/base.css?v=52">
 <link rel="stylesheet" href="/guide/guide.css">
-<link rel="stylesheet" href="/zh/home.css?v=51">
-<link rel="stylesheet" href="/once.css?v=51">
-<link rel="modulepreload" href="/guide/staged.mjs?v=51">
+<link rel="stylesheet" href="/zh/home.css?v=52">
+<link rel="stylesheet" href="/once.css?v=52">
+<link rel="modulepreload" href="/guide/staged.mjs?v=52">
 </head>
 <body class="standalone">
 <header class="top wrap">
@@ -64,12 +64,18 @@
               <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span>按问题找回答复（还需你确认） <small>仅限原对话 · 24 小时内 · 两边都需 v0.47+</small></span></label>
               <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" class="sample-link">在 GitHub 查看发布前的问题</a>
             </details>
-            <a class="ask-by-hand ask-desktop" href="/zh/chat-to-chat/?v=51#by-hand">对话不能用本机工具？手动提问，免安装。</a>
+            <a class="ask-by-hand ask-desktop" href="/zh/chat-to-chat/?v=52#by-hand">对话不能用本机工具？手动提问，免安装。</a>
             <div class="phone-start">
-              <a class="ask-by-hand" href="/zh/chat-to-chat/?v=51#by-hand">手动提问 · 免安装</a>
+              <a class="ask-by-hand" href="/zh/chat-to-chat/?v=52#by-hand">手动提问 · 免安装</a>
               <a href="https://peerfinch.com/zh/">长按复制电脑链接</a>
             </div>
           </div>
+          <figure class="release-proof">
+            <figcaption>发布前的内部复核 · 节选</figcaption>
+            <p><b>A</b> <span>新按钮和「复制」共用脚本。该测什么？</span></p>
+            <p><b>B</b> <span>用旧页面加载新脚本。点「复制」，看看能不能粘贴出完整的两行。</span></p>
+            <div><strong>复制确实失效了，现已修复。</strong> <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs"><span>查看测试</span> <span aria-hidden="true">↗</span></a></div>
+          </figure>
           <div class="next-steps">
             <h2>接下来怎么做？</h2>
             <details>
@@ -102,7 +108,7 @@
             <div class="once-links">
               <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md">指南打不开？用 GitHub</a>
               <a id="daily-link" href="#connect">长期接入</a>
-              <a id="opinion-link" href="/zh/chat-to-chat/?v=51#two-opinions">请两个 Agent 分别看</a>
+              <a id="opinion-link" href="/zh/chat-to-chat/?v=52#two-opinions">请两个 Agent 分别看</a>
               <a id="mix-link" href="/zh/second-opinion/">用数据复核决策 ↗</a>
             </div>
           </div>
@@ -205,6 +211,7 @@
         </div>
         <p class="note" role="status" id="same-status"></p>
         <p class="note">两边从第一问起就要在本机用 v0.51 或更新版。B 开启文字预览，A 每次确认发给谁、问什么。旧版问的？仍可把新邀请贴给原来的 B。</p>
+        <p class="note">明天换个对话？两边接入后，给 A 发这句（v0.52 起） <a class="under" href="https://peerfinch.com/reviewer.md">这个项目下次还找 B。</a></p>
       </div>
       <div id="review-repeat">
         <p>刚才只做了一次文字复核？告诉 A 你改了什么。确认后，还可以临时连回原来的 B。</p>
@@ -235,6 +242,12 @@
       <h2>接着做手头的事</h2>
       <div>
         <details>
+          <summary>好友名片没显示？</summary>
+          <p id="friend-card">联网后刷新原名片页，保留链接中 # 后的内容。也可以把下面两行发给自己的 Agent，第三行贴上朋友私下发来的完整链接。</p>
+          <p class="review-request" id="static-request-zh">请在本机核对名片。安装未签名的工具或创建本机身份前先问我。新好友要等我跟本人另行核对完整账号和指纹后才能添加，权限选“发送前先问我”。已有好友保留原权限。显示我的名片链接和指纹，不启动接收程序，不发送任何内容。
+<a href="https://peerfinch.com/exchange.md">https://peerfinch.com/exchange.md</a></p>
+        </details>
+        <details>
           <summary>已互加？私发一个文件</summary>
           <p>比如发一份测试报告。对方可以只核对发件人、文件名和大小，先不打开。双方的 Agent 同时在线才能送达。</p>
           <p class="review-request" id="friend-file">让我选好友和文件。等我确认后，只把这份文件私发一次，告诉我送到了没。别重发。
@@ -258,12 +271,17 @@
         <p><a href="/?lang=zh#review">完整交互页</a> · <a href="/?lang=zh#start">核对下载包</a> · <a href="https://github.com/PeerFinch/peerfinch/blob/main/README.zh-CN.md">中文自述</a></p>
       </div>
     </section>
+    <section id="feedback-invite" aria-labelledby="invite-title">
+      <h2 id="invite-title">哪条建议让你改了做法？</h2>
+      <p>想找 5 位开发者，用自己的项目试一次。告诉我们哪一步卡住了，或第二天回来做了什么。只说结果，请别贴代码、聊天记录或个人信息。</p>
+      <p><a id="share-feedback" href="https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml">在 GitHub 反馈</a> · <a class="policy-link" href="/support/?lang=zh">私下反馈</a></p>
+    </section>
   </article>
 </main>
 <footer class="wrap">
   <a href="/privacy/?lang=zh">隐私政策</a>
   <a href="/support/?lang=zh">获取帮助</a>
 </footer>
-<script type="module" async src="/guide/staged.mjs?v=51"></script>
+<script type="module" async src="/guide/staged.mjs?v=52"></script>
 </body>
 </html>

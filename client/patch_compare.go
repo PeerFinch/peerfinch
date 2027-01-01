@@ -43,6 +43,13 @@ func (s patchScope) compare(ctx context.Context, names []string, review patchRec
 		return patchResult{State: "waiting"}, nil
 	}
 
+	return comparePatchWorking(ctx, s.workspace, names, staged, verify)
+}
+
+// The caller has verified both the selected staged version and its own
+// authority to read working files. Revalidate that same authority between
+// snapshots and before exposing any comparison.
+func comparePatchWorking(ctx context.Context, workspace string, names []string, staged []stagedChange, verify func() error) (patchResult, error) {
 	// Read exactly the approved paths twice around a fresh staged read. Check
 	// identity as well as bytes so even a same-content replacement fails.
 	seen := make(map[string]os.FileInfo)
@@ -53,8 +60,8 @@ func (s patchScope) compare(ctx context.Context, names []string, review patchRec
 		seen[name] = info
 		return openSingleLink(root, name, info)
 	}
-	marker, local, err := selectedSnapshot(names, s.workspace, open)
-	if err != nil || marker != s.workspace {
+	marker, local, err := selectedSnapshot(names, workspace, open)
+	if err != nil || marker != workspace {
 		return patchResult{}, errPatchFile
 	}
 	current, err := patchChanges(ctx, names)
@@ -70,8 +77,8 @@ func (s patchScope) compare(ctx context.Context, names []string, review patchRec
 	if err := verify(); err != nil {
 		return patchResult{}, err
 	}
-	marker, again, err := selectedSnapshot(names, s.workspace, open)
-	if err != nil || marker != s.workspace || !slices.Equal(again, local) {
+	marker, again, err := selectedSnapshot(names, workspace, open)
+	if err != nil || marker != workspace || !slices.Equal(again, local) {
 		return patchResult{}, errPatchFile
 	}
 	if err := verify(); err != nil {

@@ -527,12 +527,13 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 	case "exchange":
 		return exchangeCommand(ctx, nil, args[1:], in, out)
 	case "ready":
-		if len(args) >= 2 && args[1] == "--from-once" {
-			switch {
-			case len(args) == 3 && args[2] == "--approved":
-				return readyFromOnce(ctx, in, out, false)
-			case len(args) == 4 && args[2] == "--receipt-only" && args[3] == "--approved":
-				return readyFromOnce(ctx, in, out, true)
+		if len(args) >= 2 && (args[1] == "--from-once" || args[1] == "--from-patch") {
+			receiptOnly := len(args) == 4 && args[2] == "--receipt-only" && args[3] == "--approved"
+			if receiptOnly || len(args) == 3 && args[2] == "--approved" {
+				if args[1] == "--from-patch" {
+					return readyFromPatch(ctx, in, out, receiptOnly)
+				}
+				return readyFromOnce(ctx, in, out, receiptOnly)
 			}
 		}
 		return readyCommand(ctx, nil, args[1:], out)

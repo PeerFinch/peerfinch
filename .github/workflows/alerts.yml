@@ -16,7 +16,7 @@ jobs:
       matrix:
         host: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       GOTOOLCHAIN: local
       CGO_ENABLED: '0'
@@ -41,7 +41,7 @@ jobs:
         run: go test -v -mod=readonly -count=1 -run '^TestAlert(Saved|Upgrade|Recheck)' .
       - name: Verify answering once and waiting for the matching question
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|AskHere|ReadyQuestion|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|LinkedWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|AskHere|ReadyQuestion|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Verify recovery in the original chat and concurrent review replies
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceCleanup|OnceHere|ForegroundLocal|StagedKind|StagedPreview|StagedNotice|AlertPreviewShortWrite|AlertPreviewDuringCommit|AlertCheck)' .
@@ -72,6 +72,11 @@ jobs:
         run: node tests/compat/handoff-files.mjs
       - name: Recover one saved local review in a third, unbound chat
         run: node tests/compat/project-review.mjs
+      - name: Match an answered staged receipt and verify the project choice
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^Test(ProjectReviewer|ReadyFromPatch|HandoffHere|HandoffPatch)' .
+      - name: Ask a project reviewer again from a new chat with the same name
+        run: node --test tests/compat/project-reviewer.mjs
       - name: Verify local Git selection before opening any patch
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch|Guide)' .

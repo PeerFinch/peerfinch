@@ -57,6 +57,12 @@ async function exercise(page, path, js, mobile) {
   await page.goto(origin + path)
   assert.equal(await page.locator('html').getAttribute('lang'), zh ? 'zh-Hans' : 'en')
   assert.match(await page.locator('h1').innerText(), zh ? /一起干活/ : /work together/)
+  const proof = page.locator('.release-proof')
+  assert(await proof.isVisible())
+  assert.deepEqual(await proof.locator('b').allTextContents(), ['A','B'])
+  assert.match(await proof.innerText(),zh ? /内部复核.*新按钮.*旧页面.*新脚本.*完整的两行.*修复/s : /release review.*new button.*old page.*new script.*both lines.*fixed/s)
+  assert.equal(await proof.locator('a').getAttribute('href'), 'https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs')
+  assert.equal(await page.locator('#once-request .release-proof').count(), 0)
   assert.equal(await page.locator('#twice-option').evaluate(el => el.open), false)
   assert(await prompt.isHidden())
   assert(await options.isVisible())
@@ -75,6 +81,13 @@ async function exercise(page, path, js, mobile) {
   assert.match(await again.innerText(), zh
     ? /只问了一句.*新问题.*新邀请.*私下.*上次.*你选对话.*这次的答复.*原回执/s
     : /single question.*new question.*new invite privately.*original second chat.*choose the chat.*new answer.*original two chats and receipt/s)
+  const choiceLink = again.locator('a[href="https://peerfinch.com/reviewer.md"]')
+  assert(await choiceLink.isVisible())
+  assert.match(await choiceLink.innerText(), zh ? /这个项目下次还找 B/ : /Remember B for this project/)
+  if (staticZh) {
+    assert.equal(await page.locator('#share-feedback').getAttribute('href'),'https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml')
+    assert.equal(await page.locator('#feedback-invite .policy-link').getAttribute('href'),'/support/?lang=zh')
+  }
   const keep = again.locator('#same-request')
   const keepButton = again.locator('#copy-same')
   const pairText = (zh ? '以后还找刚才那位 Agent。' : 'Keep working with this reviewer.') + '\nhttps://peerfinch.com/same-chat.md'
@@ -98,11 +111,15 @@ async function exercise(page, path, js, mobile) {
   await page.evaluate(() => window.scrollTo(0,0))
   for (const [width, height] of mobile ? [[390,844],[360,800],[375,667],[412,915],[320,568]] : [[1440,920],[1024,600],[768,820]]) {
     await page.setViewportSize({ width, height })
+    if ((width === 390 || width === 1440) && js) {
+      const reply = await proof.locator('p').last().boundingBox()
+      assert(reply.y >= 0 && reply.y + reply.height <= height, 'Reviewer reply outside the first screen')
+    }
     await fits()
     assert.equal(await phone.count(), mobile ? 2 : 0)
     const manual = page.locator('.ask-by-hand:visible')
     assert.equal(await manual.count(), 1)
-    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=51#by-hand')
+    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=52#by-hand')
     for (const link of await phone.all()) {
       assert(await link.evaluate(el => {
         const { top, bottom, left, width, height } = el.getBoundingClientRect()
@@ -175,7 +192,7 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.locator('#mix-link').isVisible(), !showQuestion)
     const opinions = page.locator('#opinion-link')
     assert.equal(await opinions.isVisible(), !showQuestion)
-    assert.equal(await opinions.getAttribute('href'), (chinese ? '/zh/' : '/guide/') + 'chat-to-chat/?v=51#two-opinions')
+    assert.equal(await opinions.getAttribute('href'), (chinese ? '/zh/' : '/guide/') + 'chat-to-chat/?v=52#two-opinions')
     assert.match(await opinions.textContent(), chinese ? /两个 Agent.*分别/ : /two agents separately/)
     assert.equal(await page.locator('#once-staged').isVisible(), !showQuestion)
     assert.equal(await page.locator('.ship-check').isVisible(), !showQuestion)
@@ -369,7 +386,7 @@ async function exercise(page, path, js, mobile) {
   // Don't forward the old query string when opening the three-chat guide.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
   await press(page.locator('#opinion-link'))
-  await page.waitForURL(origin + (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=51#two-opinions')
+  await page.waitForURL(origin + (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=52#two-opinions')
   const two = page.locator('#ask-two')
   assert.equal((await two.innerText()).split('\n')[1], 'https://peerfinch.com/once-two.md')
   await fits()
@@ -378,9 +395,9 @@ async function exercise(page, path, js, mobile) {
   // A long press shares the public home URL only. The other link opens the
   // existing manual handoff, even in a chat that cannot follow a guide URL.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
-  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=51'
+  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=52'
   assert.equal(await phone.last().getAttribute('href'), 'https://peerfinch.com/' + (zh ? 'zh/' : ''))
-  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=51#by-hand'
+  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=52#by-hand'
   assert.equal(await phone.first().getAttribute('href'), question)
   assert.match(await phone.first().innerText(), zh ? /免安装/ : /No install/)
   await press(phone.first())

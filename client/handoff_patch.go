@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -120,33 +122,98 @@ func loadHandoffPatch(dir, code string, rec handoffRecord) (handoffPatchSnapshot
 }
 
 func checkHandoffPatch(ctx context.Context, dir, code string, names []string, now int64) (handoffResult, error) {
-	rec, err := readHandoff(dir, code, now)
-	if err != nil || now >= rec.Expires || !rec.Here || !validStagedFiles(names) {
+	return checkHandoffPatchSelection(ctx, dir, code, names, now, false)
+}
+
+func checkHandoffPatchWorking(ctx context.Context, dir, code string, names []string, now int64) (handoffResult, error) {
+	return checkHandoffPatchSelection(ctx, dir, code, names, now, true)
+}
+
+// Use the same lock as save, report and forget. Never create it or
+// wait out a writer with a possibly stale Git or working snapshot.
+func handoffPatchReadLock(dir string) (*os.File, error) {
+	const name = ".members.lock"
+	if current, err := handoffDir(false); err != nil || current != dir {
+		return nil, errHandoffStore
+	}
+	profile := Profile{path: dir}
+	f, err := profile.openProfileLock(name, os.O_RDONLY)
+	if err != nil {
+		return nil, errHandoffStore
+	}
+	info, pathErr := os.Lstat(filepath.Join(dir, name))
+	opened, statErr := f.Stat()
+	if pathErr != nil || statErr != nil || !info.Mode().IsRegular() || !privateAccountDir(info) || !os.SameFile(info, opened) {
+		f.Close()
+		return nil, errHandoffStore
+	}
+	return f, nil
+}
+
+func checkHandoffPatchSelection(ctx context.Context, dir, code string, names []string, now int64, working bool) (handoffResult, error) {
+	if !validStagedFiles(names) {
 		return handoffResult{}, errHandoffPatch
 	}
-	p, ok := loadHandoffPatch(dir, code, rec)
-	if !ok || patchSelection(p.Files) != patchSelection(names) {
-		return handoffResult{}, errHandoffPatch
-	}
-	here := func() bool {
+	selection := patchSelection(names)
+	read := func(at int64) (handoffRecord, handoffPatchSnapshot, error) {
+		// The original staged-only command already holds ownerLock.
+		if working {
+			lock, err := handoffPatchReadLock(dir)
+			if err != nil {
+				return handoffRecord{}, handoffPatchSnapshot{}, err
+			}
+			defer lock.Close()
+		}
+		rec, err := readHandoff(dir, code, at)
+		if err != nil || at >= rec.Expires || !rec.Here {
+			return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
+		}
+		p, ok := loadHandoffPatch(dir, code, rec)
+		if !ok || patchSelection(p.Files) != selection {
+			return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
+		}
 		_, marker, err := handoffFolder()
-		return err == nil && marker == rec.Workspace && ctx.Err() == nil && time.Now().UnixMilli() < rec.Expires
+		if err != nil || marker != rec.Workspace || ctx.Err() != nil || time.Now().UnixMilli() >= rec.Expires {
+			return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
+		}
+		return rec, p, nil
 	}
-	if !here() {
-		return handoffResult{}, errHandoffPatch
+	rec, p, err := read(now)
+	if err != nil {
+		return handoffResult{}, err
+	}
+	// Recheck both records after Git and disk reads. A replacement can be
+	// individually valid but refer to a different note or staged selection.
+	verify := func() error {
+		current, snapshot, err := read(time.Now().UnixMilli())
+		if err != nil || current.Digest != rec.Digest || snapshot.Digest != p.Digest {
+			return errHandoffPatch
+		}
+		return nil
 	}
 	changes, readErr := patchChanges(ctx, names)
-	if !here() || readErr != nil && readErr != errStagedChanged && readErr != errStagedFiles {
+	if verify() != nil || readErr != nil && readErr != errStagedChanged && readErr != errStagedFiles {
 		return handoffResult{}, errHandoffPatch
 	}
-	if current, err := readHandoff(dir, code, time.Now().UnixMilli()); err != nil || current.Digest != rec.Digest {
-		return handoffResult{}, errHandoffPatch
-	}
-	if current, ok := loadHandoffPatch(dir, code, rec); !ok || current.Digest != p.Digest || !here() {
-		return handoffResult{}, errHandoffPatch
-	}
+	changed := handoffResult{State: "changed", Notice: "The selected staged changes no longer match or cannot all be verified. Treat the note as historical. Ask before starting a new review."}
 	if readErr != nil || stagedVersion(changes) != p.Version {
-		return handoffResult{State: "changed", Notice: "The selected staged changes no longer match or cannot all be verified. Treat the note as historical. Ask before starting a new review."}, nil
+		return changed, nil
 	}
-	return handoffResult{State: "same_staged_changes", Notice: "Only these selected staged changes matched. The working files, other paths and tests were not checked. This is not a review verdict."}, nil
+	if !working {
+		return handoffResult{State: "same_staged_changes", Notice: "Only these selected staged changes matched. The working files, other paths and tests were not checked. This is not a review verdict."}, nil
+	}
+	match, err := comparePatchWorking(ctx, rec.Workspace, names, changes, verify)
+	if err != nil {
+		return handoffResult{}, err
+	}
+	if match.State == "changed" {
+		if err := verify(); err != nil {
+			return handoffResult{}, err
+		}
+		return changed, nil
+	}
+	return handoffResult{
+		State: "same_staged_changes", WorkingState: match.State, WorkingFiles: match.Files,
+		Notice: "The selected staged changes match the saved snapshot. The working comparison checks saved bytes or absence only. Unsaved edits, other files and tests were not checked. This is not a review verdict.",
+	}, nil
 }

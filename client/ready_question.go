@@ -328,19 +328,31 @@ func (q onceRequest) reviewerReady(ctx context.Context, receiptOnly bool) (quest
 	if receiptOnly {
 		return empty, record.Created + patchTTL, nil
 	}
+	r, ok := liveReviewPair(ctx, chats.Reader)
+	if !ok {
+		return empty, 0, errReadyFromOnce
+	}
+	return r, record.Created + patchTTL, nil
+}
+
+func liveReviewPair(ctx context.Context, reader string) (questionReadiness, bool) {
+	var empty questionReadiness
+	if !validHash.MatchString(reader) {
+		return empty, false
+	}
 	// Read only the exact alert pointer. Requiring the same live listener
 	// prevents a stale pointer to an agent now active in a different chat.
 	dir, err := accountDirectory(false)
 	if err != nil {
-		return empty, 0, errReadyFromOnce
+		return empty, false
 	}
-	peer, err := readChatOwner(filepath.Join(dir, ".chat-"+chats.Reader+".json"))
+	peer, err := readChatOwner(filepath.Join(dir, ".chat-"+reader+".json"))
 	if err != nil || peer.Name == "" {
-		return empty, 0, errReadyFromOnce
+		return empty, false
 	}
-	r, err := (*Profile)(nil).questionReadyIn(ctx, peer.Name, chats.Reader)
+	r, err := (*Profile)(nil).questionReadyIn(ctx, peer.Name, reader)
 	if err != nil || r.State != "ready" || r.PeerPin != peer.Pin {
-		return empty, 0, errReadyFromOnce
+		return empty, false
 	}
-	return r, record.Created + patchTTL, nil
+	return r, true
 }

@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.51.0"
+const version = "0.52.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -44,6 +44,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch guide staged                       Review approved staged changes with a connected local agent
   peerfinch help review                        Use agent identities for a review with another local chat
   peerfinch help wait                          Wait for one message or an answer to a specific question
+  peerfinch help reviewer                      Keep a verified local reviewer for this folder
   peerfinch help handoff                       Resume a local project and check a late reply in a new chat
   peerfinch help exchange                      Exchange two friend links offline, one verified person at a time
   peerfinch help mcp                           Connect two chats with separate local stdio MCP settings
@@ -62,6 +63,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch ready                                See who is reachable and the next step for this bound chat
     For "my other local agent" require this_chat and local_agent. Verify contacts if local_agent is missing.
   peerfinch as HANDLE ready                      Same check with an already verified handle
+  peerfinch ready --from-patch [--receipt-only] --approved   Match an answered staged review here by result receipt
   peerfinch ready --from-once --receipt-only --approved    Check the original receipt before setup
   peerfinch ready --from-once --approved         Check one answered receipt against the original connected reviewer
     In A only, supply {"result_code":"…"} on stdin. See peerfinch help once.
@@ -380,6 +382,8 @@ func cliHelp(a []string) string {
 			return checkUsage
 		case "group":
 			return groupUsage
+		case "reviewer":
+			return reviewerUsage
 		case "handoff":
 			return handoffUsage
 		case "history":
@@ -410,6 +414,8 @@ func cli(ctx context.Context, a []string) error {
 		return onceCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "patch":
 		return patchCommand(ctx, a[1:], os.Stdin, os.Stdout)
+	case "reviewer":
+		return reviewerCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "handoff":
 		return handoffCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "alerts":

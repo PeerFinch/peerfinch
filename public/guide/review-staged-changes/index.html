@@ -171,13 +171,17 @@
             </div>
             <div>
               <h3>Tomorrow</h3>
-              <p class="prompt" id="ask-patch-resume">Show me the staged review note for this folder first. Ask me before checking whether the selected staged changes still match.
+              <p class="prompt" id="ask-patch-resume">Find the review note in this folder. Ask before checking the staged changes. If they still match, ask to compare the saved working files too.
 <a href="https://peerfinch.com/patch-tomorrow.md">https://peerfinch.com/patch-tomorrow.md</a></p>
               <button type="button" class="btn" data-prompt="ask-patch-resume" aria-describedby="copied-patch-resume" hidden>Copy for a new chat</button>
               <span id="copied-patch-resume" role="status"></span>
             </div>
           </div>
           <p class="note">The note includes the selected filenames and a fingerprint of the staged changes. It leaves out review codes, diffs and the original exchange. Access ends after seven days. The local note stays until you delete it.</p>
+          <p class="note">On v0.52+, give a file path to narrow the search. A difference can mean your fix is still on disk but missing from the commit. This check leaves your files and Git alone.</p>
+          <p class="note"><strong>Want the same reviewer next time?</strong> A note doesn’t identify who answered. Within 24 hours of asking, have the original chat A check its receipt. Both chats must connect before you can save a project choice separately. <a href="https://peerfinch.com/reviewer.md">Remember B for this project.</a></p>
+          <p class="note">In a new connected chat say “Find this project’s reviewer. Send nothing.” This choice may differ from the author of a specific comment.</p>
+          <p class="note"><a href="https://github.com/PeerFinch/peerfinch/discussions/2">What did you change the second time? Share on GitHub</a> · <a href="https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml">Report a blocker</a><br>Outcomes only. Leave out code, chats and personal details.</p>
         </details>
         <details id="patch-repeat">
           <summary>Ask the same reviewer to check a fix</summary>

@@ -11,9 +11,10 @@ import (
 	"time"
 )
 
-func verifiedDayRequest(t *testing.T) (patchInput, string) {
+func verifiedDayRequest(t *testing.T, extra ...string) (patchInput, string) {
 	t.Helper()
 	ask := patchFixture(t)
+	ask.Files = append(ask.Files, extra...)
 	t.Setenv("CODEX_THREAD_ID", testChatID)
 	read, result := askPatch(t, ask)
 	t.Setenv("CODEX_THREAD_ID", "")
@@ -135,7 +136,7 @@ func TestHandoffPatchBindingAndExpiry(t *testing.T) {
 	if _, err = checkHandoffPatch(t.Context(), dir, first, in.Files, record.Expires); !errors.Is(err, errHandoffPatch) {
 		t.Fatal("expired check allowed")
 	}
-	if r, err := listHandoffs(dir, record.Workspace, record.Expires+handoffTTL); err != nil || r.State != "empty" {
+	if r, err := (handoffSearch{}).list(dir, record.Workspace, record.Expires+handoffTTL); err != nil || r.State != "empty" {
 		t.Fatal("expired project note discoverable")
 	}
 	r, err := useHandoff(dir, "forget", first, nil, false, false, record.Expires)

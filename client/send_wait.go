@@ -66,15 +66,13 @@ func (p *Profile) sendResult(ctx context.Context, e Entry, seconds waitSeconds) 
 		w.State = "unsupported"
 	case ctx.Err() != nil:
 		w.State = "cancelled"
-	case !p.running():
-		w.State = "receiver_offline"
 	case validHash.MatchString(e.PeerFingerprint):
-		h, err := p.awaitPinnedInbox(ctx, out.To, false, "", out.ID, int(seconds), e.PeerFingerprint)
+		h, err := p.awaitPinnedInbox(ctx, out.To, false, "", out.ID, int(seconds), &e)
 		c, contactErr := p.get(out.To)
 		switch {
 		case ctx.Err() != nil:
 			w.State = "cancelled"
-		case !p.running():
+		case len(h.Messages) == 0 && !p.running():
 			w.State = "receiver_offline"
 		case err != nil || contactErr != nil || c.Policy != Free || hash(c.Key) != e.PeerFingerprint:
 			// A changed identity or policy cannot authorize this reply.

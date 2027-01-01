@@ -107,9 +107,18 @@ func removeHandoffIndex(dir, marker, code string) (*handoffIndex, error) {
 	return &index, nil
 }
 
-func emptyHandoffs(files []string) handoffResult {
+// Working-file labels live on the note. Staged labels live only in the
+// matching snapshot. Never combine those scopes during a lookup.
+type handoffSearch struct {
+	files []string
+	patch bool
+}
+
+func (q handoffSearch) empty() handoffResult {
 	result := handoffResult{State: "empty"}
-	if len(files) > 0 {
+	if q.patch {
+		result.Notice = "Only saved staged reviews with every requested path match. Use / and exact spelling. Other paths may be in the selection. No files, versions or Git data were checked. Ask before broadening the search."
+	} else if len(q.files) > 0 {
 		result.Notice = "Only notes saved here with every requested working-file path match. Use / and exact spelling, including case and Unicode. Notes may include other files. No files, versions or Git data were checked. Do not broaden the search without approval."
 	}
 	return result
@@ -126,10 +135,19 @@ func includesHandoffFiles(saved []handoffVersion, files []string) bool {
 	return true
 }
 
+func includesPatchFiles(saved, files []string) bool {
+	for _, name := range files {
+		if !slices.Contains(saved, name) {
+			return false
+		}
+	}
+	return len(files) != 0
+}
+
 // Saving to the local list is independent of authorizing project file reads.
 // Display titles only. Ambiguous choices must be resolved by the owner.
-func listHandoffs(dir, marker string, now int64, files ...string) (handoffResult, error) {
-	result := emptyHandoffs(files)
+func (q handoffSearch) list(dir, marker string, now int64) (handoffResult, error) {
+	result := q.empty()
 	index, err := loadHandoffIndex(dir, marker)
 	if err != nil {
 		return handoffResult{}, err
@@ -140,7 +158,15 @@ func listHandoffs(dir, marker string, now int64, files ...string) (handoffResult
 		if err != nil || !record.Here || record.Workspace != marker {
 			return handoffResult{}, errHandoffUnavailable
 		}
-		if now >= record.Expires || !includesHandoffFiles(record.Note.Versions, files) {
+		if now >= record.Expires {
+			continue
+		}
+		if q.patch {
+			snapshot, ok := loadHandoffPatch(dir, code, record)
+			if !ok || !includesPatchFiles(snapshot.Files, q.files) {
+				continue
+			}
+		} else if !includesHandoffFiles(record.Note.Versions, q.files) {
 			continue
 		}
 		title := []rune(strings.Join(strings.Fields(record.Note.Goal), " "))
@@ -148,9 +174,13 @@ func listHandoffs(dir, marker string, now int64, files ...string) (handoffResult
 			title = append(title[:95], '…')
 		}
 		row := handoffChoice{Code: code, Goal: string(title), Created: record.Created, Expires: record.Expires, Revision: len(record.Reports)}
-		row.HasReplyLink, row.HasReviewLink, row.HasExactReplyLink = handoffLinks(dir, code)
-		if len(files) == 0 && !row.HasReplyLink && !row.HasReviewLink && !row.HasExactReplyLink {
-			_, row.HasPatchSnapshot = loadHandoffPatch(dir, code, record)
+		if q.patch {
+			row.HasPatchSnapshot = true
+		} else {
+			row.HasReplyLink, row.HasReviewLink, row.HasExactReplyLink = handoffLinks(dir, code)
+			if len(q.files) == 0 && !row.HasReplyLink && !row.HasReviewLink && !row.HasExactReplyLink {
+				_, row.HasPatchSnapshot = loadHandoffPatch(dir, code, record)
+			}
 		}
 		if row.Revision > 0 {
 			row.ReportedAt = record.Reports[row.Revision-1].ReportedAt

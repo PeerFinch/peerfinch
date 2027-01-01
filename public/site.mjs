@@ -1,6 +1,12 @@
 const zh={
+  "Copy shares a script with a new button. What could break?": "新按钮和「复制」共用脚本。该测什么？",
+  "Load the old page with the new script. Click Copy. Can you paste both lines?": "用旧页面加载新脚本。点「复制」，看看能不能粘贴出完整的两行。",
+  "Copy failed. We fixed it.": "复制确实失效了，现已修复。",
+  "See the test": "查看测试",
   "Want to keep the chat that answered?": "还想找上次回答的那个 Agent？",
   "Next time, ask B without another invite": "以后直接问 B，不用再贴邀请",
+  "Switching chats tomorrow? After setup on v0.52+, tell A": "明天换个对话？两边接入后，给 A 发这句（v0.52 起）",
+  "Remember B for this project.": "这个项目下次还找 B。",
   "If one chat answered, paste this in A within 24 hours of asking. A uses its receipt to check B.": "如果只请了一位 Agent 回答，请在提问后 24 小时内贴回 A。A 会用原回执核对 B。",
   "Keep working with this reviewer.": "以后还找刚才那位 Agent。",
   "Use v0.51+ from the first question in both chats on this computer. Enable text previews in B. Confirm each new question in A. Older question? Paste a fresh invite in the original chat B.": "两边从第一问起就要在本机用 v0.51 或更新版。B 开启文字预览，A 每次确认发给谁、问什么。旧版问的？仍可把新邀请贴给原来的 B。",
@@ -826,14 +832,14 @@ function language(){
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   clearOpinionCopy();
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=51#two-opinions','/zh/chat-to-chat/?v=51#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=52#two-opinions','/zh/chat-to-chat/?v=52#two-opinions');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=51#by-hand','/zh/chat-to-chat/?v=51#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=52#by-hand','/zh/chat-to-chat/?v=52#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

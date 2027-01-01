@@ -9,4 +9,4 @@ Within 24h of asking use original A and B, distinct stable chat IDs, same privat
 3. In A use `P ready --from-once --approved` with the same input and consent. Require state=ready. Keep self, peer and pair. If offline or unmatched, stop. Nothing sent. Retry only after setup changes.
 4. Show @self and @peer. Confirm in original chats. Setup only? Say “Nothing sent.” Stop. New question requested? Show one draft. Confirmed facts only. Never forward old text or codes. Get approval for this text and recipient. Recheck step 3. Require identical self, peer and pair. Use https://peerfinch.com/ask.md steps 5–7, bound CLI with this pair only. No follow_up_to. Never resend. Delivery doesn't promise a reply.
 
-Next time use verified handle and fresh readiness. Check changes with owner.
+Recheck each time. For this project: https://peerfinch.com/reviewer.md

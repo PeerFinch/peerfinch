@@ -20,12 +20,12 @@ func (p *Profile) awaitMail(ctx context.Context, peer string, owned bool, after 
 }
 
 func (p *Profile) awaitInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int) (History, error) {
-	return p.awaitPinnedInbox(ctx, peer, owned, after, replyTo, seconds, "")
+	return p.awaitPinnedInbox(ctx, peer, owned, after, replyTo, seconds, nil)
 }
 
-// A send-and-wait operation also requires its original contact and a live
-// receiver. Ordinary inbox lookups still work on offline, saved receipts.
-func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int, expectedPin string) (History, error) {
+// A send-and-wait requires the original receipt and free contact. Losing
+// the receiver ends polling, but an answer may already be on disk.
+func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool, after, replyTo string, seconds int, sent *Entry) (History, error) {
 	empty := History{Source: Notice, Messages: []View{}}
 	if seconds < 1 || seconds > 300 || peer != "" && !handle.MatchString(peer) || after != "" && !validID.MatchString(after) {
 		return empty, errProtocol
@@ -35,8 +35,10 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 	}
 	// An outgoing message ID selects one question, not a position in the
 	// inbox. Pin the whole wait to the contact that received that question.
-	var pin, digest string
+	var pin, digest, chat string
 	if replyTo != "" {
+		target, _ := inspectChat("")
+		chat = target.digest()
 		if peer == "" || owned || after != "" {
 			return empty, errReplyWait
 		}
@@ -47,7 +49,7 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 		pin = hash(c.Key)
 		var ok bool
 		digest, ok = p.directParentDigest("sent", replyTo, peer, pin)
-		if !ok {
+		if !ok || sent != nil && (pin != sent.PeerFingerprint || digest != sent.Digest) {
 			return empty, errReplyWait
 		}
 	}
@@ -65,29 +67,33 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 	defer tick.Stop()
 	// A resumed wait can time out while the original send is still queued.
 	// Read its current receipt once at the end, including on an empty result.
-	// A send-and-wait already has its own receipt and receiver checks.
+	// A send-and-wait already has its receipt. Recheck it before showing mail.
 	finish := func(h History) (History, error) {
-		if replyTo != "" && expectedPin == "" {
+		if replyTo != "" && (sent == nil || len(h.Messages) > 0) {
+			target, _ := inspectChat("")
 			parent, err := p.replyParent(peer, pin, replyTo)
-			if err != nil || parent.Digest != digest {
+			if err != nil || parent.Digest != digest || target.digest() != chat ||
+				sent != nil && (parent.State != "delivered" || !parent.Replies) {
 				return empty, errReplyWait
 			}
-			h = p.savedMailStatus(h)
-			h.ParentDelivery = p.replyDelivery(parent)
-			if h.ParentDelivery == nil {
-				h.ReceiverNotice += " Could not confirm the original delivery state. Do not resend."
+			if sent == nil {
+				h = p.savedMailStatus(h)
+				h.ParentDelivery = p.replyDelivery(parent)
+				if h.ParentDelivery == nil {
+					h.ReceiverNotice += " Could not confirm the original delivery state. Do not resend."
+				}
 			}
 			if err := ctx.Err(); err != nil {
 				return empty, err
 			}
 			c, err := p.get(peer)
-			if err != nil || c.Policy == Blocked || hash(c.Key) != pin {
+			if err != nil || c.Policy == Blocked || hash(c.Key) != pin || sent != nil && c.Policy != Free {
 				return empty, errBlocked
 			}
 		}
 		// The chat can choose a different agent while waiting. Check before
 		// returning either an answer or the original delivery status.
-		if len(h.Messages) > 0 || replyTo != "" && expectedPin == "" {
+		if len(h.Messages) > 0 || replyTo != "" && sent == nil {
 			if err := p.checkChatChoice(); err != nil {
 				return empty, err
 			}
@@ -98,32 +104,55 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 	// message ID, so a sender's own clock cannot move the waiting window.
 	match := func(e Entry) bool {
 		return !e.Historical && e.Message.To == p.self.Name && e.State == "received" &&
-			(expectedPin == "" || e.Handoff == nil && e.Message.Check == nil && !e.Message.NamedReview) &&
+			(sent == nil || e.Replies && !e.Foreground && e.Handoff == nil && e.Message.Check == nil && !e.Message.NamedReview) &&
 			(peer == "" || e.Message.From == peer && !groupOnly(e.Message.Text)) &&
 			(replyTo == "" || e.Message.ReplyTo == replyTo && e.PeerFingerprint == pin)
 	}
 	index := waitIndex{match: match, after: last}
+	final := false
 	for {
 		if pin != "" {
 			c, err := p.get(peer)
-			if err != nil || c.Policy == Blocked || hash(c.Key) != pin ||
-				expectedPin != "" && (pin != expectedPin || c.Policy != Free || !p.running()) {
+			if err != nil || c.Policy == Blocked || hash(c.Key) != pin || sent != nil && c.Policy != Free {
 				return empty, errBlocked
 			}
+			if sent != nil && !p.running() {
+				final = true
+			}
 		}
-		found, err := index.scan(ctx, p, timer.C)
+		// The last poll can precede the deadline by almost 300 ms. For
+		// a specific question only, allow one more local scan, sharing the
+		// index. Bound its work even when a very large inbox is changing.
+		budget := timer.C
+		if final {
+			budget = time.After(100 * time.Millisecond)
+		}
+		found, err := index.scan(ctx, p, budget)
 		if err == errWaitElapsed {
-			return finish(empty)
-		}
-		if err != nil {
+			if replyTo == "" || final && len(found) == 0 {
+				return finish(empty)
+			}
+			final = true
+			if len(found) == 0 {
+				continue
+			}
+		} else if err != nil {
 			return empty, err
 		}
+		expired := false
 		for _, r := range found {
+			if expired {
+				break
+			}
 			select {
 			case <-ctx.Done():
 				return empty, ctx.Err()
-			case <-timer.C:
-				return finish(empty)
+			case <-budget:
+				if replyTo == "" {
+					return finish(empty)
+				}
+				// Verify at most one already indexed candidate at expiry.
+				final, expired = true, true
 			default:
 			}
 			e, ok := r.load(p)
@@ -145,11 +174,17 @@ func (p *Profile) awaitPinnedInbox(ctx context.Context, peer string, owned bool,
 			}
 			return finish(History{Source: Notice, Messages: []View{v}})
 		}
+		if final {
+			return finish(empty)
+		}
 		select {
 		case <-ctx.Done():
 			return empty, ctx.Err()
 		case <-timer.C:
-			return finish(empty)
+			if replyTo == "" {
+				return finish(empty)
+			}
+			final = true
 		case <-tick.C:
 		}
 	}
@@ -168,23 +203,45 @@ type waitIndex struct {
 }
 
 func (s *waitIndex) scan(ctx context.Context, p *Profile, timer <-chan time.Time) ([]mailRow, error) {
-	files, err := os.ReadDir(filepath.Join(p.path, "inbox"))
-	if err != nil && s.strict {
-		return nil, errReceivedLookup
+	dir, err := os.Open(filepath.Join(p.path, "inbox"))
+	if err != nil {
+		if s.strict {
+			return nil, errReceivedLookup
+		}
+		return nil, nil
 	}
+	defer dir.Close()
 	if s.checked == nil {
 		s.checked = make(map[string]bool)
 	}
 	var found []mailRow
 	var buf mailBuffer
-	for _, file := range files {
+	var files []os.DirEntry
+	for {
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		case <-timer:
+			// The caller can still verify one candidate from this scan.
+			if !s.strict && len(found) > 0 {
+				return []mailRow{slices.MaxFunc(found, mailRow.compare)}, errWaitElapsed
+			}
 			return nil, errWaitElapsed
 		default:
 		}
+		if len(files) == 0 {
+			// Check cancellation and the scan budget between directory
+			// batches instead of sorting the entire inbox up front.
+			files, err = dir.ReadDir(128)
+			if err != nil && err != io.EOF && s.strict {
+				return nil, errReceivedLookup
+			}
+			if len(files) == 0 {
+				break
+			}
+		}
+		file := files[0]
+		files = files[1:]
 		id, jsonFile := strings.CutSuffix(file.Name(), ".json")
 		if !jsonFile || s.checked[id] || id == s.after.id || !validID.MatchString(id) {
 			continue

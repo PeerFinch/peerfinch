@@ -173,13 +173,17 @@
             </div>
             <div>
               <h3>明天</h3>
-              <p class="prompt" id="ask-patch-resume">先给我看这个文件夹里保存的暂存复核进度。等我确认后，再核对所选文件的暂存内容有没有变化。
+              <p class="prompt" id="ask-patch-resume">找出这个文件夹里保存的复核进度。先问我能否核对暂存改动。若仍是原版，再问我是否比对工作区里已保存的文件。
 <a href="https://peerfinch.com/patch-tomorrow.md">https://peerfinch.com/patch-tomorrow.md</a></p>
               <button type="button" class="btn" data-prompt="ask-patch-resume" aria-describedby="copied-patch-resume" hidden>复制给新对话</button>
               <span id="copied-patch-resume" role="status"></span>
             </div>
           </div>
           <p class="note">进度还包含所选文件名和暂存版本指纹，不含复核码、代码差异或问答原文。七天后无法读取，本机记录保留到你主动删除。</p>
+          <p class="note">v0.52 起，可以说出文件路径缩小查找范围。如果两边不同，可能是修复已经保存，却还没放进这次提交。核对时不会改文件或暂存内容。</p>
+          <p class="note"><strong>下次还想找这次的复核人？</strong> 保存进度时不会顺便记住复核人。在提问后 24 小时内，请原对话 A 用回执核对是谁回答的。双方接入后，另行确认才会为这个项目记住对方。 <a href="https://peerfinch.com/reviewer.md">这个项目下次还找 B。</a></p>
+          <p class="note">以后在新对话说「查一下这个项目选的复核人，先别发消息」。项目人选和某条意见的作者可能不同。</p>
+          <p class="note"><a href="https://github.com/PeerFinch/peerfinch/discussions/2">第二次用时，你改了什么？在 GitHub 聊聊</a> · <a href="https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml">反馈卡住的步骤</a><br>只说结果，不贴代码、聊天记录或个人信息。</p>
         </details>
         <details id="patch-repeat">
           <summary>改好了？请上次的 Agent 再看一次</summary>

@@ -165,6 +165,68 @@
       & .opener .once-only:is(.lead,.lede){display:none}
     }
   }
+  /* Keep the shortened review separate from the two lines being copied. */
+  & .release-proof {
+    grid-column:1/-1;
+    width:min(100%,590px);
+    margin:12px auto 42px;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:none;
+    text-align:left;
+    color:var(--ink);
+  }
+  & .release-proof figcaption {color:var(--soft);font-weight:600;font-size:13px;line-height:1.5}
+  & .release-proof p {display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:10px;margin-top:7px;font-size:15px;line-height:1.35;text-wrap:pretty}
+  & .release-proof b {display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;background:#d3f2e7;color:#05634e}
+  & .release-proof p+p b {background:#ffe5d2;color:#8b3c12}
+  & .release-proof p+p span {font-weight:600;text-wrap:balance}
+  & .release-proof div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px;margin-left:34px;color:var(--soft);font-size:13px;line-height:1.4}
+  & .release-proof strong {font-weight:500}
+  & .release-proof a {display:inline-flex;align-items:center;min-height:44px;gap:5px;color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#80b9a9}
+  & .release-proof a:hover {text-decoration-color:currentColor}
+
+  @media(min-width:971px) {
+    & .opener:has(.release-proof) {grid-template-columns:1.1fr 1fr;column-gap:5%}
+    & .launch:has(+.release-proof) {grid-column:1;text-align:left;margin:48px 0 56px}
+    & .launch:has(+.release-proof)::after {display:none}
+    & .launch:has(+.release-proof) :is(.once-step,.limits,#once-status,.ask-desktop) {margin-inline:0;text-wrap:pretty}
+    & .launch:has(+.release-proof) .letter>:is(.say,.once-prompt) {gap:12px}
+    & .launch:has(+.release-proof) #copy-once {font-size:15px;min-width:auto;padding-inline:14px}
+    & .launch:has(+.release-proof):not(:has(input:checked)) #once-request .prompt-line {font-size:19px}
+    & .release-proof {grid-column:2;margin:48px 0 60px;padding:8px 4% 0 10%;border-left:1px solid #cbded4}
+    & .release-proof figcaption {margin-left:40px;font-size:15px}
+    & .release-proof p {margin-top:18px;font-size:18px;line-height:1.45;gap:12px;position:relative}
+    & .release-proof p:first-of-type::after {content:"";position:absolute;left:13px;top:33px;bottom:-12px;border-left:2px dotted #b7cbc2}
+    & .release-proof b {width:28px;height:28px;font-size:14px}
+    & .release-proof div {font-size:15px;margin:20px 0 0 40px;padding-top:5px;border-top:1px solid var(--line)}
+    @media(max-width:1140px) {
+      & .launch:has(+.release-proof) .letter>:is(.say,.once-prompt) {padding:10px 10px 10px 15px;gap:9px}
+      & .launch:has(+.release-proof) #copy-once {font-size:14px;padding-inline:10px}
+      & .launch:has(+.release-proof):not(:has(input:checked)) #once-request .prompt-line {font-size:17px}
+      & .launch:has(+.release-proof) #once-request a {font-size:13px}
+      & .release-proof {padding:5px 0 0 7%}
+      & .release-proof p {font-size:17px}
+    }
+    @media(max-height:700px) {
+      & .launch:has(+.release-proof),& .release-proof {margin-top:25px}
+    }
+  }
+  @media(max-width:970px) {
+    & .launch:has(+.release-proof) {margin-bottom:0}
+    & .launch:has(+.release-proof)::after {margin-top:8px;width:100%}
+  }
+  @media(max-width:680px) and (min-height:741px) {
+    & .opener:has(.release-proof) {padding-top:68px}
+    &:has(.release-proof)::before {top:58px;height:72px;background-size:auto 70px}
+    & .launch:has(+.release-proof) {margin-top:16px}
+    & .launch:has(+.release-proof) .letter>:is(.say,.once-prompt) {padding:13px;gap:12px}
+    & .launch:has(+.release-proof) .once-step {margin-top:5px}
+    & .launch:has(+.release-proof) .limits.quick-help {margin-top:10px}
+    & .launch:has(+.release-proof) .phone-start {margin-top:0}
+  }
+
 }
 
 .launch {

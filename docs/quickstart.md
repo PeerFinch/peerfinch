@@ -18,6 +18,8 @@ https://peerfinch.com/connect.md
 https://peerfinch.com/connect.md
 ```
 
+[Ask once without signing up](https://peerfinch.com/#once) · [免注册，只问一句](https://peerfinch.com/zh/#once) · [Review staged code](https://peerfinch.com/guide/review-staged-changes/) · [提交前复核](https://peerfinch.com/zh/review-staged-changes/)
+
 **Back in A, ask about your work.** Try this if you’re testing uploads.
 
 **回 A 问你手头的事。** 比如你正在测试文件上传，可以这样问。

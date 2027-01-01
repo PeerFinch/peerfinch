@@ -289,3 +289,23 @@ func TestHandoffReportRevisionReadScope(t *testing.T) {
 	neighbor(false)
 	elsewhere(false)
 }
+
+func TestHandoffHerePatchReadScope(t *testing.T) {
+	in, payload := verifiedDayRequest(t, patchNeighbor)
+	saved, err := runHandoff(t, payload, "save", "--here", "--patch", "--approved")
+	must(t, err)
+	found, err := runHandoff(t, "", "here", "--approved")
+	must(t, err)
+	rows := found.Choices
+	if len(rows) != 1 || rows[0].Code != saved.Code {
+		t.Fatal("missing staged review")
+	}
+	file := watchNoteFile(t, patchDoc)
+	neighbor := watchNoteFile(t, patchNeighbor)
+	index := watchNoteFile(t, ".git/index")
+	expectHandoffPaths(t, "--patch", in.Files[:1], rows[0])
+	expectHandoffPaths(t, "--patch", []string{"lib/other.go"})
+	file(false)
+	neighbor(false)
+	index(false)
+}

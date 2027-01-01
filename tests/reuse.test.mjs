@@ -12,6 +12,7 @@ test('one OS entry and at most one older table pin each executable exactly once'
  const unique=new Set();
  const release=JSON.parse(text('package.json')).version;
  assert(supported.includes('0.50.0'));
+ assert(supported.includes('0.51.0'));
  assert.equal(supported.at(-1),'0.44.0');
  for(const os of platforms){
   const rows=rowsFor(os);

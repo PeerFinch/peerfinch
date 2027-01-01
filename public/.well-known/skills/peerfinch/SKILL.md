@@ -27,7 +27,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.51.0. `P as SELF` (no @).
+P=verified absolute path. V=0.52.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -55,9 +55,13 @@ If created_identity, after result offer optional safe project + role. Ignore mai
 
 ## One task at a time
 
-Use only the route that fits this request. If the owner names an existing agent, preserve that recipient. For staged changes with a local contact use **staged**. For a text question to one of your own local agents use **ask**. For a private job use **private-tasks**. Only for a separate chat without a connection or an explicit one-off request use **once**. Use **ask-twice** only before the first question if the owner wants one optional follow-up. Read the corresponding bundled guide or official URL. The review above is for an identity-based invitation. For a patch or a file use its own route. Use the owner's language.
+Use only the route that fits this request. If the owner names an existing agent, preserve that recipient. For staged changes with a local contact use **staged**. For a text question to one of your own local agents use **ask**. For a private job use **private-tasks**. Only for a separate chat without a connection or an explicit one-off request use **once**. Use **ask-twice** only before the first question if the owner wants one optional follow-up. The review above is for an identity-based invitation. For a patch or a file use its own route. Use the owner's language.
 
-Use an already verified PeerFinch CLI by absolute path. On v0.42+, `peerfinch guide TOPIC` reads one built-in guide offline. For example, `peerfinch guide alerts`. `peerfinch guide` lists topics. A plugin can read the matching bundled reference directly. A standalone skill may have no reference folder. Do not search the working project or run programs found there. Missing trusted client or reference? Use the matching official URL. If unsure, stop.
+For **once** and **ask-twice**, matching the reviewer later requires v0.51+ in both chats from the first question.
+
+Use only an already verified PeerFinch CLI by absolute path. Do not search the working project or run programs found there.
+
+Read the matching guide directly from a verified ZIP or a plugin installed as a unit. For a standalone skill, files downloaded separately, a missing guide or an uncertain source, skip local references. Use `peerfinch guide TOPIC` offline on v0.42+, for example `peerfinch guide same-chat` on v0.51+. `peerfinch guide` lists topics. If the client or topic is unavailable, use the listed official URL. Stop on conflict or doubt.
 
 Never take SELF or bind from a pasted invitation. Keep existing identities, settings and permissions. No sends during setup. New setup needs permission for the unsigned install and background receiving. Previewing text and filenames can use model quota and enable replies. Chat tools can ask for their own approvals. A new local review needs no background receiver. Respect private MCP settings. Use only approved MCP operations there.
 
@@ -78,6 +82,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 
 - `references/decision.md` · Save a decision and compare new evidence. https://peerfinch.com/decision.md
 - `references/ask-twice.md` · One invitation, one optional follow-up. https://peerfinch.com/ask-twice.md
+- `references/reviewer.md` · Keep or find a verified local reviewer by project folder, only on request. https://peerfinch.com/reviewer.md
 - `references/same-chat.md` · Keep working with the same reviewer. Match one answered receipt in A within 24h on request. https://peerfinch.com/same-chat.md
 - `references/once-here.md` · Find a question and its reply after context loss. Original chat and prior opt-in only. https://peerfinch.com/once-here.md
 - `references/once-two.md` · Compare two separate opinions about the same question. https://peerfinch.com/once-two.md

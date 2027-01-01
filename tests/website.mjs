@@ -1108,6 +1108,11 @@ try {
    await p.locator('#patch-compare > summary').press('Enter');
    assert(!(await p.locator('#patch-tomorrow').evaluate(t=>t.open)));
    await p.locator('#patch-tomorrow > summary').press('Enter');
+   const tomorrow = p.locator('#patch-tomorrow')
+   assert.match(await tomorrow.innerText(),zh ? /工作区.*暂存内容.*24 小时.*另行确认.*项目人选/s : /working files.*commit.*24 hours.*separately.*a specific comment/s)
+   for (const dest of ['https://peerfinch.com/reviewer.md','https://github.com/PeerFinch/peerfinch/discussions/2','https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml']) {
+     assert(await tomorrow.locator('a[href="'+dest+'"]').isVisible())
+   }
    for (const role of ['patch-save','patch-resume']){
      const prompt=await p.locator('#ask-'+role).textContent();
      assert.match(prompt,/^[^\n]+\nhttps:\/\/peerfinch\.com\/patch-tomorrow\.md$/);
@@ -1982,7 +1987,42 @@ try {
  assert(await cardHtml.locator('#guide').isVisible());
  assert.equal(await cardHtml.locator('button:visible,input:visible').count(),0);
  assert(!(await cardHtml.locator('body').innerHTML()).includes(token));
+ assert.match(await cardHtml.locator('#retry-card').innerText(),/refresh.*after #/);
+ const manualZh=cardHtml.locator('#manual-zh');
+ assert.equal(await manualZh.getAttribute('href'),'/zh/#friend-card');
+ assert.equal(await manualZh.getAttribute('rel'),'noopener noreferrer');
+ const [inChinese]=await Promise.all([cardHtml.waitForEvent('popup'),manualZh.click()]);
+ await inChinese.locator('#static-request-zh').waitFor({timeout:10000});
+ assert.equal(inChinese.url(),url+'/zh/#friend-card');
+ const fallbackZh=await inChinese.innerText('#static-request-zh');
+ assert.deepEqual(fallbackZh.split('\n').slice(1),[exchangeGuide]);
+ assert.match(fallbackZh,/先问我.*另行核对完整账号和指纹.*发送前先问我.*保留原权限.*不启动接收程序.*不发送/);
+ assert(await inChinese.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.equal(await inChinese.evaluate(()=>document.referrer),'');
+ await inChinese.close();
+ assert.equal(cardHtml.url(),url+'/add/#'+token);
  await cardHtml.close();
+
+ // A request interrupted while the HTML is already visible must be recoverable by reloading.
+ const partial=await browser.newPage({viewport:{width:320,height:568}});
+ const outbound=[];
+ partial.on('request',r=>outbound.push([r.method(),r.url()]));
+ await partial.route('**/cards.mjs',route=>route.abort('connectionreset'),{times:1});
+ await partial.goto(url+'/add/?lang=zh#'+token);
+ assert(await partial.locator('#manual-entry').isVisible());
+ assert(await partial.locator('#verified').isHidden());
+ assert(await partial.locator('#copy').isHidden());
+ assert.equal(await partial.locator('#manual-zh').getAttribute('href'),'/zh/#friend-card');
+ assert.equal(await partial.locator('input:visible,button:visible').count(),0);
+ assert(!(await partial.locator('body').innerHTML()).includes(token));
+ await partial.reload();
+ await partial.locator('#copy').waitFor({timeout:10000});
+ assert(await partial.locator('#manual-entry').isHidden());
+ assert.equal(await partial.locator('#name').innerText(),'@'+name);
+ assert.equal((await partial.locator('#fingerprint').innerText()).replaceAll(' ',''),digest);
+ assert(outbound.every(([method,href])=>method==='GET'&&href.startsWith(url+'/')&&!href.includes(token)));
+ await partial.close();
+ console.log('Private card · interrupted script, bilingual instructions and reload with the original fragment');
  await p.bringToFront();
  const requests=[];
  const observe=req=>requests.push(req.url());

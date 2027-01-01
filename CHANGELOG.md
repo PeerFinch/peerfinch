@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.52.0 · Did the fix make it into the commit?
+
+- When the chat waits for an answer, PeerFinch now checks once more for the matching saved reply at the deadline, including when the receiver has just stopped. A late answer stays in your history. You do not need to resend the question.
+- See the [copy regression](tests/ask-twice.mjs) from our own release review on the first screen. If a friend card stops loading, reload the original page or use the manual instructions in English or Chinese.
+- [Pick up a staged review tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow). Save a local note before staging a new change. In another chat, use the same folder and give a path to narrow the search. No Git read during lookup. After permission, check all selected staged changes. If they still match, you can separately compare the saved working files. A difference is a reason to check the fix. No file edits, staging or tests.
+- [Remember a reviewer for this project](https://peerfinch.com/reviewer.md). A can confirm who answered one staged review in the original folder using its private receipt within 24 hours. With both chats connected, choose to save just the reviewer for that folder. A new connected chat can recheck this choice, even after the receipt expires. Ask before sending every new question. Keep the project choice separate from who answered a specific review.
+- Both features use the same private computer login and configuration. Project choices require the original reviewer’s active text previews for a new question. Remove the choice even if that chat is offline. A note remains accessible for seven days and stays on disk until you delete it.
+- When individual skill files come from separate downloads, the setup guide points to a verified client’s built-in instructions first.
+
+### 修复已经保存，这次提交里有吗？
+
+- 等待答复时，临近超时或接收程序刚停，PeerFinch 会再查一次本机，核对已经保存的答复。迟到的回复仍可从原问题查到，无需重发。
+- 首页直接展示另一个 Agent 帮我们发现的[复制问题](tests/ask-twice.mjs)。好友名片加载中断时，可以联网刷新，也能按中英文指引手动添加。
+- [明天换个对话接着做](https://peerfinch.com/zh/review-staged-changes/#patch-tomorrow)。重新暂存之前先保存复核进度。在同一文件夹打开新对话，报出文件路径就能缩小查找范围。经同意核对暂存改动，仍是原版时，还可以另行确认是否比对工作区里已保存的文件。不会改文件、暂存或跑测试。
+- [这个项目下次还找 B](https://peerfinch.com/reviewer.md)。在提问后 24 小时内，原对话 A 可用回执核对这次看过暂存改动的 Agent。双方接入后，单独确认才会在本机为该目录记住 B。新对话可重新核对项目人选，每个新问题仍要你确认。不会把项目人选当成某次答复的作者。
+- 同一台电脑、同一私人系统账号和配置目录下使用。再次询问时，B 要在原对话开启覆盖提问方的文字预览。B 离线也能取消项目人选。复核进度可查七天，记录留在本机直到删除。
+
 ## 0.51.0 · Work with the chat that answered
 
 - A useful first answer can become a regular collaboration. Within 24 hours of asking a single reviewer, tell A “Keep working with this reviewer.” Include [the same-chat guide](https://peerfinch.com/same-chat.md). Both chats need v0.51+ from the start. A checks its private receipt before setup. Older questions keep their original lookup and deletion options. With approval both chats can connect on this computer. A requires B’s active text previews and verifies the exact pair again before sending an approved new question. Setup alone sends nothing.

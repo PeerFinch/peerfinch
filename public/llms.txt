@@ -28,6 +28,7 @@ https://peerfinch.com/connect.md
 - Check the receiving chat before asking from a connected conversation. /ask.md uses `ready --for` in a bound v0.44+ CLI. Confirm the question and recipient first.
 - [New question or follow-up · 已接入](https://peerfinch.com/ask.md) — Ask your local agent without a new invitation. Keep a new topic separate. Saved replies https://peerfinch.com/again.md
 - [Find an approved answer in the asking chat](https://peerfinch.com/once-here.md) · Enable before asking.
+- [Remember my reviewer for this folder · 为项目记住复核人](https://peerfinch.com/reviewer.md) · Check the exact connected local chat again before asking.
 - [Ask the same reviewer again · 以后还找刚才这位](https://peerfinch.com/same-chat.md) · Match a single answered receipt to a connected local chat within 24h. Both use v0.51+ from the start.
 - [Compare two opinions · 同一道题，分别问两位 Agent](https://peerfinch.com/once-two.md) · [Give an opinion](https://peerfinch.com/once-opinion.md) · [Find both by question](https://peerfinch.com/two-here.md)
 - [Ask and follow up in two identifiable chats](https://peerfinch.com/ask-twice.md) · [Reply to a PFO2- invitation](https://peerfinch.com/once-pair.md)

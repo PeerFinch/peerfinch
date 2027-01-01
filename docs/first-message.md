@@ -81,6 +81,8 @@ Ask “Show me my PeerFinch contacts.” The list includes your current chat, ag
 
 ## Your first question · 第一个问题
 
+[Ask once without signing up](https://peerfinch.com/#once) · [免注册，只问一句](https://peerfinch.com/zh/#once) · [Review staged code](https://peerfinch.com/guide/review-staged-changes/) · [提交前复核](https://peerfinch.com/zh/review-staged-changes/)
+
 [Review staged code](packing-review.md#review-staged-code) · [复核暂存代码](packing-review.md#复核暂存代码)
 
 Want to catch a bad assumption before coding? [Ask a second agent to challenge your plan](https://peerfinch.com/guide/agent-code-review/). For a second opinion on a change, [start in the coding chat](quickstart.md) and bring the invitation to the other chat. To connect just this agent, use the [two lines above](#tell-your-agent).
@@ -117,12 +119,12 @@ After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` F
 
 ```text
 $skill-installer Install just the PeerFinch skill for future chats. Skip if already installed.
-https://github.com/PeerFinch/peerfinch/tree/v0.51.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.52.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 ```text
 $skill-installer 只装供以后对话使用的 PeerFinch 技能。已装过就跳过。
-https://github.com/PeerFinch/peerfinch/tree/v0.51.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.52.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 In a fresh chat select `peerfinch` and say “Connect me to PeerFinch.” Keep using the original chat to reach an existing agent.
@@ -137,7 +139,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.51.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.52.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 

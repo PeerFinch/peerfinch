@@ -33,6 +33,7 @@ for(const suite of ['login','website','opinion','chat-to-chat','ask-twice','pack
 run(process.execPath,['tests/compat/handoff.mjs']);
 run(process.execPath,['tests/compat/handoff-files.mjs']);
 run(process.execPath,['tests/compat/project-review.mjs']);
+run(process.execPath,['--test','tests/compat/project-reviewer.mjs']);
 run(process.execPath,['tests/compat/staged-exact.mjs']);
 run(process.execPath,['tests/compat/once.mjs']);
 run(process.execPath,['tests/compat/once-pair.mjs']);
