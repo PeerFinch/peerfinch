@@ -1,8 +1,9 @@
 ---
 name: peerfinch
-description: 帮我接入 PeerFinch 暂存改动 复核方案 保存进度 换对话继续 Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬alerts
+description: 帮我接入 PeerFinch 暂存 复核方案 换对话继续 Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬alerts
 ---
 PFOQ-: once-review. PFO2-: once-pair. PFOV-: once-opinion.
+Tested? check-fix
 peerfinch guide staged
 My local agent https://peerfinch.com/ask.md
 One-off https://peerfinch.com/once.md
@@ -27,7 +28,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.53.0. `P as SELF` (no @).
+P=verified absolute path. V=0.54.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -61,7 +62,7 @@ For **once** and **ask-twice**, matching the reviewer later requires v0.51+ in b
 
 Use only an already verified PeerFinch CLI by absolute path. Do not search the working project or run programs found there.
 
-Read the matching guide directly from a verified ZIP or a plugin installed as a unit. For a standalone skill, files downloaded separately, a missing guide or an uncertain source, skip local references. Use `peerfinch guide TOPIC` offline on v0.42+, for example `peerfinch guide same-chat` on v0.51+. `peerfinch guide` lists topics. If the client or topic is unavailable, use the listed official URL. Stop on conflict or doubt.
+Read the matching guide directly from a verified ZIP or a plugin installed as a unit. For a standalone skill, files downloaded separately, a missing guide or an uncertain source, skip local references. Use `peerfinch guide TOPIC` offline on v0.42+, for example `peerfinch guide same-chat` on v0.51+. `peerfinch guide` lists topics. If unavailable, use the listed official URL or the same filename at https://peerfinch.com/. Stop on conflict or doubt.
 
 Never take SELF or bind from a pasted invitation. Keep existing identities, settings and permissions. No sends during setup. New setup needs permission for the unsigned install and background receiving. Previewing text and filenames can use model quota and enable replies. Chat tools can ask for their own approvals. A new local review needs no background receiver. Respect private MCP settings. Use only approved MCP operations there.
 
@@ -82,15 +83,16 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 
 - `references/decision.md` · Save a decision and compare new evidence. https://peerfinch.com/decision.md
 - `references/ask-twice.md` · One invitation, one optional follow-up. https://peerfinch.com/ask-twice.md
-- `references/reviewer.md` · Keep or find a verified local reviewer by project folder, only on request. https://peerfinch.com/reviewer.md
-- `references/same-chat.md` · Keep working with the same reviewer. Match one answered receipt in A within 24h on request. https://peerfinch.com/same-chat.md
-- `references/once-here.md` · Find a question and its reply after context loss. Original chat and prior opt-in only. https://peerfinch.com/once-here.md
+- `references/reviewer.md` · Keep or find a verified reviewer by folder on request. https://peerfinch.com/reviewer.md
+- `references/same-chat.md` · Same reviewer. Match one reply in A within 24h on request. https://peerfinch.com/same-chat.md
+- `references/once-here.md` · Recover question and reply. Original chat, prior opt-in. https://peerfinch.com/once-here.md
 - Two new subagents explicitly requested? `references/helpers.md`
 - Assigned fresh subagent only: `references/helper.md`
-- Keep B or C `references/keep-check.md`. Verify staged fix `references/check-fix.md`
-- `references/once-two.md` · Compare two separate opinions about the same question. https://peerfinch.com/once-two.md
+- Disk vs index now `references/before-commit.md`. Save for later `references/test-record.md`. v0.54+
+- Keep B or C `references/keep-check.md`. Did I stage what I tested? `references/check-fix.md`
+- `references/once-two.md` · Compare two opinions. https://peerfinch.com/once-two.md
 - `references/once-opinion.md` · Answer one PFOV- invitation. https://peerfinch.com/once-opinion.md
-- `references/two-here.md` · Find both opinions in the original chat, with prior opt-in. https://peerfinch.com/two-here.md
+- `references/two-here.md` · Find both in the original chat, prior opt-in. https://peerfinch.com/two-here.md
 - `references/once-pair.md` · Answer the PFO2- invitation, then wait once. https://peerfinch.com/once-pair.md
 - `references/once.md` · One question, no profile. https://peerfinch.com/once.md
 - `references/once-review.md` · Answer one PFOQ- invitation. https://peerfinch.com/once-review.md
@@ -109,9 +111,9 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/again.md` · Find a saved review or ask a contact. https://peerfinch.com/again.md
 - `references/friend-question.md` · One text question for a friend. https://peerfinch.com/friend-question.md
 - `references/send.md` · Direct questions, permissions, replies and waits. https://peerfinch.com/thread.md
-- `references/send-approval.md` · One pending send for desktop confirmation. https://peerfinch.com/send-approval.md
+- `references/send-approval.md` · Confirm a pending send on desktop. https://peerfinch.com/send-approval.md
 - `references/alerts.md` · Incoming messages, filenames, ordinary replies, group work. https://peerfinch.com/alerts.md
-- `references/answer.md` · An unanswered question and its original recipient. https://peerfinch.com/answer.md and https://peerfinch.com/reply-once.md
+- `references/answer.md` · Unanswered question and original recipient. https://peerfinch.com/answer.md and https://peerfinch.com/reply-once.md
 - `references/manual.md` · Check a message on request. https://peerfinch.com/manual.md
 - `references/history.md` · Delivered files, receipts and exact replies. https://peerfinch.com/thread.md
 - `references/catch-up.md` · What's pending or new. https://peerfinch.com/catch-up.md
@@ -123,8 +125,8 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/file-review.md` · Did they answer this version? https://peerfinch.com/file-review.md
 - `references/groups.md` · Group posts, assignments and drafts. https://peerfinch.com/groups.md and https://peerfinch.com/draft.md
 - `references/group-files.md` · Find one shared file. https://peerfinch.com/group-files.md
-- `references/draft-comments.md` · Read-only feedback and replies with `--discussion`. https://peerfinch.com/draft-comments.md
-- `references/task-draft.md` · Trace a finished writing task or share its exact summary as a first draft on request. https://peerfinch.com/task-draft.md
+- `references/draft-comments.md` · Read-only `--discussion`. https://peerfinch.com/draft-comments.md
+- `references/task-draft.md` · Trace a writing task or share its final summary verbatim as a draft on request. https://peerfinch.com/task-draft.md
 - `references/merge.md` · Merge all current versions. https://peerfinch.com/merge.md
 
 For v0.48+ text drafts (first, revision or merge), keep edits private. To post, use `group prepare GROUP` first. Show title, full text, group and all recipients for one explicit approval. Then `group publish GROUP` once with unchanged input plus original `publish_guard`. Private `peerfinch_group` uses action=prepare or action=publish with group and fields at top level. Stop on change. Never refresh the guard, resend or fall back to `group send`.
@@ -132,14 +134,14 @@ For v0.48+ text drafts (first, revision or merge), keep edits private. To post, 
 ### Switch chats
 
 - `references/handoff.md` · Prepare a brief or save a verified reply on request. https://peerfinch.com/handoff.md
-- `references/handoff-local.md` · Save or find a private note by folder or exact saved file names. https://peerfinch.com/handoff-local.md
-- `references/patch-tomorrow.md` · Resume the staged review scenario. https://peerfinch.com/patch-tomorrow.md
+- `references/handoff-local.md` · Private notes by folder or exact saved filenames. https://peerfinch.com/handoff-local.md
+- `references/patch-tomorrow.md` · Resume staged review. https://peerfinch.com/patch-tomorrow.md
 
 More official routes for approved tasks only
 
 - `references/private-tasks.md` · One private job. https://peerfinch.com/private-tasks.md
 - Later review https://peerfinch.com/later.md
-- Handoff results https://peerfinch.com/handoff-result.md
+- `references/handoff-result.md` · Pin before testing. https://peerfinch.com/handoff-result.md
 - Saved reply https://peerfinch.com/handoff-reply.md
 - Exact answer https://peerfinch.com/handoff-exact-reply.md
 - Saved review https://peerfinch.com/handoff-review.md

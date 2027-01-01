@@ -20,7 +20,7 @@
       try {
         await navigator.clipboard.writeText(prompt.innerText)
         if (revision !== current) return
-        status.textContent = prompt.id === 'compare-staged'
+        status.textContent = prompt.id === 'compare-staged' || prompt.id === 'disk' || prompt.id === 'track'
           ? (zh ? '已复制。请贴到同一项目根目录的对话。' : 'Copied. Paste in a chat in the same project root.')
           : (zh ? '已复制。请贴回原对话。' : 'Copied. Paste in your original chat.')
       } catch {

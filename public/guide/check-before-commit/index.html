@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Check your saved files against the Git index before committing · PeerFinch</title>
+  <meta name="description" content="Ask your agent which fixes Git would miss. Have a test record? Check that version too.">
+  <meta name="theme-color" content="#f7f8f3">
+  <link rel="canonical" href="https://peerfinch.com/guide/check-before-commit/">
+  <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/check-before-commit/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/check-before-commit/">
+  <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/check-before-commit/">
+  <meta property="og:url" content="https://peerfinch.com/guide/check-before-commit/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Fixed locally. Staged too? · PeerFinch">
+  <meta property="og:description" content="Ask your agent which fixes Git would miss. Have a test record? Check that version too.">
+  <meta property="og:image" content="https://peerfinch.com/social.png">
+  <link rel="icon" href="/finch.svg">
+  <link rel="stylesheet" href="/guide/two-reviewers/review.css">
+  <link rel="stylesheet" href="/guide/check-before-commit/compare.css">
+  <script defer src="/guide/two-reviewers/review.mjs"></script>
+</head>
+<body id="start">
+<header class="mast">
+  <strong><a href="/"><img src="/finch.svg" alt="" width="36" height="32">PeerFinch</a></strong>
+  <nav aria-label="Guides">
+    <a href="/guide/review-staged-changes/">Ask for a code review</a>
+    <a lang="zh-Hans" hreflang="zh-Hans" href="/zh/check-before-commit/">中文</a>
+  </nav>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div class="lead">
+      <h1 id="title">Fixed locally.<br><em>Staged too?</em></h1>
+      <p>Ask your agent which fixes Git would miss. Have a test record? Check that version too.</p>
+    </div>
+    <div class="sheet">
+      <h2>Paste into your project chat</h2>
+      <fieldset>
+        <legend>What do you want to compare?</legend>
+        <input type="radio" id="plan" name="scope" autocomplete="off" checked>
+        <label for="plan">Disk vs. index</label>
+        <input type="radio" id="release" name="scope" autocomplete="off">
+        <label for="release">Include test record</label>
+        <div class="draft plan">
+          <p id="disk" class="prompt">Did I stage my fix? Confirm the files with me, then compare disk and index. No edits.
+<span>https://peerfinch.com/before-commit.md</span></p>
+          <button type="button" aria-describedby="disk" hidden>Copy both lines</button>
+          <p role="status">Select both lines and copy them into your chat.</p>
+        </div>
+        <div class="draft release">
+          <p id="compare-staged" class="prompt">Did I stage the version I tested? Let me pick a test record and confirm the files. Compare the index and disk with that record. Read only.
+<span>https://peerfinch.com/check-fix.md</span></p>
+          <button type="button" aria-describedby="compare-staged" hidden>Copy both lines</button>
+          <p role="status">Select both lines and copy them into your chat.</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="limits">
+      <p>Choose 1–4 text files in a trusted Git root. Verify PeerFinch v0.54+ on first use. The client is unsigned. No account or history needed to compare current files.</p>
+      <a href="#remember">How to record a version before testing ↓</a>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="story">
+    <div class="text">
+      <p class="caption">Internal check · Three sample tickets</p>
+      <h2 id="story">3 tests passed locally. Only 2 passed in the index.</h2>
+      <p>A ticket preview skips attendees without email. Two agents reviewed the plan. One asked about a blank email on the first row. The other suggested clearing the middle row.</p>
+      <p>We tried the second case. The third attendee got the second person’s ticket number in the preview. We saved that suggestion and fixed the bug in a fresh chat.</p>
+      <p class="result">The test file matched. The fix in <code>handler.py</code> was still missing from the index.</p>
+      <a href="/guide/two-reviewers/">Ask two agents what you missed →</a>
+    </div>
+    <div>
+      <fieldset class="outcomes">
+        <legend>Compare two snapshots</legend>
+        <input type="radio" id="fixed" name="snapshot" autocomplete="off" checked>
+        <label for="fixed">After the fix</label>
+        <input type="radio" id="staged" name="snapshot" autocomplete="off">
+        <label for="staged">After staging</label>
+        <div class="receipt before">
+          <div class="slip">
+            <h3>On disk</h3>
+            <span class="code">T-03</span>
+            <span>Correct third ticket</span>
+            <strong>3/3 passed</strong>
+          </div>
+          <div class="slip old">
+            <h3>Staged</h3>
+            <span class="code">T-02</span>
+            <span>Second person’s ticket</span>
+            <strong>2/3 passed</strong>
+          </div>
+          <p>The fix was on disk only.</p>
+        </div>
+        <div class="receipt after">
+          <div class="slip">
+            <h3>On disk</h3>
+            <span class="code">T-03</span>
+            <span>Correct third ticket</span>
+            <strong>3/3 passed</strong>
+          </div>
+          <div class="slip">
+            <h3>Staged</h3>
+            <span class="code">T-03</span>
+            <span>Correct third ticket</span>
+            <strong>3/3 passed</strong>
+          </div>
+          <p>Both copies match the tested version.</p>
+        </div>
+      </fieldset>
+      <p class="actual">We ran the same tests against each snapshot. This page shows those results and never reads your project. PeerFinch compares bytes. It doesn’t run tests or commit. <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/ticket-preview.md">Reproduce the check ↗</a></p>
+    </div>
+  </section>
+
+  <section id="remember" aria-labelledby="later">
+    <h2 id="later">Come back to this check in a new chat</h2>
+    <div class="next">
+      <div><h3>Before testing</h3><p>Choose 1–4 nonsensitive text files. Have the agent save a title, relative paths and content fingerprints. Approve tests separately.</p></div>
+      <div><h3>After the test</h3><p>Confirm the outcome, evidence and gaps. If the files changed, start a fresh check before attaching results.</p></div>
+      <div><h3>Next time</h3><p>Open a chat in the original project root. Copy the request under “Include test record”. Choose a record and confirm all its files.</p></div>
+    </div>
+    <div class="draft start">
+          <p id="track" class="prompt">Keep a local test record for this project. Confirm the title and files with me first. Record their versions and wait for approval before testing.
+<span>https://peerfinch.com/test-record.md</span></p>
+          <button type="button" aria-describedby="track" hidden>Copy for the chat running tests</button>
+          <p role="status">Select both lines and copy them into your chat.</p>
+        </div>
+    <p class="privacy">Plaintext stays on this computer. Other chats under the same private login can find it here for 7 days. Ask your agent to delete it when done.</p>
+    <details>
+      <summary>Why couldn’t my agent compare the files?</summary>
+      <p>Each path needs nonempty text in the Git index. Unchanged tracked files count. An untracked, missing or oversized file can prevent a result for the set. Limit each file to 8 MiB and the total patch to 128 KiB.</p>
+      <p>New test still untracked? For current files you can say “Check just handler.py this time. Skip the new test.” A test record needs all its original files.</p>
+      <p>Line endings count. When comparing current files, PeerFinch flags differences caused solely by CRLF versus LF. Unsaved edits, file modes, other paths and the contents of a past commit are outside this check.</p>
+    </details>
+  </section>
+</main>
+<footer>
+  <a href="/">PeerFinch</a>
+  <a href="/guide/resume-project/">Resume a project →</a>
+</footer>
+</body>
+</html>

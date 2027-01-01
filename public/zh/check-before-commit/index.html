@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>提交前检查磁盘和 Git 暂存区的文件 · PeerFinch</title>
+  <meta name="description" content="让 Agent 看看刚才的修复有没有漏掉。保留过测试记录，还能查出测的是哪一版。">
+  <meta name="theme-color" content="#f7f8f3">
+  <link rel="canonical" href="https://peerfinch.com/zh/check-before-commit/">
+  <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/check-before-commit/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/check-before-commit/">
+  <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/check-before-commit/">
+  <meta property="og:url" content="https://peerfinch.com/zh/check-before-commit/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="本地修好了。 提交的也是这版吗？ · PeerFinch">
+  <meta property="og:description" content="让 Agent 看看刚才的修复有没有漏掉。保留过测试记录，还能查出测的是哪一版。">
+  <meta property="og:image" content="https://peerfinch.com/social.png">
+  <link rel="icon" href="/finch.svg">
+  <link rel="stylesheet" href="/guide/two-reviewers/review.css">
+  <link rel="stylesheet" href="/guide/check-before-commit/compare.css">
+  <script defer src="/guide/two-reviewers/review.mjs"></script>
+</head>
+<body id="start">
+<header class="mast">
+  <strong><a href="/zh/"><img src="/finch.svg" alt="" width="36" height="32">PeerFinch</a></strong>
+  <nav aria-label="导航">
+    <a href="/zh/review-staged-changes/">请另一个 Agent 复核</a>
+    <a lang="en" hreflang="en" href="/guide/check-before-commit/">English</a>
+  </nav>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div class="lead">
+      <h1 id="title">本地修好了。<br><em>提交的也是这版吗？</em></h1>
+      <p>让 Agent 看看刚才的修复有没有漏掉。保留过测试记录，还能查出测的是哪一版。</p>
+    </div>
+    <div class="sheet">
+      <h2>贴到这个项目的对话里</h2>
+      <fieldset>
+        <legend>想核对什么？</legend>
+        <input type="radio" id="plan" name="scope" autocomplete="off" checked>
+        <label for="plan">只看当前</label>
+        <input type="radio" id="release" name="scope" autocomplete="off">
+        <label for="release">对照测试记录</label>
+        <div class="draft plan">
+          <p id="disk" class="prompt">刚修的文件都暂存了吗？先跟我确认文件，再和磁盘上的比一下。别改动。
+<span>https://peerfinch.com/before-commit.md</span></p>
+          <button type="button" aria-describedby="disk" hidden>复制这两行</button>
+          <p role="status">选中上面的两行，复制到对话。</p>
+        </div>
+        <div class="draft release">
+          <p id="compare-staged" class="prompt">这次要提交的文件和测过的是同一版吗？先让我选一份测试记录，确认文件后再对照暂存区和磁盘。只查版本。
+<span>https://peerfinch.com/check-fix.md</span></p>
+          <button type="button" aria-describedby="compare-staged" hidden>复制这两行</button>
+          <p role="status">选中上面的两行，复制到对话。</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="limits">
+      <p>在可信的 Git 项目根目录选 1–4 个文本文件。需核验 PeerFinch v0.54+，客户端未签名。只看当前无需账号或测试记录。</p>
+      <a href="#remember">打算稍后再查？先留下测试记录 ↓</a>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="story">
+    <div class="text">
+      <p class="caption">内部实测 · 三张模拟电子票</p>
+      <h2 id="story">本机 3 项全过，暂存版只过了 2 项</h2>
+      <p>导入甲、乙、丙三人，跳过没填邮箱的乙。两位 Agent 分头复核。一位提醒我们试试首行空邮箱，另一位建议把中间一行留空。</p>
+      <p>照第二条一试，丙的预览上竟是乙的票号。我们留下这条意见，换个对话修好后再测。</p>
+      <p class="result">测试文件两边一致。当时 <code>handler.py</code> 的修复还没进暂存区。</p>
+      <a href="/zh/two-reviewers/">用同样的方式请两位 Agent 找遗漏 →</a>
+    </div>
+    <div>
+      <fieldset class="outcomes">
+        <legend>比较两个版本</legend>
+        <input type="radio" id="fixed" name="snapshot" autocomplete="off" checked>
+        <label for="fixed">修好后</label>
+        <input type="radio" id="staged" name="snapshot" autocomplete="off">
+        <label for="staged">暂存后</label>
+        <div class="receipt before">
+          <div class="slip">
+            <h3>磁盘</h3>
+            <span class="code">T-03</span>
+            <span>丙拿到自己的票</span>
+            <strong>3/3 项通过</strong>
+          </div>
+          <div class="slip old">
+            <h3>暂存区</h3>
+            <span class="code">T-02</span>
+            <span>错配了乙的票</span>
+            <strong>2/3 项通过</strong>
+          </div>
+          <p>修复只在本机。</p>
+        </div>
+        <div class="receipt after">
+          <div class="slip">
+            <h3>磁盘</h3>
+            <span class="code">T-03</span>
+            <span>丙拿到自己的票</span>
+            <strong>3/3 项通过</strong>
+          </div>
+          <div class="slip">
+            <h3>暂存区</h3>
+            <span class="code">T-03</span>
+            <span>丙拿到自己的票</span>
+            <strong>3/3 项通过</strong>
+          </div>
+          <p>两边都与测试时的版本一致。</p>
+        </div>
+      </fieldset>
+      <p class="actual">两份代码分别跑过同一组测试。这里展示的是实测结果，网页不会读取你的项目。PeerFinch 只核对文件内容，不运行测试或提交。 <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/ticket-preview.md">查看复现测试 ↗</a></p>
+    </div>
+  </section>
+
+  <section id="remember" aria-labelledby="later">
+    <h2 id="later">下次换个对话也能核对</h2>
+    <div class="next">
+      <div><h3>测试前记录版本</h3><p>选 1–4 个已保存的非敏感文本文件。让 Agent 记下标题、文件路径和内容指纹。测试要另行确认。</p></div>
+      <div><h3>测试后记录结果</h3><p>确认实际结果、证据和未覆盖的情况。别把之前跑过的测试记到后来改过的文件上。</p></div>
+      <div><h3>回来按标题查找</h3><p>回到原项目根目录，在「对照测试记录」里复制请求。选定一份记录，逐个确认文件，再比较。</p></div>
+    </div>
+    <div class="draft start">
+          <p id="track" class="prompt">在本机为这个项目留下测试记录。先让我确认标题和文件，记录版本，等我同意再测试。
+<span>https://peerfinch.com/test-record.md</span></p>
+          <button type="button" aria-describedby="track" hidden>复制给测试前的对话</button>
+          <p role="status">选中上面的两行，复制到对话。</p>
+        </div>
+    <p class="privacy">进度以明文保存在本机，需同一私人系统账号，其他对话可查 7 天。需要时可请 Agent 删除。</p>
+    <details>
+      <summary>为什么有些文件无法核对？</summary>
+      <p>每个文件都要在暂存区里有非空的文本内容。已跟踪且未改动的文件也能核对。新文件还没暂存、文件缺失或超出大小上限，可能无法判断整组。每份最多 8 MiB，合计补丁不超过 128 KiB。</p>
+      <p>新测试还没暂存？只看当前时，可以说「这次只核对 handler.py，先跳过新测试」。对照测试记录时需保留当时选的全部文件。</p>
+      <p>比对只看保存的字节。只看当前时，如果差异仅是 Windows 和 Unix 的换行符（CRLF 和 LF），会单独标出来。编辑器里还没保存的内容、文件权限、其他文件和已提交的版本都不在范围内。</p>
+    </details>
+  </section>
+</main>
+<footer>
+  <a href="/zh/">PeerFinch</a>
+  <a href="/zh/resume-project/">换个对话接着做 →</a>
+</footer>
+</body>
+</html>

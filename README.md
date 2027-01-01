@@ -128,7 +128,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=53#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=54#two-opinions)
 
 </details>
 
@@ -176,6 +176,8 @@ https://peerfinch.com/ask.md
 [See two rounds on file uploads](docs/chat-check.md) · [Change the timing of an order retry](https://peerfinch.com/guide/order-retry/) · [Read the tests](docs/order-retry.md)
 
 **Reviewed a staged change?** [Two identical changes. Which one hides the spinner too early?](docs/search-review.md) [Remember the risk and check what changed tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow). If the staged changes still match, ask to compare the saved working files too. A fix can be saved but missing from the commit.
+
+**Ready to commit a fix?** [3/3 on disk, 2/3 in the Git index. Which file did I miss?](https://peerfinch.com/guide/check-before-commit/)
 
 **Signing off?** [Save your place on this computer](https://peerfinch.com/guide/resume-project/#local). Shut down, then open the same folder in a new chat tomorrow. Still waiting for an answer? [Link that question when saving](https://peerfinch.com/guide/resume-project/#reply).
 
@@ -283,7 +285,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.53.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.54.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

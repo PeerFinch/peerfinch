@@ -36,6 +36,7 @@ const zh={
   "HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.": "网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。",
   "How to send messages between two chats": "两个对话怎么互相发消息？",
   "Get a second opinion in your chat.": "让另一个 Agent 把关，回原对话看答复。",
+  "Did I stage the fix I tested?": "本地修好了，暂存的也是这版吗？",
   "One chat? Ask two subagents": "只开一个对话？问两位子 Agent",
   "Ask two agents separately": "请两个 Agent 分别看",
   "Compare two options": "用数据复核决策",
@@ -833,15 +834,16 @@ function language(){
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   clearOpinionCopy();
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
+  if($('#commit-check'))$('#commit-check').href=t('/guide/check-before-commit/','/zh/check-before-commit/');
   if($('#helpers-link'))$('#helpers-link').href=t('/guide/two-reviewers/','/zh/two-reviewers/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=53#two-opinions','/zh/chat-to-chat/?v=53#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=54#two-opinions','/zh/chat-to-chat/?v=54#two-opinions');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=53#by-hand','/zh/chat-to-chat/?v=53#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=54#by-hand','/zh/chat-to-chat/?v=54#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

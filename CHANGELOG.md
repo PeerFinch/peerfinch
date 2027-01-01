@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.54.0 · Did I stage the fix I tested?
+
+- [Check the files you just saved](https://peerfinch.com/guide/check-before-commit/). Confirm the project and one to four paths. Your agent can show which copies on disk differ from the Git index. No PeerFinch account, saved note, second chat or background service needed.
+- [Keep a test record](https://peerfinch.com/test-record.md). Pin the files before testing. Confirm the result afterwards. Come back in a new chat, choose the exact report and check the index against it. With approval include the working copy too. The agent can tell if the tested version exists on disk only, in the index only, in both or in neither.
+- An unchanged test file no longer prevents checking the fix. Every selected path still needs a nonempty tracked text file in the index. A missing entry leaves the whole comparison unverified. A quick check flags differences caused entirely by CRLF and LF. They still count as different bytes. PeerFinch compares saved contents only. It never stages files or runs tests for this check.
+- [Reproduce the ticket mix-up](docs/ticket-preview.md). Our internal exercise used three fictional tickets. The saved fix passed all three checks while the Git index passed two. Both snapshots were tested separately.
+
+### 修好了，准备提交的也是这一版吗？
+
+- [现在就查](https://peerfinch.com/zh/check-before-commit/)。确认项目和 1–4 个文件，Agent 就能告诉你暂存区和磁盘上哪几份不同。无需账号、旧记录、第二个对话或后台接收。
+- [下次接着查](https://peerfinch.com/test-record.md)。测试前记录文件版本，测试后确认结果。换个对话也能选中原记录，核对当时测过的文件在不在暂存区。经同意，还能一起对照磁盘，找出只在本机或只在暂存区的修复。
+- 没改过的测试文件也能一起查。选中的文件在暂存区里都要有非空的文本内容。有文件缺失时，整组不下结论。快速核对还会标出只差换行符的文件，这些文件的字节仍然不同。只比较已保存的内容，不自动暂存、提交或运行测试。
+- [复现电子票错配](docs/ticket-preview.md#中文)。我们在内部用三张模拟票分别跑了两份代码。修复后本机三项全过，暂存版只过了两项。文件内容一致本身不能证明测试通过。
+
 ## 0.53.0 · Get two opinions in one chat, keep the check that matters
 
 - [Ask two new subagents](https://peerfinch.com/guide/two-reviewers/) to look at a plan. Confirm one short question, get both answers back in this chat and pick one to revisit. No need to carry invitations between tabs. This requires a host that can start two fresh subagents with separate stable sessions, no inherited conversation and access to the same private local installation. Both use model quota. [Use separate chats](https://peerfinch.com/once-two.md) if the host cannot do this.

@@ -5,6 +5,10 @@ import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 import { materializeSkill } from './skill-assets.mjs';
 const items=[
+ 'public/before-commit.md','client/plugins/peerfinch/skills/peerfinch/references/before-commit.md',
+ 'public/test-record.md','client/plugins/peerfinch/skills/peerfinch/references/test-record.md',
+ 'public/guide/check-before-commit/index.html','public/zh/check-before-commit/index.html',
+ 'public/guide/check-before-commit/compare.css','docs/ticket-preview.md','tests/compat/ticket-preview.mjs','tests/check-before-commit.mjs',
  'public/reuse-linux-4x.md','public/reuse-windows-4x.md','public/reuse-darwin-4x.md',
  'public/reuse-linux-5x.md','public/reuse-windows-5x.md','public/reuse-darwin-5x.md',
  'scripts/reuse.mjs','tests/reuse.test.mjs','public/reuse-linux.md','public/reuse-windows.md','public/reuse-darwin.md',
@@ -123,7 +127,8 @@ const items=[
  'client/handoff_here_test.go','client/handoff_visible.go',
  'client/handoff_forget_test.go','client/handoff_forget_windows_test.go',
  'client/handoff_note.go',
- 'client/handoff_staged_report.go','client/handoff_staged_report_linux_test.go','client/handoff_staged_report_test.go',
+ 'client/handoff_staged_report.go','client/handoff_staged_report_linux_test.go','client/handoff_staged_report_test.go','client/handoff_staged_working_test.go','client/handoff_compare.go',
+ 'client/handoff_compare_test.go',
  'client/handoff_opinion.go', 'client/handoff_opinion_test.go','client/handoff_opinion_linux_test.go',
  'client/handoff_note_test.go',
  'client/handoff_report.go',
@@ -264,6 +269,7 @@ const items=[
  'client/plugins/peerfinch/skills/peerfinch/references/group-files.md',
  'client/plugins/peerfinch/skills/peerfinch/references/groups.md',
  'client/plugins/peerfinch/skills/peerfinch/references/handoff-local.md',
+ 'client/plugins/peerfinch/skills/peerfinch/references/handoff-result.md',
  'client/plugins/peerfinch/skills/peerfinch/references/handoff.md',
  'client/plugins/peerfinch/skills/peerfinch/references/history.md',
  'client/plugins/peerfinch/skills/peerfinch/references/manual.md',
@@ -316,6 +322,7 @@ const items=[
  'scripts/store/Assets/StoreLogo.png','scripts/store/Assets/Square44x44Logo.png','scripts/store/Assets/Square150x150Logo.png',
  '.github/workflows/attest-v0.8.0.yml','docs/releases/v0.8.0.SHA256SUMS',
  '.github/workflows/attest-v0.9.0.yml','docs/releases/v0.9.0.SHA256SUMS',
+ '.github/workflows/attest-v0.53.0.yml','docs/releases/v0.53.0.SHA256SUMS',
  '.github/workflows/attest-v0.52.0.yml','docs/releases/v0.52.0.SHA256SUMS',
  '.github/workflows/attest-v0.51.0.yml','docs/releases/v0.51.0.SHA256SUMS',
  '.github/workflows/attest-v0.50.0.yml','docs/releases/v0.50.0.SHA256SUMS',

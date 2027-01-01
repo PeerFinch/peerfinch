@@ -63,7 +63,7 @@ test('Both discovery paths index the bundled guides and short topics match their
     assert(!/[0-9a-f]{64}/.test(skillTopic(name)), 'Do not embed ZIP hashes in '+name);
   }
   for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
-    'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
+    'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
     'send-approval', 'staged']) {
     assert.equal(skillTopic(name), publicGuide(name), name);
   }
@@ -1569,3 +1569,19 @@ test('Looking up a staged note does not authorize reading a working copy', () =>
       'Only then show working_files','Unsaved edits and tests unchecked']) assert(view.includes(item),item)
   }
 })
+
+test('A first chat can check selected files without a note or save its test separately', () => {
+  const fresh = skillTopic('before-commit'), record = skillTopic('test-record');
+  for (const text of [fresh,record]) {
+    assert(Buffer.byteLength(text.replace(/\r?\n/g,'\r\n')) < 2048);
+    assert.match(text, /handoff-install\.md/);
+    assert.match(text, /1–4 exact/);
+  }
+  assert.match(fresh,/reading both Git index and disk[\s\S]*P handoff compare --approved[\s\S]*Never edit, stage, test, send or commit/);
+  assert.match(fresh,/unverified, partial[\s\S]*No tests run/);
+  assert.match(fresh,/Only for differences listed in line_endings_only[\s\S]*CRLF vs LF/);
+  for (const text of [fresh,record,skillTopic('check-fix')]) assert(text.includes('`P version`'));
+  assert(Buffer.byteLength(publicGuide('start').replace(/\r?\n/g,'\r\n')) <= 65536);
+  assert.match(record,/Plaintext[\s\S]*7 days[\s\S]*save --here --files --approved[\s\S]*BEFORE testing[\s\S]*separate permission/);
+  assert.match(record,/unchanged pin[\s\S]*Stop if files or note changed[\s\S]*check-fix\.md/);
+});

@@ -116,11 +116,19 @@ func (g stagedGitReader) run(ctx context.Context, limit int, input string, args 
 	return out.data, nil
 }
 
-func (g stagedGitReader) metadata(ctx context.Context, files []string) ([]byte, error) {
+func (g stagedGitReader) metadata(ctx context.Context, files []string, view stagedView) ([]byte, []byte, error) {
 	// A literal path can still name a directory on one side of the diff.
 	// Require the complete, NUL-delimited set BEFORE generating any patch.
 	args := []string{"diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--no-abbrev", "--raw", "-z", "--"}
-	return g.run(ctx, 8192, "", append(args, files...)...)
+	diff, err := g.run(ctx, 8192, "", append(args, files...)...)
+	if err != nil || view != stagedReportIndex {
+		return diff, nil, err
+	}
+	// A cached diff does not identify unchanged entries. Pin every selected
+	// stage-zero object before reading any blob, and again after the reads.
+	args = []string{"ls-files", "--stage", "-z", "--"}
+	index, err := g.run(ctx, 8192, "", append(args, files...)...)
+	return diff, index, err
 }
 
 func stagedID(id string) bool {
@@ -134,7 +142,7 @@ func stagedID(id string) bool {
 	}
 	return true
 }
-func stagedRecords(raw []byte, files []string) ([]stagedChange, error) {
+func stagedRecords(raw []byte, files []string, view stagedView) ([]stagedChange, error) {
 	fields := bytes.Split(raw, []byte{0})
 	if len(fields) != 2*len(files)+1 || len(fields[len(fields)-1]) != 0 {
 		return nil, errStagedFiles
@@ -155,7 +163,10 @@ func stagedRecords(raw []byte, files []string) ([]stagedChange, error) {
 			}
 			return !zero && (mode == "100644" || mode == "100755")
 		}
-		if (c.Status != "A" && c.Status != "D" && c.Status != "M") || c.before == c.after ||
+		// Byte-only comparisons can include toggling the executable bit.
+		// Patch views still require an actual change to the file contents.
+		canMatch := view == stagedReportIndex && c.Status == "M" && c.BeforeMode != c.AfterMode
+		if (c.Status != "A" && c.Status != "D" && c.Status != "M") || (c.before == c.after && !canMatch) ||
 			!valid(c.BeforeMode, c.before, c.Status == "A") || !valid(c.AfterMode, c.after, c.Status == "D") {
 			return nil, errStagedFiles
 		}
@@ -167,7 +178,7 @@ func stagedRecords(raw []byte, files []string) ([]stagedChange, error) {
 func (g stagedGitReader) checkBlobs(ctx context.Context, changes []stagedChange) error {
 	var ids []string
 	for _, c := range changes {
-		if c.Status != "A" {
+		if c.Status != "A" && c.Status != reportUnchanged {
 			ids = append(ids, c.before)
 		}
 		if c.Status != "D" {
@@ -240,7 +251,19 @@ func (g stagedGitReader) hunks(ctx context.Context, c *stagedChange, view staged
 	return hunks, nil
 }
 
-func (g stagedGitReader) patch(ctx context.Context, c *stagedChange, view stagedView) ([]byte, error) {
+func (g stagedGitReader) patch(ctx context.Context, c *stagedChange, view stagedView, lf lineEndingDigests) ([]byte, error) {
+	if view == stagedReportIndex && (c.Status == reportUnchanged || c.before == c.after) {
+		// No hunk and no patch budget for a file unchanged from HEAD.
+		raw, err := g.run(ctx, handoffFileLimit, "", "cat-file", "blob", c.after)
+		if err != nil {
+			return nil, err
+		}
+		if len(raw) == 0 || !stagedText(raw) {
+			return nil, errStagedText
+		}
+		c.setIndexHashes(raw, lf)
+		return nil, nil
+	}
 	if c.Status == "M" {
 		// A hunk can be valid UTF-8 while unchanged lines are binary. Validate
 		// both pinned regular objects privately. Only the selected hunks leave
@@ -254,7 +277,7 @@ func (g stagedGitReader) patch(ctx context.Context, c *stagedChange, view staged
 				return nil, errStagedText
 			}
 			if id == c.after {
-				c.afterSHA256 = hash(original)
+				c.setIndexHashes(original, lf)
 			}
 		}
 		// The canonical local version always uses the narrow view.
@@ -283,7 +306,7 @@ func (g stagedGitReader) patch(ctx context.Context, c *stagedChange, view staged
 	}
 	var patch bytes.Buffer
 	if sign == '+' {
-		c.afterSHA256 = hash(raw)
+		c.setIndexHashes(raw, lf)
 		fmt.Fprintf(&patch, "@@ -0,0 +1,%d @@\n", count)
 	} else {
 		fmt.Fprintf(&patch, "@@ -1,%d +0,0 @@\n", count)
@@ -312,9 +335,10 @@ func stagedOutside(root, path string) bool {
 type stagedView uint8
 
 const (
-	stagedConnected stagedView = iota // Preserve versions for existing connected reviews.
-	stagedLocal                       // Bound hunk windows independently of repository settings.
-	stagedNearby                      // Also return the explicitly approved local context.
+	stagedConnected   stagedView = iota // Preserve versions for existing connected reviews.
+	stagedLocal                         // Bound hunk windows independently of repository settings.
+	stagedNearby                        // Also return the explicitly approved local context.
+	stagedReportIndex                   // Only local index comparisons can include unchanged files.
 )
 
 func readStagedChanges(ctx context.Context, files []string) ([]stagedChange, error) {
@@ -325,6 +349,10 @@ func readStagedChanges(ctx context.Context, files []string) ([]stagedChange, err
 // A separate view, generated from the same blob IDs before the final index
 // check, may replace it only in an approved local reviewer's response.
 func readStagedContext(ctx context.Context, files []string, view stagedView, expected string) ([]stagedChange, error) {
+	return readStagedContextWithLF(ctx, files, view, expected, nil)
+}
+
+func readStagedContextWithLF(ctx context.Context, files []string, view stagedView, expected string, lf lineEndingDigests) ([]stagedChange, error) {
 	if !validStagedFiles(files) {
 		return nil, errStagedFiles
 	}
@@ -363,11 +391,16 @@ func readStagedContext(ctx context.Context, files []string, view stagedView, exp
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	g := stagedGitReader{exe, dir, empty}
-	meta, err := g.metadata(ctx, files)
+	meta, index, err := g.metadata(ctx, files, view)
 	if err != nil {
 		return nil, err
 	}
-	changes, err := stagedRecords(meta, files)
+	var changes []stagedChange
+	if view == stagedReportIndex {
+		changes, err = reportIndexRecords(meta, index, files)
+	} else {
+		changes, err = stagedRecords(meta, files, view)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +409,7 @@ func readStagedContext(ctx context.Context, files []string, view stagedView, exp
 	}
 	total := 0
 	for i := range changes {
-		patch, err := g.patch(ctx, &changes[i], view)
+		patch, err := g.patch(ctx, &changes[i], view, lf)
 		if err != nil {
 			return nil, err
 		}
@@ -413,11 +446,11 @@ func readStagedContext(ctx context.Context, files []string, view stagedView, exp
 			}
 		}
 	}
-	final, err := g.metadata(ctx, files)
+	final, finalIndex, err := g.metadata(ctx, files, view)
 	if err != nil {
 		return nil, err
 	}
-	if !bytes.Equal(meta, final) || ctx.Err() != nil {
+	if !bytes.Equal(meta, final) || !bytes.Equal(index, finalIndex) || ctx.Err() != nil {
 		return nil, errStagedChanged
 	}
 	return changes, nil

@@ -77,6 +77,8 @@ try {
             assert.equal(await page.locator('button:visible').count(), javaScriptEnabled ? 3 : 0, label)
             assert.match(await check.innerText(), /1–4.*relative paths.*before testing.*evidence.*file report|1–4.*相对路径.*测试前.*证据.*文件报告/s)
             assert.match(await check.innerText(), /payment\.py.*unchanged test|payment\.py.*没改过的测试文件/s)
+            assert.match(await check.innerText(), /v0\.54.*unchanged test together.*Git index|v0\.54.*没改过的测试文件.*Git 暂存区/s)
+            assert.equal(await page.locator('a[href$="/check-before-commit/"]').count(), 1)
             const startCheck = page.locator('#start-check')
             assert.equal(await startCheck.getAttribute('open'), null)
             await startCheck.locator('summary').press('Enter')

@@ -109,10 +109,12 @@ type handoffComparison struct {
 }
 
 type handoffResult struct {
+	WorkingReport     []handoffComparison      `json:"working_report,omitempty"`
 	HasPatchSnapshot  bool                     `json:"has_patch_snapshot,omitempty"`
 	PatchFiles        []string                 `json:"patch_files,omitempty"`
 	WorkingState      string                   `json:"working_state,omitempty"`
 	WorkingFiles      []patchFileState         `json:"working_files,omitempty"`
+	LineEndingsOnly   []string                 `json:"line_endings_only,omitempty"`
 	FileCount         int                      `json:"file_count,omitempty"`
 	HasReplyLink      bool                     `json:"has_reply_link,omitempty"`
 	HasReviewLink     bool                     `json:"has_review_link,omitempty"`
@@ -324,8 +326,11 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	if len(args) < 2 || args[len(args)-1] != "--approved" {
 		return errHandoffInput
 	}
-	if len(args) == 4 && args[0] == "check" && args[2] == "--staged-report" {
-		return handoffStagedReportCommand(ctx, args[1], in, out)
+	if len(args) == 2 && args[0] == "compare" {
+		return handoffCompareCommand(ctx, in, out)
+	}
+	if (len(args) == 4 || len(args) == 5 && args[3] == "--working") && args[0] == "check" && args[2] == "--staged-report" {
+		return handoffStagedReportCommand(ctx, args[1], in, out, len(args) == 5)
 	}
 	if (len(args) == 4 || len(args) == 5 && args[3] == "--files") &&
 		args[0] == "save" && args[1] == "--here" && args[2] == "--opinion" {

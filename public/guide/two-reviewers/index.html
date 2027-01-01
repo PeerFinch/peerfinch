@@ -83,7 +83,7 @@
         <div>
           <h3>Choose files when you save the reply</h3>
           <p>At the root of a trusted Git project, say “Save this reply with the files I’ll test.” Choose 1–4 saved text files without sensitive data. Approve storing their relative paths and hashes locally. PeerFinch doesn’t upload files.</p>
-          <p><strong>Choose only files you plan to change and stage.</strong> If you fixed <code>payment.py</code>, list the unchanged test in the test plan. Selecting it as a file would prevent checking the whole set.</p>
+          <p><strong>Include the fix and its test.</strong> With v0.54+, you can select <code>payment.py</code> and the unchanged test together. Both need content in the Git index. v0.53 requires a staged change to each file.</p>
           <h3>Record versions before you test</h3>
           <p>Confirm all files and checks. Approve recording the working versions before testing. Test them yourself or authorize a test separately. Then confirm the results, evidence and gaps in a file report. Earlier results can’t be attached to new versions.</p>
         </div>
@@ -95,12 +95,13 @@
           <p role="status">Select both lines above to copy.</p>
         </div>
       </div>
-      <p><strong>Only the selected file contents are compared.</strong> A text-only report, a missing staged change or an oversized patch leaves the whole set unverified. A match can’t prove tests passed or that you committed the fix.</p>
+      <p><strong>Only the selected file contents are compared.</strong> A text-only report, an entry missing from the Git index or an oversized patch leaves the whole set unverified. A match can’t prove tests passed or that you committed the fix.</p>
       <p class="replay">In an <strong>internal offline replay</strong>, the working copy passed 16/16 browser checks and the old staged copy passed 4/16. The suggestions were scripted. No external users took part.</p>
     </details>
+    <p><a href="/guide/check-before-commit/">Want to check the copy on disk too? See the three tickets →</a></p>
     <details id="start-check">
       <summary>What if I saved just the text yesterday?</summary>
-      <p>Keep it. <strong>Before testing</strong>, <a href="https://peerfinch.com/handoff-local.md">save a separate project note with files</a> at the project root. Select the files you plan to change and stage, then record their versions. You can use the original advice.</p>
+      <p>Keep it. <strong>Before testing</strong>, <a href="https://peerfinch.com/handoff-local.md">save a separate project note with files</a> at the project root. Select the files you will test, then record their versions. You can use the original advice.</p>
     </details>
     <details>
       <summary>Which apps can do this?</summary>

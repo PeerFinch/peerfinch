@@ -30,7 +30,7 @@ func liveOlderAlerts(t *testing.T, release string) (*resumeFixture, *os.File) {
 }
 
 func TestAlertUpgradeRequiresExactRelease(t *testing.T) {
-	for _, release := range []string{version, "", "0.43.0", "0.46", "0.46.0-rc1", "0.46.1", "0.47", "0.47.0-rc", "0.47.1", "0.48", "0.48.0-rc", "0.48.1", "0.49", "0.49.0-rc", "0.49.1", "0.50", "0.50.0-rc", "0.50.1", "0.51", "0.51.0-rc", "0.51.1", "0.52", "0.52.0-rc", "0.52.1", "9.0.0"} {
+	for _, release := range []string{version, "", "0.43.0", "0.46", "0.46.0-rc1", "0.46.1", "0.47", "0.47.0-rc", "0.47.1", "0.48", "0.48.0-rc", "0.48.1", "0.49", "0.49.0-rc", "0.49.1", "0.50", "0.50.0-rc", "0.50.1", "0.51", "0.51.0-rc", "0.51.1", "0.52", "0.52.0-rc", "0.52.1", "0.53", "0.53.0-rc", "0.53.1", "9.0.0"} {
 		if (alertState{Version: release}).knownUpgradeVersion() {
 			t.Errorf("unexpected upgrade source %q", release)
 		}
@@ -46,7 +46,7 @@ func TestAlertUpgradeOriginalReaderFirst(t *testing.T) {
 	if path != filepath.Join(dir, name) {
 		t.Fatal("untrusted queue probe")
 	}
-	for _, release := range []string{"0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0", "0.51.0", "0.52.0"} {
+	for _, release := range []string{"0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0", "0.51.0", "0.52.0", "0.53.0"} {
 		if release == version {
 			continue
 		}

@@ -118,6 +118,7 @@
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
         <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>用邀请复核？复制给 A 查结果</button>
         <span id="copied-result" role="status"></span>
+        <p><a href="/zh/check-before-commit/">提交之前，逐个文件核对磁盘、暂存区和测试时的版本 →</a></p>
         <p class="note" id="patch-block"><strong>需要修复？</strong> 想留住这个测试，先<a href="#patch-tomorrow">保存复现步骤</a>，再暂存修复。所选暂存内容变了，就无法从旧答复补存。</p>
         <p class="note" id="patch-location"><strong>两个文件都叫 cart.ts？</strong> 让复核的 Agent 指出是哪份文件、第几行。双方都用 v0.50 及以上版本时，PeerFinch 能把带编号的意见对应到你选的 app/cart.ts 或 web/cart.ts。动手改之前，再核对这一行。旧答复只写「第二个」时，位置未确认，别按邀请顺序猜。</p>
         <p id="patch-verdict">经你确认，复核方可以答「通过」（pass）或「需要修复」（block）。仅凭所选改动无法判断时，也可以答「<strong>证据不足</strong>」（unverified），说明还缺什么。收到任一答复，原对话就会结束等待。未经授权或回复失败时不会有答复，你可以让原对话结束复核。</p>

@@ -111,7 +111,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=53#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=54#two-opinions)
 
 </details>
 
@@ -153,6 +153,8 @@ https://peerfinch.com/ask.md
 [看一次上传问题的两轮问答](docs/chat-check.md#两次问答) · [试试换个时间重试下单](https://peerfinch.com/zh/order-retry/) · [看测试](docs/order-retry.md#zh)
 
 **刚复核完暂存的代码？** [改了同一行，哪一版会提前关掉加载提示？](docs/search-review.md#中文) [记下风险，明天换个对话核对暂存版本](https://peerfinch.com/zh/review-staged-changes/#patch-tomorrow)。如果暂存版本没变，还能核对工作区里已保存的文件，看看这次提交是否漏掉了修复。
+
+**修好准备提交了？** [本机 3 项全过，暂存版只过了 2 项。漏了哪一份？](https://peerfinch.com/zh/check-before-commit/)
 
 **要下班了？** [在本机保存进度](https://peerfinch.com/zh/resume-project/#local)，关机后也能在原文件夹换个对话接着做。还在等回答？保存时选[关联这条问题](https://peerfinch.com/zh/resume-project/#reply)。
 
@@ -259,7 +261,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.53.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.54.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

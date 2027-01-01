@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -100,7 +101,7 @@ func TestHandoffStagedReportIncomplete(t *testing.T) {
 			handoffComparison{"a", "unverified"}, handoffComparison{"b", "unverified"})
 	}
 	stagedGit(t, "add", "--", "a")
-	check() // No staged change for b. No partial match for a.
+	check() // No index entry for b. No partial match for a.
 	for _, content := range []string{"", "NO_EXPORT\x00binary", strings.Repeat("z", stagedLimit+1), strings.Repeat("y", handoffFileLimit+1)} {
 		stagedWrite(t, "b", content)
 		stagedGit(t, "add", "--", "b")
@@ -237,4 +238,145 @@ func TestHandoffStagedReportEmptiedFile(t *testing.T) {
 	// comparison's scope even if the report also recorded an empty file.
 	expectStagedReport(t, code, stagedReportInput(1, "first", "second"), "unverified", 1,
 		handoffComparison{"first", "unverified"}, handoffComparison{"second", "unverified"})
+}
+
+// Unchanged tests are part of what would be committed even when only the
+// implementation has a staged diff. Working-tree edits are never evidence.
+func TestHandoffStagedReportUnchangedCompanion(t *testing.T) {
+	newStagedRepo(t)
+	const source, test = "payment.py", "test_payment.py"
+	stagedWrite(t, source, "NO_EXPORT old\n")
+	stagedWrite(t, test, "NO_EXPORT test\n")
+	stagedCommit(t)
+	stagedWrite(t, source, "NO_EXPORT fix\n")
+	code := saveStagedReportFixture(t, source, test)
+	in := stagedReportInput(1, test, source)
+	check := func(state, file string) {
+		t.Helper()
+		expectStagedReport(t, code, in, state, 1,
+			handoffComparison{source, file}, handoffComparison{test, "same_bytes"})
+	}
+	check("different_staged_bytes", "different_bytes") // Neither path changed in the index.
+	stagedGit(t, "add", "--", source)
+	check("same_staged_bytes", "same_bytes")
+	stagedWrite(t, source, "NO_EXPORT unstaged\n")
+	must(t, os.Remove(test))
+	check("same_staged_bytes", "same_bytes")
+	if _, err := patchChanges(t.Context(), []string{source, test}); err == nil {
+		t.Fatal("patch review accepted an unchanged companion")
+	}
+	rejectStaged(t, source, test)
+	stagedGit(t, "reset", "-q", "HEAD", "--", source)
+	check("different_staged_bytes", "different_bytes")
+}
+
+// The changed implementation and the unchanged companion must both be
+// verifiable. A healthy working copy must never substitute for index bytes.
+func TestHandoffStagedReportUnsupportedIndex(t *testing.T) {
+	const source, test = "payment.py", "test_payment.py"
+	for _, tc := range []struct{ name, indexed string }{
+		{"empty", ""}, {"binary", "x\x00y"}, {"escape", "x\x1by"}, {"invalid-utf8", "x\xffy"},
+		{"over-limit", strings.Repeat("b", handoffFileLimit+1)},
+		{"symlink", "target"}, {"submodule", "placeholder"}, {"missing", "missing"},
+		{"deleted", "deleted"}, {"untracked", ""}, {"intent", ""}, {"conflict", "conflict"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			newStagedRepo(t)
+			stagedWrite(t, source, "NO_EXPORT old\n")
+			if tc.name != "untracked" && tc.name != "intent" {
+				stagedWrite(t, test, tc.indexed)
+			}
+			stagedCommit(t)
+			stagedWrite(t, test, "NO_EXPORT healthy working file\n")
+			switch tc.name {
+			case "symlink", "submodule":
+				entry := "120000," + stagedGit(t, "rev-parse", ":"+test)
+				if tc.name == "submodule" {
+					entry = "160000," + stagedGit(t, "rev-parse", "HEAD")
+				}
+				stagedGit(t, "update-index", "--cacheinfo", entry+","+test)
+				stagedGit(t, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "mode")
+			case "deleted":
+				stagedGit(t, "rm", "-q", "--cached", "--", test)
+			case "intent":
+				stagedGit(t, "add", "-N", "--", test)
+			case "conflict":
+				id := stagedGit(t, "rev-parse", ":"+test)
+				other := stagedGit(t, "rev-parse", ":"+source)
+				cmd := exec.CommandContext(t.Context(), "git", "update-index", "--index-info")
+				cmd.Stdin = strings.NewReader("0 " + strings.Repeat("0", len(id)) + "\t" + test + "\n100644 " + id + " 2\t" + test + "\n100644 " + other + " 3\t" + test + "\n")
+				must(t, cmd.Run())
+			}
+			stagedWrite(t, source, "NO_EXPORT fixed\n")
+			stagedGit(t, "add", "--", source)
+			if tc.name == "missing" {
+				must(t, os.Remove(stagedObjectPath(t, ":"+test)))
+			}
+			code := saveStagedReportFixture(t, source, test)
+			expectStagedReport(t, code, stagedReportInput(1, source, test), "unverified", 1,
+				handoffComparison{source, "unverified"}, handoffComparison{test, "unverified"})
+		})
+	}
+}
+
+func TestHandoffStagedReportUnchangedLargeLiteral(t *testing.T) {
+	newStagedRepo(t)
+	const path = "checks/支付 [2].py"
+	stagedWrite(t, path, strings.Repeat("a", stagedLimit+1))
+	stagedWrite(t, "checks/支付 2.py", "NO_EXPORT sibling\n")
+	stagedCommit(t)
+	stagedWrite(t, "payment.py", "NO_EXPORT implementation\n")
+	stagedGit(t, "add", "--", "payment.py")
+	code := saveStagedReportFixture(t, path, "payment.py")
+	expectStagedReport(t, code, stagedReportInput(1, "payment.py", path), "same_staged_bytes", 1,
+		handoffComparison{path, "same_bytes"}, handoffComparison{"payment.py", "same_bytes"})
+}
+
+func TestReportIndexRecords(t *testing.T) {
+	for _, size := range []int{40, 64} {
+		otherSize := 40
+		if size == 40 {
+			otherSize = 64
+		}
+		a, b := strings.Repeat("a", size), strings.Repeat("b", size)
+		first, second := "100644 "+a+" 0\ta\x00", "100755 "+b+" 0\tb\x00"
+		raw := ":100644 100644 " + b + " " + a + " M\x00a\x00"
+		parse := func(diff, index string) ([]stagedChange, error) {
+			return reportIndexRecords([]byte(diff), []byte(index), []string{"b", "a"})
+		}
+		entries, err := parse(raw, first+second)
+		must(t, err)
+		if len(entries) != 2 || entries[0].Status != "M" || entries[1].Status != reportUnchanged || entries[1].after != b {
+			t.Fatal("failed to bind the exact selected index entries")
+		}
+		mode := ":100755 100644 " + a + " " + a + " M\x00a\x00"
+		if entries, err := parse(mode, first+second); err != nil || len(entries) != 2 || entries[0].AfterMode != "100644" || entries[0].before != entries[0].after {
+			t.Fatal("mode-only change should compare bytes")
+		}
+		for _, view := range []stagedView{stagedConnected, stagedNearby} {
+			if _, err := stagedRecords([]byte(mode), []string{"a"}, view); err == nil {
+				t.Fatal("accepted a mode-only patch")
+			}
+		}
+		for _, bad := range []string{mode + mode, strings.Replace(mode, "100755", "100644", 1), strings.Replace(mode, "100755", "120000", 1), strings.Replace(mode, " M", " D", 1)} {
+			if got, err := parse(bad, first+second); err == nil || got != nil {
+				t.Fatal("accepted a duplicate or invalid mode-only change")
+			}
+		}
+		for _, bad := range []string{first, first + second + second, first + first, second + first, first + strings.TrimSuffix(second, "\x00"),
+			first + strings.Replace(second, "\tb", "\tb/child", 1), first + strings.Replace(second, " 0\t", " 1\t", 1),
+			first + strings.Replace(second, "100755", "120000", 1), first + strings.Replace(second, b, strings.Repeat("0", size), 1),
+			first + strings.Replace(second, b, b[:8], 1), first + strings.Replace(second, b, strings.Repeat("b", otherSize), 1)} {
+			if got, err := parse(raw, bad); err == nil || got != nil {
+				t.Fatal("accepted malformed or unexpected index entries")
+			}
+		}
+		for _, bad := range []string{raw + raw, strings.TrimSuffix(raw, "\x00"), strings.Replace(raw, "\x00a\x00", "\x00other\x00", 1),
+			strings.Replace(raw, " 100644 ", " 100755 ", 1), strings.Replace(raw, a, strings.Repeat("c", size), 1),
+			":100644 000000 " + b + " " + strings.Repeat("0", size) + " D\x00a\x00"} {
+			if got, err := parse(bad, first+second); err == nil || got != nil {
+				t.Fatal("accepted a diff inconsistent with the selected index")
+			}
+		}
+	}
 }

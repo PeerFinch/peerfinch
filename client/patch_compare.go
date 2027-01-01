@@ -50,6 +50,21 @@ func (s patchScope) compare(ctx context.Context, names []string, review patchRec
 // authority to read working files. Revalidate that same authority between
 // snapshots and before exposing any comparison.
 func comparePatchWorking(ctx context.Context, workspace string, names []string, staged []stagedChange, verify func() error) (patchResult, error) {
+	local, err := verifiedWorkingSnapshot(ctx, workspace, names, staged, verify, patchChanges, nil)
+	if err == errStagedChanged {
+		return patchResult{State: "changed"}, nil
+	}
+	if err != nil {
+		return patchResult{}, err
+	}
+	return patchComparison(staged, local), nil
+}
+
+// The second index read must use the same selection rules as the first.
+// Patch review needs a diff for every path. File reports can include
+// unchanged companions as well. Only return stable working snapshots.
+func verifiedWorkingSnapshot(ctx context.Context, workspace string, names []string, staged []stagedChange, verify func() error,
+	readIndex func(context.Context, []string) ([]stagedChange, error), lf lineEndingDigests) ([]handoffVersion, error) {
 	// Read exactly the approved paths twice around a fresh staged read. Check
 	// identity as well as bytes so even a same-content replacement fails.
 	seen := make(map[string]os.FileInfo)
@@ -60,31 +75,31 @@ func comparePatchWorking(ctx context.Context, workspace string, names []string, 
 		seen[name] = info
 		return openSingleLink(root, name, info)
 	}
-	marker, local, err := selectedSnapshot(names, workspace, open)
+	marker, local, err := selectedSnapshotWithLF(names, workspace, open, lf)
 	if err != nil || marker != workspace {
-		return patchResult{}, errPatchFile
+		return nil, errPatchFile
 	}
-	current, err := patchChanges(ctx, names)
+	current, err := readIndex(ctx, names)
 	if ctx.Err() != nil {
-		return patchResult{}, ctx.Err()
+		return nil, ctx.Err()
 	}
 	if err == errStagedFiles || err == errStagedChanged || err == nil && !slices.Equal(current, staged) {
-		return patchResult{State: "changed"}, nil
+		return nil, errStagedChanged
 	}
 	if err != nil {
-		return patchResult{}, errPatchGit
+		return nil, errPatchGit
 	}
 	if err := verify(); err != nil {
-		return patchResult{}, err
+		return nil, err
 	}
 	marker, again, err := selectedSnapshot(names, workspace, open)
 	if err != nil || marker != workspace || !slices.Equal(again, local) {
-		return patchResult{}, errPatchFile
+		return nil, errPatchFile
 	}
 	if err := verify(); err != nil {
-		return patchResult{}, err
+		return nil, err
 	}
-	return patchComparison(staged, local), nil
+	return local, nil
 }
 
 func patchComparison(staged []stagedChange, local []handoffVersion) patchResult {

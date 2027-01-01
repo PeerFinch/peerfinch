@@ -90,7 +90,7 @@ func handoffLstat(root *os.Root, name string) (fs.FileInfo, error) {
 
 type snapshotOpener func(*os.Root, string, fs.FileInfo) (*os.File, error)
 
-func hashHandoffFile(root *os.Root, name string, before fs.FileInfo, open snapshotOpener) (string, error) {
+func hashHandoffFile(root *os.Root, name string, before fs.FileInfo, open snapshotOpener, lf lineEndingDigests) (string, error) {
 	same := func(other fs.FileInfo) bool {
 		return other != nil && handoffVisible(other) && other.Mode().IsRegular() && os.SameFile(before, other) && before.Size() == other.Size() && before.ModTime().Equal(other.ModTime())
 	}
@@ -103,7 +103,13 @@ func hashHandoffFile(root *os.Root, name string, before fs.FileInfo, open snapsh
 		return "", errHandoffFile
 	}
 	h := sha256.New()
-	if n, err := io.Copy(h, io.LimitReader(f, handoffFileLimit+1)); err != nil || n != before.Size() {
+	var dest io.Writer = h
+	var normalized *lfDigest
+	if lf != nil {
+		normalized = newLFDigest()
+		dest = io.MultiWriter(h, normalized)
+	}
+	if n, err := io.Copy(dest, io.LimitReader(f, handoffFileLimit+1)); err != nil || n != before.Size() {
 		return "", errHandoffFile
 	}
 	if current, err := f.Stat(); err != nil || !same(current) {
@@ -111,6 +117,9 @@ func hashHandoffFile(root *os.Root, name string, before fs.FileInfo, open snapsh
 	}
 	if after, err := handoffLstat(root, name); err != nil || !same(after) {
 		return "", errHandoffFile
+	}
+	if lf != nil {
+		lf[name] = normalized.sum()
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
@@ -141,6 +150,10 @@ func handoffSnapshot(names []string, expected string) (string, []handoffVersion,
 }
 
 func selectedSnapshot(names []string, expected string, open snapshotOpener) (string, []handoffVersion, error) {
+	return selectedSnapshotWithLF(names, expected, open, nil)
+}
+
+func selectedSnapshotWithLF(names []string, expected string, open snapshotOpener, lf lineEndingDigests) (string, []handoffVersion, error) {
 	dir, marker, err := handoffFolder()
 	if err != nil {
 		return "", nil, err
@@ -169,7 +182,7 @@ func selectedSnapshot(names []string, expected string, open snapshotOpener) (str
 		if err != nil {
 			return "", nil, errHandoffFile
 		}
-		digest, err := hashHandoffFile(root, name, info, open)
+		digest, err := hashHandoffFile(root, name, info, open, lf)
 		if err != nil {
 			return "", nil, err
 		}
