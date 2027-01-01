@@ -1,4 +1,13 @@
-html{scroll-padding:24px}
+html{scroll-padding:24px;--home-styled:1}
+/* Keep setup and review distinct even without base.css. */
+[hidden]{display:none!important}
+@layer defaults{
+ *{box-sizing:border-box}
+ body{margin:0;font-family:Arial,sans-serif}
+ .top,.brand{display:flex;align-items:center}
+ .top{justify-content:space-between}
+ .btn{min-height:44px;border-radius:12px}
+}
 /* Keep a selectable first request until the page has working controls. */
 body[data-static] :is(button[data-copy],.modes,#same,.to-desktop,.setup-head,.line-review,#local-check-link){display:none!important}
 body[data-static] #mine .composer{order:-1}
@@ -626,8 +635,16 @@ body[data-static]:not(:has(:target:not(#once,#home))) .hero :is(.lede.general,.p
 .once-step strong{color:var(--ink)}
 .once-links{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px;color:var(--green);font-weight:600;margin-top:8px}
 .once-links a,.once-evidence a{display:inline-flex;align-items:center;min-height:44px}
-#once-status:not(:empty){font-size:14px;margin-top:10px;line-height:1.4;color:var(--green);font-weight:600}
+:is(#once-status,#twice-status):not(:empty){font-size:14px;margin-top:10px;line-height:1.4;color:var(--green);font-weight:600}
 #once-status:not(:empty)+.once-step{display:none}
+#twice-option{font-size:15px;line-height:1.5;color:#2d5048;text-wrap:pretty}
+#twice-option summary{width:fit-content;min-height:44px;padding:11px 0;font-size:14px;color:var(--green)}
+#twice-option summary:focus-visible{outline:3px solid #df682c;outline-offset:2px}
+#twice-option .say{margin-block:9px;color:var(--ink);box-shadow:none}
+#twice-option .prompt-line{font-size:16px}
+#twice-option>p+p{margin-top:8px}
+#copy-twice{box-shadow:none}
+#copy-twice:hover{background:var(--mint)}
 .exchange .reply[data-sample=once]{margin-top:24px}
 .once-evidence{align-self:stretch;display:grid;gap:8px;margin-top:22px;font-size:14px;line-height:1.35}
 .once-evidence p{font-weight:650}

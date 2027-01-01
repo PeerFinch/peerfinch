@@ -12,10 +12,18 @@
 #once-request,#copy-once{margin:0}
 #once-request{font-size:16px;line-height:1.65}
 #copy-once{flex:auto;white-space:nowrap}
-#once-status:empty{display:none}
-#once-status{color:var(--green);font-weight:600}
+:is(#once-status,#twice-status):empty{display:none}
+:is(#once-status,#twice-status){color:var(--green);font-weight:600}
 .once-step{margin-top:16px;font-size:16px;line-height:1.7;color:#36574f}
 .once-step strong{color:var(--ink)}
+#twice-option{margin:0;color:#36574f}
+#twice-option summary{width:fit-content;min-height:44px;padding-block:9px;font-size:14px}
+#twice-option>p{margin-top:8px}
+#twice-option>p:not(.note){font-size:15px;line-height:1.65}
+#twice-option summary+p{margin-top:0}
+#twice-option .once-prompt{margin-top:9px}
+#twice-request{margin:0;flex:4 1 250px;color:var(--ink);font-size:15px;line-height:1.6;text-wrap:balance}
+#copy-twice{margin:0;flex:auto;white-space:nowrap}
 .once-links{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:4px}
 .once-links a,#mix-link,#back-once{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#80b9a9}
 .once-links a:hover,#mix-link:hover,#back-once:hover{text-decoration-color:currentColor}
@@ -46,3 +54,6 @@
   .once-step{margin-top:12px;font-size:15px}
   .once-links a{font-size:14px}
 }
+
+/* Preserve both lines even without guide.css. */
+.review-request{white-space:pre-line;user-select:all;overflow-wrap:anywhere}

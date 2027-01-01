@@ -6,7 +6,12 @@ Use the owner's language. Reuse the verified absolute CLI (P) or check https://p
 
 Use only the current chat. Propose a short title, decision, known evidence, missing facts and one next check. For a comparison preserve the units, group counts, date window and baseline weights. No transcript, private codes, paths or secrets. Ask once to confirm the text and folder lookup. Explain local plaintext until deleted, readable for seven days. This is independent of the original question.
 
-`P handoff save --here --approved` with JSON stdin `{"goal":"…","context":"…","next":"…"}`. Require saved and here=true. Report the title and expiry, keep the code private. If a lookup cannot be saved, say so. No duplicate.
+`P handoff save --here --approved` with JSON stdin `{"goal":"…","context":"…","next":"…"}`. Require saved and here=true. Report title and expiry. Keep the code private. Give two lines to paste in a new chat in this folder, translated with the approved title:
+
+Resume “TITLE”. What did we verify and what's left? No changes.
+https://peerfinch.com/decision.md
+
+If a lookup cannot be saved, say so. No duplicate.
 
 ## Return
 

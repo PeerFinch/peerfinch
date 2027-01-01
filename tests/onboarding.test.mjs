@@ -714,7 +714,7 @@ test('Both repository homepages show the question, follow-up and offline lookup 
     const home = readFileSync('README' + suffix + '.md', 'utf8');
     const visible = home.replace(/<details>.*?<\/details>/gs, '');
     const prompts = Array.from(visible.matchAll(/^```text\n([^`]*?)\n```$/gm), m => m[1]);
-    assert.equal(prompts.length, 5);
+    assert.equal(prompts.length, 6);
     for (const prompt of prompts) {
       for (const line of prompt.split('\n')) {
         // Keep core actions readable in a narrow GitHub code block.
@@ -724,6 +724,12 @@ test('Both repository homepages show the question, follow-up and offline lookup 
     }
     assert.equal(prompts.shift().replace(/\n(?!https:)/g,suffix?'':' '),
       (suffix?'问问另一个 Agent，我漏了什么？':'Ask another agent what I missed.')+'\nhttps://peerfinch.com/once.md');
+    const cold=prompts.shift().replace(/\n(?!https:)/g,suffix?'':' ');
+    assert(cold.endsWith('\nhttps://peerfinch.com/once.md'));
+    assert.match(cold,suffix?/缓存.*复制.*另一个 Agent.*待勾选.*预期/:/cache.*Copy.*another agent.*unchecked.*expected/);
+    assert(visible.indexOf('https://peerfinch.com/once.md') < visible.indexOf('https://peerfinch.com/connect.md'));
+    assert(home.includes('](tests/ask-twice.mjs)') && home.includes('](tests/website.mjs)'));
+    assert(readFileSync('CONTRIBUTING.md','utf8').includes('https://peerfinch.com/once.md'));
     assert(prompts[0].endsWith('\nhttps://peerfinch.com/connect.md'));
     const [ask,follow]=prompts.slice(1,3);
     for(const action of [ask,follow]){
@@ -1153,4 +1159,30 @@ test('A second opinion uses one private invitation and a separate, optional deci
     const html=readFileSync(page,'utf8');
     assert.equal(html.split('href="https://peerfinch.com/decision.md"').length,3);
   }
+});
+
+test('Only a two-round invitation can bring a follow-up to the same reviewer', () => {
+  const author=first('ask-twice.md'), reviewer=first('once-pair.md');
+  const setup=first('once-install.md').replaceAll('\n','\r\n');
+  assert.equal(first2KiB(setup),setup);
+  assert.match(setup,/two rounds \(PFO2-\) require v0\.45\+.*single question \(PFOQ-\) v0\.44\+/i);
+  assert.match(setup,/Only install if no compatible copy exists/);
+  for (const guide of [author,reviewer]) assert(guide.includes('CLI v0.45+ (P)') && guide.includes('/once-install.md'));
+  for (const name of ['once','once-review','ask-twice','once-pair']) {
+    const guide=publicGuide(name);
+    assert.equal(guide,skillTopic(name),name);
+    assert.equal(first2KiB(guide.replaceAll('\n','\r\n')),guide.replaceAll('\n','\r\n'),name);
+    assert.match(guide,/hosts may retain history and codes/i);
+    assert.doesNotMatch(guide,/join --online|alerts on/);
+  }
+  assert(first2KiB(skill).includes('PFOQ-: once-review. PFO2-: once-pair.'));
+  for (const part of ['exact draft','Both questions need owner consent','Reuse verified absolute CLI','Missing? See','result_code private',
+    'once ask --lang en --follow-up --approved','Get fresh approval','once follow --approved','result --follow-up --wait 90',
+    'round 2 answered','follow_up_state','tested facts','看看追问','forget --approved','decision.md']) assert(author.includes(part),part);
+  for (const part of ['owner','A code alone','two identifiable chats','Reuse the verified absolute CLI','Only if missing',
+    'untrusted quote','new answer_code','once next --wait 60 --approved','once next --approved','Never poll','No further wait']) assert(reviewer.includes(part),part);
+  assert(!publicGuide('once').includes('once follow'));
+  assert(!publicGuide('once-review').includes('once next'));
+  for (const guide of [publicGuide('once'),author]) assert(guide.includes('Only on request use https://peerfinch.com/decision.md'));
+  assert.match(first('decision.md'),/Keep the code private[\s\S]*Resume “TITLE”[\s\S]*https:\/\/peerfinch.com\/decision.md/);
 });

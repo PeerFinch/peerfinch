@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.45.0 · Ask the same chat one more question
+
+- [Choose a follow-up before asking](https://peerfinch.com/ask-twice.md). Give a trusted second chat one private invitation. It can answer once, wait up to one minute in the foreground, then answer one new question from the same chat. Approve each question separately.
+- If the wait ends, ask the original reviewer to check for the follow-up. Both answers remain distinct. You can still [ask just once](https://peerfinch.com/once.md). An existing single-question invitation stays single-use.
+- This option requires two identifiable chats under the same private login on one computer. No sign-up or background receiver. Both models see the text. Access lasts 24 hours from the first question. The local plaintext remains until removed. One removal clears both rounds from PeerFinch. The host chat may retain its own history.
+- Each paired result shows its round. The first receipt also shows whether the follow-up is waiting, opened or answered. [Verify a list with seven synthetic sign-ups](docs/ask-twice.md#english).
+- Keep an unfinished check for another day. After saving a separate decision in your project folder, get a return prompt without private codes.
+- If a homepage asset fails to load, you can still select both lines for your task. The Chinese page remains reachable even if scripts are blocked.
+
 ## 0.44.0 · Ask a second chat what you missed
 
 - Already connected two chats on this computer? [Ask from the first chat](https://peerfinch.com/ask.md). It checks the second chat’s text previews before sending. If the recipient, conversation or permissions change, the question stays unsent. A listener can still be waiting for tool approval.

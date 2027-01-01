@@ -19,3 +19,17 @@ a{color:inherit;text-decoration:none}button,select,input{font:inherit;color:inhe
 @media(max-width:420px){.patch-case{font-size:13px}}
 .setup-help{font-size:14px;padding:6px 0;display:block;color:var(--green);width:fit-content;text-decoration:underline;text-underline-offset:3px}
 #quick-connect:not(:has(#first-status:not(:empty))) .setup-help,#connect-copied:empty+.setup-help{display:none}
+
+/* Only used if the home stylesheet failed. Keep a single, selectable request. */
+body[data-plain]{overflow-wrap:anywhere;line-height:1.4}
+[data-plain] :is(.sprites,.icon,.manual-switch,#manual-review),
+[data-plain] .hero:not(.is-once) .once-only,
+[data-plain] .hero:not(.is-review) .review-only,
+[data-plain] .hero.is-review .general,
+[data-plain] .hero.is-once :is(.lede.general,.patch-case,.quick-start){display:none}
+[data-plain] :is(img,svg,video,select,textarea){max-width:100%;height:auto}
+[data-plain] .say p,[data-plain] #account-prompt{white-space:pre-line;user-select:all}
+[data-plain] a{color:var(--green);text-decoration:underline}
+[data-plain] .top{height:auto;flex-wrap:wrap;padding-block:12px}
+[data-plain] .hero :is(h1,p,ol){margin-block:10px}
+[data-plain] .review-steps{padding-left:20px}

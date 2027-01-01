@@ -19,7 +19,7 @@
 <link rel="help" type="text/markdown" title="Get a second opinion" href="https://peerfinch.com/once.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.44.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.45.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -27,7 +27,7 @@
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/site.css">
-<script type="module" src="/site.mjs"></script>
+<link rel="modulepreload" href="/site.mjs">
 </head>
 <body data-static>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -60,7 +60,7 @@
   <span id="review" class="anchor"></span>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.44.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.45.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -70,7 +70,7 @@
       <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
       <p class="lede once-only" data-translate>Get a second opinion on the decision in front of you.</p>
       <div class="once-only once-start">
-        <p class="quick-label" data-translate>One question · No sign-up or background app</p>
+        <p class="quick-label"><span data-translate>One question · No sign-up or background app</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#once">ZH · Chinese</a></p>
         <div class="say">
           <p id="once-request"><span class="prompt-line" data-translate>Ask another agent what I missed.</span>
 <a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
@@ -79,6 +79,19 @@
         <p id="once-status" role="status"></p>
         <p class="once-step"><strong data-translate>Paste both lines in your chat.</strong> <span data-translate>Check the question. Paste the invitation into a new chat. Look for the reply in the first one.</span></p>
         <p class="quick-help" data-translate>Both chats need local tools under one private login on the same computer. Verify the unsigned app on first use.</p>
+        <details id="twice-option">
+          <summary data-translate>Want a follow-up? Use the same invite</summary>
+          <p data-translate>Before your first question, paste these two lines in your current chat (A).</p>
+          <div class="say">
+            <p id="twice-request"><span class="prompt-line" data-translate>Get a second opinion. Leave room for one follow-up.</span>
+<a href="https://peerfinch.com/ask-twice.md">https://peerfinch.com/ask-twice.md</a></p>
+            <button type="button" id="copy-twice" class="btn light" data-copy="twice-request" aria-describedby="twice-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+          </div>
+          <p id="twice-status" role="status"></p>
+          <p data-translate>Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.</p>
+          <p data-translate>After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”</p>
+          <p class="quick-help" data-translate>PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.</p>
+        </details>
         <div class="once-links">
           <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
           <a class="under" id="once-staged" href="/guide/review-staged-changes/"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a>
@@ -94,7 +107,7 @@
         <div id="quick-review">
           <ol class="review-steps">
             <li>
-              <p class="quick-label" data-translate>Paste both lines in your original chat (A).</p>
+              <p class="quick-label"><span data-translate>Paste both lines in your original chat (A).</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#review">ZH · Chinese</a></p>
               <div class="say">
                 <p id="invite-request"><span class="prompt-line" data-translate>Ask another agent how to test this change.</span>
 <a href="https://peerfinch.com/review.md">https://peerfinch.com/review.md</a></p>
@@ -109,7 +122,7 @@
           <span class="review-links"><a class="review-link" href="#review-steps" data-translate>How it works</a> · <a id="plan-guide" href="/guide/agent-code-review/" data-translate>Check a plan</a> · <a class="line-review" href="#local-check" data-translate>Check one file</a></span></p>
         </div>
         <div id="quick-connect">
-          <p id="first-label" class="quick-label"><span data-translate>1 · Paste both lines in each chat</span></p>
+          <p id="first-label" class="quick-label"><span data-translate>1 · Paste both lines in each chat</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#connect">ZH · Chinese</a></p>
           <div class="say">
             <p id="first-request"><span id="first-prompt" class="prompt-line" data-translate>Connect me to PeerFinch.</span>
 <a id="setup-guide" href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
@@ -734,7 +747,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.44.0</span>
+  <span>MIT · v0.45.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>
@@ -743,5 +756,6 @@
     <a href="/support/" class="policy-link" data-translate>Support</a>
   </div>
 </footer>
+<script type="module" async src="/site.mjs"></script>
 </body>
 </html>

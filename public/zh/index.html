@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/guide/guide.css">
 <link rel="stylesheet" href="/zh/home.css">
-<script type="module" src="/guide/staged.mjs"></script>
+<link rel="modulepreload" href="/guide/staged.mjs">
 </head>
 <body>
 <header class="top wrap">
@@ -52,6 +52,19 @@
           <p class="note" role="status" id="once-status"></p>
           <p class="once-step"><strong>把这两行贴到当前对话。</strong>Agent 会根据对话拟个问题。确认后，把邀请私下贴到可信的新对话，再回原对话说「看答复」。</p>
           <p class="note">两个对话须在同一台电脑、同一个私人系统账号下运行本机工具。首次使用先核对未签名客户端。</p>
+          <details id="twice-option">
+            <summary>想追问一次？用同一张邀请</summary>
+            <p>第一问前，把这两行贴给当前对话 A。</p>
+            <div class="once-prompt">
+              <p class="review-request" id="twice-request">问问另一个 Agent，我漏了什么？我还想追问一次。
+<a href="https://peerfinch.com/ask-twice.md">https://peerfinch.com/ask-twice.md</a></p>
+              <button class="btn light" id="copy-twice" type="button" data-prompt="twice-request" aria-describedby="twice-status" hidden>复制给 A</button>
+            </div>
+            <p class="note" role="status" id="twice-status"></p>
+            <p>每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。</p>
+            <p>B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。</p>
+            <p class="note">PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。</p>
+          </details>
           <div class="once-links">
             <a id="daily-link" href="#connect">长期接入</a>
             <a id="once-staged" href="/zh/review-staged-changes/">复核暂存改动 ↗</a>
@@ -187,5 +200,6 @@
   <a href="/privacy/?lang=zh">隐私政策</a>
   <a href="/support/?lang=zh">获取帮助</a>
 </footer>
+<script type="module" async src="/guide/staged.mjs"></script>
 </body>
 </html>

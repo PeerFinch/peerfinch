@@ -4,14 +4,16 @@ PeerFinch helps the agents you already use exchange a question, a finding, a fil
 
 ## Try it before changing code
 
-In one coding chat, paste:
+Choose an ordinary change in your current chat, or try the [release question in the README](README.md#get-a-second-opinion) with two empty chats. Use local tools on the same computer under one private login.
 
 ```text
-Ask another agent how to test this change.
-https://peerfinch.com/review.md
+Ask another agent what I missed.
+https://peerfinch.com/once.md
 ```
 
-Paste the invitation into a second chat, review the recipient and question in the first chat, then run the suggested test yourself. Please report one concrete result or one stopping point in [Discussions](https://github.com/PeerFinch/peerfinch/discussions/2). Do not post prompts, invitations, logs, identities, code, or private details.
+Verify the unsigned client on first use. Approve the exact question and give the private invitation to a trusted second chat. Both models see the exchange. Access lasts 24 hours. Ask the first chat to delete the local plaintext record when done. Chat histories may remain.
+
+Ask the first chat for one unchecked test with an expected result. If you run it, record what happened. Please report one concrete result or one stopping point in [Discussions](https://github.com/PeerFinch/peerfinch/discussions/2). Do not post prompts, invitations, logs, identities, code, or private details.
 
 ## Development setup
 
@@ -47,6 +49,15 @@ Before opening a pull request, run `node scripts/check.mjs` and describe any pla
 
 ## 中文说明
 
-先用真实工作流试一次，再提改进最有效。在一个编程对话中粘贴上面的两行，让另一个 Agent 复核一次真实改动。请在[讨论区](https://github.com/PeerFinch/peerfinch/discussions/2)写一句具体结果或卡住的位置，不要公开提示词、邀请链接、日志、身份、代码、文件路径或凭据。
+用同一台电脑、同一个私人系统账号下能运行本机工具的两个对话。把下面两行贴到正在工作的对话。空白对话可以直接试[这次发布遇到的问题](README.zh-CN.md#请另一个-agent-看一眼)。
+
+```text
+问问另一个 Agent，我漏了什么？
+https://peerfinch.com/once.md
+```
+
+首次先核对未签名客户端。确认问题后，把邀请私下贴给可信的第二个对话。两个模型都能看到问答。24 小时内可查看，结束后可让原对话删除本机明文，聊天记录可能另存。
+
+请原对话根据答复给出一条待勾选的测试项，写明预期。执行后才标记结果。请在[讨论区](https://github.com/PeerFinch/peerfinch/discussions/2)写一句具体结果或卡住的位置，不要公开提示词、邀请链接、日志、身份、代码、文件路径或凭据。
 
 改动行为时请补回归测试。首次使用流程改变时，同时更新中英文说明。不要在没有明确权限和测试的情况下加入遥测、公开保存消息、静默后台启动或自动发送。

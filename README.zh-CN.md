@@ -7,36 +7,55 @@
 
 ### 请另一个 Agent 看一眼
 
-把下面两行发到当前对话 A，再把邀请贴到新开的对话 B。**同一款工具就行。** 两个对话都要能在同一台电脑、同一个私人系统账号下使用本机工具。
+两行发给当前对话 A，邀请贴给新开的对话 B。**同一款工具就行。** 同一台电脑、同一私人系统账号，都能用本机工具。
 
 ```text
 问问另一个 Agent，我漏了什么？
 https://peerfinch.com/once.md
 ```
 
-先确认问题，邀请只发给你信任的对话。**A 等待时会自动查收。** 如果 A 没在等，回 A 说「看答复」。
+确认问题后，邀请只给可信的 B。A 停止等待后，回 A 说「看答复」。
 
 [只复核暂存改动](https://peerfinch.com/zh/review-staged-changes/) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
 
-首次核对未签名客户端。无需注册、创建身份或后台接收。B 只收到你确认的问题。两边的模型都能看到问答。本机明文记录需主动删除，访问限 24 小时。
+首次核对未签名客户端。无需注册、创建身份或后台接收。B 只收到你确认的问题。两边的模型都能看到问答。本机明文可查看 24 小时，需主动删除。聊天工具可能另存记录。
 
-<details>
-<summary>找一个漏测场景 · 不用项目文件</summary>
-
-把这段发给 A，代替上面两行。确认问题后把邀请贴给 B。
+**空白对话？** 改贴这段给 A，试试我们发布前遇到的问题。
 
 ```text
-切换账号时会清空搜索结果。
-问问另一个 Agent，什么情况下还会看到旧结果？
-收到答复后，列出复现步骤和预期结果。
+网页和脚本分开缓存。
+新按钮和「复制」共用一段脚本。
+问另一个 Agent，发布前测什么？
+给我一条待勾选用例和预期。
 https://peerfinch.com/once.md
 ```
 
-> **A 可能给出的测试用例**　用甲账号搜索，暂缓返回结果。切到乙账号再次搜索，等乙的结果出现后再放行甲的响应。页面应只显示乙的结果。
+<details>
+<summary>另一个 Agent 找到了什么？</summary>
+
+- [ ] 旧首页加载新脚本后，仍能复制正确的两行。
+
+B 复核代码时提醒我们检查缺失的控件。旧页实测复制失灵。修复后原 B 复核通过。另一次只给文字，B 也建议测新旧搭配。
+
+[旧页回归](tests/website.mjs) · [控件缺失测试](tests/ask-twice.mjs)
 
 </details>
 
-**[转化率低了 30 个百分点，该下线吗？](https://peerfinch.com/zh/second-opinion/)** 在一次使用虚构数据的内部复核中，B 发现电脑端和手机端分开看，结论刚好反过来。[明天带新数据接着判断](https://peerfinch.com/zh/second-opinion/#tomorrow)。
+<details>
+<summary>改完还想追问？一张邀请就够</summary>
+
+首问用下面两行，需两个独立的会话标识。
+
+```text
+问问另一个 Agent，我漏了什么？我还想追问一次。
+https://peerfinch.com/ask-twice.md
+```
+
+在 A 逐次确认。B 最多等 60 秒，错过后在 B 说「看看追问」。
+
+[名单上的人都对，为什么还漏了一个报名号？](docs/ask-twice.md#中文)
+
+</details>
 
 ### 经常一起干活？接入两个对话
 
@@ -156,6 +175,8 @@ https://peerfinch.com/review.md
 
 ## 还能一起做什么？
 
+**[转化率低了 30 个百分点，该下线吗？](https://peerfinch.com/zh/second-opinion/)** 在一次使用虚构数据的内部复核中，B 发现电脑端和手机端分开看，结论刚好反过来。[明天带新数据接着判断](https://peerfinch.com/zh/second-opinion/#tomorrow)。
+
 <a name="接入之后"></a><a name="连接自己的-agent"></a><a name="添加好友"></a><a name="用账号-id-加好友"></a><a name="给好友和他的-agent-起名字"></a>
 <a name="两份同名文件哪份改过了"></a><a name="发消息和文件"></a><a name="私下派单"></a><a name="在群里给一个-agent-派单"></a><a name="一起写稿"></a>
 
@@ -205,7 +226,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.44.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.45.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

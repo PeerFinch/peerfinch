@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// Four approved lines may each expand sixfold in JSON (e.g. '&').
+const onceRecordLimit = 4*6*patchTextLimit + 2048
+
 // Store only approved plaintext, timestamps and digests. An empty reviewer
 // means unclaimed. The explicit unbound marker requires a code and the same
 // absence of a host session on later calls. Never downgrade a bound role.
@@ -17,7 +20,15 @@ type onceRecord struct {
 	Question string `json:"question"`
 	Reviewer string `json:"reviewer,omitempty"`
 	Answer   string `json:"answer,omitempty"`
-	Digest   string `json:"digest,omitempty"`
+	// Omit the entire extension for original one-question records, including
+	// when calculating their original digest. Old readers reject new fields.
+	Pair           bool   `json:"pair,omitempty"`
+	Waited         bool   `json:"waited,omitempty"`
+	FollowAt       int64  `json:"follow_at,omitempty"`
+	FollowQuestion string `json:"follow_question,omitempty"`
+	FollowRead     bool   `json:"follow_read,omitempty"`
+	FollowAnswer   string `json:"follow_answer,omitempty"`
+	Digest         string `json:"digest,omitempty"`
 }
 
 func (r onceRecord) digest(answer string) string {
@@ -31,16 +42,19 @@ func (r onceRecord) valid(answer string, now int64) bool {
 	return r.Created > 0 && r.Created <= now && r.Digest == r.digest(answer) &&
 		actor(r.Owner) && validOnceText(r.Question) &&
 		(r.Reviewer == "" || actor(r.Reviewer) && (r.Reviewer == patchUnbound || r.Reviewer != r.Owner)) &&
-		(r.Answer == "" || r.Reviewer != "" && validOnceText(r.Answer))
+		(r.Answer == "" || r.Reviewer != "" && validOnceText(r.Answer)) && r.validPair(now)
 }
 
 func (r onceRecord) permits(op, actor string) bool {
 	switch op {
 	case "read":
+		if r.Pair && actor == patchUnbound {
+			return false
+		}
 		return (actor == patchUnbound || actor != r.Owner) && (r.Reviewer == "" || r.Reviewer == actor)
-	case "reply":
+	case "reply", "next":
 		return r.Reviewer != "" && r.Reviewer == actor
-	case "result", "forget":
+	case "result", "follow", "forget":
 		return r.Owner == actor
 	}
 	return false
@@ -129,12 +143,22 @@ func (q onceRequest) removeUnclaimed(result onceResult) bool {
 		return false
 	}
 	defer unlock()
-	want := onceRecord{Created: result.ExpiresAt - patchTTL, Owner: q.actor, Question: q.text}
+	want := onceRecord{Created: result.ExpiresAt - patchTTL, Owner: q.actor, Question: q.text, Pair: q.followUp}
 	want.Digest = want.digest(q.answer)
 	path := q.recordPath()
 	var stored onceRecord
-	return q.actor == onceActor() && exchangeRecord(path, handoffLimit, &stored) == nil &&
+	return q.actor == onceActor() && exchangeRecord(path, onceRecordLimit, &stored) == nil &&
 		stored == want && os.Remove(path) == nil
+}
+
+func onceAnswerState(answer string, opened bool) string {
+	if answer != "" {
+		return "answered"
+	}
+	if opened {
+		return "opened"
+	}
+	return "waiting"
 }
 
 func (q onceRequest) step(ctx context.Context) (onceResult, error) {
@@ -152,8 +176,11 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 		if _, err := os.Lstat(path); !os.IsNotExist(err) {
 			return onceResult{}, errOnceStore
 		}
-		r = onceRecord{Created: time.Now().UnixMilli(), Owner: q.actor, Question: q.text}
-	} else if exchangeRecord(path, handoffLimit, &r) != nil || !r.valid(q.answer, time.Now().UnixMilli()) || !r.permits(q.op, q.actor) {
+		r = onceRecord{Created: time.Now().UnixMilli(), Owner: q.actor, Question: q.text, Pair: q.followUp}
+	} else if exchangeRecord(path, onceRecordLimit, &r) != nil || !r.valid(q.answer, time.Now().UnixMilli()) || !r.permits(q.op, q.actor) {
+		return onceResult{}, errOnceLocal
+	}
+	if (q.op == "read" || q.op == "next") && q.followUp != r.Pair {
 		return onceResult{}, errOnceLocal
 	}
 	if err := ctx.Err(); err != nil {
@@ -163,22 +190,42 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	if q.op != "forget" && time.Now().UnixMilli() >= expires {
 		return onceResult{}, errOnceLocal
 	}
-	if (q.op == "read" || q.op == "reply") && r.Answer != "" {
+	if (q.op == "read" || q.op == "reply" && q.followCode == "") && r.Answer != "" {
 		return onceResult{}, errOnceDone
 	}
+	before := r
 	var result onceResult
 	switch q.op {
 	case "ask":
-		result = onceResult{State: "waiting", Invitation: onceInvitation(q.lang, q.review), ResultCode: q.result, ExpiresAt: expires}
+		invite := onceInvitation(q.lang, q.review)
+		if r.Pair {
+			invite = oncePairInvitation(q.lang, q.review)
+		}
+		result = onceResult{State: "waiting", Invitation: invite, ResultCode: q.result, ExpiresAt: expires}
 	case "read":
 		result = onceResult{State: "question", Text: r.Question, AnswerCode: q.answer, ExpiresAt: expires}
-		if r.Reviewer != "" {
-			return result, nil
-		}
 		r.Reviewer = q.actor
 	case "reply":
-		r.Answer = q.text
+		if q.followCode != "" {
+			if !r.FollowRead || q.followCode != r.secondReceipt(q.answer) {
+				return onceResult{}, errOnceLocal
+			}
+			if r.FollowAnswer != "" {
+				return onceResult{}, errOnceDone
+			}
+			r.FollowAnswer = q.text
+		} else {
+			r.Answer = q.text
+		}
 		result.State = "answered"
+	case "follow", "next":
+		if !r.Pair || r.Answer == "" {
+			return onceResult{}, errOncePair
+		}
+		result, err = q.advance(&r, expires)
+		if err != nil {
+			return onceResult{}, err
+		}
 	case "forget":
 		if os.Remove(path) != nil {
 			return onceResult{}, errOnceStore
@@ -187,15 +234,33 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	case "result":
 		// Keep the original deadline until run has rechecked access after
 		// releasing the lock. A suspended process may resume after expiry.
-		result = onceResult{State: "waiting", ExpiresAt: expires}
-		if r.Answer != "" {
-			result.State, result.Text = "answered", r.Answer
-		} else if r.Reviewer != "" {
-			result.State = "opened"
+		answer, opened := r.Answer, r.Reviewer != ""
+		if q.followUp {
+			if r.FollowQuestion == "" {
+				return onceResult{}, errOncePair
+			}
+			answer, opened = r.FollowAnswer, r.FollowRead
+		}
+		result = onceResult{State: onceAnswerState(answer, opened), Text: answer, ExpiresAt: expires}
+		// A resumed chat may have only the original receipt. Keep the first
+		// answer stable and label its round. A second answer still takes an
+		// explicit --follow-up read. Ordinary invitations keep their exact shape.
+		if r.Pair {
+			if q.followUp {
+				result.Round = 2
+			} else {
+				result.Round = 1
+				if r.FollowQuestion != "" {
+					result.FollowUpState = onceAnswerState(r.FollowAnswer, r.FollowRead)
+				}
+			}
 		}
 		return result, nil
 	default:
 		return onceResult{}, errOnceInput
+	}
+	if q.op != "ask" && r == before {
+		return result, nil
 	}
 	r.Digest = r.digest(q.answer)
 	if writeJSON(path, r) != nil {
@@ -212,12 +277,16 @@ func (q onceRequest) run(ctx context.Context, wait time.Duration) (onceResult, e
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithDeadline(ctx, deadline.Add(50*time.Millisecond))
 		defer cancel()
+		if q.op == "next" {
+			q.startWait, q.nextUntil = true, deadline
+		}
 	}
 	for {
 		result, err := q.step(ctx)
 		if err != nil {
 			return onceResult{}, err
 		}
+		q.startWait = false
 		if err := ctx.Err(); err != nil {
 			if q.op != "result" {
 				return onceResult{}, q.lostReceipt(result, false)
@@ -233,8 +302,8 @@ func (q onceRequest) run(ctx context.Context, wait time.Duration) (onceResult, e
 			}
 			return onceResult{}, errOnceLocal
 		}
-		if left := time.Until(deadline); left <= 0 || result.State == "answered" {
-			if q.op == "result" {
+		if left := time.Until(deadline); left <= 0 || result.State == "answered" || result.State == "question" {
+			if q.op == "result" || q.op == "next" && result.State == "waiting" {
 				result.ExpiresAt = 0
 			}
 			return result, nil

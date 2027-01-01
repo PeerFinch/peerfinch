@@ -6,6 +6,12 @@ const zh={
   "Paste both lines in your chat.": "把这两行发给当前对话。",
   "Check the question. Paste the invitation into a new chat. Look for the reply in the first one.": "确认问题，再把邀请贴到新对话。回原对话看答复。",
   "Both chats need local tools under one private login on the same computer. Verify the unsigned app on first use.": "两个对话都要能在同一台电脑、同一个私人系统账户下使用本机工具。首次使用需核对未签名客户端。",
+  "Want a follow-up? Use the same invite": "想追问一次？用同一张邀请",
+  "Before your first question, paste these two lines in your current chat (A).": "第一问前，把这两行贴给当前对话 A。",
+  "Get a second opinion. Leave room for one follow-up.": "问问另一个 Agent，我漏了什么？我还想追问一次。",
+  "Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.": "每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。",
+  "After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”": "B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。",
+  "PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.": "PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。",
   "Connect for daily use": "长期接入",
   "Internal test · Synthetic data, shortened for clarity": "内部实测 · 数据为虚构，对话已精简",
   "Desktop · A 90/100, B 19/20": "电脑端 A 90/100，B 19/20",
@@ -452,10 +458,31 @@ function selectPrompt(el){
 // The invitation is created inside the first chat. This control only
 // selects a static request. It never creates or rotates a web pairing.
 let lastCopy=0;
+const twiceOption=$('#twice-option');
+// Only the currently selected request can claim to be on the clipboard.
+function clearOpinionCopy(){
+  ++lastCopy;
+  const selection=getSelection();
+  for(const kind of ['once','twice']){
+    const button=$('#copy-'+kind);
+    if(!button)continue;
+    clearTimeout(button.timer);
+    mark(button,false);
+    $('#'+kind+'-status').textContent='';
+    if(selection&&$('#'+kind+'-request').contains(selection.anchorNode))selection.removeAllRanges();
+  }
+}
+// Native toggle events may be coalesced on a quick close and reopen.
+twiceOption?.querySelector('summary')?.addEventListener('click',clearOpinionCopy);
+twiceOption?.addEventListener('toggle',()=>{
+  if(twiceOption.open&&$('#copy-twice')?.getBoundingClientRect().bottom>innerHeight)twiceOption.scrollIntoView({block:'nearest'});
+});
+window.addEventListener('pagehide',clearOpinionCopy);
 const shortcuts=['review','assign','again','connect'];
 function showQuickStart(selected) {
   $('.hero').classList.toggle('is-once',selected==='once');
-  if($('#once-status'))$('#once-status').textContent='';
+  if(twiceOption&&selected!=='once')twiceOption.open=false;
+  clearOpinionCopy();
   $('.hero').classList.toggle('is-review',selected==='review');
   for(const kind of shortcuts){
     const active=selected===kind;
@@ -467,8 +494,7 @@ function showQuickStart(selected) {
     const kind=part.dataset.sample || (part.id.startsWith('saved-')?'saved':part.id.startsWith('job-')?'job':'review');
     part.hidden=sample!==kind;
   }
-  ++lastCopy;
-  for(const button of $$('.say [data-copy], .exchange [data-copy]')){
+  for(const button of $$('.quick-start .say [data-copy], .exchange [data-copy]')){
     clearTimeout(button.timer);
     mark(button,false);
   }
@@ -495,12 +521,14 @@ for(const button of $$('button[data-copy]')){
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const sampleStatus=button.closest('.exchange .bubble')?.querySelector('[role=status]');
-    const status=sampleStatus||(id==='once-request'?$('#once-status'):side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):id==='device-question'?$('#device-question-status'):
+    const opinionStatus=id==='once-request'?$('#once-status'):id==='twice-request'?$('#twice-status'):null;
+    const status=sampleStatus||opinionStatus||(side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):id==='device-question'?$('#device-question-status'):
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
       id==='friend-file'?$('#friend-file-status'):
       id==='draft-request'?$('#draft-status'):id==='merge-request'?$('#merge-status'):id==='group-request'?$('#group-status'):$('#action-status'));
     if(!text)return;
+    if(opinionStatus)clearOpinionCopy();
     const attempt=++lastCopy;
     // The setup goes to both chats. A question goes only to A.
     if(!$('#quick-connect').hidden){
@@ -513,7 +541,7 @@ for(const button of $$('button[data-copy]')){
     }
     try{
       await navigator.clipboard.writeText(text);
-      if(attempt!==lastCopy&&(id==='first-request'||id==='once-request'||sampleStatus))return;
+      if(attempt!==lastCopy&&(id==='first-request'||opinionStatus||sampleStatus))return;
       if(text!==el.textContent||button.closest('[hidden]')||!button.getClientRects().length)return;
       if(side){copied.add(side);progress()}
       else {
@@ -538,6 +566,7 @@ for(const button of $$('button[data-copy]')){
           id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='once-request'?t('Copied. Paste in your current chat, confirm the question and put its invitation in a new chat.', '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'):
+          id==='twice-request'?t('Copied. Paste in A before your first question.','已复制。第一问前贴到当前对话 A。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
           t('Copied. Paste into your agent chat.','已复制，粘贴到你的 Agent 对话里。');
@@ -545,7 +574,7 @@ for(const button of $$('button[data-copy]')){
         status.dataset.owner=id;
         button.timer=setTimeout(()=>{
           mark(button,false);
-          if(!['once-request','first-request'].includes(id)&&status.dataset.owner===id)status.textContent='';
+          if(!opinionStatus&&id!=='first-request'&&status.dataset.owner===id)status.textContent='';
         },3500);
       }
     }catch{
@@ -556,6 +585,7 @@ for(const button of $$('button[data-copy]')){
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
         id==='once-request'?t('Copy both lines manually into the current chat. Give just the invitation to the other chat.','手动复制这两行到当前对话，再把邀请贴到新对话。'):
+        id==='twice-request'?t('Copy the two selected lines manually. Paste in A before your first question.','手动复制选中的两行，第一问前贴到当前对话 A。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A and once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'):
         (id==='example-question'||id==='second-question')?t('Copy both lines manually. Paste only in A.','手动复制选中的两行，只贴给 A。'):
         t('Copy the selected text manually.','请手动复制已选中的文字。');
@@ -687,7 +717,7 @@ function language(){
   $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
-  if($('#once-status'))$('#once-status').textContent='';
+  clearOpinionCopy();
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
@@ -733,6 +763,11 @@ $('#lang').onclick=event=>{
 };
 destination();
 language();
+if(!getComputedStyle(document.documentElement).getPropertyValue('--home-styled')){
+  document.body.setAttribute('data-plain','');
+  // Async module execution can precede a slow but valid stylesheet.
+  $('link[href="/site.css"]')?.addEventListener('load',()=>document.body.removeAttribute('data-plain'),{once:true});
+}
 document.body.removeAttribute('data-static');
 
 const dialog=$('#cinema'),film=$('#film');

@@ -16,7 +16,7 @@ jobs:
       matrix:
         host: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       GOTOOLCHAIN: local
       CGO_ENABLED: '0'
@@ -41,9 +41,11 @@ jobs:
         run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|AskHere|ReadyQuestion|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
       - name: Check local questions and task status after restart
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(OnceLocal|FollowTask)' .
+        run: go test -mod=readonly -count=1 -run '^Test(OnceLocal|OncePair|FollowTask)' .
       - name: Ask and answer once across two local chats
         run: node tests/compat/once.mjs
+      - name: Verify a second question with the two original chats
+        run: node tests/compat/once-pair.mjs
       - name: Revisit a decision in a new chat
         run: node tests/compat/decision.mjs
       - name: Verify local handoffs and workspace selection

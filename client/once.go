@@ -13,16 +13,23 @@ import (
 )
 
 var (
-	errOnceInput     = errors.New("use once ask --lang en|zh, read, reply, result [--wait 1..300] or forget with --approved last. Supply only that operation's JSON fields on stdin")
-	errOnceText      = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
-	errOnceLocal     = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period")
-	errOnceStore     = errors.New("cannot use the private local question folder")
-	errOnceDone      = errors.New("this question already has an answer. Check the result in the original chat")
-	errOnceOutput    = errors.New("could not return the local question receipt. The same chat can use read or result again with the original code")
-	errOnceRemoved   = errors.New("could not return the invitation. The new question was removed. Discard any partial output")
-	errOnceKept      = errors.New("could not confirm the invitation receipt. The question may still be saved. Do not repeat ask. Use the original result code if available")
-	errOnceReplied   = errors.New("the answer was saved but the receipt failed. Do not repeat reply. Ask the original chat to check the result")
-	errOnceForgotten = errors.New("the local record was deleted but the receipt failed. No further action is needed")
+	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up], read, reply, follow, next [--wait 1..60], result [--follow-up] [--wait 1..300] or forget with --approved last. Supply only that operation's JSON fields on stdin")
+	errOnceText         = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
+	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period")
+	errOnceStore        = errors.New("cannot use the private local question folder")
+	errOnceDone         = errors.New("this question already has an answer. Check the result in the original chat")
+	errOnceOutput       = errors.New("could not return the local question receipt. The same chat can use read or result again with the original code")
+	errOnceRemoved      = errors.New("could not return the invitation. The new question was removed. Discard any partial output")
+	errOnceKept         = errors.New("could not confirm the invitation receipt. The question may still be saved. Do not repeat ask. Use the original result code if available")
+	errOnceReplied      = errors.New("the answer was saved but the receipt failed. Do not repeat reply. Ask the original chat to check the result")
+	errOnceFollowed     = errors.New("the follow-up was saved but the receipt failed. Do not repeat follow. Check result --follow-up in the original chat")
+	errOnceFollowReply  = errors.New("the follow-up answer was saved but the receipt failed. Do not repeat reply. Ask the original chat to check result --follow-up")
+	errOnceFollowResult = errors.New("could not return the follow-up result. Check result --follow-up again in the original chat. Do not repeat follow")
+	errOnceNext         = errors.New("could not return the follow-up receipt. On request check next without --wait in the original reviewing chat")
+	errOnceWaited       = errors.New("the one foreground wait was already used. On request check next without --wait in the original reviewing chat")
+	errOncePair         = errors.New("a follow-up needs an invitation for two questions and the same two identifiable chats. Check the original invitation and first answer")
+	errOnceDuplicate    = errors.New("a follow-up was already saved. Check result --follow-up in the original chat. Do not repeat follow")
+	errOnceForgotten    = errors.New("the local record was deleted but the receipt failed. No further action is needed")
 
 	// Guard against common copy mistakes. Only the owner can determine
 	// whether the summary itself is safe for the other chat.
@@ -35,15 +42,22 @@ var (
 type onceRequest struct {
 	op, lang, actor, dir         string
 	text, result, review, answer string
+	followUp                     bool   // --follow-up on ask/result, or the two-question review prefix
+	followCode                   string // Second reply only. Never persisted.
+	startWait                    bool   // Consume the one optional reviewer wait under the record lock.
+	nextUntil                    time.Time
 }
 
 type onceResult struct {
-	State      string `json:"state"`
-	Invitation string `json:"invitation,omitempty"`
-	ResultCode string `json:"result_code,omitempty"`
-	Text       string `json:"text,omitempty"`
-	AnswerCode string `json:"answer_code,omitempty"`
-	ExpiresAt  int64  `json:"expires_at,omitempty"`
+	// Only the owner reads these fields, and only for paired questions.
+	Round         int    `json:"round,omitempty"`
+	FollowUpState string `json:"follow_up_state,omitempty"`
+	State         string `json:"state"`
+	Invitation    string `json:"invitation,omitempty"`
+	ResultCode    string `json:"result_code,omitempty"`
+	Text          string `json:"text,omitempty"`
+	AnswerCode    string `json:"answer_code,omitempty"`
+	ExpiresAt     int64  `json:"expires_at,omitempty"`
 }
 
 func onceInvitation(lang, review string) string {
@@ -61,27 +75,43 @@ func validOnceText(text string) bool {
 
 // No codes or text on the command line. Reject malformed flags and
 // missing approval before reading anything from stdin.
-func onceFlags(args []string) (string, time.Duration, error) {
+func onceFlags(args []string) (onceRequest, time.Duration, error) {
 	if len(args) < 2 || args[len(args)-1] != "--approved" {
-		return "", 0, errOnceInput
+		return onceRequest{}, 0, errOnceInput
 	}
-	switch args[0] {
+	q := onceRequest{op: args[0]}
+	args = args[1 : len(args)-1]
+	switch q.op {
 	case "ask":
-		if len(args) == 4 && args[1] == "--lang" && (args[2] == "en" || args[2] == "zh") {
-			return args[2], 0, nil
+		if len(args) == 3 && args[2] == "--follow-up" {
+			q.followUp = true
+			args = args[:2]
 		}
-	case "read", "reply", "result", "forget":
-		if len(args) == 2 {
-			return "", 0, nil
+		if len(args) == 2 && args[0] == "--lang" && (args[1] == "en" || args[1] == "zh") {
+			q.lang = args[1]
+			return q, 0, nil
 		}
-		if args[0] == "result" && len(args) == 4 && args[1] == "--wait" {
-			n, err := strconv.Atoi(args[2])
-			if err == nil && n >= 1 && n <= 300 && strconv.Itoa(n) == args[2] {
-				return "", time.Duration(n) * time.Second, nil
+	case "result", "next":
+		maxWait := 300
+		if q.op == "next" {
+			maxWait = 60
+		} else if len(args) > 0 && args[0] == "--follow-up" {
+			q.followUp = true
+			args = args[1:]
+		}
+		if len(args) == 2 && args[0] == "--wait" {
+			n, err := strconv.Atoi(args[1])
+			if err == nil && n >= 1 && n <= maxWait && strconv.Itoa(n) == args[1] {
+				return q, time.Duration(n) * time.Second, nil
 			}
 		}
+		fallthrough
+	case "read", "reply", "follow", "forget":
+		if len(args) == 0 {
+			return q, 0, nil
+		}
 	}
-	return "", 0, errOnceInput
+	return onceRequest{}, 0, errOnceInput
 }
 
 func (q *onceRequest) parse(in io.Reader) error {
@@ -98,16 +128,29 @@ func (q *onceRequest) parse(in io.Reader) error {
 			return errOnceInput
 		}
 		q.result = "PFOR-" + randomID()
-	case "read":
-		if len(f) != 1 || !f.only("review_code") || !validPatchCode(v["review_code"], "PFOQ-") {
+	case "read", "next":
+		q.review = v["review_code"]
+		q.followUp = validPatchCode(q.review, "PFO2-")
+		if len(f) != 1 || !f.only("review_code") || !q.followUp && (q.op == "next" || !validPatchCode(q.review, "PFOQ-")) {
 			return errOnceInput
 		}
-		q.review = v["review_code"]
 	case "reply":
-		if len(f) != 2 || !f.only("answer_code", "text") || !validPatchCode(v["answer_code"], "PFOA-") {
+		if len(f) != 2 || !f.only("answer_code", "text") {
 			return errOnceInput
 		}
 		q.answer = v["answer_code"]
+		if !validPatchCode(q.answer, "PFOA-") {
+			locator, proof, ok := strings.Cut(strings.TrimPrefix(q.answer, "PFOB-"), "-")
+			if !strings.HasPrefix(q.answer, "PFOB-") || !ok || !validID.MatchString(locator) || !validID.MatchString(proof) {
+				return errOnceInput
+			}
+			q.followCode, q.answer = q.answer, "PFOA-"+locator
+		}
+	case "follow":
+		if len(f) != 2 || !f.only("result_code", "text") || !validPatchCode(v["result_code"], "PFOR-") {
+			return errOnceInput
+		}
+		q.result = v["result_code"]
 	case "result", "forget":
 		if len(f) != 1 || !f.only("result_code") || !validPatchCode(v["result_code"], "PFOR-") {
 			return errOnceInput
@@ -115,16 +158,22 @@ func (q *onceRequest) parse(in io.Reader) error {
 		q.result = v["result_code"]
 	}
 	q.text = v["text"]
-	if (q.op == "ask" || q.op == "reply") && !validOnceText(q.text) {
+	if (q.op == "ask" || q.op == "reply" || q.op == "follow") && !validOnceText(q.text) {
 		return errOnceText
 	}
 	// The narrow codes locate the same record without exposing the
 	// result code. An answer also requires a claim saved by read.
 	if q.result != "" {
-		q.review = "PFOQ-" + hash([]byte("PeerFinch once review v1\n" + q.result))[:32]
+		prefix := "PFOQ-"
+		if q.op == "ask" && q.followUp {
+			prefix = "PFO2-"
+		}
+		q.review = prefix + hash([]byte("PeerFinch once review v1\n" + q.result))[:32]
 	}
 	if q.review != "" {
-		q.answer = "PFOA-" + hash([]byte("PeerFinch once answer v1\n" + q.review))[:32]
+		// The original result code must still locate either record for
+		// result and forget. Verify the invitation type under the lock.
+		q.answer = "PFOA-" + hash([]byte("PeerFinch once answer v1\nPFOQ-" + q.review[5:]))[:32]
 	}
 	return nil
 }
@@ -143,16 +192,19 @@ func onceActor() string {
 }
 
 func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
-	lang, wait, err := onceFlags(args)
+	q, wait, err := onceFlags(args)
 	if err != nil || in == nil || out == nil {
 		return errOnceInput
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	q := onceRequest{op: args[0], lang: lang, actor: onceActor()}
+	q.actor = onceActor()
 	if q.actor == "" {
 		return errOnceLocal
+	}
+	if q.op == "ask" && q.followUp && q.actor == patchUnbound {
+		return errOncePair
 	}
 	if err := q.parse(in); err != nil {
 		return err
@@ -193,7 +245,19 @@ func (q onceRequest) lostReceipt(result onceResult, complete bool) error {
 		}
 		return errOnceKept
 	case "reply":
+		if q.followCode != "" {
+			return errOnceFollowReply
+		}
 		return errOnceReplied
+	case "follow":
+		return errOnceFollowed
+	case "next":
+		return errOnceNext
+	case "result":
+		if q.followUp {
+			return errOnceFollowResult
+		}
+		return errOnceOutput
 	case "forget":
 		return errOnceForgotten
 	default:

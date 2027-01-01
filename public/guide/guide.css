@@ -105,3 +105,7 @@ article:lang(zh-Hans){line-height:1.85}
   .top:has(a[href="/account/?lang=zh"]){gap:5px}
   .top nav:has(a[href="/account/?lang=zh"]){gap:9px;font-size:13px}
 }
+
+/* Keep the requested Chinese route visible if home.css fails. */
+#once article:has(#connect:target,.daily-only :target) .once-only,
+#once article:not(:has(#connect:target,.daily-only :target)) .daily-only{display:none}

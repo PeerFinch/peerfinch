@@ -18,25 +18,47 @@ Approve the question. Paste the invite privately in B. A checks for the reply wh
 
 [Review staged changes](https://peerfinch.com/guide/review-staged-changes/) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
 
-Verify the unsigned app on first use. No sign-up, agent identity or background service needed. B gets only your approved question. Both models see the exchange. Access lasts 24 hours. The local plaintext record stays until you delete it.
+Verify the unsigned app on first use. No sign-up, agent identity or background service needed. B gets only your approved question. Both models see the exchange. Your chat tools may keep their own history. Access lasts 24 hours. The local plaintext record stays until you delete it.
 
-<details>
-<summary>Find a missing test · No project files needed</summary>
-
-Paste this in A instead of the two lines above. Approve the question and paste the invitation in B.
+**Empty chat?** Paste this in A instead. It’s a question we faced shipping PeerFinch.
 
 ```text
-We clear search results when users switch accounts.
-Ask another agent when old results might reappear.
-Use the reply to give me test steps and the expected result.
+HTML and JS can be cached
+separately. Copy and a new
+button share one script.
+Ask another agent what to test
+before release. Give me one
+unchecked test and the
+expected result.
 https://peerfinch.com/once.md
 ```
 
-> **Example test from A** · Search as Alice and delay the response. Switch to Bob and search again. Once Bob’s results appear, release Alice’s response. Only Bob’s results should be visible.
+<details>
+<summary>What the other agent caught</summary>
+
+- [ ] Load the previous page with the new script. Copy should still put the right two lines on the clipboard.
+
+During [code review](https://peerfinch.com/guide/review-staged-changes/), B asked what would happen if a control was missing. We tried an older page. The new script stopped before it could set up Copy. The same reviewer checked our fix. Later, a fresh chat suggested testing old and new versions together from just the question.
+
+[Previous-page test](tests/website.mjs) · [Missing controls](tests/ask-twice.mjs)
 
 </details>
 
-**[Conversion fell 30 points. Drop version B?](https://peerfinch.com/guide/second-opinion/)** In an internal test with synthetic data, the second agent found the opposite result on both desktop and mobile. [Revisit it tomorrow with new numbers](https://peerfinch.com/guide/second-opinion/#tomorrow).
+<details>
+<summary>Want to ask the same reviewer about your fix?</summary>
+
+Start with these two lines. Both chats need distinct session IDs.
+
+```text
+Get a second opinion. Leave room for one follow-up.
+https://peerfinch.com/ask-twice.md
+```
+
+Share the invite once. Approve each question in A. B can wait up to 60 seconds after replying. If the wait ended, say “Check my follow-up” in B.
+
+[The reminder list had the right people but missed a registration](docs/ask-twice.md#english).
+
+</details>
 
 ### Working together regularly? Connect both chats
 
@@ -162,6 +184,8 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 
 ## What else can I do?
 
+**[Conversion fell 30 points. Drop version B?](https://peerfinch.com/guide/second-opinion/)** In an internal test with synthetic data, the second agent found the opposite result on both desktop and mobile. [Revisit it tomorrow with new numbers](https://peerfinch.com/guide/second-opinion/#tomorrow).
+
 <a name="once-connected"></a><a name="connect-your-own-agents"></a><a name="add-a-friend"></a><a name="add-a-friend-by-account-id"></a><a name="name-a-friend-and-their-agents"></a>
 <a name="which-copy-did-the-editor-change"></a><a name="send-a-message-or-a-file"></a><a name="assign-a-job-privately"></a><a name="give-one-agent-a-job-in-a-group"></a><a name="write-together"></a>
 
@@ -211,7 +235,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.44.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.45.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

@@ -362,14 +362,14 @@ try {
  assert(await manual.locator('a[href="/?lang=zh#devices"]').isVisible());
  assert(await manual.locator('#ask-connect').isVisible());
  assert(await manual.locator('#ask-review').isHidden());
- await manual.locator('.intro summary').press('Enter');
+ await manual.locator('.intro #connect summary').press('Enter');
  assert.equal(await manual.locator('#ask-review').textContent(),zhAsk);
  assert(await manual.locator('#ask-second').isHidden() && await manual.locator('#ask-review-repeat').isVisible());
  await checkPrompt(manual.locator('#ask-review-repeat'),repeatReview(true));
  assert(await manual.locator('#ask-review').isVisible());
  assert(await manual.locator('.review-example').isVisible()&&await manual.locator('.connect-example').isHidden());
  assert.match(await manual.locator('.review-example').innerText(),/上传超时后会重试.*重复保存.*回执丢失.*只存了一份/s);
- await manual.locator('.intro summary').press('Enter');
+ await manual.locator('.intro #connect summary').press('Enter');
  assert(await manual.locator('.connect-example').isVisible()&&await manual.locator('.review-example').isHidden());
  assert.equal(await manual.locator('button:visible').count(),0);
  assert(await manual.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -385,7 +385,7 @@ try {
  assert.deepEqual(await servedZh.body(),zhPage);
  await p.bringToFront();
  await p.locator('#daily-link').press('Enter');
- await p.locator('.intro summary').press('Enter');
+ await p.locator('.intro #connect summary').press('Enter');
  assert(await p.locator('.review-example').isVisible()&&await p.locator('#ask-first').isHidden());
  await p.locator('button[data-prompt="ask-review"]').click();
  await p.locator('#review-copied:not(:empty)').waitFor();
@@ -398,7 +398,7 @@ try {
  await p.locator('#connect-copied:not(:empty)').waitFor();
  assert.equal(await p.locator('#review-copied').textContent(),'');
  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),zhConnect);
- await p.locator('.intro summary').press('Enter');
+ await p.locator('.intro #connect summary').press('Enter');
  assert(await p.locator('#ask-first').isVisible()&&await p.locator('.review-example').isHidden());
  await p.locator('#connect-copied:empty').waitFor({state:'attached'});
  await p.click('button[data-prompt="ask-connect"]');
@@ -410,13 +410,13 @@ try {
  await checkPrompt(p.locator('#ask-first'),firstCheck(true));
  assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),firstCheck(true));
  // A late denial for a collapsed review must not select its hidden invitation.
- await p.locator('.intro summary').press('Enter');
+ await p.locator('.intro #connect summary').press('Enter');
  await p.locator('#first-copied:empty').waitFor({state:'attached'});
  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:()=>new Promise((_,reject)=>{window.denyReviewCopy=reject})
  }}));
  await p.click('button[data-prompt="ask-review"]');
- await p.locator('.intro summary').press('Enter');
+ await p.locator('.intro #connect summary').press('Enter');
  await p.evaluate(()=>{
    window.denyReviewCopy(new DOMException('Denied','NotAllowedError'));
    delete window.denyReviewCopy;
@@ -449,7 +449,7 @@ try {
        await page.goto('about:blank');
        await page.goto(url+'/zh/#'+hash);
        const review=hash==='review';
-       assert.equal(await page.locator('.intro details').evaluate(el=>el.open),review);
+       assert.equal(await page.locator('.intro #connect details').evaluate(el=>el.open),review);
        assert.equal(await page.locator('#ask-'+hash).textContent(),request);
        await inView('#ask-'+hash);
        assert.equal(await page.locator('#ask-first').isVisible(),!review);
@@ -1112,7 +1112,12 @@ try {
    // GitHub code blocks do not wrap on phones. Only unwrap text, never URLs.
    const homeExamples=Array.from(readme.replace(/<details>.*?<\/details>/gs,'')
      .matchAll(/^```text\n([^`]*?)\n```$/gm),match=>match[1].replace(/\n(?!https:)/g,zh?'':' '));
+   assert.equal(homeExamples.length,6);
    assert.equal(homeExamples.shift(),oncePrompt(zh));
+   // The empty-chat example is a second one-time question before the connected workflow.
+   const emptyChat=zh?'网页和脚本分开缓存。新按钮和「复制」共用一段脚本。问另一个 Agent，发布前测什么？给我一条待勾选用例和预期。':
+     'HTML and JS can be cached separately. Copy and a new button share one script. Ask another agent what to test before release. Give me one unchecked test and the expected result.';
+   assert.equal(homeExamples.shift(),emptyChat+'\nhttps://peerfinch.com/once.md');
    assert.equal(homeExamples[0],connectRequest);
    assert.equal(homeExamples[1],firstQuestion);
    assert.equal(homeExamples[3],linked);
