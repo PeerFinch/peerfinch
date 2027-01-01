@@ -143,3 +143,26 @@ test('the published question table has one exact row per host even in a source-o
  // A clean checkout only contains the guides. With packages, compare every byte.
  if(existsSync('artifacts/v'+version+'/SHA256SUMS'))checkGuide();
 });
+
+test('a second chat checks the final program even when another install won the race',()=>{
+ const data=archives();
+ const {installed,once}=makeGuides(version,file=>data.get(file),sums(data));
+ assert.match(installed,/private owner-controlled location.*no symlink or redirection.*size first.*Stop on the first mismatch.*SHA-256/);
+ assert.match(installed,/For an approved install.*verify the ZIP first.*fresh private subfolder of the install directory.*Close and check.*size and SHA-256/);
+ assert.match(installed,/atomically without replacement.*Linux renameat2 RENAME_NOREPLACE.*macOS renamex_np RENAME_EXCL.*Windows System\.IO\.File\.Move\(src,dst\).*Remove only your temp files/);
+ assert.match(installed,/success or “already exists”.*repeat all checks on the final path.*Otherwise stop.*Never run a temp file/);
+ assert.match(once,/Verify ZIP size then SHA-256.*only P privately in a new subdir.*executable bit.*Verify EXE.*Publish atomically.*No elevation, credentials, overwrite or bypass/);
+ assert.match(once,/Always require a regular file at P.*Verify EXE size then SHA-256 before running P version/);
+ assert(!once.includes('installed.md'));
+ for(const topic of ['start','connect','join','setup','review','patch-install','handoff-install','exchange-install']){
+  const doc=readFileSync('public/'+topic+'.md','utf8').replace(/\r?\n/g,'\r\n');
+  const budget=topic==='connect'?4000:['start','setup','review'].includes(topic)?4096:2048;
+  if(!['start','review'].includes(topic))assert(Buffer.byteLength(doc)<=budget,topic);
+  const first=Buffer.from(doc).subarray(0,budget).toString();
+  assert.match(first,/atomic.*installed\.md/i,topic);
+  assert.match(first,/no (?:elevation.*)?overwrite|never overwrite/i,topic);
+  if(['start','connect','join','setup'].includes(topic)){
+   assert.match(first,/Extract only.*new private subdir.*executable bit.*atomic.*[Rr]echeck final path.*Reuse only if byte-identical to verified ZIP entry/i,topic);
+  }
+ }
+});

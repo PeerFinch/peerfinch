@@ -117,7 +117,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : zh && prompt.id === 'once-request' && newChat?.checked ? '已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'
         : zh && prompt.id === 'twice-request' ? '已复制。第一问前贴到当前对话 A。'
-        : zh && prompt.id === 'ask-connect' ? '已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'
+        : zh && prompt.id === 'ask-connect' ? '已复制两行。先贴给原对话 A。等 A 接入后，再贴给同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'
         : zh && prompt.id === 'ask-review-repeat' ? '贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'
         : zh && prompt.id === 'ask-first' ? '接入后只贴给 A。需要时补一句改了什么。'
         : zh && prompt.id === 'ask-second' ? '两行都贴回原对话 A。发送前确认问题内容。'
@@ -134,7 +134,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '手动复制这两行到当前对话，再把邀请贴到新对话。'
         : zh && prompt.id === 'twice-request' ? '手动复制选中的两行，第一问前贴到当前对话 A。'
-        : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
+        : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'
         : ['ask-patch-nearby','ask-patch-compare','ask-patch-save'].includes(prompt.id) ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')
         : prompt.id === 'ask-patch-resume' ? (zh?'手动复制选中的两行，贴到原文件夹里的新对话。':'Copy the two selected lines manually for a new chat in the same folder.')
         : zh && (['ask-first','ask-second','ask-review-repeat'].includes(prompt.id)) ? '手动复制选中的两行，只贴给 A。'

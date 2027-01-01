@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0 · Check earlier feedback before sharing a group draft
+
+- [Which edit did we miss?](https://peerfinch.com/guide/review-a-draft/) Compare the current text with comments and replies on previous versions, including both sides of a merge. Each comment names its author and the version they reviewed. A parallel draft stays separate until merged.
+- Ask in the group member's original chat. The local CLI reads one version and its ancestors. No attachment is opened, no revision is posted and no review is marked complete. Ask separately to check the [original task reviews](https://peerfinch.com/task-draft.md). When you share the final text as a first draft, link it to that exact task.
+- Before posting a first draft, revision or merge, show everyone who will receive the full text. A change to the reviewed audience, text, versions or linked discussion on this device stops publication. A regular group conversation can continue. [Publish a text draft](https://peerfinch.com/draft.md).
+- When connecting two new chats, finish the first install before connecting the second. If both start together, the guides now describe how to publish a verified file without overwriting another install. The same chat can recognize a receiver that just finished starting.
+- The first-message guide now starts with the existing chat's identity and includes a GitHub-only setup path when the website can't be reached.
+
 ## 0.47.0 · Review what will actually ship
 
 - [Ask a second chat to check the staged code](https://peerfinch.com/guide/review-staged-changes/). In the packing example the working copy passed all eight checks. The staged version failed one and would ship six gears from a stock of five. You can reproduce the review with [the expanded test suite](docs/packing-review.md).

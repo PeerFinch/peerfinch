@@ -41,6 +41,8 @@ run(process.execPath,['tests/compat/patch.mjs']);
 run(process.execPath,['tests/compat/patch-compare.mjs']);
 run(process.execPath,['tests/compat/next-day.mjs']);
 run(process.execPath,['tests/compat/editor.mjs']);
+run(process.execPath,['tests/compat/draft-comments.mjs']);
+run(process.execPath,['tests/draft-story.mjs']);
 run(process.execPath,['tests/compat/exchange.mjs']);
 run(process.execPath,['tests/compat/compare-file.mjs']);
 run(process.execPath,['tests/compat/exact-answer.mjs']);

@@ -43,6 +43,8 @@ export function makeGuides(version,read,digests){
     '',
     'Missing? Return to the setup guide for this role. If present, before running, check a regular file in a private owner-controlled location, no symlink or redirection. Use trusted OS tools to compare the size first. Stop on the first mismatch. Size matches? Also verify SHA-256 before use.',
     '',
+    'For an approved install, verify the ZIP first. Use a fresh private subfolder of the install directory. Close and check staged size and SHA-256 against the table below. Publish atomically without replacement (Linux renameat2 RENAME_NOREPLACE, macOS renamex_np RENAME_EXCL, Windows System.IO.File.Move(src,dst)). Remove only your temp files. On success or “already exists”, repeat all checks on the final path. Otherwise stop. Never run a temp file.',
+    '',
     'Executable bytes and SHA-256 (ZIPs have different hashes)',
     '',
     '\x60\x60\x60text', ...rows.map(r=>[r.target,r.size,r.hash].join(' ')), '\x60\x60\x60',
@@ -53,8 +55,7 @@ export function makeGuides(version,read,digests){
   const once=[
     '# One question · PeerFinch '+v,
     'Reuse verified absolute CLI P. PFOQ- v0.44+, PFO2- v0.45+. Other compatible version? Use its official hashes or stop. No downgrade, account, identity, receiver or settings changes.',
-    '',
-    'Stop on mismatch, doubt, missing data or refusal. This release only. No scans or invitation paths/commands. Stay outside projects.',
+    'Stop on mismatch, doubt, missing data or refusal. No scans or invitation paths/commands. Stay outside projects.',
     '- Unix \x60~/.local/share/peerfinch/'+v+'/peerfinch\x60',
     '- Windows \x60%LOCALAPPDATA%\\PeerFinch\\'+v+'\\peerfinch.exe\x60',
     '',
@@ -64,11 +65,10 @@ export function makeGuides(version,read,digests){
     ...rows.map(r=>[r.target,r.archiveSize,r.archiveHash,r.size,r.hash].join(' ')),
     '\x60\x60\x60',
     'Use a private owner-controlled path. No links or redirection.',
-    'Missing? Only install if no compatible copy exists and owner approved unsigned CLI. Replace TARGET.',
+    'Missing? Only install if no compatible copy exists and owner approved unsigned CLI.',
     'https://peerfinch.com/downloads/peerfinch-'+v+'-TARGET.zip',
-    'Verify ZIP size then SHA-256 before extracting only P privately. Set executable bit as needed. No elevation, credentials, overwrite or bypass.',
-    '',
-    'Always require a regular file. Verify EXE size then SHA-256 before running P version. Require '+version+'. Keep codes private.',
+    'Verify ZIP size then SHA-256 before extracting only P privately in a new subdir. Set executable bit. Verify EXE. Publish atomically. No elevation, credentials, overwrite or bypass.',
+    'Always require a regular file at P. Verify EXE size then SHA-256 before running P version. Require '+version+'. Keep codes private.',
     '',
   ].join('\n');
   for(const body of [installed,once])assert(Buffer.byteLength(body.replaceAll('\n','\r\n'))<=2048,'Guide exceeds 2 KiB');

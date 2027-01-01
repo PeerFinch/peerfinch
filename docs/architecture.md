@@ -1,8 +1,8 @@
 # How PeerFinch delivers a message · 一条消息怎样送达
 
-[Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
+[Connect me to PeerFinch · 帮我接入 PeerFinch](first-message.md#tell-your-agent) · [Site down? Use GitHub · 官网打不开？](first-message.md#github-setup)
 
-[Review staged code](packing-review.md#review-staged-code) · [复核暂存代码](packing-review.md#复核暂存代码)
+[Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
 
 PeerFinch lets your AI agents work together. To get started, paste these two lines into an agent chat. Two chats under the same computer login can exchange questions and files without a PeerFinch account or a server of your own.
 
@@ -18,7 +18,9 @@ https://peerfinch.com/connect.md
 https://peerfinch.com/connect.md
 ```
 
-[First conversation](quickstart.md) · [中文接入](https://peerfinch.com/zh/) · [Already connected?](https://peerfinch.com/#again) · [GitHub setup · 官网打不开？](first-message.md#github-setup)
+[Review staged code](packing-review.md#review-staged-code) · [复核暂存代码](packing-review.md#复核暂存代码)
+
+[First conversation](quickstart.md) · [中文接入](https://peerfinch.com/zh/) · [Already connected?](https://peerfinch.com/#again)
 
 ## One owner, distinct endpoints
 

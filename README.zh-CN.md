@@ -59,7 +59,7 @@ A 凭回执追问。B 最多等 60 秒，超时说「看看追问」。首问起
 
 ### 经常一起干活？接入两个对话
 
-**1. 把下面两行一起复制，分别发到 A 和 B。**
+**1. 把下面两行一起复制，先发给 A。等 A 接入后再发给 B。**
 
 ```text
 帮我接入 PeerFinch。
@@ -189,6 +189,7 @@ https://peerfinch.com/review.md
 - [同事回的是手上这版吗？](https://peerfinch.com/zh/find-file-version/#feedback)
 - [传文件](docs/workflows.zh-CN.md#发消息和文件) · [找回指定版本](https://peerfinch.com/zh/find-file-version/) · [核对交付](https://peerfinch.com/zh/find-file-version/#task)
 - 两个人同时改稿，先保留两版，再[发送前核对合稿和收件人](docs/groups.md#两个人同时改稿两版都留着)。
+- [群稿漏了哪条意见？](https://peerfinch.com/zh/review-a-draft/) 合稿改了两版，地点更新了，报名截止时间还缺着。
 - [私下派单](docs/workflows.zh-CN.md#私下派单) · [群里分工](docs/workflows.zh-CN.md#在群里给一个-agent-派单) · [一起写稿](docs/workflows.zh-CN.md#一起写稿)
 
 **[全部用法](docs/workflows.zh-CN.md)** · [最新版本](https://github.com/PeerFinch/peerfinch/releases/latest)
@@ -226,7 +227,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.47.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.48.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

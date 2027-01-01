@@ -24,23 +24,25 @@ type groupBody struct {
 	MergeGuard messageRef `json:"merge_guard,omitempty"`
 }
 type GroupInput struct {
-	Task       *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
-	Action     string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, send or task."`
-	Group      string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
-	Draft      *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft only. Supply the exact title. Read every page of current versions or one earlier version by post_id."`
-	Query      *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
-	Name       string           `json:"name,omitempty" jsonschema:"For create and rename."`
-	Members    []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
-	Before     string           `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
-	PostID     string           `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
-	Thread     messageRef       `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Use action draft for the current versions of one title."`
-	Text       string           `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
-	Mentions   []string         `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
-	Files      []string         `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
-	ReplyTo    string           `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
-	Title      string           `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
-	Parents    []string         `json:"parents,omitempty" jsonschema:"After owner approval of the text and audience, revise one version with its shared post_id only. Never use a copy id. Keep the same title and send the complete text. Merges require all current post IDs and the original merge_guard."`
-	MergeGuard messageRef       `json:"merge_guard,omitempty" jsonschema:"Send only. Copy the exact guard from draft with for_merge=true after the owner approves the group ID, recipients, all current parents and full merged text. If missing or stale, stop and review again. Never retry unguarded."`
+	PublishGuard messageRef       `json:"publish_guard,omitempty" jsonschema:"Publish only. Prepare the final text first. Use its exact publish_guard after the owner approves the group, recipients, versions and full text. Never retry with send."`
+	Branch       bool             `json:"branch,omitempty" jsonschema:"Prepare or publish only. Set true only for an explicitly requested branch from an older draft or one of several versions. Otherwise omit."`
+	Task         *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
+	Action       string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, prepare, publish, send or task."`
+	Group        string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
+	Draft        *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft only. Supply the exact title. Read every page of current versions or one earlier version by post_id."`
+	Query        *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
+	Name         string           `json:"name,omitempty" jsonschema:"For create and rename."`
+	Members      []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
+	Before       string           `json:"before,omitempty" jsonschema:"History only. Copy next_before for older posts with the same group and filters."`
+	PostID       string           `json:"post_id,omitempty" jsonschema:"Optional single version or post for history."`
+	Thread       messageRef       `json:"thread,omitempty" jsonschema:"History only. Use any post_id in this group to read the original and all replies linked by reply_to. Up to 20 posts per page. Omit post_id. Use action draft for the current versions of one title."`
+	Text         string           `json:"text,omitempty" jsonschema:"Text for the whole group. Use a complete draft for a version."`
+	Mentions     []string         `json:"mentions,omitempty" jsonschema:"For send only. Label who you are addressing by group member handle, @handle or verified local alias. Everyone still receives the post. Keep private aliases out of the message text."`
+	Files        []string         `json:"files,omitempty" jsonschema:"Up to four files from share/, at most 8 MiB total. For a new version use sha256:HEX:NAME for share/pf-HEX-NAME with its actual lowercase SHA-256."`
+	ReplyTo      string           `json:"reply_to,omitempty" jsonschema:"Optional group post ID to reply to."`
+	Title        string           `json:"title,omitempty" jsonschema:"Set to publish a version of a named document."`
+	Parents      []string         `json:"parents,omitempty" jsonschema:"For prepare and publish use the shared post_id of the chosen version or all current post IDs for a merge. Keep the title and complete text. Never use a copy id."`
+	MergeGuard   messageRef       `json:"merge_guard,omitempty" jsonschema:"Send only. Copy the exact guard from draft with for_merge=true after the owner approves the group ID, recipients, all current parents and full merged text. If missing or stale, stop and review again. Never retry unguarded."`
 }
 
 // An explicitly cleared target must never turn a reply into a standalone
@@ -94,7 +96,7 @@ type GroupChange struct {
 	Deliveries []GroupDelivery `json:"deliveries"`
 }
 
-var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]], draft GROUP, find GROUP, send GROUP or task GROUP with JSON on stdin")
+var errGroupUsage = errors.New("use group create NAME PEER..., list, show GROUP, add|remove GROUP PEER..., rename GROUP NAME, sync|leave|close GROUP, history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]], draft GROUP, prepare GROUP, publish GROUP, find GROUP, send GROUP or task GROUP with JSON on stdin")
 var errGroupName = errors.New("use a unique group name of 1–32 letters or digits with optional spaces, hyphens, underscores or middle dots")
 var errGroupMember = errors.New("choose 1–15 distinct verified contacts other than yourself")
 var errGroupActive = errors.New("only a current member can post or change this group")
@@ -111,6 +113,10 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 	switch {
 	case cmd.Action == "list" && len(args) == 1:
 	case (cmd.Action == "show" || cmd.Action == "sync" || cmd.Action == "leave" || cmd.Action == "close") && len(args) == 2:
+	case cmd.Action == "draft" && len(args) == 3 && args[2] == "--task-source":
+		return p.draftTaskSourceCommand(ctx, cmd.Group, in, out)
+	case cmd.Action == "draft" && len(args) == 3 && (args[2] == "--comments" || args[2] == "--discussion"):
+		return p.draftCommentsCommand(ctx, cmd.Group, args[2] == "--discussion", in, out)
 	case cmd.Action == "draft" && len(args) == 2:
 		if in == nil {
 			return errGroupDraftInput
@@ -163,6 +169,14 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 		cmd.Members = args[2:]
 	case (cmd.Action == "add" || cmd.Action == "remove") && len(args) >= 3:
 		cmd.Members = args[2:]
+	case (cmd.Action == "prepare" || cmd.Action == "publish") && len(args) == 2:
+		if in == nil {
+			return errPublishInput
+		}
+		data, err := io.ReadAll(io.LimitReader(in, maxPublishInput+1))
+		if err != nil || parsePublication(data, &cmd, false) != nil {
+			return errPublishInput
+		}
 	case (cmd.Action == "send" || cmd.Action == "task") && len(args) == 2:
 		data, err := io.ReadAll(io.LimitReader(in, MaxText*6+4097))
 		if err != nil || len(data) > MaxText*6+4096 || !utf8.Valid(data) {
@@ -299,6 +313,20 @@ func (p *Profile) lockGroups(ctx context.Context) (func(), error) {
 }
 
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
+	if err := in.validatePublication(); err != nil {
+		return nil, err
+	}
+	if in.Action == "prepare" {
+		g, err := p.findGroup(in.Group)
+		if err != nil {
+			return nil, err
+		}
+		preview, err := p.preparePublication(ctx, g, in)
+		if err != nil {
+			return nil, err
+		}
+		return preview, nil
+	}
 	if err := in.validateMerge(); err != nil {
 		return nil, err
 	}
@@ -307,7 +335,7 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 		(in.Action == "create" || in.Action == "add" || in.Action == "remove") != (len(in.Members) > 0) ||
 		in.Thread != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(string(in.Thread))) ||
 		in.Before != "" && (in.Action != "history" || in.PostID != "" || !validID.MatchString(in.Before)) || in.Action != "history" && in.PostID != "" || in.PostID != "" && !validID.MatchString(in.PostID) ||
-		in.Action != "send" && (in.Text != "" || len(in.Mentions) > 0 || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
+		in.Action != "send" && in.Action != "publish" && (in.Text != "" || len(in.Mentions) > 0 || len(in.Files) > 0 || in.ReplyTo != "" || in.Title != "" || len(in.Parents) > 0) {
 		return nil, errGroupUsage
 	}
 	if in.Action == "send" && len(in.Parents) > maxGroupMembers {
@@ -438,6 +466,12 @@ func (p *Profile) editGroupMembers(list []groupMember, in GroupInput, rev int) (
 }
 func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupChange, error) {
 	var out GroupChange
+	if in.Action == "prepare" {
+		return out, errPublishInput
+	}
+	if err := in.validatePublication(); err != nil {
+		return out, err
+	}
 	if err := in.validateMerge(); err != nil {
 		return out, err
 	}
@@ -478,7 +512,7 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 		}
 		h.Members = slices.Clone(g.active)
 		targets = g.active
-		if in.Action != "send" && in.Action != "task" && in.Action != "leave" && h.Members[0] != self {
+		if in.Action != "send" && in.Action != "publish" && in.Action != "task" && in.Action != "leave" && h.Members[0] != self {
 			return out, errGroupOwner
 		}
 		h.Revision++
@@ -511,7 +545,7 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 			return out, err
 		}
 		in.Text = in.Task.Text
-	case "send":
+	case "send", "publish":
 		if len(targets) < 2 {
 			return out, errors.New("add another member before posting")
 		}
@@ -520,7 +554,10 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 		if err != nil {
 			return out, err
 		}
-		if err = p.checkReferences(g, h); err != nil {
+		if err = p.checkAudienceReferences(g, h, in.Action == "publish" || in.MergeGuard != ""); err != nil {
+			if in.Action == "publish" {
+				return out, errPublishChanged
+			}
 			if in.MergeGuard != "" {
 				return out, errMergeChanged
 			}
@@ -544,7 +581,7 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 		}
 	}
 	event := groupEvent{Header: h, At: time.Now().UnixMilli(), Author: self.Name, Pin: self.Pin}
-	if in.MergeGuard != "" {
+	if in.MergeGuard != "" || in.Action == "publish" {
 		// The connector can offer copies only after indexGroup commits
 		// their IDs. Keep the approved snapshot stable until then.
 		unlock, lockErr := waitWriteLock(ctx, p.tryLockMergeQueue)
@@ -552,7 +589,12 @@ func (p *Profile) changeGroupLocked(ctx context.Context, in GroupInput) (GroupCh
 			return out, lockErr
 		}
 		defer unlock()
-		verify := func() error { return p.verifyMerge(ctx, g, in) }
+		verify := func() error {
+			if in.Action == "publish" {
+				return p.verifyPublication(ctx, g, in)
+			}
+			return p.verifyMerge(ctx, g, in)
+		}
 		event.Deliveries, err = p.queueGroupLocked(ctx, recipients, h.encode(in.Text), in.Files, verify)
 	} else {
 		event.Deliveries, err = p.queueGroup(ctx, recipients, h.encode(in.Text), in.Files)

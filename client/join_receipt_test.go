@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 func TestJoinReceiptUsesReceivingChatSession(t *testing.T) {
@@ -245,5 +248,73 @@ func TestBriefJoinFailureKeepsOneIdentity(t *testing.T) {
 	}
 	if a, err := other.members(); err != nil || len(a.Local) != 2 {
 		t.Fatal("failure created a replacement profile")
+	}
+}
+
+func TestBriefJoinOverlappingStart(t *testing.T) {
+	for _, scenario := range []string{"ready", "stopped", "foreground", "stale", "unbound", "canceled", "busy"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				target := identityChat(t)
+				p, err := joinChat(t.Context(), "author", "", "", true)
+				must(t, err)
+				lock, err := p.profileLock(".start.lock")
+				must(t, err)
+				defer lock.Close()
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				var out bytes.Buffer
+				done := make(chan error, 1)
+				go func() {
+					done <- selectAgent(ctx, []string{"join", "--online", "--brief", "--here"}, nil, &out)
+				}()
+				synctest.Wait()
+				if len(done) != 0 || out.Len() != 0 {
+					t.Fatal("reported before the receiver change settled")
+				}
+				switch scenario {
+				case "ready", "stale", "unbound":
+					f := &resumeFixture{Profile: p}
+					f.startReceiver(t)
+					if scenario == "stale" {
+						must(t, f.managed.Close())
+					}
+					if scenario == "unbound" {
+						must(t, os.Remove(filepath.Join(p.owner, ".chat-"+target.digest()+identitySuffix+".json")))
+					}
+				case "foreground":
+					f, err := p.endpointLock()
+					must(t, err)
+					defer f.Close()
+				case "canceled":
+					cancel()
+				}
+				id := p.resumeValue(startFile)
+				if scenario != "busy" && scenario != "canceled" {
+					must(t, lock.Close())
+				}
+				started := time.Now()
+				err = <-done
+				if scenario == "ready" {
+					must(t, err)
+					r := readBriefJoin(t, &out)
+					if r.Name != p.self.Name || r.CreatedIdentity || !r.ThisChat || !r.EndpointRunning || !r.BackgroundVerified ||
+						r.ConnectorVersion != version || r.AlertsActive || r.AliasPrompt != "" || r.AccountPrompt != "" {
+						t.Fatal("duplicate join changed identity, prompts or receiver")
+					}
+				} else if err == nil || out.Len() != 0 {
+					t.Fatal("reported a start without a live, bound receiver")
+				}
+				if scenario == "canceled" && !errors.Is(err, errWriteCanceled) ||
+					scenario == "busy" && (!errors.Is(err, errReceiverChanging) || time.Since(started) > time.Second) {
+					t.Fatal("unbounded wait or lost cancellation", err)
+				}
+				a, err := loadOwner(p.owner)
+				must(t, err)
+				if len(a.Local) != 1 || a.Local[0].Name != p.self.Name || p.resumeValue(startFile) != id {
+					t.Fatal("replayed a join or receiver change")
+				}
+			})
+		})
 	}
 }

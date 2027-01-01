@@ -159,6 +159,10 @@ func (p *Profile) visibleGroupEvents(g *groupState) ([]groupEvent, error) {
 }
 
 func (p *Profile) checkReferences(g *groupState, h groupHeader) error {
+	return p.checkAudienceReferences(g, h, false)
+}
+
+func (p *Profile) checkAudienceReferences(g *groupState, h groupHeader, guarded bool) error {
 	if h.ReplyTo == "" && h.Title == "" && len(h.Parents) == 0 {
 		return nil
 	}
@@ -180,9 +184,15 @@ func (p *Profile) checkReferences(g *groupState, h groupHeader) error {
 		if unpublished {
 			continue
 		}
+		// A legacy client may still use send for a revision. Do not
+		// expand its audience beyond the selected parent's membership
+		// period, including a member who left and rejoined.
+		if !guarded && sameTitle && slices.Contains(h.Parents, id) && slices.ContainsFunc(g.active, func(m groupMember) bool { return m.Since > e.Header.Revision }) {
+			return errPublishAudience
+		}
 		titles[id] = e.Header.Title
 		if sameTitle && len(h.Parents) == 0 {
-			return errors.New("this draft already exists. Check group draft first. For one approved edit use only the chosen post_id in parents. For a merge review all current versions and require merge_guard")
+			return errors.New("this draft already exists. Check group draft first. For text edits use group prepare with the chosen shared post_id in parents, or all current versions for a merge. Require publish_guard and approval. A legacy merge requires merge_guard")
 		}
 	}
 	if _, ok := titles[h.ReplyTo]; h.ReplyTo != "" && !ok {

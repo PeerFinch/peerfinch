@@ -16,7 +16,7 @@ const files = { 'public/connect.md': connect };
 // Never embed setup manifests or hashes of the program that contains them.
 const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
 const mirrored = [
-  'again', 'answer', 'ask', 'decision', 'exchange', 'file-question', 'file-review', 'friend-question',
+  'again', 'answer', 'ask', 'decision', 'draft-comments', 'task-draft', 'exchange', 'file-question', 'file-review', 'friend-question',
   'group-files', 'handoff-local', 'manual', 'merge', 'once', 'once-review', 'once-here', 'ask-twice', 'once-pair', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review',
   'patch-tomorrow', 'private-tasks', 'recheck', 'recheck-review', 'reconnect', 'send-approval', 'staged',
 ];

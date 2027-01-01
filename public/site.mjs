@@ -54,6 +54,7 @@ const zh={
   "Review staged changes": "复核暂存改动",
   "Switch chats · No install": "换个对话继续 · 免安装",
   "Hold for desktop link": "长按复制电脑链接",
+  "Did we miss any feedback before merging?": "合稿前后的意见，哪条漏改了？",
   "Two agents edited the same draft?": "两位 Agent 同时改了一份稿？",
   "For text revisions shared under one title. Use v0.38 or later to compare them.": "两份文字改稿沿用同一个标题，就能用 v0.38 或更新版对比。",
   "Combine the edits under that title in PeerFinch. Flag conflicts. Show me the full text and everyone who would get it. Wait for me to approve.": "帮我把 PeerFinch 群里这个标题下的改动合起来。有冲突先告诉我。把全文和收件人名单给我看，等我确认再发。",
@@ -160,6 +161,7 @@ const zh={
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
   "1 · Paste both lines in each chat": "1 · 把这两行分别发到两个对话",
   "Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
+  "Keep your chat (A) open. Once A connects, set up a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A。等 A 接入后，在同一应用里新开独立对话 B。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
   "One review without background access": "只问一次，无需后台接收",
   "No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.": "无需注册。核对未签名客户端和后台接收请求。可选文字预览查看回复，可能消耗模型额度。",
@@ -618,7 +620,7 @@ for(const button of $$('button[data-copy]')){
           id==='account-prompt'?t('Copied. Paste once on each computer. Check both codes and approve with the same account.','已复制。两台电脑各粘贴一次，分别核对确认码，用同一账号批准。'):
           id==='device-question'?t('After sync, paste this in just one chat.','同步后，只在一个对话里粘贴。'):
           id==='repeat-question'?t('Paste in the original chat A. Explain your fix and confirm the reviewer and question.','贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'):
-          id==='first-request'?t('Copied both lines. Paste once in A and once in a new chat B in the same app. Back in A, ask B about your work.','已复制两行。原对话 A 和同一应用里的新对话 B 各贴一次。接入后回 A，请它就手头的任务问问 B。'):
+          id==='first-request'?t('Copied both lines. Paste once in A. Once A connects, paste once in a new chat B in the same app. Back in A, ask B about your work.','已复制两行。先贴给原对话 A。等 A 接入后，再贴给同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'):
           id==='answer-request'?t('Paste in A. Take only its reminder to B.','贴回 A，只把 A 给的提醒贴到 B。'):
           id==='example-question'?t('After setup, paste only in A. If needed, add a sentence about your change.','接入后只贴给 A。需要时补一句改了什么。'):
           id==='second-question'?t('Paste both lines in the original chat (A). Confirm the question before sending.','两行都贴回原对话 A。发送前确认问题内容。'):
@@ -647,7 +649,7 @@ for(const button of $$('button[data-copy]')){
         id==='once-request'&&newChat?.checked?t('Copy manually. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
         id==='once-request'?t('Copy both lines manually into the current chat. Give just the invitation to the other chat.','手动复制这两行到当前对话，再把邀请贴到新对话。'):
         id==='twice-request'?t('Copy the two selected lines manually. Paste in A before your first question.','手动复制选中的两行，第一问前贴到当前对话 A。'):
-        id==='first-request'?t('Copy both lines manually. Paste once in A and once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'):
+        id==='first-request'?t('Copy both lines manually. Paste once in A. Once A connects, paste once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'):
         (id==='example-question'||id==='second-question')?t('Copy both lines manually. Paste only in A.','手动复制选中的两行，只贴给 A。'):
         t('Copy the selected text manually.','请手动复制已选中的文字。');
     }
@@ -777,6 +779,8 @@ function language(){
   document.title=t('PeerFinch · Let your AI agents work together.','PeerFinch · 让你的 AI Agent 一起干活。');
   $('#chat-check').hash=t('','两次问答');
   $('#delivery-guide').href=t('/guide/find-file-version/#group','/zh/find-file-version/#group');
+  const commentsGuide=$('#draft-comments-guide');
+  if(commentsGuide)commentsGuide.href=t('/guide/review-a-draft/','/zh/review-a-draft/');
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   clearOpinionCopy();
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');

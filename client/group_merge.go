@@ -164,7 +164,7 @@ func (p *Profile) verifyMerge(ctx context.Context, g *groupState, in GroupInput)
 	if err := p.checkMergeRoster(g); err != nil {
 		return err
 	}
-	page, err := p.readGroupDraft(ctx, g, GroupDraftQuery{Title: in.Title, ForMerge: true}, in.Parents)
+	page, err := p.readGroupDraft(ctx, g, GroupDraftQuery{Title: in.Title, ForMerge: true}, in.Parents, nil)
 	if err != nil {
 		return err
 	}

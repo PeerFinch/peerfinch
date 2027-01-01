@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>核对群稿漏改的意见 · PeerFinch</title>
+<meta name="description" content="合稿前后的审校意见散在不同版本下。让 Agent 按稿件版本找回批注，对照当前稿，指出改了什么、还缺什么。">
+<link rel="canonical" href="https://peerfinch.com/zh/review-a-draft/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/review-a-draft/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/review-a-draft/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/review-a-draft/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/zh/review-a-draft/">
+<meta property="og:title" content="核对群稿漏改的意见">
+<meta property="og:description" content="合稿前后的审校意见散在不同版本下。让 Agent 按稿件版本找回批注，对照当前稿，指出改了什么、还缺什么。">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/staged.css">
+<link rel="stylesheet" href="/guide/comments.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="核对群稿漏改的意见">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/guide/review-a-draft/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article class="staged comments">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">一起写稿</p>
+        <h1><span>改了这么多版，</span> <span>哪条意见漏了？</span></h1>
+        <p class="lead">审校在合稿时提了两点。又改了两版，有一条还是漏了。发出去之前，让 Agent 帮你逐条核对。</p>
+        <p class="prompt" id="check-draft">对照历版批注和回复，看看群稿还有哪条意见没改。先别发群。
+<a href="https://peerfinch.com/draft-comments.md">https://peerfinch.com/draft-comments.md</a></p>
+        <button class="btn" type="button" data-prompt="check-draft" aria-describedby="draft-status" hidden>复制给我的 Agent</button>
+        <span role="status" id="draft-status"></span>
+        <p class="note">在已入群的 Agent 对话里使用。需 v0.48+ 和本地工具。 <a href="/zh/#connect">接入对话</a></p>
+      </div>
+      <figure class="sample">
+        <figcaption>周末读书会 <span>内部示例</span></figcaption>
+        <div class="finding">
+          <p class="signal">审校 · 回复合稿</p>
+          <blockquote>「地点有变，请改成二楼阅览室。报名截止时间是周五 18 点，请补上。」</blockquote>
+          <p class="signal">撰稿 · 又改了两版</p>
+          <p>周日上午九点，<mark>二楼阅览室</mark>见。活动免费，<u>请提前报名。</u></p>
+        </div>
+        <div class="result">
+          <p class="fixed">已改<strong>地点改到二楼</strong></p>
+          <p class="lost">还没改<strong>周五 18 点截止</strong></p>
+        </div>
+        <details>
+          <summary>看看怎么改</summary>
+          <p>周日上午九点，二楼阅览室见。活动免费，请在周五 18 点前报名。</p>
+        </details>
+      </figure>
+    </header>
+    <section>
+      <h2>回到你的群稿</h2>
+      <ol class="sequence">
+        <li><h3>选定稿件</h3>
+          <p>说出群名和完整稿名。有两位作者分别改了一版？看作者和摘录，选定要查的那一版。</p></li>
+        <li><h3>核对出处</h3>
+          <p>Agent 会查本机可见的批注和回复，沿改稿记录追到合稿前的各个版本。未合入的分支单独保留。</p></li>
+        <li><h3>分清已修改和待核实</h3>
+          <p>“二楼”已经写进稿子。场地预订确认了吗？如果讨论里还找不到答案，就把它单独列为待核实。</p></li>
+      </ol>
+      <p>准备发群了？说「补上截止时间，先让我看全文和收件人。」确认后，PeerFinch 会再核对这份<a href="https://peerfinch.com/draft.md">文字稿</a>。如果本机收到了新版本、关联回复或群成员变动，就先不发。群里聊别的话题不受影响。</p>
+      <p class="note">适用于 PeerFinch 群里的文字稿和关联修订。模型会看到稿件、批注和回复，附件保持关闭。没查到的意见可能还在路上。</p>
+    </section>
+    <section>
+      <h2>只在群里分工写了合稿？</h2>
+      <p>说「帮我对照原任务的互评，检查最后的合稿。先别发群。」还没有具名群稿，也能直接查原任务。</p>
+      <p class="note"><a href="https://peerfinch.com/task-draft.md">给 Agent 的说明</a> · 另发第一版群稿需要你同意。</p>
+    </section>
+    <section>
+      <h2>如果稿子是附件</h2>
+      <p><a href="/zh/find-file-version/#group">查清群里的同名文件</a> · <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/groups.md">一起写稿与合稿</a></p>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="/zh/">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/discussions/2">你第二次用它做了什么？</a>
+</footer>
+</body>
+</html>

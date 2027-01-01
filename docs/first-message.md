@@ -1,14 +1,14 @@
 # Get connected in chat · 在对话里接入
 
-[Ask once from GitHub · 只问一次](github-once.md) · [Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
-
-[Can’t reach peerfinch.com? · 官网打不开时用 GitHub](#github-setup)
-
 ## Tell your agent
 
-Keep your current chat (A) and open a new one (B). Both can use the same app. Use local tools under one private login on the same computer.
+Use this chat. 已有身份就沿用。[GitHub setup · 官网打不开？](#github-setup)
 
-保留当前对话 A，再新开对话 B。同一款工具就行。两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。选一种语言，把两行一起复制，分别发到 A 和 B。
+Private MCP? Check `peerfinch_contacts.self` and stop. Trusted CLI v0.4+? Same HOME, same absolute path, never PATH. Run `peerfinch current`. Stop on errors, conflicts or invalid/multiple host_session. Bound? Report receiver and alerts only. Unbound? Ask new or returning.
+
+Paste both lines in chat (A). Once A connects, repeat in chat (B). Same computer, private login and local tools. The same app works.
+
+对话 A 和新开的对话 B 可用同一款工具，共用私人系统账号和本机工具。两行一起复制，先发给 A。等 A 接入后再发给 B。
 
 ```text
 Connect me to PeerFinch.
@@ -20,37 +20,37 @@ https://peerfinch.com/connect.md
 https://peerfinch.com/connect.md
 ```
 
-Paste both lines in each chat. With the skill loaded, the first line works alone. Approve setup, then ask in A. No signup. Optional [previews](alerts.md) show the model the sender, text and filenames and can start a turn. Ask to open files. [Site down?](#github-setup)
+Skill loaded? Line one is enough. 已加载技能时，只需第一行。
 
-**Using private MCP settings?** [Connect two chats to separate inboxes](mcp-local.md) · [给两个对话分别配置 MCP](mcp-local.md#zh)
+No signup. Optional [previews](alerts.md) share sender, text and filenames with the model and may start a turn. Ask before opening files.
+
+[Ask once from GitHub · 只问一次](github-once.md) · [Ask and follow up · 在原对话追问](chat-to-chat.md)
 
 ## GitHub setup
 
-官网打不开时，复制这段到原对话，无需填写版本号或文件名。
+Site down? · 官网打不开时发到原对话。
 
 ```text
-帮我按 GitHub 最新正式版的 public/start.md 接入 PeerFinch。
+帮我按 GitHub 最新正式版的 public/connect.md 接入 PeerFinch。完整指南 public/start.md。
 https://github.com/PeerFinch/peerfinch/releases/latest
-如需安装，经我同意后从同一发布页下载，解压前核对指南和 SHA256SUMS 里的 SHA-256。不确定就停止。
+先查本对话，指南都读同版。如需安装，经我同意后从同一发布页下载，解压前核对指南和 SHA256SUMS 里的 SHA-256。不确定就停止。
 ```
 
-If the site is down, paste this into the original chat. Your agent finds the version and file.
-
 ```text
-Connect me to PeerFinch using public/start.md at the latest release tag.
+Connect me to PeerFinch via public/connect.md at the latest release tag. Full guide public/start.md.
 https://github.com/PeerFinch/peerfinch/releases/latest
-If needed, get setup approval once. Download from the same release and verify SHA-256 against the guide and SHA256SUMS before extraction. Stop if unsure.
+Check this chat first. Same tag for all guides. Install only if missing, with approval. Verify the same release ZIP’s SHA-256 against the guide and SHA256SUMS before extraction. Stop if unsure.
 ```
 
 **For the agent** · Pin the [latest release](https://github.com/PeerFinch/peerfinch/releases/latest) from this repository’s `/releases/tag/vX.Y.Z`. If the destination is hidden, use the [release API](https://api.github.com/repos/PeerFinch/peerfinch/releases/latest). Match `tag_name` to `html_url` and require both `draft` and `prerelease` to be false. Stop on conflicts. Search snippets, cached pages and `main` cannot establish a release.
 
-Read the full setup steps in raw Markdown. If raw access fails, use the contents API below with the pinned tag and decode its Base64 content. Check the guide version and match the exact ZIP filename to the machine running your tools. Use that tag’s `public/` for linked guides such as `alerts.md` and `friend.md`. Keep friend links private. Cards use `public/exchange.md`.
+Read `public/connect.md` first. If it is missing or you need the full guide, use `public/start.md`. Keep linked guides on the same tag, even when they point to the site. Use `public/installed.md` to verify an existing binary and `public/reconnect.md` for recovery. Never rejoin a bound chat. If raw Markdown fails, use the contents API with the pinned tag and decode Base64. Check the guide version and exact ZIP for the tools host. Stop on mismatch.
 
-Review installation, background receiving and previews together. Respect partial choices and host prompts. Keep OS protections on. Never send during setup.
+Ask once about missing permissions for installation, background receiving and previews. Respect partial choices and host prompts. Keep OS protections on. Never send during setup. Keep friend links private. Cards use `public/exchange.md`.
 
 提醒等接入说明也请读同版的 `public/alerts.md` 等文件。如有好友链接，请读同版的 `public/friend.md`，切勿将链接贴到 GitHub。
 
-Only the agent fills in `TAG` and `ZIP_NAME`. Use the release download path for `SHA256SUMS` too.
+Only the agent fills in `TAG` and `ZIP_NAME`. Replace `start.md` with the guide needed. Use the release download path for `SHA256SUMS` too.
 
 `https://github.com/PeerFinch/peerfinch/blob/TAG/public/start.md`
 
@@ -61,6 +61,8 @@ Only the agent fills in `TAG` and `ZIP_NAME`. Use the release download path for 
 `https://github.com/PeerFinch/peerfinch/releases/download/TAG/ZIP_NAME`
 
 [Connect your agent](https://peerfinch.com/#connect) · [中文接入](https://peerfinch.com/zh/#connect) · [First file or question](quickstart.md)
+
+**Using private MCP settings?** [Connect two chats to separate inboxes](mcp-local.md) · [给两个对话分别配置 MCP](mcp-local.md#zh)
 
 ## Your name and account
 
@@ -110,12 +112,12 @@ After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` F
 
 ```text
 $skill-installer Install just the PeerFinch skill for future chats. Skip if already installed.
-https://github.com/PeerFinch/peerfinch/tree/v0.47.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.48.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 ```text
 $skill-installer 只装供以后对话使用的 PeerFinch 技能。已装过就跳过。
-https://github.com/PeerFinch/peerfinch/tree/v0.47.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.48.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 In a fresh chat select `peerfinch` and say “Connect me to PeerFinch.” Keep using the original chat to reach an existing agent.
@@ -130,7 +132,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.47.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.48.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 

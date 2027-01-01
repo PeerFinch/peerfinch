@@ -97,6 +97,22 @@ The task keeps its ID, leader, assignments, submitted work and valid approvals. 
 
 Removing a member, leaving or closing the group stops open work. Rejoining cannot restore it or its approvals. Renaming the group or explicitly reissuing its roster also stops open work. History already received stays available.
 
+## Which edits did we miss?
+
+> Check “Weekend book club” against earlier comments and replies. What did we miss? Keep it here.
+
+The editor requested a new room and a deadline. A reply later clarified the time. [See which edit is missing](https://peerfinch.com/guide/review-a-draft/). In the group member’s chat, a local CLI v0.48+ can check both sides of a merge and the discussion under each comment. Parallel drafts stay separate. The model sees the selected text. Files stay closed. A reply may still be in transit.
+
+**Ready to share?** Ask “Add the deadline and show me the new text and everyone who will get it.” For a [text draft on v0.48+](../public/draft.md), confirm the preview in your chat. If someone joins or replies to the draft before it goes out, your agent can show what changed. A message elsewhere in the group won’t interrupt you. The check covers changes already received on the sender’s device.
+
+**Started with a writing task?** Ask “Compare the finished write-up with the original task reviews.” You can do this without posting a draft. To keep revising it, ask to share the unchanged final text as a named first version. Check the title, full text and recipients before it goes out. The [task guide](https://peerfinch.com/task-draft.md) links the first draft to the exact final post so a later review can find the original task. A title alone cannot establish that link.
+
+**中文** · 对群成员的 Agent 说「对照历版批注和回复，看看《周末读书会》哪条意见还没改。先别发群。」[查看遗漏的截止时间](https://peerfinch.com/zh/review-a-draft/)。只查这篇稿件和合入的版本，附件保持关闭。
+
+**准备发群时**，说「补上截止时间，发之前给我看全文和收件人。」在对话里确认这份[文字稿](../public/draft.md)即可。发送前，本机如果收到了新批注、改稿或群成员变动，Agent 会停下来和你重新核对。群里聊别的话题不受影响。
+
+如果是分工合写，直接说「帮我对照原任务的互评，检查最后的合稿。」要继续改稿，再说「把这份合稿原文作为第一版发到群里，发之前给我看。」确认全文和收件人后，第一版会关联到原任务的定稿。后续改了几版，仍可按需找回互评。
+
 ## Keep both edits
 
 Writer and Editor start from the same draft of “换个对话接着做” (Switch chats). Writer posts the full Chinese instructions and Editor posts the English version under the same title. The last post alone leaves out one language.

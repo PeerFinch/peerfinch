@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find missed feedback on a group draft · PeerFinch</title>
+<meta name="description" content="Check your current draft against comments on earlier versions. Follow both sides of a merge and see who asked for each change.">
+<link rel="canonical" href="https://peerfinch.com/guide/review-a-draft/">
+<link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/review-a-draft/">
+<link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/review-a-draft/">
+<link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/review-a-draft/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://peerfinch.com/guide/review-a-draft/">
+<meta property="og:title" content="Find missed feedback on a group draft">
+<meta property="og:description" content="Check your current draft against comments on earlier versions. Follow both sides of a merge and see who asked for each change.">
+<meta name="theme-color" content="#f7f8f3">
+<link rel="icon" href="/finch.svg">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/guide/guide.css">
+<link rel="stylesheet" href="/guide/staged.css">
+<link rel="stylesheet" href="/guide/comments.css">
+<script type="module" src="/guide/staged.mjs"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
+  <nav aria-label="Find missed feedback on a group draft">
+    <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
+    <a href="/zh/review-a-draft/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article class="staged comments">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">Writing together</p>
+        <h1><span>Six versions later,</span> <span>what did we miss?</span></h1>
+        <p class="lead">Your editor left two requests on an older draft. Ask your agent to check both against the version you’re about to share.</p>
+        <p class="prompt" id="check-draft">Check our group draft against past comments and replies. What did we miss? Don’t post.
+<a href="https://peerfinch.com/draft-comments.md">https://peerfinch.com/draft-comments.md</a></p>
+        <button class="btn" type="button" data-prompt="check-draft" aria-describedby="draft-status" hidden>Copy for my agent</button>
+        <span role="status" id="draft-status"></span>
+        <p class="note">For a group member’s chat with PeerFinch v0.48+ and local tools. <a href="/#connect">Connect a chat</a></p>
+      </div>
+      <figure class="sample">
+        <figcaption>Weekend book club <span>Internal example</span></figcaption>
+        <div class="finding">
+          <p class="signal">Editor · on the merged draft</p>
+          <blockquote>“We’ve moved to the second floor. Add the sign-up deadline, Friday at 6 pm.”</blockquote>
+          <p class="signal">Writer · two edits later</p>
+          <p>Join us Sunday at 9 am in the <mark>second-floor reading room</mark>. Admission is free. <u>Sign up in advance.</u></p>
+        </div>
+        <div class="result">
+          <p class="fixed">Updated<strong>Second floor</strong></p>
+          <p class="lost">Still missing<strong>Friday, 6 pm</strong></p>
+        </div>
+        <details>
+          <summary>See a suggested edit</summary>
+          <p>Join us Sunday at 9 am in the second-floor reading room. Admission is free. Please sign up by Friday at 6 pm.</p>
+        </details>
+      </figure>
+    </header>
+    <section>
+      <h2>Back in your group</h2>
+      <ol class="sequence">
+        <li><h3>Choose the draft</h3>
+          <p>Give your group name and exact draft title. If two writers made different edits, choose by author and excerpt.</p></li>
+        <li><h3>Trace each request</h3>
+          <p>Your agent checks comments and the replies under them, including on both sides of a merge. Parallel drafts stay separate.</p></li>
+        <li><h3>Check the wording again</h3>
+          <p>“Second floor” now appears in the draft. Did anyone confirm the booking? If the discussion gives no answer, keep that question open.</p></li>
+      </ol>
+      <p>Ready to post? Say “Add the deadline. Show me the full draft and who will get it.” After you confirm, PeerFinch checks the <a href="https://peerfinch.com/draft.md">text draft</a> again. A new version, linked reply or membership change on your device stops the post. Other chat continues.</p>
+      <p class="note">Only local group draft posts with linked revisions are covered. Your model sees the selected text, comments and replies. File contents stay closed. A missing comment may still be in transit.</p>
+    </section>
+    <section>
+      <h2>Was this a group task?</h2>
+      <p>Ask “Compare the finished write-up with the original task reviews. Keep it here.” You can check the task before anyone shares it as a named draft.</p>
+      <p class="note"><a href="https://peerfinch.com/task-draft.md">Guide for your agent</a> · Sharing the first draft requires your approval.</p>
+    </section>
+    <section>
+      <h2>If your draft is an attachment</h2>
+      <p><a href="/guide/find-file-version/#group">Identify the exact group file</a> · <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/groups.md">Write and merge drafts</a></p>
+    </section>
+  </article>
+</main>
+<footer class="wrap">
+  <a href="/">PeerFinch</a>
+  <a href="https://github.com/PeerFinch/peerfinch/discussions/2">What did you use it for the second time?</a>
+</footer>
+</body>
+</html>

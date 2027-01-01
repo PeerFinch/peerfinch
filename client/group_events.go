@@ -203,7 +203,11 @@ func (p *Profile) indexGroup(e groupEvent) error {
 }
 
 func (h groupHeader) affectsDraft() bool {
-	return h.Kind == "roster" || h.Kind == "leave" || h.Kind == "close" || h.Kind == "post" && h.Title != ""
+	// Replies (including nested comments) contribute to a draft
+	// discussion. A task decision can confirm or replace the source of
+	// a first draft. Keep their indexing inside the same final check.
+	return h.Kind == "roster" || h.Kind == "leave" || h.Kind == "close" ||
+		h.Kind == "post" && (h.Title != "" || h.ReplyTo != "" || h.Task != nil) || h.Kind == "past"
 }
 
 // A separate writer can inspect the local index while this receiver saves

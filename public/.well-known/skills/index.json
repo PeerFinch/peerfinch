@@ -16,6 +16,7 @@
         "references/connect.md",
         "references/contacts.md",
         "references/decision.md",
+        "references/draft-comments.md",
         "references/exchange.md",
         "references/file-question.md",
         "references/file-review.md",
@@ -47,7 +48,8 @@
         "references/review.md",
         "references/send-approval.md",
         "references/send.md",
-        "references/staged.md"
+        "references/staged.md",
+        "references/task-draft.md"
       ]
     }
   ]

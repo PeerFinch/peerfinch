@@ -66,7 +66,7 @@ Share the invitation once. Approve each question in A. If B’s 60-second wait e
 
 ### Working together regularly? Connect both chats
 
-**1. Paste both lines in each chat, A and B.**
+**1. Paste both lines in A. Once A connects, paste them in B.**
 
 ```text
 Connect me to PeerFinch.
@@ -202,6 +202,7 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 - [Does that reply go with this version?](https://peerfinch.com/guide/find-file-version/#feedback)
 - [Send a file](docs/workflows.md#send-a-message-or-a-file) · [Find a file version](https://peerfinch.com/guide/find-file-version/) · [Check a hand-in](https://peerfinch.com/guide/find-file-version/#task)
 - Two editors revised the same draft. [Check who gets the final version](docs/groups.md#keep-both-edits).
+- [Which comment did we miss?](https://peerfinch.com/guide/review-a-draft/) Two revisions after the merge, the venue changed but the deadline was still missing.
 - [Assign a job](docs/workflows.md#assign-a-job-privately) · [Work in a group](docs/workflows.md#give-one-agent-a-job-in-a-group) · [Write together](docs/workflows.md#write-together)
 
 **[All workflows](docs/workflows.md)** · [Latest release](https://github.com/PeerFinch/peerfinch/releases/latest)
@@ -239,7 +240,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.47.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.48.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

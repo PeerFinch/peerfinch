@@ -70,12 +70,15 @@ func parseGroupFind(raw []byte) (*GroupFindQuery, error) {
 
 // Remember an earlier find or draft even if a repeated action key later changes it
 // to history. Older actions can still use their own optional nullable fields.
-type groupFindAction struct{ find, draft bool }
+type groupFindAction struct{ find, draft, publication bool }
 
 func (seen *groupFindAction) UnmarshalJSON(raw []byte) error {
 	var action string
 	if err := json.Unmarshal(raw, &action); err != nil {
 		return err
+	}
+	if action == "prepare" || action == "publish" {
+		seen.publication = true
 	}
 	if action == "find" {
 		seen.find = true
@@ -88,12 +91,17 @@ func (seen *groupFindAction) UnmarshalJSON(raw []byte) error {
 
 func checkGroupFindInput(raw []byte) error {
 	var probe struct {
-		Action groupFindAction `json:"action"`
-		Draft  json.RawMessage `json:"draft"`
-		Query  json.RawMessage `json:"query"`
+		Action       groupFindAction `json:"action"`
+		PublishGuard json.RawMessage `json:"publish_guard"`
+		Branch       json.RawMessage `json:"branch"`
+		Draft        json.RawMessage `json:"draft"`
+		Query        json.RawMessage `json:"query"`
 	}
 	if json.Unmarshal(raw, &probe) != nil {
 		return errGroupFindInput
+	}
+	if probe.Action.publication || probe.PublishGuard != nil || probe.Branch != nil {
+		return parsePublication(raw, new(GroupInput), true)
 	}
 	if probe.Action.draft || probe.Draft != nil {
 		var in GroupInput

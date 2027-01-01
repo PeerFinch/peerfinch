@@ -584,7 +584,11 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return err
 		}
 		if online {
-			if err = p.start(ctx); err != nil {
+			err = p.start(ctx)
+			if err == errReceiverChanging && brief && here {
+				err = p.confirmConcurrentStart(ctx)
+			}
+			if err != nil {
 				return fmt.Errorf("saved @%s. Could not start its endpoint. Reuse this handle, do not join twice: %w", p.self.Name, err)
 			}
 		}
@@ -723,6 +727,32 @@ type briefJoinReceipt struct {
 	AccountNotice      string      `json:"account_notice,omitempty"`
 	AliasPrompt        string      `json:"alias_prompt,omitempty"`
 	AccountPrompt      string      `json:"account_prompt,omitempty"`
+}
+
+// A duplicate brief join can see its saved chat binding while the first
+// command still starts the receiver. Wait only for that lock, never replay
+// start after a concurrent stop. The receipt rechecks this chat and owner.
+func (p *Profile) confirmConcurrentStart(ctx context.Context) error {
+	wait, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	release, err := waitWriteLock(wait, func() (func(), error) {
+		f, err := p.openProfileLock(".start.lock", os.O_RDWR)
+		if err != nil {
+			return nil, err
+		}
+		return func() { _ = f.Close() }, nil
+	})
+	if errors.Is(err, context.DeadlineExceeded) {
+		return errReceiverChanging
+	}
+	if err != nil {
+		return err
+	}
+	defer release()
+	if !p.backgroundVerified(p.running()) {
+		return errReceiverChanging
+	}
+	return nil
 }
 
 func (p *Profile) briefJoin(out io.Writer, here bool) error {

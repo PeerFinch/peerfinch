@@ -26,7 +26,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.47.0. `P as SELF` (no @).
+P=verified absolute path. V=0.48.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -111,9 +111,13 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/files.md` · Distinguish copies before opening or exporting. https://peerfinch.com/files.md
 - `references/file-question.md` · Ask about a chosen file. https://peerfinch.com/file-question.md
 - `references/file-review.md` · Did they answer this version? https://peerfinch.com/file-review.md
-- `references/groups.md` · Group posts and assignments. https://peerfinch.com/groups.md and https://peerfinch.com/draft.md
+- `references/groups.md` · Group posts, assignments and drafts. https://peerfinch.com/groups.md and https://peerfinch.com/draft.md
 - `references/group-files.md` · Find one shared file. https://peerfinch.com/group-files.md
-- `references/merge.md` · Check the draft and its recipients before sending. https://peerfinch.com/merge.md
+- `references/draft-comments.md` · Read-only feedback and replies with `--discussion`. https://peerfinch.com/draft-comments.md
+- `references/task-draft.md` · Trace a finished writing task or share its exact summary as a first draft on request. https://peerfinch.com/task-draft.md
+- `references/merge.md` · Merge all current versions. https://peerfinch.com/merge.md
+
+For v0.48+ text drafts (first, revision or merge), keep edits private. To post, use `group prepare GROUP` first. Show title, full text, group and all recipients for one explicit approval. Then `group publish GROUP` once with unchanged input plus original `publish_guard`. Private `peerfinch_group` uses action=prepare or action=publish with group and fields at top level. Stop on change. Never refresh the guard, resend or fall back to `group send`.
 
 ### Switch chats
 

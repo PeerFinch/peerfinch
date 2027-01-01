@@ -177,7 +177,8 @@ test('A developer with one app can identify both chats before the first setup re
       const zh = lang === 'zh';
       assert.match(top, zh ? /对话 A.*新开.*对话 B/ : /\(A\).*\(B\)/s, path);
       assert.match(top, zh ? /同一款工具/ : /same app/, path);
-      if (zh) assert.match(readFileSync(path, 'utf8').slice(0, 1500), /两行一起复制，分别发到 A 和 B/, path);
+      const firstStep = readFileSync(path, 'utf8').slice(0, zh ? 1500 : 4096);
+      assert.match(firstStep, zh ? /两行一起复制，先发给 A。等 A 接入后再发给 B/ : /Paste both lines.*A.*Once A connects, .*B/, path);
       assert.match(top, zh ? /私人系统账号.*本机工具/ : /private[\s\S]*local tools|local tools[\s\S]*private/, path);
     }
   }
@@ -676,25 +677,57 @@ test('Returning to work keeps recent activity separate from all open decisions',
 
 test('A search hit for PeerFinch has the two setup lines above deployment details',()=>{
   for (const path of ['docs/architecture.md','docs/quickstart.md','docs/first-message.md']) {
-    const top=readFileSync(path).subarray(0,900).toString('utf8');
-    for(const phrase of ['Connect me to PeerFinch.', '帮我接入 PeerFinch。']){
-      assert(top.includes(phrase+'\nhttps://peerfinch.com/connect.md'),path+' '+phrase);
+    const page=readFileSync(path,'utf8').replaceAll('\r\n','\n');
+    for (const eol of ['\n','\r\n']) {
+      const top=Buffer.from(page.replaceAll('\n',eol)).subarray(0,900).toString('utf8');
+      for(const phrase of ['Connect me to PeerFinch.', '帮我接入 PeerFinch。']){
+        assert(top.includes(phrase+eol+'https://peerfinch.com/connect.md'+eol+'```'),path+' '+phrase);
+      }
     }
+  }
+});
+
+test('A setup request from a GitHub search reaches this chat before a one-off question', () => {
+  const setup = readFileSync('docs/first-message.md', 'utf8');
+  for (const name of ['quickstart', 'architecture', 'integrations', 'alerts', 'wake']) {
+    const page = readFileSync('docs/' + name + '.md', 'utf8');
+    const lead = Buffer.from(page).subarray(0, 256).toString();
+    const link = lead.match(/\[([^\]]+)\]\(([^)]+)\)/);
+    assert.equal(link?.[2], 'first-message.md#tell-your-agent', name);
+    for (const phrase of ['Connect me to PeerFinch', '帮我接入 PeerFinch'])
+      assert(link[1].includes(phrase), name);
+    assert(lead.includes('](first-message.md#github-setup)'), name);
+  }
+  assert.match(setup, /^## Tell your agent$/m);
+  for (const page of [setup, asText(setup)]) {
+    const lead = Buffer.from(page).subarray(0, 512).toString();
+    assert.match(lead, /Private MCP.*peerfinch_contacts.self.*stop/);
+    assert.match(lead, /Trusted CLI v0\.4\+.*HOME.*absolute path.*never PATH.*peerfinch current/);
+    assert.match(lead, /Stop on errors.*conflicts.*invalid\/multiple host_session/);
+    assert.match(lead, /Bound\?.*receiver and alerts only.*Unbound\?.*new or returning/);
+    assert.doesNotMatch(lead, /peerfinch (join|agents|install)\b|Ask once|只问一次/);
   }
 });
 
 test('Both GitHub fallback prompts work without manually filling a tag or filename', () => {
   const reader = readFileSync('docs/first-message.md');
+  const win = Buffer.from(reader.toString().replaceAll('\r\n','\n').replaceAll('\n','\r\n'));
+  const fallback = win.subarray(0,2048).toString().split('## GitHub setup\r\n')[1];
+  assert.equal([...fallback.matchAll(/\x60{3}text\r\n([^\x60]+?)\r\n\x60{3}/g)].length,2);
   const prompts = reader.subarray(0, 2048).toString().split('## GitHub setup\n')[1].matchAll(/\x60{3}text\n([^\x60]+?)\n\x60{3}/g);
   const requests = Array.from(prompts, m => m[1]);
   assert.equal(requests.length, 2);
   for (const text of requests) {
     assert(text.split('\n').includes('https://github.com/PeerFinch/peerfinch/releases/latest'));
-    for (const word of ['PeerFinch', 'public/start.md', 'SHA-256', 'SHA256SUMS']) assert(text.includes(word), word);
+    assert(text.indexOf('public/connect.md') < text.indexOf('public/start.md'));
+    assert.match(text, /Same tag for all guides|指南都读同版/);
+    for (const word of ['PeerFinch', 'public/connect.md', 'public/start.md', 'SHA-256', 'SHA256SUMS']) assert(text.includes(word), word);
     assert.doesNotMatch(text, /ZIP_NAME|TAG|\/main\/|peerfinch\.com|v\d+\.\d+\.\d+/);
   }
   const methods = reader.subarray(0, 4096).toString().split('## GitHub setup\n')[1].split('\n## ')[0];
-  for (const word of ['public/alerts.md', 'public/friend.md', 'tag_name', 'html_url', 'prerelease', 'draft', 'https://api.github.com/repos/PeerFinch/peerfinch/releases/latest', 'https://raw.githubusercontent.com/PeerFinch/peerfinch/refs/tags/TAG/public/start.md', 'https://api.github.com/repos/PeerFinch/peerfinch/contents/public/start.md?ref=TAG'])
+  assert.match(methods, /same tag.*public\/installed\.md.*public\/reconnect\.md.*Never rejoin/);
+  assert.match(methods, /partial choices.*Never send during setup.*Keep friend links private/);
+  for (const word of ['public/installed.md', 'public/reconnect.md', 'public/alerts.md', 'public/friend.md', 'tag_name', 'html_url', 'prerelease', 'draft', 'https://api.github.com/repos/PeerFinch/peerfinch/releases/latest', 'https://raw.githubusercontent.com/PeerFinch/peerfinch/refs/tags/TAG/public/start.md', 'https://api.github.com/repos/PeerFinch/peerfinch/contents/public/start.md?ref=TAG'])
     assert(methods.includes(word), word);
   for (const entry of ['architecture', 'alerts', 'integrations', 'testing'])
     assert(readFileSync('docs/' + entry + '.md').subarray(0, 2048).toString().includes('](first-message.md#github-setup)'), entry);
@@ -960,20 +993,33 @@ test('A named group draft stays separate from chat history and task attachments'
     assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/draft.md'),file);
 });
 
-test('A single group edit uses one shared parent and stays private until approved', () => {
+test('A text revision fits one small read and uses the approved preview exactly once', () => {
   const draft = publicGuide('draft');
   assert(Buffer.byteLength(draft.replaceAll('\n','\r\n')) <= 2048);
   for (const doc of [draft, publicGuide('groups'), skillTopic('groups')]) {
     const view = asText(first2KiB(doc.replaceAll('\n','\r\n')));
     const edit = view.split('基于这一份改稿')[1];
     assert(edit && view.includes('group draft GROUP') && view.includes('group list'));
-    assert.match(edit, /Keep the result private.*ambiguous.*Branch.*shared post_id.*copy's id.*Omit reply_to/);
-    assert.match(edit, /group show GROUP.*explicit owner approval.*audience.*Recheck current versions and group members.*Stop on change.*group send GROUP/);
-    const body = edit.match(/group send GROUP.*JSON stdin (\{[^}]+\})/);
+    assert.match(edit, /Keep the result private.*ambiguous.*same title.*shared post_id.*copy's id.*Omit reply_to/);
+    const body = edit.match(/v0\.48\+.*group prepare GROUP.*JSON stdin (\{[^}]+\})/);
     assert.deepEqual(JSON.parse(body[1]), {title:'Switch chats', text:'FULL NEW TEXT', parents:['POST_ID']});
-    assert.match(edit, /action=send.*top level.*group.*Report each delivery/);
-    assert(edit.includes('merge_guard'));
+    assert.match(edit, /"branch":true.*explicitly chosen parallel or past version.*omit parents.*All current parents.*Omit files, mentions and merge_guard/);
+    assert.match(edit, /--discussion.*discussion_snapshots.*full text.*group_name.*recipients.*once for explicit owner approval.*group publish GROUP.*unchanged input plus original publish_guard/);
+    assert.match(edit, /action=prepare.*action=publish.*group.*top level.*Stop on change.*Never refresh.*resend.*fall back to group send.*Report each delivery/);
   }
+});
+
+test('The skill separates text publishing from ordinary posts and older draft clients', () => {
+  assert.match(asText(skill), /v0\.48\+ text drafts.*group prepare GROUP.*one explicit approval.*group publish GROUP.*original publish_guard.*Stop on change/);
+  for (const doc of [publicGuide('groups'), skillTopic('groups')]) {
+    const [current, older] = asText(doc).split('## Older clients');
+    assert.match(current, /--discussion is read-only/);
+    assert.match(current, /under lock before queuing/);
+    assert.match(older, /v0\.38–0\.47 only.*group show GROUP.*explicit owner approval.*audience.*Recheck current versions and group members.*Stop on change.*group send GROUP.*action=send.*top level.*Report each delivery/);
+    assert.match(older, /v0\.42–0\.47 only.*for_merge:true.*original merge_guard.*Never switch/);
+  }
+  const example = publicGuide('groups').split('### Publish text drafts')[1].match(/\x60{3}json\n([^\n]+)/);
+  assert.deepEqual(JSON.parse(example[1]), {action:'prepare',group:'GROUP',title:'Release notes',text:'Find your files even when you’re offline.'});
 });
 
 test('A return to a merged draft can find a contributor whose edit is no longer current', () => {
@@ -1219,6 +1265,14 @@ test('First check stays in two connected chats and verifies both private answers
 });
 
 test('Group edits need an unchanged private preview while a file save uses its local receipt', () => {
+  const merge = publicGuide('merge');
+  assert(Buffer.byteLength(merge.replaceAll('\n','\r\n')) <= 2048);
+  const [current, older] = asText(merge).split('v0.42–0.47 only');
+  const proposal = current.match(/group prepare GROUP_ID with (\{[^}]+\})/);
+  assert.deepEqual(JSON.parse(proposal[1]), {title:'Switch chats',text:'FULL MERGE',parents:['POST_ID_1','POST_ID_2']});
+  assert.match(current, /every current parent.*No branch, reply_to, files, mentions or merge_guard.*discussion_snapshots/);
+  assert.match(current, /explicit owner approval.*group publish GROUP_ID.*original publish_guard.*Stop on change.*Never refresh.*fall back to group send/);
+  assert.match(older, /for_merge.*action=send.*original merge_guard/);
   for (const [file,words] of [
     ['merge.md',['group draft GROUP_ID','for_merge','head_count','original merge_guard','recipients','action=send','fresh approval','locally known']],
     ['group-files.md',['group find GROUP_ID','"in":"files"','received_id','post_id','export INCOMING_ID NAME NEW_PATH --sha256 HEX','Never overwrite','MCP alone cannot export']]
@@ -1338,3 +1392,46 @@ test('Returning reviewers can list received requests without inferring an obliga
   assert.match(offline,/Both receivers must overlap for delivery.*Ask before restarting/);
   assert(Buffer.byteLength(first('catch-up.md').replaceAll('\n','\r\n'))<=4096);
 });
+
+test('Comments on earlier versions stay tied to the selected group draft', () => {
+  const guide=publicGuide('draft-comments')
+  assert(Buffer.byteLength(guide.replaceAll('\n','\r\n'))<=2048)
+  assert.equal(skillTopic('draft-comments'), guide)
+  assert.match(guide, /peerfinch as SELF group draft GROUP --comments/)
+  assert.match(guide, /peerfinch as SELF group draft GROUP --discussion/)
+  for(const term of ['version_post_id','depth','includes_replies','unchanged snapshot','verified','task-draft.md'])assert(guide.toLowerCase().includes(term),term)
+  const examples = [...guide.matchAll(/`(\{[^}\n]+\})`/g)].map(m=>JSON.parse(m[1]))
+  assert.deepEqual(examples,[{title:'Reading club'},{title:'Reading club',post_id:'POST_ID'}])
+  for(const word of ['exact title','head_count','next_before','comment_count','reply_to','version_from',
+    'version_created','direct text replies','merge','parallel','separate request','Never assume approval',
+    'group history GROUP --thread COMMENT_ID','Stop on gaps','delivery_uncertain','No posts','Keep files closed']){
+    assert(guide.includes(word),word)
+  }
+  const url='https://peerfinch.com/draft-comments.md'
+  for(const file of ['groups.md','draft.md','start.md',webSkill,'llms.txt','sitemap.xml']){
+    assert(readFileSync('public/'+file,'utf8').includes(url),file)
+  }
+})
+
+test('Finishing a group task does not silently publish a first draft', () => {
+  const task=publicGuide('task-draft')
+  assert(Buffer.byteLength(task.replaceAll('\n','\r\n'))<=2048)
+  assert.equal(skillTopic('task-draft'),task)
+  assert.match(task, /G prepare GROUP.*status\.summary\.post_id.*No parents.*Require approval once.*G publish GROUP.*original publish_guard.*Stop on change.*Never retry/)
+  assert.match(task, /action=prepare.*action=publish.*group.*top level/)
+  assert(!task.includes('G send GROUP'))
+  for(const term of ['group list','G task GROUP','phase finished','Never publish as part of checking',
+      'G draft GROUP --task-source','Never infer links by title','task_source.task_id','task_source.finish_post_id',
+      'Require approval','Recheck unchanged','not_found','Send once','Never retry automatically','No parents']){
+    assert(task.includes(term),term)
+  }
+  const examples=[...task.matchAll(/`(\{[^}\n]+\})`/g)].map(m=>JSON.parse(m[1]))
+  assert.deepEqual(examples,[
+    {op:'list'},{op:'status',task_id:'TASK_ID'},
+    {title:'Reading club',post_id:'POST_ID'},
+    {title:'Reading club',text:'FULL SUMMARY',reply_to:'FINISH_POST_ID'}
+  ])
+  for(const file of ['groups.md','draft-comments.md','start.md',webSkill,'llms.txt','sitemap.xml']){
+    assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/task-draft.md'),file)
+  }
+})

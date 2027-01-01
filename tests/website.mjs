@@ -263,10 +263,10 @@ try {
 
  // A page without the interactive module must still give A a selectable request.
  const manual=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
- const sameApp=zh=>zh?/保留原对话 A.*同一应用.*新开独立对话 B.*同一台电脑.*同一个私人系统账号.*本机工具/s:
-   /Keep your chat \(A\) open.*new chat \(B\).*same app.*local tools.*one computer.*same private login/s;
- const setupReceipt=zh=>zh?/已复制两行.*原对话 A.*同一应用.*新对话 B.*各贴一次.*接入后回 A.*手头的任务.*B/:
-   /Copied both lines.*once in A.*once in a new chat B.*same app.*Back in A.*B.*your work/;
+ const sameApp=zh=>zh?/保留原对话 A.*等 A 接入后.*同一应用.*新开独立对话 B.*同一台电脑.*同一个私人系统账号.*本机工具/s:
+   /Keep your chat \(A\) open.*Once A connects.*new chat \(B\).*same app.*local tools.*one computer.*same private login/s;
+ const setupReceipt=zh=>zh?/已复制两行.*先贴给原对话 A.*等 A 接入后.*再贴给同一应用.*新对话 B.*接入后回 A.*手头的任务.*B/:
+   /Copied both lines.*once in A.*Once A connects.*once in a new chat B.*same app.*Back in A.*B.*your work/;
  const askURL='https://peerfinch.com/ask.md';
  const repeatReview=zh=>(zh?'我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。':'I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.')+'\nhttps://peerfinch.com/request.md';
  const firstCheck=zh=>(zh?'问问本机另一个 Agent，这次改动漏测了什么？让我确认发给谁、发什么，等它回复。':'Ask another agent on this computer what I missed in this change. Confirm the question and recipient with me. Wait for a reply.')+'\n'+askURL;
@@ -375,7 +375,7 @@ try {
  await manual.locator('#daily-link').press('Enter');
  const zhIntro=await manual.locator('#connect').innerText();
  assert.match(zhIntro,sameApp(true));
- assert.match(zhIntro,/两行一起发给 A 和 B.*未签名.*后台接收.*文字预览.*模型额度/s);
+ assert.match(zhIntro,/两行完整贴给每个对话.*未签名.*后台接收.*文字预览.*模型额度/s);
  assert.match(await manual.locator('.connect-example figcaption').innerText(),/回 A.*手头的任务.*B/);
  await checkPrompt(manual.locator('#ask-first'),firstCheck(true));
  await checkPrompt(manual.locator('#ask-second'),anotherQuestion(true));
@@ -490,7 +490,7 @@ try {
            await inView('#connect-copied');
            await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
            await setup.click();
-           assert.match(await page.locator('#connect-copied').innerText(),/手动复制.*两行.*整段发给 A 和 B.*回 A/);
+           assert.match(await page.locator('#connect-copied').innerText(),/手动复制.*两行.*先发给 A.*等 A 接入后再发给 B.*回 A/);
            assert.equal(await page.evaluate(()=>String(getSelection())),zhConnect);
            for(const [id,expected] of [['first',firstCheck(true)],['second',anotherQuestion(true)]]){
              await page.click('button[data-prompt="ask-'+id+'"]');
@@ -2211,7 +2211,7 @@ try {
  await p.click('#reply-help > summary');
  await p.click('#get-started');
  await p.waitForFunction(()=>document.getElementById('first-status').textContent.includes('manually'));
- assert.match(await p.locator('#first-status').innerText(),/once in A.*once in B.*return to A/);
+ assert.match(await p.locator('#first-status').innerText(),/once in A.*Once A connects.*once in B.*return to A/);
  assert.equal(await p.evaluate(()=>String(getSelection())),'Connect me to PeerFinch.\n'+connectURL);
  await p.click('.find-guide summary');
  await p.click('[data-copy="alert-request"]');

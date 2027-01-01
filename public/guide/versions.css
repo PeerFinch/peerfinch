@@ -30,3 +30,4 @@
   .versions blockquote{margin-left:16px}
   .versions .sample{gap:12px}
 }
+.versions #group .note a{white-space:normal}

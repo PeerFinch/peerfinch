@@ -152,6 +152,7 @@ func (p *Profile) backgroundVerified(running bool) bool {
 	return running && p.liveManagedRun(p.resumeReceiver())
 }
 
+var errReceiverChanging = errors.New("a receiver change is in progress. Check the same agent's status when it finishes")
 var errStartOccupied = errors.New("this agent is in use. Could not confirm background receiving. Keep the existing receiver unchanged. After a temporary wait ends, retry start with the same handle")
 
 // Start only on an explicit local request. No system service, login item,
@@ -165,7 +166,7 @@ func (p *Profile) start(ctx context.Context) error {
 	}
 	lock, err := p.profileLock(".start.lock")
 	if errors.Is(err, errBusy) {
-		return errors.New("a receiver change is in progress. Check the same agent's status when it finishes")
+		return errReceiverChanging
 	}
 	if err != nil {
 		return err

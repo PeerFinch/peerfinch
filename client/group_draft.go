@@ -110,12 +110,12 @@ func (q GroupDraftQuery) selectVersions(scope string, heads []string) ([]string,
 }
 
 func (p *Profile) groupDraft(ctx context.Context, g *groupState, q GroupDraftQuery) (GroupDraftResult, error) {
-	return p.readGroupDraft(ctx, g, q, nil)
+	return p.readGroupDraft(ctx, g, q, nil, nil)
 }
 
 // The same verified, title-scoped scan serves the preview and the final
 // comparison. A merge must include the entire set, even across pages.
-func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraftQuery, parents []string) (GroupDraftResult, error) {
+func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraftQuery, parents []string, state *draftPublishState) (GroupDraftResult, error) {
 	var empty GroupDraftResult
 	if err := q.validate(); err != nil {
 		return empty, err
@@ -144,7 +144,7 @@ func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraf
 	}
 	byID := map[string]int{}
 	var proofs map[string]string
-	if q.ForMerge {
+	if q.ForMerge || state != nil {
 		proofs = make(map[string]string)
 	}
 	titles := map[string]string{}
@@ -169,7 +169,7 @@ func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraf
 			return empty, err
 		}
 		if !m.Unpublished {
-			if q.ForMerge {
+			if proofs != nil {
 				proofs[id] = draftVersionDigest(m)
 			}
 			titles[id] = q.Title
@@ -189,6 +189,9 @@ func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraf
 		out.State = "single"
 	case len(drafts) > 0:
 		return empty, errGroupState
+	}
+	if state != nil {
+		*state = draftPublishState{Heads: heads, Versions: proofs}
 	}
 	scope := "draft/" + hash(p.card().Key) + "/" + out.GroupID
 	if q.ForMerge {
@@ -214,7 +217,7 @@ func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraf
 			return empty, errDraftVersion
 		}
 		m, err := p.readGroupMessage(drafts[i], g, book, &reader)
-		if err != nil || m.Unpublished || q.ForMerge && proofs[id] != draftVersionDigest(m) {
+		if err != nil || m.Unpublished || proofs != nil && proofs[id] != draftVersionDigest(m) {
 			return empty, errDraftVersion
 		}
 		uncertain := slices.ContainsFunc(m.Deliveries, func(d GroupDelivery) bool { return d.DeliveryUncertain })
@@ -265,19 +268,36 @@ peerfinch as SELF group draft GROUP   JSON stdin {"title":"Switch chats"}
   with "post_id". Only export a selected file with separate approval.
   Never pick by recency. If unclear, ask which author and version.
   Keep edits private. Compare all versions before merging.
-  To review a merge, add "for_merge":true on each page. Confirm group_id,
-  group_name, recipients and all versions with the owner. Require merge_guard.
+  For a text draft use prepare and publish below. Older merge previews
+  use for_merge=true on each page and require the original merge_guard.
+peerfinch as SELF group draft GROUP_ID --comments   JSON stdin {"title":"Switch chats","post_id":"POST_ID"}
+  Only when requested, read direct text replies to this version and its
+  ancestors. Merges include all parents once. Other branches are excluded.
+  Use reply_to for the version. Add "before" from next_before to the same
+  request for older comments. Never infer approval or resolution.
+peerfinch as SELF group draft GROUP_ID --discussion  Same input, includes replies to comments
+  Only for a requested review including replies. Use version_post_id for
+  the reviewed version, reply_to for the parent. Skip tasks and attachments.
+  Read every page and recheck the first page snapshot before reporting.
+peerfinch as SELF group draft GROUP_ID --task-source  JSON stdin {"title":"Switch chats","post_id":"POST_ID"}
+  On request, check whether the first version copied exactly one completed
+  group task's final text as a reply to its summary. No task text returned.
+  For approved use see https://peerfinch.com/task-draft.md
 peerfinch as SELF group find GROUP    JSON stdin {"terms":["switch"]}
 peerfinch as SELF group history GROUP [POST_ID | --before POST_ID | --thread POST_ID [BEFORE]]
   Use the shared post_id for replies and revisions. Each id is one copy.
-peerfinch as SELF group send GROUP    JSON stdin
-  For the first draft use title and full text. Keep the title when revising.
-  Require owner approval of the full text and whole audience. Recheck
-  versions and group members by group ID. Stop on change.
+peerfinch as SELF group prepare GROUP    JSON stdin, text drafts only
   {"title":"Switch chats","text":"FULL NEW TEXT","parents":["POST_ID"]}
-  Use only the chosen post_id in parents. An older source creates a branch.
-  For an approved merge use the group ID, all current parents and merge_guard.
-  If the guard is absent or stale, stop and review again. Never drop the guard.
+  First draft: omit parents. Only to quote a completed writing task, add
+  reply_to with its summary.post_id and copy summary.text exactly.
+  Revision: keep the title and use just the shared post_id. Add branch=true
+  only for a requested branch from an old or parallel version. For a merge
+  include all current post IDs. Compare any reviewed discussion snapshots.
+  Show the full text, versions, group and all recipients. Ask for approval.
+peerfinch as SELF group publish GROUP    JSON stdin
+  With explicit approval use the same input plus the original publish_guard.
+  If anything changed stop and review again. Never retry with send.
+peerfinch as SELF group send GROUP    JSON stdin for chat or files
   Everyone in the group receives the post. Mentions only label recipients.
 Offline guides via peerfinch guide groups or peerfinch guide merge
 See peerfinch --help for membership and tasks. https://peerfinch.com/draft.md

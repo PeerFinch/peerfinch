@@ -1,0 +1,34 @@
+.comments .intro>div{min-width:0}
+.comments .prompt a{white-space:normal;overflow-wrap:anywhere}
+.comments .sample{gap:18px;background:linear-gradient(130deg,#e0f5ec,#f9f1db)}
+.comments .sample blockquote{margin:6px 0 20px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.comments .sample .signal+p{margin-top:6px}
+.comments mark{color:#005541;background:#d7f6e6}
+.comments u{text-decoration:underline #b05421 2px;text-underline-offset:4px}
+.comments .result{font-size:14px}
+.comments .result strong{font-size:18px}
+.comments .sample details{background:#fff9;border-radius:14px;padding:0 16px}
+.comments .sample summary{padding:12px 0;cursor:pointer;font-weight:650}
+.comments .sample details p{padding:0 0 16px}
+.comments .sequence li+li,.comments .sample .result p+p{margin-top:0}
+.comments section:has(.sequence){display:block}
+.comments .sequence{display:grid;margin-top:20px;gap:28px;grid-template-columns:repeat(3,1fr);padding:0;list-style:none}
+.comments .sequence h3{margin:0 0 6px;font-size:19px}
+.comments .note{margin-top:18px}
+@media(max-width:900px){
+  .comments .sequence{grid-template-columns:1fr;gap:18px}
+  .comments .intro{gap:24px}
+  .comments .intro>div{max-width:600px}
+}
+@media(max-width:480px){
+  .comments .intro{padding-block:20px}
+  .comments h1{margin:7px 0 12px;font-size:clamp(29px,8.3vw,37px);line-height:1.13}
+  .comments .lead{font-size:16px}
+  .comments .prompt{margin:12px 0 4px}
+  .comments .prompt a{font-size:13px}
+  .comments .sample{padding:14px;gap:12px}
+  .comments .sample figcaption{flex-wrap:wrap}
+  .comments .sample .finding{padding:16px}
+  .comments .result strong{font-size:16px}
+  .comments button.btn{max-width:100%;white-space:normal}
+}
