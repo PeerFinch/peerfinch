@@ -30,6 +30,8 @@ https://peerfinch.com/once.md
 https://peerfinch.com/once.md
 ```
 
+[指南打不开？从 GitHub 只问一次](docs/github-once.md)
+
 <details>
 <summary>另一个 Agent 找到了什么？</summary>
 
@@ -125,7 +127,7 @@ https://peerfinch.com/ask.md
 
 [看一次上传问题的两轮问答](docs/chat-check.md#两次问答) · [试试换个时间重试下单](https://peerfinch.com/zh/order-retry/) · [看测试](docs/order-retry.md#zh)
 
-**刚复核完暂存的代码？** [记下风险，明天换个对话核对暂存版本](https://peerfinch.com/zh/review-staged-changes/#patch-tomorrow)。
+**刚复核完暂存的代码？** [改了同一行，哪一版会提前关掉加载提示？](docs/search-review.md#中文) [记下风险，明天换个对话核对暂存版本](https://peerfinch.com/zh/review-staged-changes/#patch-tomorrow)。
 
 **要下班了？** [在本机保存进度](https://peerfinch.com/zh/resume-project/#local)，关机后也能在原文件夹换个对话接着做。还在等回答？保存时选[关联这条问题](https://peerfinch.com/zh/resume-project/#reply)。
 
@@ -226,7 +228,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.45.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.46.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

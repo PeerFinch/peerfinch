@@ -79,14 +79,32 @@
         <p class="note">两个对话都要能运行本机 Git 和 v0.42 以上的客户端。复核在提问 24 小时后失效。过期后，原对话仍可用私有结果码删除记录。</p>
         <p class="scope">在你批准的 1 至 4 个文件内，PeerFinch 通过本机 Git 核对改动。复核方及其模型服务商可能看到选中的改动片段。问题和答复以明文保存在本机，直到你删除。邀请请私下传递。</p>
         <details id="patch-nearby">
-          <summary>证据不足？请 B 再看看改动前后的代码</summary>
-          <p>默认情况下，对话 B 能看到每处暂存改动和前后各最多 3 行。比如，防止重复扣款的 <code>if</code> 判断在改动上方 12 行，B 就可能看不到。</p>
-          <p>用 v0.42 或更高版本发起一次新复核，每处改动前后可以各看最多 40 行。<strong>B 和它的模型服务商可能看到整个文件，包括没改过的内容。</strong>PeerFinch 不读取工作区文件。所有改动片段合计超过 128 KiB 时，复核就会停止。</p>
-          <p class="prompt" id="ask-patch-nearby">我想请 B 再复核一次，每处暂存改动前后各看最多 40 行。请先让我重新确认文件、问题和范围，再读取。
+          <summary>证据不足？请 B 补看改动前后的代码</summary>
+          <p>沿用原问题、同一批文件和同一暂存版本。<strong>先确认两个对话都用 v0.46 或更高版本。</strong>A 发起补看后，旧版就无法读取或删除这条记录。</p>
+          <p>补看时每处改动前后各最多 40 行。<strong>B 和它的模型服务商可能看到整个文件，包括没改过的内容。</strong></p>
+          <h3>1 · 请 A 发起补看</h3>
+          <p class="prompt" id="ask-patch-context">请 B 就原问题补看同一批暂存改动。先让我确认前后各最多 40 行的范围。只核对这轮补看的答复。
+<a href="https://peerfinch.com/patch-context.md">https://peerfinch.com/patch-context.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-context" aria-describedby="copied-patch-context" hidden>复制给 A</button>
+          <span id="copied-patch-context" role="status"></span>
+          <h3>2 · A 确认已发起后，回到 B</h3>
+          <p>复核范围不会自动扩大。无需新邀请，两个对话都要你重新确认。B 首次读到匹配的改动时，原答复就会被替换。复核仍在首次提问 24 小时后失效。</p>
+          <p class="prompt" id="ask-patch-context-review">看看 A 的补看请求。先在这里征得我同意，再读同一批暂存改动前后各最多 40 行。回复前再问我。
+<a href="https://peerfinch.com/patch-context.md">https://peerfinch.com/patch-context.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-context-review" aria-describedby="copied-patch-context-review" hidden>复制给 B</button>
+          <span id="copied-patch-context-review" role="status"></span>
+          <h3>3 · B 回复后还没看到结果？</h3>
+          <p class="prompt" id="ask-patch-context-result">对照当前暂存改动，只查这轮补看的答复。别重复提问，也别显示上一轮的答案。
+<a href="https://peerfinch.com/recheck.md">https://peerfinch.com/recheck.md</a></p>
+          <button type="button" class="btn light" data-prompt="ask-patch-context-result" aria-describedby="copied-patch-context-result" hidden>复制给 A 查结果</button>
+          <span id="copied-patch-context-result" role="status"></span>
+          <p class="note">默认只显示改动前后各最多 3 行。防止重复扣款的 <code>if</code> 判断在改动上方 12 行，B 就可能看不到。后续复查修复时，恢复为前后各最多 3 行。PeerFinch 不读取工作区文件。改动片段连同前后文合计最多 128 KiB。</p>
+          <h3>需要新邀请时</h3>
+          <p class="note">还在用旧版？v0.42 起可另开复核。只把新邀请那一行私下贴给 B。两个对话都需要你重新确认文件和范围。</p>
+          <p class="prompt" id="ask-patch-nearby">我想用新邀请请 B 再复核一次，每处暂存改动前后各看最多 40 行。请先让我重新确认文件、问题和范围，再读取。
 <a href="https://peerfinch.com/patch-nearby.md">https://peerfinch.com/patch-nearby.md</a></p>
-          <button type="button" class="btn" data-prompt="ask-patch-nearby" aria-describedby="copied-patch-nearby" hidden>复制给原对话 A</button>
+          <button type="button" class="btn light" data-prompt="ask-patch-nearby" aria-describedby="copied-patch-nearby" hidden>复制给 A 另开复核</button>
           <span id="copied-patch-nearby" role="status"></span>
-          <p class="note">复核范围不会自动扩大。把上面两行贴回原对话 A，再把新邀请那一行私下贴给 B。两个对话都需要你重新确认同一批文件（1 至 4 个），并同意查看改动前后的代码。</p>
         </details>
         <details id="patch-compare">
           <summary>复核过的文件里还有未暂存的改动吗？</summary>
@@ -140,7 +158,7 @@
           <button type="button" class="btn" data-prompt="ask-recheck-result" aria-describedby="copied-recheck-result" hidden>复制给 A 查结果</button>
           <span id="copied-recheck-result" role="status"></span>
           <h3>什么时候需要新邀请？</h3>
-          <p>复核已过期，或 PeerFinch 无法识别原来的任一对话时，请发起新复核。换系统账号、换文件或调整改动前后的可见行数，也需要新邀请。</p>
+          <p>复核已过期，或 PeerFinch 无法识别原来的任一对话时，请发起新复核。换系统账号或文件，也需要新邀请。如果 B 因可见行数不够而答「证据不足」，可以在暂存修复前<a href="#patch-nearby">请 B 补看原版本</a>。</p>
           <p>在 A 里<a href="#patch-tomorrow">找回进度</a>或说说上次出错的场景。只把新邀请贴给 B，在那里重新确认文件。上次的复核记录会单独保留。</p>
           <p class="prompt" id="ask-patch-repeat">我已暂存修复。请先和我重新确认文件和问题，再发起一次新复核。上次出错的场景现在能正确处理吗？等另一个 Agent 回复，在这里核对结果。
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>

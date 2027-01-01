@@ -4,10 +4,15 @@ import {readFileSync,readdirSync,mkdirSync,writeFileSync,existsSync,lstatSync} f
 import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 const items=[
+ 'client/handoff_here_files_test.go','client/patch_context_test.go',
+ 'client/plugins/peerfinch/skills/peerfinch/references/patch-context.md',
+ 'public/patch-context.md','tests/patch-context.test.mjs',
+ 'tests/compat/handoff-files.mjs','tests/compat/patch-context.py',
  'public/ask-twice.md','public/once-pair.md','client/once_pair.go','client/once_pair_test.go',
  'client/plugins/peerfinch/skills/peerfinch/references/ask-twice.md',
  'client/plugins/peerfinch/skills/peerfinch/references/once-pair.md',
  'tests/compat/once-pair.mjs','tests/ask-twice.mjs','tests/site-static.mjs',
+ 'docs/github-once.md','docs/search-review.md','tests/github-once.test.mjs',
  'docs/ask-twice.md','tests/registration_review.py',
  'client/once_output_unix.go','client/once_output_windows.go','client/once_receipt_test.go',
  'client/once.go','client/once_store.go','client/once_test.go','client/once_linux_test.go',
@@ -266,6 +271,7 @@ const items=[
  'scripts/store/Assets/StoreLogo.png','scripts/store/Assets/Square44x44Logo.png','scripts/store/Assets/Square150x150Logo.png',
  '.github/workflows/attest-v0.8.0.yml','docs/releases/v0.8.0.SHA256SUMS',
  '.github/workflows/attest-v0.9.0.yml','docs/releases/v0.9.0.SHA256SUMS',
+ '.github/workflows/attest-v0.45.0.yml','docs/releases/v0.45.0.SHA256SUMS',
  '.github/workflows/attest-v0.44.0.yml','docs/releases/v0.44.0.SHA256SUMS',
  '.github/workflows/attest-v0.43.0.yml','docs/releases/v0.43.0.SHA256SUMS',
  '.github/workflows/attest-v0.42.0.yml','docs/releases/v0.42.0.SHA256SUMS',

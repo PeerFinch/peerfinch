@@ -27,7 +27,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
-P=verified absolute path. V=0.45.0. `P as SELF` (no @).
+P=verified absolute path. V=0.46.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -89,6 +89,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/patch.md` · Ask about selected staged changes. Compare working files only if asked. https://peerfinch.com/patch.md
 - `references/recheck.md` · Original author, check a newly staged fix with the same reviewer. https://peerfinch.com/recheck.md
 - `references/recheck-review.md` · Original reviewer, pick up the fix without a new invite. https://peerfinch.com/recheck-review.md
+- `references/patch-context.md` · Same question, missing context. Get fresh approval in each chat. https://peerfinch.com/patch-context.md
 - `references/patch-nearby.md` · Up to 40 extra lines per side. New approval in both chats. https://peerfinch.com/patch-nearby.md
 - `references/patch-compare.md` · Compare selected files on disk after the review. https://peerfinch.com/patch-compare.md
 - `references/patch-review.md` · Reviewer only. Confirm the files here. https://peerfinch.com/patch-review.md
@@ -115,7 +116,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 ### Switch chats
 
 - `references/handoff.md` · Prepare a brief or save a verified reply on request. https://peerfinch.com/handoff.md
-- `references/handoff-local.md` · Save or find a private note. https://peerfinch.com/handoff-local.md
+- `references/handoff-local.md` · Save or find a private note by folder or exact saved file names. https://peerfinch.com/handoff-local.md
 - `references/patch-tomorrow.md` · Resume the staged review scenario. https://peerfinch.com/patch-tomorrow.md
 
 More official routes for approved tasks only

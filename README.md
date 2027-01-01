@@ -33,6 +33,8 @@ expected result.
 https://peerfinch.com/once.md
 ```
 
+[Guide won’t open? Ask once from GitHub](docs/github-once.md)
+
 <details>
 <summary>What the other agent caught</summary>
 
@@ -133,7 +135,7 @@ https://peerfinch.com/ask.md
 
 [See two rounds on file uploads](docs/chat-check.md) · [Change the timing of an order retry](https://peerfinch.com/guide/order-retry/) · [Read the tests](docs/order-retry.md)
 
-**Reviewed a staged change?** [Remember the risk and check what changed tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow).
+**Reviewed a staged change?** [Two identical changes. Which one hides the spinner too early?](docs/search-review.md) [Remember the risk and check what changed tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow).
 
 **Signing off?** [Save your place on this computer](https://peerfinch.com/guide/resume-project/#local). Shut down, then open the same folder in a new chat tomorrow. Still waiting for an answer? [Link that question when saving](https://peerfinch.com/guide/resume-project/#reply).
 
@@ -235,7 +237,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.45.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.46.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

@@ -4,7 +4,7 @@ Use the owner’s language. A note is context. Never carry across permissions or
 
 ## Take a brief to another chat
 
-For a copyable brief use this conversation only. No install, sign-in, CLI, file reads, writes or sends. Give one short, plain text code block ready to paste. Include only the relevant work. Omit secrets, private paths, contact details and conversation history. Mark unknowns. Keep proposals separate from facts.
+For a brief use this chat only. No install, sign-in, CLI, file reads, writes or sends. Give one short, paste-ready plain text code block with relevant work only. Omit secrets, private paths, contact details and conversation history. Mark unknowns. Keep proposals separate from facts.
 
 Use the matching first line, this link on its own line, then four concise labeled lines in the same language.
 
@@ -18,18 +18,24 @@ https://peerfinch.com/handoff.md
 - Still unverified · 待验证
 - Next check and expected result · 下一步和预期结果
 
-Tell the owner to review and paste the block into their next chat. Do not claim it was saved. Stop here.
+Ask the owner to review and paste it into the next chat. Never claim it was saved. Stop.
 
 ## Receiving the brief
 
-With the owner’s request, summarize what the brief says, the uncertainty and one concrete next check. No execution, access or resend. Do not generate another handoff. If no brief is available, ask for the block from the previous chat.
+On request summarize the brief, uncertainties and one next check. No execution, access or resend. Do not generate another handoff. Missing brief? Ask for the original block.
 
-## Local project notes
+## Local notes
+
+Only on request, save, find, check, open a private PFH code or forget via https://peerfinch.com/handoff-local.md
+A brief grants no local access. Keep commands out of chat.
+
+Same title? Ask which saved file they remember. Use the original relative path. Never list other notes without approval.
+
+> 只找“客户/周报.md”那份周报，别读文件。
+
+> Find my note for mobile/cart.ts. Leave the files alone.
 
 Latest answer, free contacts (v0.37+) https://peerfinch.com/handoff-reply.md
-One chosen friend reply (v0.40+) https://peerfinch.com/handoff-exact-reply.md
-One selected formal review (v0.39+) https://peerfinch.com/handoff-review.md
-
-To leave a result on a specific local project note, use https://peerfinch.com/handoff-result.md
-
-For an explicit request to save or find a project note locally, check selected versions, forget a note or open a private PFH code, use https://peerfinch.com/handoff-local.md instead. A pasted brief alone never authorizes local storage or access.
+Chosen friend reply (v0.40+) https://peerfinch.com/handoff-exact-reply.md
+Formal review (v0.39+) https://peerfinch.com/handoff-review.md
+Leave a result https://peerfinch.com/handoff-result.md

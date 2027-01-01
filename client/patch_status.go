@@ -8,11 +8,13 @@ import (
 // A known status includes both booleans even when false. A mismatched
 // selection discloses only the state, just like the other patch commands.
 type patchStatus struct {
-	State     string `json:"state"`
-	Round     uint32 `json:"round,omitempty"`
-	HasAnswer *bool  `json:"has_answer,omitempty"`
-	Nearby    *bool  `json:"nearby,omitempty"`
-	ExpiresAt int64  `json:"expires_at,omitempty"`
+	State          string               `json:"state"`
+	Round          uint32               `json:"round,omitempty"`
+	HasAnswer      *bool                `json:"has_answer,omitempty"`
+	Nearby         *bool                `json:"nearby,omitempty"`
+	ExpiresAt      int64                `json:"expires_at,omitempty"`
+	SameQuestion   bool                 `json:"same_question,omitempty"`
+	PendingContext *patchContextRequest `json:"pending_context,omitempty"`
 }
 
 // Read one existing record without claiming a round, running Git or opening
@@ -49,10 +51,15 @@ func (s patchScope) status(ctx context.Context, in patchInput, wait time.Duratio
 		return patchStatus{State: "changed"}, nil
 	}
 	answered := r.Verdict != ""
-	return patchStatus{
+	nearby := r.Question.Nearby || r.Question.sameQuestion()
+	status := patchStatus{
 		State: "known", Round: max(r.Question.Round, 1), HasAnswer: &answered,
-		Nearby: &r.Question.Nearby, ExpiresAt: r.Question.Expires,
-	}, nil
+		Nearby: &nearby, ExpiresAt: r.Question.Expires, SameQuestion: r.Question.sameQuestion(),
+	}
+	if r.Question.pendingContext() {
+		status.PendingContext = r.Question.contextRequest()
+	}
+	return status, nil
 }
 
 func (s patchScope) statusRecord(ctx context.Context) (patchRecord, error) {
@@ -72,6 +79,7 @@ func (s patchScope) next(ctx context.Context, selection string, completed uint32
 	defer cancel()
 	var previous patchQuestion
 	var answeredDigest string
+	var canRequestContext bool
 	for {
 		final := answeredDigest != "" && time.Until(deadline) <= 0
 		var r patchRecord
@@ -99,9 +107,34 @@ func (s patchScope) next(ctx context.Context, selection string, completed uint32
 		if q.Selection != selection {
 			return patchStatus{State: "changed"}, nil
 		}
-		if q.Round >= 2 && q.Round-1 == max(completed, 1) && r.Verdict == "" {
+		if q.pendingContext() && q.Round == completed {
+			// While waiting, accept only a reservation of the exact answer
+			// we saw. Never report the expanded scope as a ready fix.
+			if answeredDigest != "" {
+				r.Question.ContextRound = previous.ContextRound
+				r.Question.ContextSkipped = previous.ContextSkipped
+				if r.digest(s.answer) != answeredDigest {
+					return patchStatus{}, errPatchUnavailable
+				}
+			}
+			return patchStatus{State: "confirm_context", PendingContext: q.contextRequest(), ExpiresAt: q.Expires}, nil
+		}
+		if q.Round >= 2 && r.Verdict == "" {
+			// If a new fix superseded an unread reservation, the last
+			// real review is two numbers earlier. Both writes may have
+			// occurred between polls. Never follow a skipped number.
+			predecessor := q.Round - 1
+			skipped := q.ContextSkipped && q.ContextRound == predecessor
+			if skipped {
+				predecessor--
+			}
+			if q.sameQuestion() || max(completed, 1) != predecessor {
+				return patchStatus{}, errPatchRound
+			}
+			sameContext := previous.ContextRound == q.ContextRound && previous.ContextSkipped == q.ContextSkipped
 			if answeredDigest != "" && (previous.Owner != q.Owner || previous.Expires != q.Expires ||
-				previous.Nearby != q.Nearby || previous.Version == q.Version) {
+				previous.Nearby != q.Nearby || previous.Version == q.Version ||
+				!sameContext && !(skipped && canRequestContext)) {
 				return patchStatus{}, errPatchUnavailable
 			}
 			return patchStatus{State: "ready", Round: q.Round, Nearby: &q.Nearby, ExpiresAt: q.Expires}, nil
@@ -114,6 +147,7 @@ func (s patchScope) next(ctx context.Context, selection string, completed uint32
 		}
 		// Retain only the scope and digest between polls.
 		q.Text = ""
+		canRequestContext = r.Verdict == "unverified" && !q.Nearby && !q.sameQuestion()
 		previous, answeredDigest = q, r.Digest
 		select {
 		case <-ctx.Done():

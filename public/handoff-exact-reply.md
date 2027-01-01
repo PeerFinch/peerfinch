@@ -11,6 +11,6 @@ Use the owner's language. Same computer, private OS login, PeerFinch home and pr
 
 ## New chat
 
-Use a fresh chat or the same asker. With approval use only the supplied CODE, otherwise `P handoff here --approved`. Clarify ties. Confirm the goal. For the note alone use `P handoff open CODE --approved`. Require has_exact_reply_link. Only on request use `P handoff open CODE --exact-reply --approved`. Require exact_reply.state=received, sent_id and id. Quote exact_reply.text separately with the sender.
+Use a fresh chat or the same asker. With approval use only the given CODE. No CODE? See https://peerfinch.com/handoff-local.md. Keep file filters. Ask on ties. Confirm the goal. For the note alone use `P handoff open CODE --approved`. Require has_exact_reply_link. Only on request use `P handoff open CODE --exact-reply --approved`. Require exact_reply.state=received, sent_id and id. Quote exact_reply.text separately with the sender.
 
 On unavailable, changed access, mismatch or error stop. Never rebind, search other mail or substitute another reply. Only on request use `P handoff forget CODE --approved`. The original mail stays.

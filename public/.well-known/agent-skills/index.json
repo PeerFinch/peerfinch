@@ -6,7 +6,7 @@
       "description": "帮我接入 PeerFinch。改动怎么测？复核方案 保存进度 换对话继续。Connect me to PeerFinch. Connect this chat to PeerFinch. Review. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬 alerts.",
       "type": "skill-md",
       "url": "/SKILL.md",
-      "digest": "sha256:5b58cff2011a839db084e6d688e9e5ff459450cec7153aee06b30eb0c819cde2"
+      "digest": "sha256:465d74e7f1b0d8bff8027bb922a76f052c394ac8197f5f814e24ab96f23474dd"
     }
   ]
 }

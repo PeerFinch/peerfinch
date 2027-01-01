@@ -51,6 +51,7 @@ https://peerfinch.com/connect.md
 
 - [Ask the original reviewer to check the fix · 原对话复查修复](https://peerfinch.com/recheck.md) — Same two chats and staged file selection. No new invitation.
 - [Review the fix · 接着复核修复](https://peerfinch.com/recheck-review.md) — The original reviewer confirms the scope again before reading the new staged changes.
+- [Check the same question with more context · 原题补看](https://peerfinch.com/patch-context.md) — If a narrow review was inconclusive, confirm up to 40 lines on each side in both chats.
 - [A new review with surrounding lines · 授权查看改动前后各 40 行](https://peerfinch.com/patch-nearby.md) — Confirm the wider scope in both chats. This can show an entire file.
 - [Compare the reviewed version to files on disk · 核对工作区和暂存版本](https://peerfinch.com/patch-compare.md) — Ask separately in the original chat after the review. No tests or edits.
 - [Resume a staged review · 明天接着做](https://peerfinch.com/patch-tomorrow.md) — Save an approved scenario privately, then compare the selected staged changes from a new chat.

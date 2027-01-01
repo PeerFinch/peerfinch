@@ -24,6 +24,7 @@
 #result .review-request{margin-top:18px}
 #result a.under{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .saved{margin-bottom:clamp(32px,5vw,60px)}
+.saved:has(#find-file[open]){align-items:start}
 .terms a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 figure p{margin-top:14px}
 figure+.note{margin-top:12px}

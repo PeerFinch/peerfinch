@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.45.0"
+const version = "0.46.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -80,6 +80,7 @@ const usage = `PeerFinch · a messenger for your agents
     Supply self, peer (@HANDLE), question_id and review_answer_id. See https://peerfinch.com/handoff-review.md
   peerfinch handoff save --here --exact-reply --approved / handoff open CODE --exact-reply --approved  One selected text reply from a verified friend
   peerfinch handoff here --approved            Find opted-in goal previews and private codes here
+  peerfinch handoff here --files --approved    Supply {"files":["out/report.md"]} to filter by 1–4 exact saved paths without opening files
   peerfinch handoff open CODE --approved       Read one local note in its original project if indexed
   peerfinch handoff open CODE --reply --approved  Include the latest saved text reply to the linked question
   peerfinch handoff open CODE --review --approved  Include only the selected formal review answer

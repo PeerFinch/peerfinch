@@ -34,7 +34,7 @@ const files = {
 const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
 const mirrored = [
   'again', 'answer', 'ask', 'decision', 'exchange', 'file-question', 'file-review', 'friend-question',
-  'group-files', 'handoff-local', 'manual', 'merge', 'once', 'once-review', 'ask-twice', 'once-pair', 'patch', 'patch-compare', 'patch-nearby', 'patch-review',
+  'group-files', 'handoff-local', 'manual', 'merge', 'once', 'once-review', 'ask-twice', 'once-pair', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review',
   'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect', 'send-approval',
 ];
 for (const topic of mirrored) {

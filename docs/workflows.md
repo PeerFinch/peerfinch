@@ -74,6 +74,7 @@ After confirming, you can shut down. Within 24 hours ask in B, “Pick up the qu
 - [Review the staged patch](https://peerfinch.com/guide/review-staged-changes/).
 
   Choose 1–4 staged text files and approve the selection in each chat. The reviewer's model can see the matching hunks. No background receiver is needed. Approve names in the private invitation to avoid retyping them. You can ask the first chat to wait for this review. It checks the staged selection again before showing a verdict. [An unstaged fix hid a bug](testing.md#staged-changes-across-two-chats). [New review](../public/patch.md) · [Continue a connected check with both receivers running](../public/staged.md)
+- **The reviewer couldn't see the guard.** Before staging a fix, say “Ask the same reviewer to check the surrounding lines. Confirm the scope with me first.” [Both original chats need v0.46+](https://peerfinch.com/guide/review-staged-changes/#patch-nearby). With fresh approval in each, B can see up to 40 lines before and after each change, possibly the whole file. The earlier finding is replaced when B reads the matching change. Later fixes go back to three lines per side.
 - [Follow the steps on the web](https://peerfinch.com/#review). The first chat creates the invitation. Copy just that invitation into the second chat. Refreshing the website won't change it.
 - [Check a local file](https://peerfinch.com/#local-check). Open the same project in both chats. In each, approve read-only access to the same file and what to send. B might say “Line 5 changes the order ID on retry. That could cause a second charge.”
 
@@ -389,7 +390,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.45.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.46.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

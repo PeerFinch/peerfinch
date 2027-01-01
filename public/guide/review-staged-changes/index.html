@@ -77,14 +77,32 @@
         <p class="note">Use v0.42+ and local Git in both chats. The review expires 24 hours after you ask. The original chat can erase the record later with its private result code.</p>
         <p class="scope">For the 1–4 files you approve, PeerFinch runs Git locally. The second chat and its model provider can see the selected changes. The question and answer stay in a local plain-text record until you delete it. Keep invitation codes private.</p>
         <details id="patch-nearby">
-          <summary>Unverified? Ask B to check nearby lines</summary>
-          <p>By default, chat B sees each staged change plus up to 3 lines on each side. B could miss an <code>if</code> guard 12 lines earlier that prevents a double charge.</p>
-          <p>With v0.42+, a new review can include up to 40 lines on each side of each change. <strong>B and its model provider may see the entire file, including unchanged lines.</strong> PeerFinch skips the working copy and stops if the combined patch exceeds 128 KiB.</p>
+          <summary>Unverified? Check nearby lines</summary>
+          <p>Keep the same question, files and staged version. <strong>Check both original chats use v0.46+.</strong> Once A asks, older clients can’t read or erase this review.</p>
+          <p>Up to 40 lines per side may show <strong>B and its model provider the entire file, including unchanged lines.</strong></p>
+          <h3>1 · Ask in A</h3>
+          <p class="prompt" id="ask-patch-context">Ask B the same question on the same staged files. Confirm up to 40 lines per side with me first. Check this new round only.
+<a href="https://peerfinch.com/patch-context.md">https://peerfinch.com/patch-context.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-context" aria-describedby="copied-patch-context" hidden>Copy for A</button>
+          <span id="copied-patch-context" role="status"></span>
+          <h3>2 · Once A confirms, go to B</h3>
+          <p>The scope never expands automatically. No new invitation is needed. Both chats need fresh approval. The old answer is replaced only when B reads the matching version. Access ends 24 hours after the first question.</p>
+          <p class="prompt" id="ask-patch-context-review">Check A’s request. Ask me here before reading up to 40 lines on each side of the same staged changes. Ask before replying.
+<a href="https://peerfinch.com/patch-context.md">https://peerfinch.com/patch-context.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-patch-context-review" aria-describedby="copied-patch-context-review" hidden>Copy for B</button>
+          <span id="copied-patch-context-review" role="status"></span>
+          <h3>3 · Still waiting after B replies?</h3>
+          <p class="prompt" id="ask-patch-context-result">Check only the round with extra context against what’s staged now. Don’t resend or show the earlier answer.
+<a href="https://peerfinch.com/recheck.md">https://peerfinch.com/recheck.md</a></p>
+          <button type="button" class="btn light" data-prompt="ask-patch-context-result" aria-describedby="copied-patch-context-result" hidden>Copy for A to get the result</button>
+          <span id="copied-patch-context-result" role="status"></span>
+          <p class="note">By default, B sees up to 3 lines on each side and could miss an <code>if</code> guard 12 lines earlier. Later fixes return to 3 lines per side. PeerFinch skips the working copy and limits the combined patch to 128 KiB.</p>
+          <h3>Need a new invitation?</h3>
+          <p class="note">Using an older client? Start a separate review on v0.42+. Share only the new invitation privately with B. Confirm the files and extra lines again in both chats.</p>
           <p class="prompt" id="ask-patch-nearby">Prepare a new review for B with up to 40 lines on each side of each staged change. Ask me to confirm the files, question and scope again before reading.
 <a href="https://peerfinch.com/patch-nearby.md">https://peerfinch.com/patch-nearby.md</a></p>
-          <button type="button" class="btn" data-prompt="ask-patch-nearby" aria-describedby="copied-patch-nearby" hidden>Copy for the original chat (A)</button>
+          <button type="button" class="btn light" data-prompt="ask-patch-nearby" aria-describedby="copied-patch-nearby" hidden>Copy for A to start a new review</button>
           <span id="copied-patch-nearby" role="status"></span>
-          <p class="note">The first review never expands automatically. Paste both lines in the original chat A. Share only the new invitation privately with B. Both chats need fresh approval for the same 1–4 files and the extra lines.</p>
         </details>
         <details id="patch-compare">
           <summary>Any unstaged edits in the reviewed files?</summary>
@@ -138,7 +156,7 @@
           <button type="button" class="btn" data-prompt="ask-recheck-result" aria-describedby="copied-recheck-result" hidden>Copy for A to get the result</button>
           <span id="copied-recheck-result" role="status"></span>
           <h3>When to start a separate review</h3>
-          <p>Start fresh if the review expired or PeerFinch can’t identify both original chats. A different login, file selection or number of surrounding lines also requires a new invitation.</p>
+          <p>Start fresh if the review expired or PeerFinch can’t identify both original chats. A different login or file selection also needs a new invitation. If B reported “unverified” because surrounding lines were missing, <a href="#patch-nearby">ask B to check the same version</a> before staging a fix.</p>
           <p><a href="#patch-tomorrow">Recall the scenario</a> or describe it in A. Paste just the new invitation in B and approve the files there. The first review stays separate.</p>
           <p class="prompt" id="ask-patch-repeat">I’ve staged a fix. Confirm the files and question with me again, then start a new review. Can the same failure still happen? Wait for the answer and verify it here.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>

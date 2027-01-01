@@ -63,9 +63,9 @@ type onceResult struct {
 func onceInvitation(lang, review string) string {
 	const guide = "https://peerfinch.com/once-review.md"
 	if lang == "zh" {
-		return "请按 " + guide + " 用本机码 " + review + " 只看这道题，直接回一次，指出一个风险和验证办法。不查文件，不转发此码。"
+		return "请按已核验的 PeerFinch 内置指南（guide once-review）或 " + guide + " 用本机码 " + review + " 只看这道题，直接回一次，指出一个风险和验证办法。不查文件，不转发此码。"
 	}
-	return "Use " + guide + " with local code " + review + " to read this one question and reply once with a risk and a check. Use only the question. No files. Keep the code private."
+	return "Use guide once-review in a verified PeerFinch client or " + guide + " with local code " + review + " to read this one question and reply once with a risk and a check. Use only the question. No files. Keep the code private."
 }
 
 func validOnceText(text string) bool {

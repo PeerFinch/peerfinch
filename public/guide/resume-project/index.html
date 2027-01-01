@@ -74,7 +74,7 @@
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>Copy for this chat</button>
         <span id="status-save" role="status"></span>
-        <p class="note">Approve the short note and folder. Optionally pick a few files to compare later.</p>
+        <p class="note">Approve the note and folder. You can also pick files to find the note later or compare versions.</p>
       </div>
       <div class="step" id="resume">
         <h2><span>2</span>In the next chat</h2>
@@ -83,6 +83,15 @@
         <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>Copy for the next chat</button>
         <span id="status-resume" role="status"></span>
         <p class="note">Choose by title if several tasks match. Or paste the private line from the first chat for one exact task.</p>
+        <details id="find-file">
+          <summary>Same title? Find by file</summary>
+          <p class="note">Two notes called “Weekly report”? Give your chat one path you chose when saving, like <code>client/weekly.md</code> for the client copy. Use the original path even if the file moved.</p>
+          <p id="ask-find-file" class="review-request">Ask me for one exact file path in this project and, once I approve, list only matching local PeerFinch notes without opening them or reading project files.
+<a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
+          <button type="button" class="btn light" data-prompt="ask-find-file" aria-describedby="status-find-file" hidden>Copy lookup request</button>
+          <span id="status-find-file" role="status"></span>
+          <p class="note">File lookup needs PeerFinch v0.46+. On older versions, use the private code. No match? Check the original spelling and folder.</p>
+        </details>
       </div>
     </div>
     <section id="reply">

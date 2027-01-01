@@ -16,10 +16,10 @@ var errPatchGit = errors.New("cannot verify the selected staged text changes. Ch
 var errPatchNearby = errors.New("review scope mismatch. Both chats must agree on the same context before reading")
 
 func patchChanges(ctx context.Context, files []string) ([]stagedChange, error) {
-	return patchContext(ctx, files, false)
+	return patchContext(ctx, files, false, "")
 }
 
-func patchContext(ctx context.Context, files []string, nearby bool) ([]stagedChange, error) {
+func patchContext(ctx context.Context, files []string, nearby bool, expected string) ([]stagedChange, error) {
 	// The staged reader creates an empty temporary working directory.
 	if !patchOutsideCheckout(os.TempDir()) {
 		return nil, errPatchGit
@@ -28,11 +28,11 @@ func patchContext(ctx context.Context, files []string, nearby bool) ([]stagedCha
 	if nearby {
 		view = stagedNearby
 	}
-	return readStagedContext(ctx, files, view)
+	return readStagedContext(ctx, files, view, expected)
 }
 
 func (s patchScope) ask(ctx context.Context, in patchInput) (patchResult, error) {
-	changes, err := patchContext(ctx, in.Files, s.nearby)
+	changes, err := patchContext(ctx, in.Files, s.nearby, "")
 	if ctx.Err() != nil {
 		return patchResult{}, ctx.Err()
 	}
@@ -211,19 +211,28 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 		return patchResult{State: "changed"}, nil
 	}
 	// A pasted invitation or an old review can never widen this read.
-	if (op == "read" || op == "recheck") && before.Question.Nearby != s.nearby {
+	if (op == "read" || op == "recheck") && !s.sameQuestion && before.Question.Nearby != s.nearby {
 		return patchResult{}, errPatchNearby
 	}
 	if op == "reply" && in.AnswerCode != s.receipt(before.Question) {
 		return patchResult{}, errPatchReceipt
 	}
 	// Only exact, approved names from this invocation can reach Git.
-	changes, err := patchContext(ctx, in.Files, s.nearby)
+	// A verifies the original version only. Read the expanded hunks for
+	// this one round only when B explicitly approves the reserved scope.
+	var expected string
+	if op == "read" && s.nearby {
+		expected = before.Question.Version
+	}
+	changes, err := patchContext(ctx, in.Files, s.nearby && !(op == "recheck" && s.sameQuestion), expected)
 	if ctx.Err() != nil {
 		return patchResult{}, ctx.Err()
 	}
 	if err == errStagedFiles || err == errStagedChanged {
 		return patchResult{State: "changed"}, nil
+	}
+	if err == errStagedText && s.nearby && op == "read" {
+		return patchResult{}, errors.New("cannot show the expanded selection. Use nonempty UTF-8 files up to 8 MiB and at most 128 KiB of changes including context. No new review was claimed")
 	}
 	if err != nil {
 		return patchResult{}, errPatchGit
@@ -273,7 +282,7 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 				changes[i].Patch = changes[i].nearbyHunks
 			}
 		}
-		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.receipt(r.Question), Nearby: s.nearby}, nil
+		return patchResult{State: "match", Text: r.Question.Text, Changes: changes, AnswerCode: s.receipt(r.Question), Nearby: s.nearby, SameQuestion: s.sameQuestion}, nil
 	case "reply":
 		if r.Verdict != "" {
 			if r.Verdict != in.Verdict || r.Text != in.Text {
@@ -287,6 +296,15 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 		}
 		return patchResult{State: "answered"}, nil
 	case "result":
+		if r.Question.sameQuestion() {
+			out := patchResult{State: "waiting", Nearby: true, SameQuestion: true, Verdict: r.Verdict, Text: r.Text}
+			if !r.RoundRead {
+				out.PendingContext = r.Question.contextRequest()
+			} else if r.Verdict != "" {
+				out.State = "answered"
+			}
+			return out, nil
+		}
 		if r.Verdict == "" {
 			return patchResult{State: "waiting"}, nil
 		}

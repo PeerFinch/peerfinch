@@ -40,18 +40,20 @@ type patchInput struct {
 }
 
 type patchResult struct {
-	Invitation string           `json:"invitation,omitempty"`
-	State      string           `json:"state"`
-	ReviewCode string           `json:"review_code,omitempty"`
-	AnswerCode string           `json:"answer_code,omitempty"`
-	ResultCode string           `json:"result_code,omitempty"`
-	ExpiresAt  int64            `json:"expires_at,omitempty"`
-	Text       string           `json:"text,omitempty"`
-	Verdict    string           `json:"verdict,omitempty"`
-	Changes    []stagedChange   `json:"changes,omitempty"`
-	Nearby     bool             `json:"nearby,omitempty"`
-	Files      []patchFileState `json:"files,omitempty"`
-	Round      uint32           `json:"round,omitempty"`
+	Invitation     string               `json:"invitation,omitempty"`
+	State          string               `json:"state"`
+	ReviewCode     string               `json:"review_code,omitempty"`
+	AnswerCode     string               `json:"answer_code,omitempty"`
+	ResultCode     string               `json:"result_code,omitempty"`
+	ExpiresAt      int64                `json:"expires_at,omitempty"`
+	Text           string               `json:"text,omitempty"`
+	Verdict        string               `json:"verdict,omitempty"`
+	Changes        []stagedChange       `json:"changes,omitempty"`
+	Nearby         bool                 `json:"nearby,omitempty"`
+	Files          []patchFileState     `json:"files,omitempty"`
+	Round          uint32               `json:"round,omitempty"`
+	SameQuestion   bool                 `json:"same_question,omitempty"`
+	PendingContext *patchContextRequest `json:"pending_context,omitempty"`
 }
 
 func validPatchText(text string, files []string) bool {
@@ -79,7 +81,14 @@ func validPatchVerdict(verdict string) bool {
 	return verdict == "pass" || verdict == "block" || verdict == "unverified"
 }
 
-func (in patchInput) validFields(op string, f historyFields) bool {
+func (in patchInput) validFields(op string, f historyFields, sameQuestion bool) bool {
+	if sameQuestion {
+		if in.Round < 2 || !validStagedFiles(in.Files) || len(f) != 3 {
+			return false
+		}
+		return op == "recheck" && f.only("files", "result_code", "round") && validPatchCode(in.ResultCode, "PFR-") ||
+			op == "read" && f.only("files", "review_code", "round") && validPatchCode(in.ReviewCode, "PFP-")
+	}
 	if op == "forget" {
 		return len(f) == 1 && f.only("result_code") && validPatchCode(in.ResultCode, "PFR-")
 	}
@@ -129,7 +138,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	}
 	op := args[0]
 	var wait time.Duration
-	var nearby, sharePaths bool
+	var nearby, sharePaths, sameQuestion bool
 	var invitationLang string
 	if op == "ask" {
 		// Validate the complete request before touching stdin, Git or
@@ -155,6 +164,8 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		sharePaths = len(args) == 5
 	} else if len(args) == 3 && (op == "recheck" || op == "read") && args[1] == "--nearby" {
 		nearby = true
+	} else if len(args) == 4 && (op == "recheck" || op == "read") && args[1] == "--same-question" && args[2] == "--nearby" {
+		nearby, sameQuestion = true, true
 	} else if len(args) == 4 && (op == "result" || op == "next") && args[1] == "--wait" {
 		n, err := strconv.Atoi(args[2])
 		if err != nil || n < 1 || n > 300 || strconv.Itoa(n) != args[2] {
@@ -176,7 +187,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	data, err := io.ReadAll(io.LimitReader(in, limit+1))
 	var input patchInput
 	fields := strictInputFields(data, limit, &input)
-	if err != nil || fields == nil || !input.validFields(op, fields) {
+	if err != nil || fields == nil || !input.validFields(op, fields, sameQuestion) {
 		return errPatchInput
 	}
 	if op == "compare" {
@@ -187,7 +198,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			}
 		}
 	}
-	if (op == "ask" || op == "recheck" || op == "reply") && !validPatchText(input.Text, input.Files) {
+	if (op == "ask" || op == "recheck" && !sameQuestion || op == "reply") && !validPatchText(input.Text, input.Files) {
 		return errPatchText
 	}
 	var paths string
@@ -197,7 +208,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			return err
 		}
 	}
-	scope := patchScope{actor: actor, workspace: workspace, nearby: nearby}
+	scope := patchScope{actor: actor, workspace: workspace, nearby: nearby, sameQuestion: sameQuestion}
 	if op == "status" || op == "next" {
 		status, err := scope.status(ctx, input, wait)
 		if err != nil {

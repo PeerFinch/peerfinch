@@ -21,6 +21,7 @@ import (
 // obtained from messages. The owner must identify a trusted, fully local
 // checkout and a trusted Git on PATH. Only regular text changes are supported.
 const stagedLimit = 128 << 10
+const stagedNearbyLines = 40
 
 var (
 	errStagedRepo    = errors.New("use the root of an approved local Git checkout with a trusted system Git. No review sent")
@@ -197,7 +198,7 @@ func (g stagedGitReader) checkBlobs(ctx context.Context, changes []stagedChange)
 func (g stagedGitReader) hunks(ctx context.Context, c *stagedChange, view stagedView) ([]byte, error) {
 	lines := 3
 	if view == stagedNearby {
-		lines = 40
+		lines = stagedNearbyLines
 	}
 	args := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--full-index", "--diff-algorithm=myers", "--unified=" + strconv.Itoa(lines)}
 	if view != stagedConnected {
@@ -315,13 +316,13 @@ const (
 )
 
 func readStagedChanges(ctx context.Context, files []string) ([]stagedChange, error) {
-	return readStagedContext(ctx, files, stagedConnected)
+	return readStagedContext(ctx, files, stagedConnected, "")
 }
 
 // Always derive the canonical three-line patch for version and handoff checks.
 // A separate view, generated from the same blob IDs before the final index
 // check, may replace it only in an approved local reviewer's response.
-func readStagedContext(ctx context.Context, files []string, view stagedView) ([]stagedChange, error) {
+func readStagedContext(ctx context.Context, files []string, view stagedView, expected string) ([]stagedChange, error) {
 	if !validStagedFiles(files) {
 		return nil, errStagedFiles
 	}
@@ -371,7 +372,7 @@ func readStagedContext(ctx context.Context, files []string, view stagedView) ([]
 	if err := g.checkBlobs(ctx, changes); err != nil {
 		return nil, err
 	}
-	total, expanded := 0, 0
+	total := 0
 	for i := range changes {
 		patch, err := g.patch(ctx, &changes[i], view)
 		if err != nil {
@@ -382,19 +383,32 @@ func readStagedContext(ctx context.Context, files []string, view stagedView) ([]
 			return nil, errStagedText
 		}
 		changes[i].Patch = string(patch)
-		if view == stagedNearby {
+	}
+	if view == stagedNearby {
+		// Do not produce an expanded patch for a different version, even
+		// for an internal comparison. Pin the entire selection first.
+		if expected != "" && stagedVersion(changes) != expected {
+			return nil, errStagedChanged
+		}
+		expanded := 0
+		for i := range changes {
+			c := &changes[i]
 			// Added and deleted files already contain all their lines.
-			if changes[i].Status == "M" {
-				patch, err = g.hunks(ctx, &changes[i], stagedNearby)
+			c.nearbyHunks = c.Patch
+			if c.Status == "M" {
+				patch, err := g.hunks(ctx, c, stagedNearby)
 				if err != nil {
 					return nil, err
 				}
+				if !stagedText(patch) {
+					return nil, errStagedText
+				}
+				c.nearbyHunks = string(patch)
 			}
-			expanded += len(patch)
-			if expanded > stagedLimit || !stagedText(patch) {
+			expanded += len(c.nearbyHunks)
+			if expanded > stagedLimit {
 				return nil, errStagedText
 			}
-			changes[i].nearbyHunks = string(patch)
 		}
 	}
 	final, err := g.metadata(ctx, files)

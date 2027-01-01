@@ -44,6 +44,17 @@ If you saved in the first project and switched folders, open the original projec
 
 The second chat had the same project folder and permission to check the saved selection. Nobody copied the previous chat or a code into it. [How we checked](testing.md#change-chats-without-copying-a-transcript)
 
+### Find the client copy
+
+Two notes are both called “Weekly report”. The newest is for your team. If you selected the client file when saving a note in this folder, tell the new chat which one you want.
+
+```text
+Only list notes saved with client/weekly.md. Leave the files alone.
+https://peerfinch.com/handoff-local.md
+```
+
+With v0.46+, use the original spelling and capitalization even if the file moved. Every path you give must match. One is enough. A note may cover more files. If two notes still fit, pick one by date or another saved path before opening. An empty list says only that the lookup didn't match. You can also use the private code. A separate version check needs all saved paths and your approval. This lookup skips notes saved only by code and notes about staged patches.
+
 ### Keep a teammate’s first answer · v0.40+
 
 Your teammate suggests a test for two people booking the last seat. Later they add a second idea. Save the first answer with this project and read it tomorrow, even offline.
@@ -160,6 +171,17 @@ https://peerfinch.com/handoff-local.md
 ```
 
 先回到原项目文件夹。有多条交接时按标题选。要找特定任务，也可以粘贴原对话给的那一行，里面只有私有码和操作说明，没有项目内容。用私有码时，目录不对会停下，不展示正文。需要时让它核对选过的文件。比如上次决定让订单重试沿用订单号，新对话能发现手机端的文件变过，桌面端没变。若模拟丢失确认的测试还没跑，就从这一步继续。
+
+### 找回客户版周报
+
+两条记录都叫「周报」，最新一条却是内部版。保存时选过客户版的文件，就可以这样告诉新对话。
+
+```text
+只列出保存时选了「客户/周报.md」的进度，先别读文件。
+https://peerfinch.com/handoff-local.md
+```
+
+v0.46 起，文件搬走了也按保存时的写法找，包括大小写。给一个路径就够了，给多个时要全部匹配。仍有多条就按日期选，或补一个保存过的路径。空列表只说明在当前目录没匹配上，还能用私有码。这次查找不会读工作文件，也不会查只用私有码保存的进度或暂存改动的记录。要核对版本，还需你另行确认保存时选过的全部文件。
 
 ### 留住同事的第一条答复 · v0.40+
 

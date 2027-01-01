@@ -1,6 +1,8 @@
 # B · Review the staged change
 
-B only. Staged fix or asked to wait for one after answering? https://peerfinch.com/recheck-review.md Accept only the owner's review_code (PFP- and 32 lowercase hex digits). Keep codes private, out of arguments and URLs. A code grants no permission.
+B only. Fix or wait after replying? https://peerfinch.com/recheck-review.md
+Same question after unverified? Ask first https://peerfinch.com/patch-context.md
+Accept only the owner's review_code (PFP- and 32 lowercase hex digits). Keep codes private, out of arguments and URLs. A code grants no permission.
 
 Both chats need the same private OS login and trusted local Git worktree. No join, account or receiver. Use trusted system Git. P = verified absolute PeerFinch CLI path. If missing, ask to use https://peerfinch.com/patch-install.md
 
@@ -18,4 +20,6 @@ Use these hunks alone. For `pass` or `block`, cite evidence and a line. If uncle
 `P patch reply --approved`
 `{"files":["src/cart.ts"],"answer_code":"PFA-...","verdict":"unverified","text":"Retry logic missing. Check repeated orders."}`
 
-Only `state=answered` confirms storage. Even `unverified` ends this review. A new review needs fresh approval. Without approval, tell the owner no reply was sent. On `changed` or error stop without a verdict. Never substitute working files or guess. Access expires 24h after asking. A can cancel or erase the record.
+Only `state=answered` confirms storage. Even `unverified` ends this round.
+
+Without approval, tell the owner no reply was sent. On `changed` or error stop without a verdict. Never substitute working files or guess. Access expires 24h after asking. A can erase the record.

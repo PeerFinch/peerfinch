@@ -318,7 +318,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 		return errHandoffInput
 	}
 	op := args[0]
-	var here, withFiles, moved, pin, withPatch bool
+	var here, withFiles, filterFiles, moved, pin, withPatch bool
 	var linkMode string
 	switch op {
 	case "save":
@@ -340,7 +340,8 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 			return errHandoffInput
 		}
 	case "here":
-		if len(args) != 2 {
+		filterFiles = len(args) == 3 && args[1] == "--files"
+		if len(args) != 2 && !filterFiles {
 			return errHandoffInput
 		}
 		here = true
@@ -383,7 +384,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 			return err
 		}
 	}
-	if op == "save" || op == "check" {
+	if op == "save" || op == "check" || filterFiles {
 		if in == nil {
 			return errHandoffInput
 		}
@@ -436,19 +437,25 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 				return errHandoffInput
 			}
 		} else if len(fields) != 1 || !fields.only("files") || !validHandoffPaths(request.Files) {
+			if filterFiles {
+				return errors.New("for handoff here --files, supply files with 1–4 distinct, visible relative paths on stdin")
+			}
 			return errHandoffVersions
 		}
 	}
 	if here && !withFiles {
 		_, marker, err := handoffFolder()
 		if err != nil {
+			if filterFiles {
+				return errors.New("cannot verify this folder for handoff search. Return to the original project folder")
+			}
 			return err
 		}
 		workspace = marker
 	}
 	dir, err := handoffDir(op == "save")
 	if op == "here" && errors.Is(err, errHandoffUnavailable) {
-		return json.NewEncoder(out).Encode(handoffResult{State: "empty"})
+		return json.NewEncoder(out).Encode(emptyHandoffs(request.Files))
 	}
 	if err != nil {
 		return err
@@ -456,7 +463,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	if op == "here" {
 		// No need to create a lock file in an otherwise unused store.
 		if _, err := os.Lstat(handoffIndexPath(dir, workspace)); os.IsNotExist(err) {
-			return json.NewEncoder(out).Encode(handoffResult{State: "empty"})
+			return json.NewEncoder(out).Encode(emptyHandoffs(request.Files))
 		}
 	}
 	// Only this directory's writers and readers share the lock. Never take
@@ -478,7 +485,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	} else if op == "report" {
 		result, err = appendHandoffReport(dir, args[1], update, now)
 	} else if op == "here" {
-		result, err = listHandoffs(dir, workspace, now)
+		result, err = listHandoffs(dir, workspace, now, request.Files...)
 	} else {
 		result, err = useHandoff(dir, op, args[1], request.Files, moved, pin, now)
 		if err == nil && op == "open" && result.State == "open" && !moved {

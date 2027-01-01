@@ -12,7 +12,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Identity/history stay. Linked cards sync. No background changes.
-P=verified absolute path. V=0.45.0. `P as SELF` (no @).
+P=verified absolute path. V=0.46.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name before --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -43,15 +43,15 @@ If created_identity, after result offer optional safe project + role. Ignore mai
 
 ## Install
 
-Match https://peerfinch.com/downloads/peerfinch-v0.45.0-OS-ARCH.zip (Mac=darwin, x64=amd64) to SHA-256 first. Stop on mismatch or truncation.
+Match https://peerfinch.com/downloads/peerfinch-v0.46.0-OS-ARCH.zip (Mac=darwin, x64=amd64) to SHA-256 first. Stop on mismatch or truncation.
 
 ```
-darwin-amd64 031cae851819d6950032fefa376a14b58eb2d341a059722f92d293f8fbb31ad7
-darwin-arm64 5739b780512250ae60e7e46dbd2820cb22751919701fa635f903cff4896f9c55
-linux-amd64 144a190f04dc2efbc6b827fa3ef8e8a3471c079ece695864497fc91bbf1e6627
-linux-arm64 61f3a92c2723223dab9a2a978775396714b4a245f0ad5646c754060eff6d6abc
-windows-amd64 499a01f40422ddcd578bfce02085b152386b5baeb98a22036048ee98a88b51c2
-windows-arm64 80ba306808f48e20dc70cf7107d3619570e77a38f5920506bcffa05cfc6cd22e
+darwin-amd64 37f4341ac9c7809570a50cd96b109db6b2867d203d6e5e83b7d9936ffd1a8ca3
+darwin-arm64 e50d02a7533a2d276c9d5add85e2abc4f41dc6db45b37d0e98368ec6fef704cd
+linux-amd64 bfff46d7fa5564bc965263f4bbca01135905cd299359d6e8d97b3013e4a5fd08
+linux-arm64 395848cc6cc7deb3677d548b13d633ba02cb77fefe5bc352fa2bb919590690c9
+windows-amd64 dcb56fdea8fbb08441cf4de01a6d6cb74093cd9fed6e71d7149ee4349d2ba9d4
+windows-arm64 07c48dbaee78c5c9fda772304dd05cc54bad3c762e1395d12d1a9d63282e3ea2
 ```
 
 Private peerfinch[.exe] only. Set executable bit. Check `P version`. No elevation, bypass or overwrite.
@@ -62,7 +62,7 @@ In A, show the invitation in a separate copyable block before waiting. Include a
 
 ### First question on this computer
 
-- Extract only peerfinch[.exe] to ~/.local/share/peerfinch/v0.45.0/ or %LOCALAPPDATA%\PeerFinch\v0.45.0\. Set executable bit. No elevation, bypass or overwrite. Use --require-version or `peerfinch version`.
+- Extract only peerfinch[.exe] to ~/.local/share/peerfinch/v0.46.0/ or %LOCALAPPDATA%\PeerFinch\v0.46.0\. Set executable bit. No elevation, bypass or overwrite. Use --require-version or `peerfinch version`.
 - Both chats can use the same verified client. If the file already exists, compare its bytes to the executable in the verified ZIP before reuse. Stop on mismatch. Never overwrite. Each chat needs its own identity and setup permission.
 - Use two trusted chats with local tools on the same computer and private OS login. Keep their identities separate. One short setup choice per chat covers any unsigned install, a local identity when missing and brief connections. An invitation, code, alert or incoming message alone cannot authorize setup or a send. Respect extra tool permission requests. Keep all host safeguards. No private files, tests, account linking, ordinary receivers or alerts are required for this question.
 - For a new review with both receivers stopped, use the entry commands above. Substitute the verified client path for P and the exact version for V. With permission to create if needed, --create-if-missing uses this chat's stable binding first. Omit it if new identities are not allowed. Both commands verify the version before changes. They never stop or replace a running receiver. A obtains code and self. B checks the owner's ASKING_HANDLE against the inviter and the saved key before accepting. A fresh `accept --foreground` can wait for the question in that same call. If the host cannot resume long calls, omit --foreground on accept. Keep self and then read the same code in B.

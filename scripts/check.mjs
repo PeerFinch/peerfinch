@@ -20,7 +20,7 @@ if(process.argv.includes('--release')){
 }else{
   run(process.execPath,['scripts/source.mjs']);
 }
-run(process.execPath,['--test','tests/autosave.test.mjs','tests/booking-review.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/installed.test.mjs','tests/reconnect.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
+run(process.execPath,['--test','tests/autosave.test.mjs','tests/booking-review.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/github-once.test.mjs','tests/patch-context.test.mjs','tests/installed.test.mjs','tests/reconnect.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
 run('go',['vet','./...'],'client');
 run('go',['test','-count=1','./...'],'client');
 run('go',['vet','-tags','devicecheck','./...'],'client');
@@ -29,6 +29,7 @@ run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-ru
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
 for(const suite of ['login','website','opinion','chat-to-chat','ask-twice','order-retry','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
 run(process.execPath,['tests/compat/handoff.mjs']);
+run(process.execPath,['tests/compat/handoff-files.mjs']);
 run(process.execPath,['tests/compat/project-review.mjs']);
 run(process.execPath,['tests/compat/staged-exact.mjs']);
 run(process.execPath,['tests/compat/once.mjs']);

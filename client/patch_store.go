@@ -59,6 +59,10 @@ type patchQuestion struct {
 	Expires   int64  `json:"expires"`
 	Nearby    bool   `json:"nearby,omitempty"`
 	Round     uint32 `json:"round,omitempty"` // Zero preserves the original record and digest.
+	// Reserved before B consents. Keep this marker on later fixes, so a
+	// pre-context client cannot read, replace or erase an upgraded record.
+	ContextRound   uint32 `json:"context_round,omitempty"`
+	ContextSkipped bool   `json:"context_skipped,omitempty"`
 }
 
 type patchRecord struct {
@@ -244,6 +248,7 @@ func acquirePatchLock(ctx context.Context, dir string, create, snapshot bool) (f
 type patchScope struct {
 	actor, workspace, dir, answer string
 	nearby                        bool // Approved in this command, never inferred from a stored record.
+	sameQuestion                  bool
 	round                         uint32
 }
 
@@ -289,6 +294,13 @@ func (s patchScope) load(ctx context.Context, op string) (patchRecord, error) {
 	}
 	if err := s.checkRound(op, r); err != nil {
 		return patchRecord{}, err
+	}
+	// Expose an unanswered successor only to an exact-round lookup or
+	// B's separately approved read. The disk record still holds the prior
+	// answer. Only a matching read may commit the successor and its claim.
+	if r.Question.pendingContext() && s.round == r.Question.ContextRound && (op == "read" || op == "result" || op == "compare") {
+		r.Question.Round = s.round
+		r.RoundRead, r.Verdict, r.Text = false, "", ""
 	}
 	return r, nil
 }

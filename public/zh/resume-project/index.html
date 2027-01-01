@@ -74,7 +74,7 @@
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>复制给当前对话</button>
         <span id="status-save" role="status"></span>
-        <p class="note">确认保存的内容和项目文件夹。还可以选几份文件，留到下次核对。</p>
+        <p class="note">确认保存的内容和项目文件夹。还可以选几份文件，方便下次找回进度或核对版本。</p>
       </div>
       <div class="step" id="resume">
         <h2><span>2</span>下次打开新对话</h2>
@@ -83,6 +83,15 @@
         <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>复制给新对话</button>
         <span id="status-resume" role="status"></span>
         <p class="note">多条进度按标题选。也可以直接粘贴原对话给的私有码，只找那一条。</p>
+        <details id="find-file">
+          <summary>标题一样？按文件找</summary>
+          <p class="note">客户版和内部版都叫“周报”？在对话里说出保存时选过的一个文件路径，比如 <code>客户/周报.md</code>。文件改名或移走了，也用原来的路径。</p>
+          <p id="ask-find-file" class="review-request">先问我保存进度时选的文件在项目里的准确路径，等我确认后，只列出匹配的 PeerFinch 本机记录，不打开记录，也不读文件。
+<a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
+          <button type="button" class="btn light" data-prompt="ask-find-file" aria-describedby="status-find-file" hidden>复制查找请求</button>
+          <span id="status-find-file" role="status"></span>
+          <p class="note">按文件查找需 PeerFinch v0.46 或更新版本。旧版可用私有码。没找到？核对原文件夹和路径的写法。</p>
+        </details>
       </div>
     </div>
     <section id="reply">

@@ -203,3 +203,40 @@ func TestHandoffReportReadScope(t *testing.T) {
 		t.Fatal("a replay or conflict rewrote stored history")
 	}
 }
+
+func TestHandoffHereFilesReadScope(t *testing.T) {
+	useHome(t)
+	t.Chdir(t.TempDir())
+	must(t, os.Mkdir(".git", 0700))
+	for _, file := range []string{"report", "appendix", "other", ".git/index"} {
+		must(t, os.WriteFile(file, []byte("fixture"), 0600))
+	}
+	saved, err := runHandoff(t, noteFilesInput(true, "report", "appendix"), "save", "--here", "--files", "--approved")
+	must(t, err)
+	listing, err := runHandoff(t, "", "here", "--approved")
+	must(t, err)
+	if len(listing.Choices) != 1 || listing.Choices[0].Code != saved.Code {
+		t.Fatal("missing fixture")
+	}
+	report := watchNoteFile(t, "report")
+	extra := watchNoteFile(t, "appendix")
+	other := watchNoteFile(t, "other")
+	index := watchNoteFile(t, ".git/index")
+	expectHereFiles(t, []string{"report"}, listing.Choices[0])
+	expectHereFiles(t, []string{"other"})
+	report(false)
+	extra(false)
+	other(false)
+	index(false)
+}
+
+func TestHandoffHereFilesMissingFolder(t *testing.T) {
+	useHome(t)
+	project := t.TempDir()
+	t.Chdir(project)
+	must(t, os.Remove(project))
+	_, err := runHandoff(t, noteFilesInput(false, "NO_EXPORT.md"), "here", "--files", "--approved")
+	if err == nil || !strings.Contains(err.Error(), "folder") || errors.Is(err, errHandoffFile) {
+		t.Fatalf("a list-only search should explain the missing folder, got %v", err)
+	}
+}

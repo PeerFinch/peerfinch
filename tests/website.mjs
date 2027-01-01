@@ -102,6 +102,20 @@ try {
    await p.locator('#resume-guide').click();
    await p.waitForURL(url+handoffPage);
    assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://peerfinch.com'+handoffPage);
+   const lookup=p.locator('#resume #find-file');
+   assert.equal(await lookup.getAttribute('open'),null);
+   const example=lang==='zh'?'客户/周报.md':'client/weekly.md';
+   assert.equal(await lookup.locator('code').textContent(),example);
+   assert.match(await lookup.textContent(),lang==='zh'?/v0[.]46.*旧版.*私有码/s:/v0[.]46.*older versions.*private code/s);
+   const fallback=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:720}});
+   await fallback.goto(url+handoffPage+'#resume');
+   await fallback.locator('#resume #find-file summary').click();
+   assert(await fallback.locator('#ask-find-file').isVisible());
+   assert.equal(await fallback.locator('#ask-find-file').evaluate(el=>getComputedStyle(el).userSelect),'all');
+   assert(await fallback.locator('[data-prompt="ask-find-file"]').isHidden());
+   assert.equal(await fallback.locator('#ask-find-file').textContent(),await lookup.locator('#ask-find-file').textContent());
+   assert(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await fallback.close();
    for (const width of [320,375,1280]) {
      await p.setViewportSize({width,height:812});
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -112,19 +126,28 @@ try {
        return rect.height>=36 && rect.width>0 && rect.bottom+scrollY<=innerHeight;
      })));
      assert.equal(await p.locator('#save .terms a').getAttribute('href'),'#reply');
+     if(!await lookup.locator('#ask-find-file').isVisible())await lookup.locator('summary').click();
+     assert((await lookup.locator('summary').boundingBox()).height>=36);
+     const savePrompt=await p.locator('#ask-save').boundingBox();
+     assert((await p.locator('[data-prompt="ask-save"]').boundingBox()).y-savePrompt.y-savePrompt.height<48);
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
      if(!await p.locator('#ask-keep-chosen').isVisible())await p.locator('#teammate summary').click();
      const reply=p.locator('#reply summary');
      if(!await p.locator('#ask-link').isVisible())await reply.click();
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
      if(!await p.locator('#ask-keep-review').isVisible())await p.locator('#saved-review summary').click();
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-     for(const kind of ['brief','save','resume','result','link','answer','keep-chosen','read-chosen','keep-review','read-review']) {
+     for(const kind of ['brief','save','resume','find-file','result','link','answer','keep-chosen','read-chosen','keep-review','read-review']) {
        const prompt=await p.locator('#ask-'+kind).textContent();
        const guide=kind.endsWith('-chosen')?'handoff-exact-reply.md':kind.endsWith('-review')?'handoff-review.md':kind==='brief'?'handoff.md':kind==='result'?'handoff-result.md':['link','answer'].includes(kind)?'handoff-reply.md':'handoff-local.md';
        assert.deepEqual(prompt.split('\n').slice(1),['https://peerfinch.com/'+guide]);
        if(kind==='brief') {
          assert.match(prompt,lang==='zh'?/简报/:/brief/);
          assert.match(await p.locator('.lead-in').innerText(),lang==='zh'?/无需安装/:/No install/);
+       } else if(kind==='find-file'){
+         assert.match(prompt,lang==='zh'?/先问我.*准确路径.*确认.*只列出.*不打开记录.*不读文件/:/Ask me.*exact file path.*I approve.*only matching.*without opening.*reading project files/);
+         assert(!prompt.includes(example));
+         assert.doesNotMatch(prompt,/--files|--approved|[{}<>]/);
        } else if(kind==='keep-chosen'){
          assert.match(prompt,lang==='zh'?/同事.*选答复.*确认/:/reply from my teammate.*confirm the note/);
        } else if(kind==='read-chosen'){
@@ -955,6 +978,40 @@ try {
      assert.match(explanation,zh?/默认.*3 行.*if.*12 行/s:/default.*3 lines on each side.*if guard 12 lines earlier/s);
      assert.match(explanation,zh?/40 行.*整个文件.*没改过.*不读取工作区.*128 KiB/s:/40 lines.*entire file.*unchanged.*working copy.*128 KiB/s);
      assert.match(explanation,zh?/不会自动.*新邀请.*两个对话.*重新确认/s:/never expands automatically.*new invitation.*Both chats need fresh approval/s);
+     assert.match(explanation,zh?/原问题.*同一批文件.*同一暂存版本.*两个对话.*v0\.46.*旧版.*无法读取或删除/s:/same question, files and staged version.*both original chats.*v0\.46.*older clients can’t read or erase/s);
+     assert.match(explanation,zh?/首次读到匹配.*原答复.*替换.*首次提问 24 小时.*失效/s:/old answer is replaced only when B reads the matching version.*24 hours after the first question/s);
+     assert.match(explanation,zh?/后续复查修复.*恢复.*3 行.*v0\.42.*另开复核/s:/Later fixes return to 3 lines.*separate review.*v0\.42/s);
+     const steps=[
+       ['patch-context','A','patch-context',zh?/B.*原问题.*同一批暂存改动.*确认.*40 行.*只核对这轮/:/Ask B.*same question.*same staged files.*Confirm.*40 lines.*this new round only/],
+       ['patch-context-review','B','patch-context',zh?/A.*这里.*同意.*再读.*40 行.*回复前再问我/:/A’s request.*Ask me here before reading.*40 lines.*Ask before replying/],
+       ['patch-context-result','A','recheck',zh?/当前暂存.*只查这轮补看.*别重复.*别显示上一轮/:/only the round with extra context.*staged now.*Don’t resend.*earlier answer/],
+     ];
+     const prompts=new Map();
+     assert.deepEqual(await nearby.locator('.prompt').evaluateAll(nodes=>nodes.map(node=>node.id)),
+       [...steps.map(([role])=>'ask-'+role),'ask-patch-nearby']);
+     for(const [role,chat,topic,words] of steps){
+       const id='ask-'+role,copy=nearby.locator('button[data-prompt="'+id+'"]');
+       const prompt=nearby.locator('#'+id),text=await prompt.textContent();
+       assert.equal(text.split('\n').length,2);
+       assert(text.endsWith('\nhttps://peerfinch.com/'+topic+'.md'));
+       assert.match(text,words);
+       assert.equal(/\p{Script=Han}/u.test(text),zh);
+       await checkPrompt(prompt,text);
+       prompts.set(id,text);
+       assert((await copy.innerText()).includes(chat));
+       assert.equal(await copy.getAttribute('aria-describedby'),'copied-'+role);
+       const status=nearby.locator('#copied-'+role+'[role=status]');
+       await copy.press('Enter');
+       await status.filter({hasText:zh?/已复制/:/Copied/}).waitFor();
+       assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),text);
+       assert.equal(await nearby.locator('[role=status]:not(:empty)').count(),1);
+       await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+       await copy.press('Space');
+       assert.equal(await p.evaluate(()=>String(getSelection())),text);
+       assert.match(await status.innerText(),zh?/手动复制/:/manually/);
+       await p.evaluate(()=>{delete navigator.clipboard});
+       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     }
      const request=await p.locator('#ask-patch-nearby').textContent();
      assert.match(request,/^[^\n]+\nhttps:\/\/peerfinch\.com\/patch-nearby\.md$/);
      assert.match(request,zh?/B.*再复核.*40 行.*重新确认.*再读取/:/new review for B.*40 lines.*confirm.*again before reading/);
@@ -978,6 +1035,10 @@ try {
      const plain=await browser.newPage({javaScriptEnabled:false,viewport});
      await plain.goto(url+stagedPath);
      await plain.locator('#patch-nearby > summary').press('Enter');
+     for(const [id,text] of prompts){
+       await checkPrompt(plain.locator('#'+id),text);
+       assert(await plain.locator('button[data-prompt="'+id+'"]').isHidden());
+     }
      await checkPrompt(plain.locator('#ask-patch-nearby'),request);
      assert(await plain.locator(button).isHidden());
      assert(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -1017,6 +1078,8 @@ try {
      assert.match(prose,zh?/替换.*重新暂存前.*保存进度.*首次提问 24 小时/s:/replaces.*save the scenario before restaging.*24 hours after the first question/s);
      assert.match(prose,zh?/等我两分钟.*确认后再看/s:/Wait two minutes.*ask before reading/s);
      assert.match(prose,zh?/不会自动唤醒.*无法识别.*系统账号.*可见行数/s:/won’t wake up automatically.*can’t identify.*different login.*surrounding lines/s);
+     assert.match(await panel.locator('a[href="#patch-nearby"]').innerText(),zh?/补看原版本/:/check the same version/);
+     assert.doesNotMatch(prose,zh?/调整改动前后的可见行数，也需要新邀请/:/number of surrounding lines also requires a new invitation/);
      const plain=await browser.newPage({javaScriptEnabled:false,viewport});
      await plain.goto(url+stagedPath);
      await plain.locator('#patch-repeat > summary').press('Enter');

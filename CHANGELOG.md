@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.46.0 · Find the right weekly report and finish an inconclusive review
+
+- [Find a note by a saved file path](docs/resume-project.md#find-the-client-copy). A new chat can distinguish two notes called “Weekly report” even after you move the file. Searching leaves the working files and Git alone. A version check still needs the entire saved selection.
+- [Ask the same reviewer for more context](https://peerfinch.com/guide/review-staged-changes/#patch-nearby) if it couldn't decide from three lines on either side. Keep the same question and staged version. Both original chats must approve up to 40 lines on each side, potentially the whole file. A later fix returns to the initial three-line limit.
+- Check both chats have v0.46+ before requesting more context. Older clients cannot read or delete the updated review. A correction can supersede an unopened request without reusing its number. The original 24-hour deadline still applies.
+- [Ask one question from GitHub](docs/github-once.md) when the website guide won't open. New invitations also name the built-in guide in a verified client. No sign-in or background receiver is needed.
+
 ## 0.45.0 · Ask the same chat one more question
 
 - [Choose a follow-up before asking](https://peerfinch.com/ask-twice.md). Give a trusted second chat one private invitation. It can answer once, wait up to one minute in the foreground, then answer one new question from the same chat. Approve each question separately.

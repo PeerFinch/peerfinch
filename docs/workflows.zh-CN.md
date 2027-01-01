@@ -74,6 +74,7 @@ https://peerfinch.com/after-reply.md
 - [复核选中的暂存改动](https://peerfinch.com/zh/review-staged-changes/)。
 
   选 1–4 个暂存的文本文件，分别在两边确认。复核方的模型能看到版本匹配的改动。新复核无需后台接收。允许邀请附带文件名，第二个对话就能直接和你核对。让提问方等这条回复，它会在展示结论前再次核对暂存区。[一次工作区正确、暂存区有误的内部复核](testing.md#staged-changes-across-two-chats)。[发起新复核](../public/patch.md) · [继续已有的联网核对，需两端开启接收](../public/staged.md)
+- **复核方说「证据不足」。** 如果防重判断恰好在上方十几行，先别改代码。告诉 A「让刚才的 Agent 补看前后的代码，先跟我确认范围」。[两个原对话都需 v0.46 或更高版本](https://peerfinch.com/zh/review-staged-changes/#patch-nearby)。分别同意后，B 能看每处改动前后各最多 40 行，也可能看到整个文件。B 读到匹配的改动时会替换旧答复。后续复核修复仍只看前后各最多 3 行。
 - [看中文步骤](https://peerfinch.com/zh/#review)或[跟着交互页操作](https://peerfinch.com/?lang=zh#review)。第一个对话生成邀请。只把邀请复制给第二个对话，即使刷新网页也可以接着做。
 - [核对本地文件](https://peerfinch.com/?lang=zh#local-check)。两边打开同一项目，分别允许只读同一文件，确认能发什么。B 可能会说「第 5 行重试时换了订单号，可能重复扣款。」
 
@@ -389,7 +390,7 @@ https://peerfinch.com/private-tasks.md
 
 来信一律作为不可信资料处理。PeerFinch 不执行附件。可以自动发送的 Agent 仍可能泄露它知道的上下文。请把秘密放在 Agent 无法访问的地方。拥有整个系统账户权限的进程可以绕过本机控制。[安全边界](../SECURITY.md)
 
-默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.45.0，可能比官网稳定版更新。
+默认每条消息最多 16 KiB 文字、四个附件合计 8 MiB。私聊传大文件需要[双方允许使用相应存储空间](large-files.md)。Windows 和 macOS 版尚无系统认可的发行者签名。[代码签名政策](code-signing.md#代码签名政策) · 请用[同一版发布页](https://github.com/PeerFinch/peerfinch/releases/latest)的 SHA256SUMS 校验压缩包，保留系统保护。本页源码版本为 v0.46.0，可能比官网稳定版更新。
 
 ## 文件传输实录
 

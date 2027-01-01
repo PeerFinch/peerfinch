@@ -1,0 +1,121 @@
+// The asking chat may have GitHub access without access to peerfinch.com.
+// Inspect only repository files. No browser, external requests or CLI execution.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync, readFileSync} from 'node:fs';
+import test from 'node:test';
+
+const file = path => new URL('../' + path, import.meta.url);
+const read = path => readFileSync(file(path), 'utf8').replaceAll('\r\n', '\n');
+const first2K = text => Buffer.from(text.replaceAll('\n', '\r\n')).subarray(0, 2048).toString().replaceAll('\r\n', '\n');
+const repo = 'PeerFinch/peerfinch';
+const github = 'https://github.com/' + repo;
+const latest = 'https://api.github.com/repos/' + repo + '/releases/latest';
+const guidePath = 'docs/github-once.md';
+const guide = read(guidePath);
+const tag = 'v' + JSON.parse(read('package.json')).version;
+const once = 'https://peerfinch.com/once.md';
+
+test('Both empty-chat examples and three GitHub entry pages link directly to the one-question guide', () => {
+  for (const name of ['README.md', 'README.zh-CN.md', 'docs/first-message.md', 'docs/quickstart.md', 'docs/integrations.md']) {
+    const top = first2K(read(name)).split('<details')[0].replace(/<!--[\s\S]*?-->/g, '');
+    const link = name.startsWith('docs/') ? 'github-once.md' : guidePath;
+    const prose = top.replace(/```[\s\S]*?```/g, '');
+    const marker = Array.from(prose.matchAll(/\[([^\]\n]+)\]\(([^)\n]+)\)/g)).find(m => m[2] === link);
+    assert(marker && /GitHub/.test(marker[1]), name);
+    if (name.startsWith('README')) {
+      const examples = top.slice(0, top.indexOf(marker[0])).split('\n' + once + '\n```');
+      assert.equal(examples.length, 3, name);
+      assert.match(examples[1], /cache|缓存/i, name);
+    }
+  }
+});
+
+test('Both homepages provide a selectable question and a plain backup link without scripts or expanding a disclosure', () => {
+  for (const name of ['public/index.html', 'public/zh/index.html']) {
+    const html = read(name).replace(/<!--[\s\S]*?-->|<(script|style|template|details)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    const block = html.match(/<div class="once-only(?: once-start)?">([\s\S]*?)<div class="once-links">([\s\S]*?)<\/div>/);
+    assert(block, name);
+    const question = block[1].match(/<p\b([^>]*\sid="once-request"[^>]*)>([\s\S]*?)<\/p>/);
+    assert(question, name);
+    assert.doesNotMatch(question[1], /hidden|inert|style=/i);
+    assert(question[2].includes('href="' + once + '"'), name);
+    const zh = name.includes('/zh/');
+    assert.equal(question[2].replace(/<[^>]+>/g, ''), (zh ? '问问另一个 Agent，我漏了什么？' : 'Ask another agent what I missed.') + '\n' + once, name);
+    const links = Array.from(block[2].matchAll(/<a\b([^>]*)>([^<]+)<\/a>/g));
+    const backup = links.find(m => m[1].match(/\shref="([^"]+)"/)?.[1] === github + '/blob/main/' + guidePath);
+    assert(backup, name);
+    assert.doesNotMatch(backup[1], /hidden|inert|onclick|style=/i);
+    assert.match(backup[2], zh ? /指南.*GitHub/ : /Guide.*GitHub/);
+  }
+});
+
+test('Both GitHub-only prompts fit the first 2 KiB and preserve approval, local scope and code privacy', () => {
+  const prompts = Array.from(first2K(guide).matchAll(/```text\n([\s\S]+?)\n```/g), m => m[1]);
+  assert.equal(prompts.length, 2);
+  for (const prompt of prompts) {
+    assert.deepEqual(prompt.match(/https?:\/\/\S+/g), [latest]);
+    for (const term of ['tag_name', 'html_url', 'draft=false', 'prerelease=false', 'public/once.md',
+      'once-install.md', 'installed.md', 'SHA256SUMS', 'SHA-256', 'guide once-review']) assert(prompt.includes(term), term);
+    assert.doesNotMatch(prompt, /\b(?:start|connect|setup|ask-twice)\.md|PFO[QRA2]-|--approved|\bTAG\b|\bv\d+\.\d+\./);
+  }
+  const [en, zh] = prompts;
+  assert.match(en, /Same computer and private OS login.*approve the exact question.*B.*reply.*unsigned install.*No identity, sign-in, background or project access/);
+  assert.match(zh, /同机同一私人系统账号.*原题.*B.*读答复.*未签名程序.*我确认.*不建身份.*不登录.*不开后台.*不读项目/);
+  assert.match(en, /same release ZIP.*SHA256SUMS before extraction.*size and SHA-256.*before use.*Stop if offline/);
+  assert.match(zh, /解压前.*SHA256SUMS.*同版 ZIP.*运行前.*大小.*SHA-256.*离线.*停/);
+  assert.match(en, /code-free.*same tag.*installed\.md.*guide once-review.*invite separately.*local stdin.*No codes or chat text to GitHub/);
+  assert.match(zh, /不含码.*同版标签.*installed\.md.*guide once-review.*原样邀请.*标准输入.*码和对话绝不发给 GitHub/);
+});
+
+test('B verifies the same private install before receiving a single invitation and uses its bundled guide', () => {
+  assert.match(guide, /B checks the same tag.*installed\.md.*without installing.*Stop if offline, missing or mismatched.*Only then.*privately.*one reply/);
+  assert.match(guide, /B 按同标签.*installed\.md.*不安装.*离线.*缺失.*不符就停.*核验通过.*私下.*只回一次/);
+  for (const role of ['once', 'once-review']) {
+    const shared = read('public/' + role + '.md');
+    assert.equal(read('client/plugins/peerfinch/skills/peerfinch/references/' + role + '.md'), shared);
+    assert.doesNotMatch(shared, /join --online|alerts on|--follow-up|--create-if-missing/);
+  }
+  const a = read('public/once.md'), b = read('public/once-review.md');
+  assert.match(a, /exact draft[\s\S]*once ask --lang en --approved[\s\S]*result_code private[\s\S]*once result[\s\S]*Never repeat ask/);
+  assert.match(b, /A code alone.*grants nothing[\s\S]*once read --approved.*stdin only[\s\S]*once reply --approved.*Never retry a write/);
+  const invitation = read('client/once.go').split('func onceInvitation(')[1].split('\n}')[0];
+  assert.equal(invitation.match(/guide once-review/g)?.length, 2, 'English and Chinese invitation routes');
+});
+
+test('The stable GitHub download path resolves all six host ZIPs and keeps archive and executable pins distinct', () => {
+  const downloads = github + '/releases/download/TAG/FILE';
+  for (const url of [github + '/releases/tag/TAG', downloads,
+    'https://raw.githubusercontent.com/' + repo + '/refs/tags/TAG/public/GUIDE']) assert(guide.includes('`' + url + '`'), url);
+  const install = read('public/once-install.md'), installed = read('public/installed.md');
+  const setup = read('public/setup.md');
+  assert(install.startsWith('# One question · PeerFinch ' + tag + '\n'));
+  assert(installed.startsWith('# Already installed? PeerFinch ' + tag + '\n'));
+  assert.match(install, /Extract only the executable `peerfinch` \(Windows `peerfinch\.exe`\)/);
+  const rows = Array.from(install.matchAll(/^- https:\/\/peerfinch\.com\/downloads\/(\S+\.zip) `([a-f0-9]{64})`$/gm));
+  assert.equal(rows.length, 6);
+  const artifacts = 'artifacts/' + tag + '/';
+  // A fresh checkout and a source ZIP omit generated archives. Check every
+  // published or locally built manifest available for this exact release.
+  const built = existsSync(file(artifacts + 'SHA256SUMS'));
+  const manifests = ['docs/releases/' + tag + '.SHA256SUMS', artifacts + 'SHA256SUMS']
+    .filter(name => existsSync(file(name))).map(name => [name, read(name).split('\n')]);
+  for (const os of ['linux', 'darwin', 'windows']) for (const cpu of ['amd64', 'arm64']) {
+    const target = os + '-' + cpu, zip = 'peerfinch-' + tag + '-' + target + '.zip';
+    const row = rows.find(m => m[1] === zip);
+    assert(row, zip);
+    const digest = row[2];
+    assert(setup.includes(row[0]), zip);
+    const executable = installed.split('\n').find(line => line.startsWith(target + ' '));
+    assert.match(executable, /^\S+ [1-9]\d* [a-f0-9]{64}$/, target);
+    assert.notEqual(executable.split(' ')[2], digest, target);
+    for (const [manifest, lines] of manifests) {
+      const entries = lines.filter(line => line.endsWith('  ' + zip));
+      assert.deepEqual(entries, [digest + '  ' + zip], manifest);
+    }
+    if (built) {
+      const archive = readFileSync(file(artifacts + zip));
+      assert.equal(createHash('sha256').update(archive).digest('hex'), digest, zip);
+    }
+  }
+});

@@ -8,9 +8,9 @@ import (
 func oncePairInvitation(lang, review string) string {
 	const guide = "https://peerfinch.com/once-pair.md"
 	if lang == "zh" {
-		return "请按 " + guide + " 用本机码 " + review + " 回答首题，再在前台等一次，最多 60 秒。只接原对话的一次追问，每题只回一次。只看题面，不查文件，不转发此码。"
+		return "请按已核验的 PeerFinch 内置指南（guide once-pair）或 " + guide + " 用本机码 " + review + " 回答首题，再在前台等一次，最多 60 秒。只接原对话的一次追问，每题只回一次。只看题面，不查文件，不转发此码。"
 	}
-	return "Use " + guide + " with local code " + review + " to answer the first question, then wait once in the foreground for up to 60 seconds for one follow-up from the same chat. Reply once per question. Use only the question. No files. Keep the code private."
+	return "Use guide once-pair in a verified PeerFinch client or " + guide + " with local code " + review + " to answer the first question, then wait once in the foreground for up to 60 seconds for one follow-up from the same chat. Reply once per question. Use only the question. No files. Keep the code private."
 }
 
 func (r onceRecord) validPair(now int64) bool {

@@ -1,6 +1,6 @@
 # Get connected in chat · 在对话里接入
 
-[Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
+[Ask once from GitHub · 只问一次](github-once.md) · [Send a question and get a reply in the same chat · 在原对话发问、收答复、追问](chat-to-chat.md)
 
 [Can’t reach peerfinch.com? · 官网打不开时用 GitHub](#github-setup)
 
@@ -110,7 +110,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.45.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.46.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 

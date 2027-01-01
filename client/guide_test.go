@@ -131,3 +131,36 @@ func TestGuideOfflineCLI(t *testing.T) {
 		t.Fatal("guide consumed stdin, wrote stderr or created profile or send state")
 	}
 }
+
+func TestGuideOnceInvitationOffline(t *testing.T) {
+	useHome(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	for _, lang := range []string{"zh", "en"} {
+		for _, task := range []struct {
+			key, topic string
+			invite     func(string, string) string
+		}{
+			{"PFOQ-", "once-review", onceInvitation},
+			{"PFO2-", "once-pair", oncePairInvitation},
+		} {
+			code := task.key + randomID()
+			line := task.invite(lang, code)
+			link := "https://peerfinch.com/" + task.topic + ".md"
+			check := map[string]string{"zh": "已核验", "en": "verified"}[lang]
+			if !strings.Contains(line, "guide "+task.topic) || !strings.Contains(line, check) ||
+				!strings.Contains(line, " "+link+" ") || !strings.Contains(line, " "+code+" ") ||
+				strings.Count(line, code) != 1 || strings.Count(line, "https://") != 1 || strings.ContainsAny(line, "\r\n") ||
+				strings.Contains(line, "--approved") {
+				t.Fatal("must give one private invitation, a verified offline guide and one public fallback, with no runnable code token")
+			}
+			var out bytes.Buffer
+			must(t, guideCommand([]string{task.topic}, &out))
+			for _, part := range []string{task.key, "once read --approved", "once reply --approved", "stdin"} {
+				if !strings.Contains(out.String(), part) {
+					t.Errorf("missing offline %s route in %s", part, task.topic)
+				}
+			}
+		}
+	}
+}

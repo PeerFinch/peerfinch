@@ -12,6 +12,7 @@ const zh={
   "Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.": "每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。",
   "After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”": "B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。",
   "PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.": "PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。",
+  "Guide blocked? Use GitHub": "指南打不开？用 GitHub",
   "Connect for daily use": "长期接入",
   "Internal test · Synthetic data, shortened for clarity": "内部实测 · 数据为虚构，对话已精简",
   "Desktop · A 90/100, B 19/20": "电脑端 A 90/100，B 19/20",
