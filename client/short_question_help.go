@@ -62,6 +62,18 @@ Only copy one exact unambiguous choice on stdin after owner confirmation.
 Choices expire in 5 minutes. Removes both rounds locally, even after expiry.
 Chat history is separate. Stop on error. Never repeat a write.
 
+Two fresh subagents requested by the owner? See guide helpers.
+  once ask --lang en|zh --helpers --approved  {"text":"…"}
+  once read --helper B --approved             {"review_code":"…"}
+  once reply --helper B --approved            {"answer_code":"…","text":"…"}
+Use B or C as assigned. Your host starts the helpers. PeerFinch only
+records their answers. Use result and forget in A. No --keep-here.
+Use guide keep-check to save one of two answers as a proposed check.
+
+Closing both chats? In A, see peerfinch guide decision. With approval,
+save the decision and next check for seven days in this folder.
+This saves a separate note. The original exchange still expires in 24h.
+
 Want to keep working with B? See peerfinch guide same-chat.
 Both original chats must have used v0.51+ from the start. On request,
 before setup check eligibility without reading profiles in A.

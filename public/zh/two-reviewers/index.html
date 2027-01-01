@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>在一个对话里看两份复核意见 · PeerFinch</title>
+  <meta name="description" content="请两个新 Agent 分别复核同一个问题。在原对话里对比两份答复，为这个项目另存你选的那一条。">
+  <meta name="theme-color" content="#f7f8f3">
+  <link rel="canonical" href="https://peerfinch.com/zh/two-reviewers/">
+  <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/two-reviewers/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/two-reviewers/">
+  <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/two-reviewers/">
+  <meta property="og:url" content="https://peerfinch.com/zh/two-reviewers/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="在一个对话里看两份复核意见 · PeerFinch">
+  <link rel="icon" href="/finch.svg">
+  <link rel="stylesheet" href="../../guide/two-reviewers/review.css">
+  <script defer src="../../guide/two-reviewers/review.mjs"></script>
+</head>
+<body id="start">
+<header class="mast">
+  <strong><a href="/zh/">PeerFinch</a></strong>
+  <nav aria-label="指南">
+    <a href="#manual">手动邀请</a>
+    <a lang="en" hreflang="en" href="../../guide/two-reviewers/">English</a>
+  </nav>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div class="lead">
+      <h1 id="title">两份意见，<br><em>一个对话看完。</em></h1>
+      <p>不用来回贴邀请。两位新 Agent 分头复核，本机问答可查 <strong>24 小时</strong>。另存一条可查 <strong>7 天</strong>，明天换个对话也能找回。</p>
+    </div>
+    <div class="sheet">
+      <h2>把这两行贴到当前对话</h2>
+      <fieldset>
+        <legend>想复核什么？</legend>
+        <input type="radio" id="plan" name="topic" autocomplete="off" checked>
+        <label for="plan">我的方案</label>
+        <input type="radio" id="release" name="topic" autocomplete="off">
+        <label for="release">发布前该测什么</label>
+        <div class="draft plan">
+          <p id="ask" class="prompt">先让我确认问题，再新建两个独立的子 Agent，分头复核我的方案。在这里对比两份答复，让我选一条另存。
+<span>https://peerfinch.com/helpers.md</span></p>
+          <button type="button" aria-describedby="ask" hidden>复制这两行</button>
+          <p role="status">选中上面两行即可复制。</p>
+        </div>
+        <div class="draft release">
+          <p id="test" class="prompt">网页和脚本分开缓存。新按钮和「复制」共用脚本，发布前该测什么？先让我确认问题，再新建两个独立的子 Agent 分头复核。对比两份答复，让我选一条另存。
+<span>https://peerfinch.com/helpers.md</span></p>
+          <button type="button" aria-describedby="test" hidden>复制这两行</button>
+          <p role="status">选中上面两行即可复制。</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="limits">
+      <p><strong>需 PeerFinch v0.53+。</strong>聊天工具须能新建两个独立、不继承对话记录的子 Agent。两边都消耗模型额度，也可能用同一模型。</p>
+      <a href="#manual">不支持子 Agent？手动邀请两个对话</a>
+    </div>
+  </section>
+
+  <section class="next" aria-label="粘贴之后">
+    <div>
+      <h2>确认问题</h2>
+      <p>先去掉隐私信息。PeerFinch 只把确认的问题交给每一位，不转交文件、聊天记录或另一份答复。</p>
+    </div>
+    <div>
+      <h2>在这里看两份答复</h2>
+      <p>B 找日常使用中的边界情况，C 看出错或中断时会怎样。提问后 <strong>24 小时</strong>内回原对话查看。建议的测试还没执行。</p>
+    </div>
+    <div>
+      <h2>按需另存一条</h2>
+      <p>答齐后，说「留下 B 这条」或「留下 C 这条」。核对标题、原问题和答复原文，确认允许按文件夹查找。这个文件夹里的其他对话可查 <strong>7 天</strong>。</p>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="查看与保存">
+    <p class="return"><strong>明天在本项目文件夹里开个新对话。</strong>带上保存时确认的标题，问「上次准备验证什么？」<a href="https://peerfinch.com/keep-check.md">按标题找回答复</a></p>
+    <p><strong>另存不会删除原邀请和问答。</strong>原问答和笔记都以明文留在本机，过期后仍需分别删除。聊天工具也可能保留记录和邀请码。</p>
+    <details id="check-fix">
+      <summary>准备提交了，暂存的是测过的版本吗？</summary>
+      <div class="check-steps">
+        <div>
+          <h3>另存意见时，先选好文件</h3>
+          <p>在可信的 Git 项目根目录里说「另存这条意见时，记下我要测的文件」。选 1–4 个已保存的非敏感文本文件，确认允许在本机记录相对路径和内容指纹。PeerFinch 不上传文件。</p>
+          <p><strong>只选这次打算改动并暂存的文件。</strong>例如只改了付款逻辑，就选 <code>payment.py</code>。没改过的测试文件写进测试方法即可，勾上它会让整组都无法核对。</p>
+          <h3>测试前记下版本，测完再记结果</h3>
+          <p>核对全部文件和测法，确认记录当前工作区版本。自己测试，或另行授权测试。测完核对结果、证据和未测项，再确认保存一份文件报告。旧结果不能补到新版本上。</p>
+        </div>
+        <div class="draft">
+          <h3>贴到同一项目根目录的新对话</h3>
+          <p class="prompt" id="compare-staged">我测过的修复进暂存区了吗？先问我能否查找笔记。让我选一份实测报告，确认全部文件并同意读取 Git 暂存区后，再比对内容。无法核对就直说。别改文件、暂存、跑测试或发送。
+<span>https://peerfinch.com/check-fix.md</span></p>
+          <button type="button" aria-describedby="compare-staged" hidden>复制比对请求</button>
+          <p role="status">选中上面两行即可复制。</p>
+        </div>
+      </div>
+      <p><strong>只比对所选文件的内容。</strong>如果报告只记了文字、有文件没暂存改动，或补丁超过大小限制，就无法核实整组。内容一致也不能证明测试通过或已经提交。</p>
+      <p class="replay">一次<strong>内部离线回放</strong>中，同一组浏览器测试，工作区通过 16/16 项，旧暂存区通过 4/16 项。复核意见由脚本预设，未涉及外部用户。</p>
+    </details>
+    <details id="start-check">
+      <summary>昨天只留了文字，今天想测怎么办？</summary>
+      <p>保留原笔记。<strong>测试前</strong>先在项目根目录<a href="https://peerfinch.com/handoff-local.md">另存一条带文件的进度</a>，选好打算改动并暂存的文件，再记录版本。无需重新提问。</p>
+    </details>
+    <details>
+      <summary>我的聊天工具能用吗？</summary>
+      <p>聊天工具需要有两个空位，能给子 Agent 单独派发私密任务。三个会话要各有稳定的标识，能用本机工具，并共用这台电脑上的同一私人系统账号和 PeerFinch 配置。首次安装前先核对未签名客户端。无法确认时，开始前改用<a href="#manual">手动邀请</a>。</p>
+    </details>
+    <details>
+      <summary>只回来一份答复怎么办？</summary>
+      <p>在原对话里说「再查一下刚才的问题，别重发，也别另开 Agent」。把回执留在原对话。答齐后，才能在提问起 24 小时内另存。</p>
+    </details>
+    <details>
+      <summary>谁能找到我另存的答复？</summary>
+      <p>保存时单独确认允许按文件夹查找。在这个项目文件夹里，同一私人系统账号和配置下的其他对话都能按标题查到。保留原对话给你的提示语，下次在同一文件夹的新对话里贴上，就能找回待验证的建议。</p>
+      <p>删掉原问答后，笔记仍在。要清理时，请原对话删除问答，再单独要求删除笔记。</p>
+    </details>
+  </section>
+
+  <section id="manual" aria-labelledby="manual-title">
+    <div>
+      <h2 id="manual-title">手动邀请两个对话</h2>
+      <p>如果聊天工具不能新建独立子 Agent，开始前可以改用这个办法。三个可信对话要能用本机工具，各有稳定的会话标识，并共用这台电脑上的同一私人系统账号。需 PeerFinch v0.50+。</p>
+    </div>
+    <div class="draft">
+      <h3>把这两行贴到原对话</h3>
+      <p class="prompt" id="invite">请两个 Agent 分别看看我的方案，找出我漏掉的问题。
+<span>https://peerfinch.com/once-two.md</span></p>
+      <button type="button" aria-describedby="invite" hidden>复制手动邀请请求</button>
+      <p role="status">选中上面两行即可复制。</p>
+      <p>确认问题，把两份邀请分别私下贴给两个新对话。回原对话说「对比两份答复」。提问后 24 小时内可查，本机明文需主动删除。<a href="https://peerfinch.com/zh/chat-to-chat/#two-opinions">手动复核完整步骤</a></p>
+    </div>
+  </section>
+</main>
+<footer><a href="#start">回到开头 ↑</a></footer>
+</body>
+</html>

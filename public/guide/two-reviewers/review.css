@@ -1,0 +1,149 @@
+:root {
+  --ink: #103b34;
+  --green: #006f5b;
+  --muted: #47635e;
+  --rule: #d3dfd7;
+  background: #f7f8f3;
+  color: var(--ink);
+  font: 100%/1.55 system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { width: min(67rem, 90%); margin: auto; overflow-wrap: anywhere }
+h1, h2, h3, p, fieldset { margin: 0 }
+h2, h3 { font-size: 1.12rem; line-height: 1.35; letter-spacing: -.02em }
+h1 { font-size: clamp(2.4rem, 4.53vw, 4rem); line-height: 1.02; letter-spacing: -.058em }
+:lang(zh-Hans) h1 { font-size: clamp(2.68rem, 4.7vw, 4rem); line-height: 1.2; letter-spacing: -.045em }
+em { color: var(--green); font-style: normal }
+a { color: var(--green); text-underline-offset: .22em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible, input:focus-visible + label { outline: solid 3px #98501a; outline-offset: 3px }
+.mast, nav { display: flex; align-items: center; justify-content: space-between; gap: 1.35rem }
+.mast { padding: .85rem 0; border-bottom: 1px solid var(--rule) }
+.mast strong { font-size: 1.5rem; letter-spacing: -.055em }
+nav a, footer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: .93rem }
+.intro, #manual { display: grid; grid-template-columns: 42fr 53fr; column-gap: 5%; padding-block: clamp(2rem, 3.15vw, 2.82rem) }
+.intro { row-gap: 1.25rem; align-items: center }
+.lead { align-self: end }
+.lead p { max-width: 38ch; font-size: 1.19rem; margin-top: 1.1rem }
+.limits { align-self: start; font-size: .94rem }
+.limits p, .next p, .notes p, #manual p:not(.prompt) { color: var(--muted) }
+.limits strong, p strong { color: var(--ink) }
+.lead strong, .next p strong { white-space: nowrap }
+.limits a { display: inline-block; font-weight: 650; padding-block: .65rem }
+.sheet {
+  grid-area: 1 / 2 / 3;
+  background: #fff;
+  border: 1px solid #c8d9d0;
+  border-radius: 1.25rem;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  box-shadow: 0 .35rem 0 #e0e9df;
+}
+.sheet h2 { font-size: 1.3rem }
+fieldset { display: grid; grid-template-columns: auto 1fr; gap: .7rem .25rem; min-width: 0; border: 0; padding: 1rem 0 0 }
+legend, input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+label {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding-inline: .9rem;
+  justify-self: start; border: 1px solid transparent; border-radius: .6rem;
+  font-size: .94rem; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+label:hover { background: #f3f6f2 }
+input:checked + label { color: #07594b; background: #ddf5e9; border-color: #92c9b8 }
+fieldset .draft { grid-column: 1 / -1 }
+#plan:checked ~ .release, #release:checked ~ .plan { display: none }
+.prompt {
+  white-space: pre-wrap; user-select: all; -webkit-user-select: all;
+  font-size: 1.07rem; line-height: 1.6; margin-block: .35rem 1.25rem;
+}
+.prompt span { font: .94rem/1.6 ui-monospace, monospace; color: var(--green) }
+button {
+  background: var(--green); color: white; font: inherit; line-height: 1.35; font-weight: 650;
+  border: 0; border-radius: .75rem; min-height: 48px; padding: .75rem 1.2rem; cursor: pointer;
+}
+.sheet button { width: 100% }
+button:hover { background: #005647 }
+button:active { background: var(--ink) }
+button[hidden] { display: none }
+[role="status"] { font-size: .91rem; color: var(--green); text-align: center }
+[role="status"]:not(:empty) { margin-top: .65rem }
+.next {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.35%;
+  padding-block: 1.5rem; border-block: 1px solid var(--rule); counter-reset: step;
+}
+.next h2::before { counter-increment: step; content: counter(step); color: var(--green); margin-right: .6rem; font-variant-numeric: tabular-nums }
+.next p, #manual p:not(.prompt) { margin-top: .65rem; font-size: .94rem }
+.notes { padding-top: 1.4rem; font-size: .94rem }
+.notes > p { padding-bottom: 1.3rem }
+.notes .return { color: var(--ink); padding-bottom: .6rem; font-size: 1rem }
+details { border-top: 1px solid var(--rule) }
+details p { max-width: 78ch; padding-bottom: 1rem }
+summary { padding-block: .95rem; cursor: pointer; font-size: 1rem; font-weight: 650 }
+summary::marker { color: var(--green) }
+#manual { border-block: 1px solid var(--rule) }
+#manual h2 { font-size: 1.65rem }
+#manual .prompt { margin-block: .8rem }
+#manual button { background: transparent; border: 1px solid var(--green); color: var(--green) }
+#manual button:hover { background: #e4f3eb }
+#manual [role="status"] { text-align: left }
+footer { padding-block: 1rem 2rem }
+@media (max-width: 53rem) {
+  body { width: min(38rem, 91%) }
+  .mast { padding: .45rem 0 }
+  .intro, #manual, .next { grid-template-columns: minmax(0, 1fr); padding-block: 1.4rem; gap: 1.25rem }
+  .lead p { max-width: none; margin-top: .6rem; font-size: 1.06rem }
+  h1, :lang(zh-Hans) h1 { font-size: clamp(1.43rem, 7.38vw, 2.7rem); line-height: 1.14 }
+  h1 br { display: none }
+  :lang(en) h1 em::before { content: " " }
+  .sheet { grid-area: auto; padding: 1.1rem; border-radius: 1rem }
+  .sheet h2 { font-size: 1.1rem }
+  fieldset { padding-top: .65rem; gap: .4rem .2rem }
+  label { padding-inline: .65rem; font-size: .91rem }
+  .prompt { font-size: 1rem; margin-bottom: .85rem; line-height: 1.52 }
+  .prompt span { font-size: .875rem }
+  .limits a { padding-bottom: .25rem }
+  .next p { margin-top: .3rem }
+  #manual { padding-block: 2rem }
+}
+@media (max-width: 30rem) {
+  .mast, nav { gap: .85rem }
+  .mast strong { font-size: 1.25rem }
+  nav a { font-size: .86rem }
+  .intro { gap: 1rem; padding-block: 1.1rem }
+  .sheet { padding: 1rem }
+  .lead p { font-size: 1rem }
+  .limits { font-size: .91rem }
+}
+@media (max-width: 23rem) {
+  .mast { flex-wrap: wrap; gap: .35rem }
+  .intro { gap: .8rem; padding-block: .9rem }
+  .lead p { font-size: .94rem }
+  .sheet { padding: .85rem }
+  nav { gap: .55rem }
+  .mast strong { font-size: 1.11rem }
+  nav a, label { font-size: .825rem }
+  label { padding-inline: .45rem }
+  .prompt span { font-size: .81rem }
+}
+@media (forced-colors: active) {
+  input:checked + label { border-color: Highlight; text-decoration: underline }
+  button { border: 1px solid ButtonText }
+}
+
+#check-fix > p { max-width: none }
+.check-steps {
+  display: grid; grid-template-columns: 42fr 53fr; gap: 1rem 5%;
+  margin: .45rem 0 1.3rem; align-items: start;
+}
+.check-steps h3 { font-size: 1.03rem; margin-bottom: .5rem }
+.check-steps p:last-child { padding-bottom: 0 }
+.check-steps .draft {
+  background: #fff; border: 1px solid var(--rule); border-radius: 1rem;
+  padding: 1.3rem; min-width: 0;
+}
+.check-steps .prompt { padding: 0; font-size: 1rem; color: var(--ink); margin-bottom: 1rem }
+.check-steps button { width: 100% }
+#check-fix .replay { padding-top: 1rem; border-top: 1px dashed var(--rule) }
+@media (max-width: 53rem) {
+  .check-steps { grid-template-columns: minmax(0,1fr) }
+  .check-steps .draft { padding: clamp(.68rem, 3.5vw, 1rem) }
+  .check-steps .prompt span { font-size: clamp(.775rem, 3.85vw, .875rem) }
+}

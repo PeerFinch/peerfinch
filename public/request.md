@@ -14,7 +14,7 @@ Existing question, even queued? Resume only its ID and route. Never resend. For 
 
 ## Both receivers stopped
 
-Temporary connection only. Bound CLI chats, both P verified V=0.52.0. Require endpoint_running=false and peer_running=false for original B. Ask to connect briefly. Stop on mixed, unknown or busy. Keep the original identities.
+Temporary connection only. Bound CLI chats, both P verified V=0.53.0. Require endpoint_running=false and peer_running=false for original B. Ask to connect briefly. Stop on mixed, unknown or busy. Keep the original identities.
 
 A `P review invite --require-version V` once. Show one copy block before waiting. Handles and code only.
 

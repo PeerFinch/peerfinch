@@ -1311,6 +1311,8 @@ test('A second opinion uses one private invitation and a separate, optional deci
   }
   for(const part of ['Draft first','exact draft','plaintext','once ask','invitation','once result','once forget','decision.md'])assert(question.includes(part),part);
   for(const part of ['owner','A code alone','once read','only','once reply','Never retry a write'])assert(answer.includes(part),part);
+  assert(question.includes('Closing both chats?'));
+  assert.match(later,/help handoff.*here --goal.*handoff here --goal --approved.*Full exact title.*approval for all folder titles and codes.*handoff here --approved.*No match.*Stop.*ties ask/);
   for(const part of ['folder','plaintext','seven days','handoff save --here --approved','handoff here --approved','handoff open CODE','weights','new evidence','handoff forget'])assert(later.includes(part),part);
   for(const page of ['public/guide/second-opinion/index.html','public/zh/second-opinion/index.html']){
     const html=readFileSync(page,'utf8');

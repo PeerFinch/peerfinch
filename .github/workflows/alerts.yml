@@ -51,6 +51,11 @@ jobs:
       - name: Match the original reviewer and check group tasks and staged replies
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(ReadyFromOnce|GroupTaskOverview|StagedPreviewNoticeRetry|StagedNoticeCompleted)' .
+      - name: Save one answer for a later chat and compare the chosen report with staged files
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^Test(OnceHelpers|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
+      - name: Return to the chosen check after starting a fresh chat
+        run: node tests/compat/selected-check.mjs
       - name: Keep separate opinions and file-only draft replies with their original question
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceTwo|GroupDraftFileOnly)' .

@@ -52,6 +52,7 @@ func (q *onceRequest) parseTwoSlot(code string) error {
 func (q onceRequest) newRecord(created int64) onceRecord {
 	r := onceRecord{Created: created, Owner: q.actor, Question: q.text, Pair: q.followUp, KeepHere: q.keepHere}
 	if q.two {
+		r.Helpers = q.helpers
 		r.ClaimB = hash([]byte(twoReply(q.twoReview("B"))))
 		r.ClaimC = hash([]byte(twoReply(q.twoReview("C"))))
 	}
@@ -60,9 +61,9 @@ func (q onceRequest) newRecord(created int64) onceRecord {
 
 func (r onceRecord) validTwo() bool {
 	if r.ClaimB == "" {
-		return r.ClaimC == "" && r.ReviewerC == "" && r.AnswerC == ""
+		return !r.Helpers && r.ClaimC == "" && r.ReviewerC == "" && r.AnswerC == ""
 	}
-	return !r.Pair && r.Owner != patchUnbound && r.Reviewer != patchUnbound &&
+	return !r.Pair && !(r.Helpers && r.KeepHere) && r.Owner != patchUnbound && r.Reviewer != patchUnbound &&
 		validHash.MatchString(r.ClaimB) && validHash.MatchString(r.ClaimC) && r.ClaimB != r.ClaimC &&
 		(r.ReviewerC == "" || validHash.MatchString(r.ReviewerC) && r.ReviewerC != r.Owner && r.ReviewerC != r.Reviewer) &&
 		(r.AnswerC == "" || r.ReviewerC != "" && validOnceText(r.AnswerC))
@@ -70,6 +71,14 @@ func (r onceRecord) validTwo() bool {
 
 func (q onceRequest) twoInvitation(slot string) string {
 	code := q.twoReview(slot)
+	if q.helpers {
+		// No question, project path, sibling invitation or result code in this task.
+		// The host chooses how to start the two workers and must keep them separate.
+		if q.lang == "zh" {
+			return "你是复核人 " + slot + "。仅限用户授权新建的两个独立子 Agent 之一。按已核验的 PeerFinch 内置指南 guide helper 复核一个问题，只回答一次。不要查项目。只向主对话返回状态。私下使用本机邀请 " + code
+		}
+		return "Reviewer " + slot + ". Only in one of two fresh subagents requested by the owner. Use verified PeerFinch guide helper for one question and one answer. No project access. Report only status to the parent. Private local invite " + code
+	}
 	const guide = "https://peerfinch.com/once-opinion.md"
 	if q.lang == "zh" {
 		notice := ""
@@ -134,6 +143,12 @@ func (q onceRequest) stepTwo(r onceRecord, expires int64) (onceResult, error) {
 			result.Slot = "C"
 			reviewer, other, answer = &r.ReviewerC, &r.Reviewer, &r.AnswerC
 		default:
+			return onceResult{}, errOnceLocal
+		}
+		// Ordinary mail or a pasted invitation cannot be used as a
+		// subagent task. Check both mode and assigned role before claiming.
+		// Session IDs distinguish chats. They cannot attest host isolation.
+		if r.Helpers != q.helpers || r.Helpers && q.helperSlot != result.Slot {
 			return onceResult{}, errOnceLocal
 		}
 		// An unclaimed slot can be opened only by read. A bound slot

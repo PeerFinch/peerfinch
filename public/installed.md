@@ -1,9 +1,9 @@
-# Already installed? PeerFinch v0.52.0
+# Already installed? PeerFinch v0.53.0
 
 Use the tools host OS and architecture. macOS = darwin, x64 = amd64. Check only the matching private path, outside projects. Never search home or trust the current directory.
 
-- Linux or macOS `~/.local/share/peerfinch/v0.52.0/peerfinch`
-- Windows `%LOCALAPPDATA%\PeerFinch\v0.52.0\peerfinch.exe`
+- Linux or macOS `~/.local/share/peerfinch/v0.53.0/peerfinch`
+- Windows `%LOCALAPPDATA%\PeerFinch\v0.53.0\peerfinch.exe`
 
 Missing? Return to the setup guide for this role. If present, before running, check a regular file in a private owner-controlled location, no symlink or redirection. Use trusted OS tools to compare the size first. Stop on the first mismatch. Size matches? Also verify SHA-256 before use.
 
@@ -12,12 +12,12 @@ For an approved install, verify the ZIP first. Use a fresh private subfolder of 
 Executable bytes and SHA-256 (ZIPs have different hashes)
 
 ```text
-linux-amd64 18178174 3d00dca2c061b60d8681ed845ce42635e315dcccd03670c0eac1af3927e9de1c
-linux-arm64 16515198 cead646183794a351486cc43b38ea8196f3d2e9aacc464617b7f59e72e695a51
-darwin-amd64 18534864 d841291a73ad62d8f5fe4044e8cee9de3bf826a5e9085273d9d83e97af2137d7
-darwin-arm64 16842290 c4d3496e099f4c70c08813c23ba23a098f373242324100209afc439ea510445b
-windows-amd64 18617344 2a3aed177902afb4a74d762a71b202a76fe2cc1837b6b7fd2d5af85dda9af1a0
-windows-arm64 16609280 9cec48ad467b6d969a9df5ba0a4f94c1b24e374d019ff3127e98c5447c80c902
+linux-amd64 18215038 169e47c92752fe1a81af24fd5499cb19ef07fe8f94fced08eed625e01afabaac
+linux-arm64 16515198 01d4f9c3d5abb5eb4ef4628a984e85ed3c5120b72f41fd9d483996c6dc114e9c
+darwin-amd64 18575984 6b0690921293009dd6ecb7ad11a7d04af20f3f17b11a686d4a10a8c63926949a
+darwin-arm64 16892018 26c9b0b45a728bdcbc5d313d6fc68a85d3583b406ab9d1a9127e9b8263a7cf2b
+windows-amd64 18652672 c572061a51b67adcd61f396c4cdb07307e62efde4a4af798eb0c37ce5a23b5ae
+windows-arm64 16640512 a258b4a1435f14a72eeb8b6428b99d5dca423a6b3e397aeefe4ce58dd004427d
 ```
 
-Mismatch, wrong version, incomplete list, uncertain ownership or OS refusal? Stop. Do not run, overwrite or relax protections. On a match reuse this exact absolute path without downloading or installing. Confirm its version is 0.52.0. Resume the original guide. No permission to create identities, change settings or start processes here.
+Mismatch, wrong version, incomplete list, uncertain ownership or OS refusal? Stop. Do not run, overwrite or relax protections. On a match reuse this exact absolute path without downloading or installing. Confirm its version is 0.53.0. Resume the original guide. No permission to create identities, change settings or start processes here.

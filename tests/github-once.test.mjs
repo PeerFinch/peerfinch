@@ -148,3 +148,16 @@ test('The stable GitHub download path resolves all six host ZIPs and keeps archi
     }
   }
 });
+
+test('Single chat reviewers are visible before the first invitation in both READMEs', () => {
+  for(const lang of ['zh','guide']) {
+    const zh=lang==='zh';
+    const doc=first2K(read(zh ? 'README.zh-CN.md' : 'README.md'));
+    const link='https://peerfinch.com/'+lang+'/two-reviewers/';
+    const line=doc.split('\n').find(row=>row.includes(']('+link+')'));
+    assert.match(line, zh ? /一个对话.*子 Agent.*明天/ : /One chat.*two subagents.*save/);
+    assert(doc.indexOf(link)<doc.indexOf('\n'+once+'\n'));
+    assert(doc.indexOf(link)<doc.indexOf('\n```text'));
+    assert(existsSync(file('public/'+lang+'/two-reviewers/index.html')));
+  }
+});

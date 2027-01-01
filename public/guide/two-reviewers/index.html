@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Two reviews in one chat · PeerFinch</title>
+  <meta name="description" content="Have two fresh agents review one question independently. Compare the replies in your chat and choose one to keep for this project.">
+  <meta name="theme-color" content="#f7f8f3">
+  <link rel="canonical" href="https://peerfinch.com/guide/two-reviewers/">
+  <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/two-reviewers/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/two-reviewers/">
+  <link rel="alternate" hreflang="x-default" href="https://peerfinch.com/guide/two-reviewers/">
+  <meta property="og:url" content="https://peerfinch.com/guide/two-reviewers/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Two reviews in one chat · PeerFinch">
+  <link rel="icon" href="/finch.svg">
+  <link rel="stylesheet" href="review.css">
+  <script defer src="review.mjs"></script>
+</head>
+<body id="start">
+<header class="mast">
+  <strong><a href="/">PeerFinch</a></strong>
+  <nav aria-label="Guide">
+    <a href="#manual">Manual invites</a>
+    <a lang="zh-Hans" hreflang="zh-Hans" href="../../zh/two-reviewers/">简体中文</a>
+  </nav>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div class="lead">
+      <h1 id="title">Two reviews.<br><em>One chat.</em></h1>
+      <p>No invitations to pass around. Read both replies locally for <strong>24 hours</strong>. Save one for <strong>7 days</strong> and find it in a new chat tomorrow.</p>
+    </div>
+    <div class="sheet">
+      <h2>Paste this in your chat</h2>
+      <fieldset>
+        <legend>What should they review?</legend>
+        <input type="radio" id="plan" name="topic" autocomplete="off" checked>
+        <label for="plan">My plan</label>
+        <input type="radio" id="release" name="topic" autocomplete="off">
+        <label for="release">Release question</label>
+        <div class="draft plan">
+          <p id="ask" class="prompt">Once I approve the question, start two fresh subagents to review my plan separately. Compare both replies and let me save one.
+<span>https://peerfinch.com/helpers.md</span></p>
+          <button type="button" aria-describedby="ask" hidden>Copy both lines</button>
+          <p role="status">Select both lines above to copy.</p>
+        </div>
+        <div class="draft release">
+          <p id="test" class="prompt">Copy and a new button share a script. The page and script can be cached separately. What should we test? After I approve, ask two fresh subagents separately. Compare both replies and let me save one.
+<span>https://peerfinch.com/helpers.md</span></p>
+          <button type="button" aria-describedby="test" hidden>Copy both lines</button>
+          <p role="status">Select both lines above to copy.</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="limits">
+      <p><strong>PeerFinch v0.53+.</strong> Your app must be able to start two separate subagents without passing on this chat. Both use model quota and may use the same model.</p>
+      <a href="#manual">No subagents? Invite two chats manually</a>
+    </div>
+  </section>
+
+  <section class="next" aria-label="After you paste">
+    <div>
+      <h2>Approve the question</h2>
+      <p>Remove private details. PeerFinch sends each reviewer only the question you approve. It doesn’t forward files, chat history or the other reply.</p>
+    </div>
+    <div>
+      <h2>Compare both replies</h2>
+      <p>B looks for edge cases. C considers failures or interruptions. Read both within <strong>24 hours</strong> of asking. Neither agent runs the tests.</p>
+    </div>
+    <div>
+      <h2>Keep one if you want</h2>
+      <p>Once both arrive, say “Keep B’s reply” or “Keep C’s reply.” Confirm the title, question, exact reply and folder. Chats in that folder can find it for <strong>7 days</strong>.</p>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Access and setup">
+    <p class="return"><strong>Tomorrow, open a new chat in this project folder.</strong> Include the title you saved and ask “What did we plan to verify?” <a href="https://peerfinch.com/keep-check.md">Find a saved reply</a></p>
+    <p><strong>Saving keeps the original invitations and replies intact.</strong> Both records remain on this computer in plain text until you delete each one, even after access expires. Your chat app may keep history and codes.</p>
+    <details id="check-fix">
+      <summary>Did I stage the fix I tested?</summary>
+      <div class="check-steps">
+        <div>
+          <h3>Choose files when you save the reply</h3>
+          <p>At the root of a trusted Git project, say “Save this reply with the files I’ll test.” Choose 1–4 saved text files without sensitive data. Approve storing their relative paths and hashes locally. PeerFinch doesn’t upload files.</p>
+          <p><strong>Choose only files you plan to change and stage.</strong> If you fixed <code>payment.py</code>, list the unchanged test in the test plan. Selecting it as a file would prevent checking the whole set.</p>
+          <h3>Record versions before you test</h3>
+          <p>Confirm all files and checks. Approve recording the working versions before testing. Test them yourself or authorize a test separately. Then confirm the results, evidence and gaps in a file report. Earlier results can’t be attached to new versions.</p>
+        </div>
+        <div class="draft">
+          <h3>Paste in a new chat in the same project root</h3>
+          <p class="prompt" id="compare-staged">Did I stage the fix I tested? Ask before finding my saved check. Let me choose a test report, confirm all files and approve reading the Git index. Compare contents only. Flag anything you can’t verify. Don’t edit, stage, run tests or send anything.
+<span>https://peerfinch.com/check-fix.md</span></p>
+          <button type="button" aria-describedby="compare-staged" hidden>Copy comparison request</button>
+          <p role="status">Select both lines above to copy.</p>
+        </div>
+      </div>
+      <p><strong>Only the selected file contents are compared.</strong> A text-only report, a missing staged change or an oversized patch leaves the whole set unverified. A match can’t prove tests passed or that you committed the fix.</p>
+      <p class="replay">In an <strong>internal offline replay</strong>, the working copy passed 16/16 browser checks and the old staged copy passed 4/16. The suggestions were scripted. No external users took part.</p>
+    </details>
+    <details id="start-check">
+      <summary>What if I saved just the text yesterday?</summary>
+      <p>Keep it. <strong>Before testing</strong>, <a href="https://peerfinch.com/handoff-local.md">save a separate project note with files</a> at the project root. Select the files you plan to change and stage, then record their versions. You can use the original advice.</p>
+    </details>
+    <details>
+      <summary>Which apps can do this?</summary>
+      <p>The app needs two free slots for private subagents. All three sessions need distinct, stable IDs and local tools on the same computer under one private login and PeerFinch configuration. Verify the unsigned app before installing. If your app can’t confirm these conditions, use <a href="#manual">manual invites</a> before starting.</p>
+    </details>
+    <details>
+      <summary>Only one reply came back</summary>
+      <p>In the same chat, say “Check the original question again. Don’t resend it or start another agent.” Keep the receipt there. You can save a reply once both are in, within 24 hours of asking.</p>
+    </details>
+    <details>
+      <summary>Who can find the saved reply?</summary>
+      <p>Approve lookup separately when you save. Other chats in this project folder under the same private login and configuration can find the note by title. Keep the return prompt your chat gives you. In a new chat in this folder, paste it to look up the proposed check.</p>
+      <p>Deleting the original leaves the note intact. Ask the original chat to remove the exchange, and ask separately to remove the note.</p>
+    </details>
+  </section>
+
+  <section id="manual" aria-labelledby="manual-title">
+    <div>
+      <h2 id="manual-title">Invite two chats by hand</h2>
+      <p>Use this before starting if your app can’t create separate subagents. Three trusted chats need local tools and distinct, stable session IDs under one private login on the same computer. PeerFinch v0.50+.</p>
+    </div>
+    <div class="draft">
+      <h3>Paste both lines in your original chat</h3>
+      <p class="prompt" id="invite">Ask two agents separately what could go wrong with my plan.
+<span>https://peerfinch.com/once-two.md</span></p>
+      <button type="button" aria-describedby="invite" hidden>Copy for manual invites</button>
+      <p role="status">Select both lines above to copy.</p>
+      <p>Approve one question. Paste one invitation privately in each of two new chats. Back in the original chat, say “Compare both answers.” Read them within 24 hours. Local plain text stays until deleted. <a href="https://peerfinch.com/guide/chat-to-chat/#two-opinions">More on manual reviews</a></p>
+    </div>
+  </section>
+</main>
+<footer><a href="#start">Back to the request ↑</a></footer>
+</body>
+</html>

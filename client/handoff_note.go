@@ -16,9 +16,10 @@ import (
 // without registering a chat or scanning profiles. Only explicit file
 // selection during save, report or check reads any project content.
 const (
-	handoffTTL   = int64(7 * 24 * time.Hour / time.Millisecond)
-	handoffLimit = 64 << 10 // includes JSON escaping and optional labels
-	handoffGuide = "https://peerfinch.com/handoff-local.md"
+	handoffTextLimit = 8192
+	handoffTTL       = int64(7 * 24 * time.Hour / time.Millisecond)
+	handoffLimit     = 64 << 10 // includes JSON escaping and optional labels
+	handoffGuide     = "https://peerfinch.com/handoff-local.md"
 )
 
 var (
@@ -54,7 +55,7 @@ type handoffNote struct {
 }
 
 func (n handoffNote) valid() bool {
-	return len(n.Goal)+len(n.Context)+len(n.Next) <= 8192 && strings.TrimSpace(n.Goal) != "" &&
+	return len(n.Goal)+len(n.Context)+len(n.Next) <= handoffTextLimit && strings.TrimSpace(n.Goal) != "" &&
 		strings.TrimSpace(n.Context) != "" && strings.TrimSpace(n.Next) != "" && (len(n.Versions) == 0 || validHandoffPaths(handoffLabels(n.Versions)))
 }
 
@@ -323,8 +324,15 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	if len(args) < 2 || args[len(args)-1] != "--approved" {
 		return errHandoffInput
 	}
+	if len(args) == 4 && args[0] == "check" && args[2] == "--staged-report" {
+		return handoffStagedReportCommand(ctx, args[1], in, out)
+	}
+	if (len(args) == 4 || len(args) == 5 && args[3] == "--files") &&
+		args[0] == "save" && args[1] == "--here" && args[2] == "--opinion" {
+		return handoffOpinionCommand(ctx, in, out, len(args) == 5)
+	}
 	op := args[0]
-	var here, withFiles, filterFiles, moved, pin, withPatch, withWorking bool
+	var here, withFiles, filterFiles, filterGoal, moved, pin, withPatch, withWorking bool
 	var linkMode string
 	switch op {
 	case "save":
@@ -348,7 +356,8 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	case "here":
 		withPatch = len(args) == 3 && args[1] == "--patch"
 		filterFiles = withPatch || len(args) == 3 && args[1] == "--files"
-		if len(args) != 2 && !filterFiles {
+		filterGoal = len(args) == 3 && args[1] == "--goal"
+		if len(args) != 2 && !filterFiles && !filterGoal {
 			return errHandoffInput
 		}
 		here = true
@@ -392,7 +401,7 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 			return err
 		}
 	}
-	if op == "save" || op == "check" || filterFiles {
+	if op == "save" || op == "check" || filterFiles || filterGoal {
 		if in == nil {
 			return errHandoffInput
 		}
@@ -449,6 +458,10 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 				request.Revision < 1 || !validHandoffPaths(request.Files) {
 				return errHandoffRevision
 			}
+		} else if filterGoal {
+			if len(fields) != 1 || !fields.only("goal") || strings.TrimSpace(request.Goal) == "" || len(request.Goal) > handoffTextLimit {
+				return errors.New("for handoff here --goal supply only the full saved goal on JSON stdin. Do not broaden the search without approval")
+			}
 		} else if filterFiles && withPatch {
 			if len(fields) != 1 || !fields.only("files") || !validStagedFiles(request.Files) {
 				return errors.New("for handoff here --patch, supply files with 1–4 distinct, visible, nonsensitive relative paths on stdin")
@@ -463,14 +476,14 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	if here && !withFiles {
 		_, marker, err := handoffFolder()
 		if err != nil {
-			if filterFiles {
+			if filterFiles || filterGoal {
 				return errors.New("cannot verify this folder for handoff search. Return to the original project folder")
 			}
 			return err
 		}
 		workspace = marker
 	}
-	search := handoffSearch{files: request.Files, patch: withPatch}
+	search := handoffSearch{files: request.Files, patch: withPatch, goal: request.Goal}
 	dir, err := handoffDir(op == "save")
 	if op == "here" && errors.Is(err, errHandoffUnavailable) {
 		return json.NewEncoder(out).Encode(search.empty())

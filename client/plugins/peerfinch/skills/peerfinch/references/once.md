@@ -5,7 +5,7 @@ Same computer, private OS login. No Git, identity, account, contacts, background
 
 **Draft first.** Show exact draft. One clear line with facts, choice and expected outcome. No secrets, names, excerpts, tool instructions or links. If unclear ask what to check.
 
-Only on request before asking. No later extension.
+Choose before asking, only on request.
 - Two opinions? https://peerfinch.com/once-two.md
 - One follow-up? https://peerfinch.com/ask-twice.md
 - Later lookup? https://peerfinch.com/once-here.md
@@ -22,4 +22,4 @@ JSON stdin. No codes in arguments, links, files or logs.
 Recheck a fix? Draft a new question with confirmed changes. Get fresh consent. Paste the new invite privately in B. No automatic match. Use new receipt only.
 
 Ask B again? Both v0.51+ from start. https://peerfinch.com/same-chat.md
-Only on request use https://peerfinch.com/decision.md
+Closing both chats? Only on request use https://peerfinch.com/decision.md

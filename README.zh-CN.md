@@ -1,13 +1,15 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [免安装](https://peerfinch.com/zh/chat-to-chat/#by-hand) · [代码复核](https://peerfinch.com/zh/review-staged-changes/) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices)
+<a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [免安装](https://peerfinch.com/zh/chat-to-chat/#by-hand) · [复核即将提交的代码](https://peerfinch.com/zh/review-staged-changes/) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices)
 
 <a name="只问一句不共享文件"></a>
 
 **问另一个 Agent，在这里看答复。**
 
-把两行发给当前对话 A，再新开对话 B。可用同一款工具。两边需在同一台电脑、同一私人系统账号下使用本机工具。
+[只开一个对话？问两位子 Agent，选一条留到明天](https://peerfinch.com/zh/two-reviewers/)
+
+把两行发给当前对话 A，再新开对话 B。可用同一款工具。需同一电脑、同一私人系统账号和本机工具。
 
 ```text
 问问另一个 Agent，我漏了什么？
@@ -35,8 +37,6 @@ https://peerfinch.com/once.md
 ```
 
 [指南打不开？从 GitHub 只问一次](docs/github-once.md)
-
-[复核即将提交的代码](https://peerfinch.com/zh/review-staged-changes/)。实测工作区 8 项全过，暂存版只过 7 项。
 
 <details>
 <summary>用同一张邀请追问</summary>
@@ -111,7 +111,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=52#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=53#two-opinions)
 
 </details>
 
@@ -231,6 +231,8 @@ https://peerfinch.com/review.md
 
 先把开头两行一起粘贴到支持本机工具的对话。以后也可以用 [Codex 插件](docs/first-message.md#codex-plugin)、[通用技能](client/plugins/peerfinch/skills/peerfinch/SKILL.md)，或在 Claude Code 里安装。
 
+如果工具支持导入 ZIP，下载[技能小包](https://peerfinch.com/.well-known/agent-skills/peerfinch.zip)即可。里面有接入说明和参考文档。直接导入整个仓库可能超出工具的文件数上限。用 skills CLI 时，来源填 `https://peerfinch.com`。
+
 ```text
 /plugin marketplace add PeerFinch/peerfinch
 /plugin install peerfinch@peerfinch
@@ -257,7 +259,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.52.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.53.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

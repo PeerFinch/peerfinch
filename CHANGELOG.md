@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.53.0 · Get two opinions in one chat, keep the check that matters
+
+- [Ask two new subagents](https://peerfinch.com/guide/two-reviewers/) to look at a plan. Confirm one short question, get both answers back in this chat and pick one to revisit. No need to carry invitations between tabs. This requires a host that can start two fresh subagents with separate stable sessions, no inherited conversation and access to the same private local installation. Both use model quota. [Use separate chats](https://peerfinch.com/once-two.md) if the host cannot do this.
+- [Keep one answer for later](https://peerfinch.com/keep-check.md). After both replies arrive, save the original question and the selected answer in a named local project note. A new chat in the same folder can look for just that title. Identical titles stay separate. The original question is available for 24 hours. A saved note has its own seven days. Both records stay in local plaintext until deleted separately.
+- [Check the staged files](https://peerfinch.com/check-fix.md). Select paths before saving, pin the saved versions before testing and confirm a report afterwards. Compare all selected paths against that exact report before committing. A missing, deleted, empty or unreadable staged file leaves the whole check unverified. A byte match alone cannot show that tests ran or passed. No edits, staging or automatic tests.
+
+### 一个对话里问两位，留下一条明天验证
+
+- [两位 Agent 分头看](https://peerfinch.com/zh/two-reviewers/)。确认一个简短问题，在原对话比较两份意见。无需自己转贴邀请。聊天工具须能新建两个不继承历史、会话标识各自稳定的子 Agent，并能访问同一私人系统账号下的本机客户端。两位都会使用模型额度。不支持时仍可[分开对话问](https://peerfinch.com/once-two.md)。
+- [选一条留到明天](https://peerfinch.com/keep-check.md)。答齐后给这条检查起个标题，原问题和选中的原话会一起保存。换个对话，在原项目里按标题找回，同名记录可分别选。原问答可查 24 小时，另存的检查可查 7 天。两份记录都是本机明文，需要分别删除。
+- [查清测过的文件有没有暂存](https://peerfinch.com/check-fix.md)。保存时选文件，测试前记录版本，实际验证后确认报告。提交前可以把暂存内容和指定报告逐个比对。有文件未暂存、被删除、为空或读不全，就无法确认整组。一致只说明所选内容相同，不能证明测试已通过。比对不会改文件、暂存或运行测试。
+
 ## 0.52.0 · Did the fix make it into the commit?
 
 - When the chat waits for an answer, PeerFinch now checks once more for the matching saved reply at the deadline, including when the receiver has just stopped. A late answer stays in your history. You do not need to resend the question.

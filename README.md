@@ -7,6 +7,8 @@
 
 **Ask a second agent what you missed. Read the reply in your chat.**
 
+[One chat? Ask two subagents and save one reply](https://peerfinch.com/guide/two-reviewers/)
+
 Paste both lines in your current chat (A). Open a new chat (B) in the same app or another one. Both need local tools on one computer under one private login.
 
 ```text
@@ -126,7 +128,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=52#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=53#two-opinions)
 
 </details>
 
@@ -253,6 +255,8 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 
 Use the two lines above in a tool-enabled chat. For future chats, choose a [Codex plugin](docs/first-message.md#codex-plugin), the [portable skill](client/plugins/peerfinch/skills/peerfinch/SKILL.md), or install in Claude Code.
 
+If your tool imports ZIP files, use the [skill ZIP](https://peerfinch.com/.well-known/agent-skills/peerfinch.zip). It contains the instructions and reference guides. The full repository exceeds some importers’ file limits. For the skills CLI, use the site root `https://peerfinch.com` as the source.
+
 ```text
 /plugin marketplace add PeerFinch/peerfinch
 /plugin install peerfinch@peerfinch
@@ -279,7 +283,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.52.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.53.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

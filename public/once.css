@@ -138,7 +138,9 @@
     & .opener .once-only:is(.lead,.lede){margin-top:10px}
   }
   @media(max-width:680px) and (max-height:620px){
-    & .opener{padding-top:24px}
+    & .top{height:56px}
+    & .opener{padding-top:9px}
+    & .launch{margin-top:10px}
     &::before{display:none}
   }
   /* Keep the copy result, restrictions and phone handoff together in landscape. */
@@ -392,6 +394,27 @@ body[data-static] .launch #copy-once{display:none}
   text-wrap:balance;
 }
 .launch .once-step strong{display:block}
+.launch .helper-option {
+  display:inline-flex;
+  align-items:center;
+  align-self:center;
+  gap:6px;
+  min-height:40px;
+  color:var(--green);
+  font-weight:650;
+  line-height:1.35;
+  font-size:14px;
+}
+.launch .helper-option span:first-child {
+  text-decoration:underline;
+  text-decoration-color:#80b9a9;
+  text-underline-offset:4px;
+}
+.launch .helper-option:hover span:first-child {text-decoration-color:currentColor}
+.launch .helper-option:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.launch .helper-option + .limits.quick-help{margin-top:2px}
+@media(min-width:971px){.launch .helper-option{align-self:flex-start}}
+@media(max-width:680px){.launch .helper-option{min-height:44px}}
 .launch #once-status:not(:empty){white-space:pre-line}
 .launch #once-status::first-line{font-weight:650;color:var(--green)}
 .launch #once-status:not(:empty)+.once-step{display:none}

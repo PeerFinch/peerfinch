@@ -1,8 +1,8 @@
-# Finish PeerFinch v0.52.0 setup
+# Finish PeerFinch v0.53.0 setup
 
 Match connect.md or start.md steps 1-2. Require approval and verified ZIP SHA-256.
 
-Extract only peerfinch (.exe on Windows) in a new private subdir of `~/.local/share/peerfinch/v0.52.0/` or `%LOCALAPPDATA%\PeerFinch\v0.52.0\` outside projects. Set executable bit. Atomic install per installed.md. No overwrite. Recheck final path. Reuse only if byte-identical to verified ZIP entry. No elevation, credentials or security changes. Run full-path `peerfinch version`.
+Extract only peerfinch (.exe on Windows) in a new private subdir of `~/.local/share/peerfinch/v0.53.0/` or `%LOCALAPPDATA%\PeerFinch\v0.53.0\` outside projects. Set executable bit. Atomic install per installed.md. No overwrite. Recheck final path. Reuse only if byte-identical to verified ZIP entry. No elevation, credentials or security changes. Run full-path `peerfinch version`.
 
 3. Same home. `peerfinch current`. Bound? Report only (step 1). Stop on doubt, conflict, invalid/multiple.
 Only if new with background approval use `peerfinch join --online --brief --here` once. Omit --here unless can_bind_here: true. Pre-0.35 omit --brief. Parse full JSON. Keep top-level name as SELF, alias_prompt, account_prompt. Retry `peerfinch as SELF start`. Never rejoin. Name approved? `peerfinch as SELF alias self NAME`.

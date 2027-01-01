@@ -15,7 +15,7 @@ import (
 const onceConfigHint = " Check that all chats use the same computer, private login and configuration directory. Reinstalling cannot join different directories. Do not copy data, change permissions or resend"
 
 var (
-	errOnceInput        = errors.New("use once ask --lang en|zh [--two | [--follow-up] [--keep-here]], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300], here [--follow-up] [--with-question], cleanup [--before MS] or forget [--here] with --approved last. Use JSON stdin except for cleanup")
+	errOnceInput        = errors.New("use once ask --lang en|zh [--helpers | --two | [--follow-up] [--keep-here]], read or reply [--helper B|C], follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300], here [--follow-up] [--with-question], cleanup [--before MS] or forget [--here] with --approved last. Use JSON stdin except for cleanup")
 	errOnceText         = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
 	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period." + onceConfigHint)
 	errOnceStore        = errors.New("cannot use the private local question folder." + onceConfigHint)
@@ -50,6 +50,8 @@ type onceRequest struct {
 	op, lang, actor, dir         string
 	session                      string // Exact host digest for optional matching. Never use it to grant access.
 	text, result, review, answer string
+	helpers                      bool   // Two new subagents requested in A. Distinct from pasted invitations.
+	helperSlot                   string // Explicit assignment, checked before a helper can claim or answer.
 	two                          bool   // One question and two strictly separate reviewer slots.
 	slotCode                     string // Until reply only, never persisted.
 	followUp                     bool   // --follow-up on ask/result, or the two-question review prefix
@@ -105,7 +107,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 			q.keepHere = true
 			args = args[:len(args)-1]
 		}
-		if len(args) == 3 && args[2] == "--two" {
+		if len(args) == 3 && args[2] == "--helpers" && !q.keepHere {
+			q.two, q.helpers = true, true
+			args = args[:2]
+		} else if len(args) == 3 && args[2] == "--two" {
 			q.two = true
 			args = args[:2]
 		} else if len(args) == 3 && args[2] == "--follow-up" {
@@ -159,6 +164,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 		}
 		fallthrough
 	case "read", "reply", "follow", "forget":
+		if (q.op == "read" || q.op == "reply") && len(args) == 2 && args[0] == "--helper" && (args[1] == "B" || args[1] == "C") {
+			q.two, q.helpers, q.helperSlot = true, true, args[1]
+			return q, 0, nil
+		}
 		if q.op == "forget" && (len(args) == 1 || len(args) == 2 && args[1] == "--two") && args[0] == "--here" {
 			q.two = len(args) == 2
 			q.op = "forget-here"
@@ -198,7 +207,7 @@ func (q *onceRequest) parse(in io.Reader) error {
 		if q.op == "read" && strings.HasPrefix(q.review, "PFOV-") {
 			return q.parseTwoSlot(q.review)
 		}
-		if !q.followUp && (q.op == "next" || !validPatchCode(q.review, "PFOQ-")) {
+		if q.helpers || !q.followUp && (q.op == "next" || !validPatchCode(q.review, "PFOQ-")) {
 			return errOnceReviewCode
 		}
 	case "reply":
@@ -210,6 +219,8 @@ func (q *onceRequest) parse(in io.Reader) error {
 			if err := q.parseTwoSlot(q.answer); err != nil {
 				return err
 			}
+		} else if q.helpers {
+			return errOnceInput
 		} else if !validPatchCode(q.answer, "PFOA-") {
 			locator, proof, ok := strings.Cut(strings.TrimPrefix(q.answer, "PFOB-"), "-")
 			if !strings.HasPrefix(q.answer, "PFOB-") || !ok || !validID.MatchString(locator) || !validID.MatchString(proof) {

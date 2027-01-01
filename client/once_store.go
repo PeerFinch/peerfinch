@@ -22,6 +22,9 @@ type onceRecord struct {
 	Answer   string `json:"answer,omitempty"`
 	// In two-reviewer mode Reviewer and Answer belong to B. Optional
 	// fields keep ordinary and follow-up records byte-for-byte compatible.
+	// Omitted for all existing invitations. A helper must use the
+	// role assigned in its native task, even if handed a valid other code.
+	Helpers   bool   `json:"helpers,omitempty"`
 	ClaimB    string `json:"claim_b,omitempty"`
 	ClaimC    string `json:"claim_c,omitempty"`
 	ReviewerC string `json:"reviewer_c,omitempty"`

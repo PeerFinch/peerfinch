@@ -110,13 +110,16 @@ func removeHandoffIndex(dir, marker, code string) (*handoffIndex, error) {
 // Working-file labels live on the note. Staged labels live only in the
 // matching snapshot. Never combine those scopes during a lookup.
 type handoffSearch struct {
+	goal  string
 	files []string
 	patch bool
 }
 
 func (q handoffSearch) empty() handoffResult {
 	result := handoffResult{State: "empty"}
-	if q.patch {
+	if q.goal != "" {
+		result.Notice = "Only notes in this folder with the exact saved goal match. No context, next steps or report text returned. Ask before broadening the search."
+	} else if q.patch {
 		result.Notice = "Only saved staged reviews with every requested path match. Use / and exact spelling. Other paths may be in the selection. No files, versions or Git data were checked. Ask before broadening the search."
 	} else if len(q.files) > 0 {
 		result.Notice = "Only notes saved here with every requested working-file path match. Use / and exact spelling, including case and Unicode. Notes may include other files. No files, versions or Git data were checked. Do not broaden the search without approval."
@@ -158,7 +161,9 @@ func (q handoffSearch) list(dir, marker string, now int64) (handoffResult, error
 		if err != nil || !record.Here || record.Workspace != marker {
 			return handoffResult{}, errHandoffUnavailable
 		}
-		if now >= record.Expires {
+		// Compare the full saved value before shortening its display or
+		// looking for any linked reply, review or staged snapshot.
+		if now >= record.Expires || q.goal != "" && record.Note.Goal != q.goal {
 			continue
 		}
 		if q.patch {

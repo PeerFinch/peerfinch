@@ -1,0 +1,240 @@
+//go:build !devicecheck
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+func saveStagedReportFixture(t *testing.T, files ...string) string {
+	t.Helper()
+	note, err := runHandoff(t, noteFilesInput(true, files...), "save", "--here", "--files", "--approved")
+	must(t, err)
+	pin := pinHandoff(t, note.Code, files...)
+	_, err = runHandoff(t, pin.testInput(files...), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	return note.Code
+}
+
+func stagedReportInput(revision int, files ...string) string {
+	raw, _ := json.Marshal(handoffFileCheck{Files: files, Revision: revision})
+	return string(raw)
+}
+
+func expectStagedReport(t *testing.T, code, input, state string, revision int, want ...handoffComparison) {
+	t.Helper()
+	var out bytes.Buffer
+	must(t, handoffCommand(t.Context(), []string{"check", code, "--staged-report", "--approved"}, strings.NewReader(input), &out))
+	var got handoffResult
+	fields := strictInputFields(out.Bytes(), handoffLimit, &got)
+	versions, err := json.Marshal(want)
+	must(t, err)
+	if len(fields) != 4 || !fields.only("state", "revision", "versions", "source_notice") ||
+		got.Revision != revision || got.State != state || !bytes.Equal(fields["versions"], versions) ||
+		!strings.Contains(got.Notice, "tests") || strings.Contains(out.String(), code) ||
+		strings.Contains(out.String(), "NO_EXPORT") || stagedObjectText.MatchString(out.String()) {
+		t.Fatalf("unexpected staged comparison or extra data, wanted %s at revision %d", state, revision)
+	}
+}
+
+func TestHandoffStagedReportSelectedBytes(t *testing.T) {
+	newStagedRepo(t)
+	const source, test = "src/购物车 [2].go", "checks/cart_test.go"
+	stagedWrite(t, source, "NO_EXPORT old\n")
+	stagedWrite(t, test, "NO_EXPORT tests\n")
+	stagedWrite(t, "unrelated", "NO_EXPORT extra\n")
+	stagedGit(t, "add", "-A")
+	// The original note and index both have the old source. Only the
+	// selected report records the fix. A later text update has no bytes.
+	note, err := runHandoff(t, noteFilesInput(true, source, test), "save", "--here", "--files", "--approved")
+	must(t, err)
+	stagedWrite(t, source, "NO_EXPORT fixed\n")
+	pin := pinHandoff(t, note.Code, source, test)
+	_, err = runHandoff(t, pin.testInput(source, test), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	_, err = runHandoff(t, reportInput(1), "report", note.Code, "--approved")
+	must(t, err)
+
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	compare := func(revision int, state, file string) {
+		t.Helper()
+		expectStagedReport(t, note.Code, stagedReportInput(revision, test, source), state, revision,
+			handoffComparison{source, file}, handoffComparison{test, "same_bytes"})
+	}
+	compare(1, "different_staged_bytes", "different_bytes")
+	stagedGit(t, "add", "--", "src")
+	compare(1, "same_staged_bytes", "same_bytes")
+	stagedWrite(t, source, "NO_EXPORT unrelated later edit\n")
+	pin = pinHandoff(t, note.Code, source, test)
+	_, err = runHandoff(t, pin.testInput(test, source), "report", note.Code, "--files", "--approved")
+	must(t, err)
+	// Even a directory replacing the file in the working tree is irrelevant.
+	must(t, os.Remove(source))
+	must(t, os.Mkdir(source, 0700))
+	before := reportStore(t)
+	compare(1, "same_staged_bytes", "same_bytes")
+	compare(3, "different_staged_bytes", "different_bytes")
+	if !reflect.DeepEqual(before, reportStore(t)) {
+		t.Fatal("read changed report storage")
+	}
+}
+
+func TestHandoffStagedReportIncomplete(t *testing.T) {
+	newStagedRepo(t)
+	stagedWrite(t, "a", "NO_EXPORT saved\n")
+	stagedWrite(t, "b", "NO_EXPORT another\n")
+	code := saveStagedReportFixture(t, "a", "b")
+	check := func() {
+		t.Helper()
+		expectStagedReport(t, code, stagedReportInput(1, "a", "b"), "unverified", 1,
+			handoffComparison{"a", "unverified"}, handoffComparison{"b", "unverified"})
+	}
+	stagedGit(t, "add", "--", "a")
+	check() // No staged change for b. No partial match for a.
+	for _, content := range []string{"", "NO_EXPORT\x00binary", strings.Repeat("z", stagedLimit+1), strings.Repeat("y", handoffFileLimit+1)} {
+		stagedWrite(t, "b", content)
+		stagedGit(t, "add", "--", "b")
+		check()
+	}
+	stagedWrite(t, "b", "NO_EXPORT another\n")
+	stagedGit(t, "add", "--", "b")
+	must(t, os.Remove(stagedObjectPath(t, ":b")))
+	check()
+	t.Setenv("PATH", t.TempDir())
+	check()
+}
+
+func TestHandoffStagedReportDeletion(t *testing.T) {
+	v := handoffVersion{Label: "a", SHA256: hash([]byte("NO_EXPORT"))}
+	report := handoffReport{Revision: 1, Versions: []handoffVersion{v}}
+	for _, change := range []stagedChange{
+		{Path: "a", Status: "D"}, {Path: "a", Status: "D", afterSHA256: v.SHA256},
+		{Path: "a", Status: "M"}, {Path: "b", Status: "M", afterSHA256: v.SHA256},
+	} {
+		got := stagedReportComparison(report, []stagedChange{change})
+		if got.State != "unverified" || len(got.Versions) != 1 || got.Versions[0].State != "unverified" {
+			t.Fatal("missing staged bytes produced a comparison")
+		}
+	}
+}
+
+func TestHandoffStagedReportConsent(t *testing.T) {
+	newStagedRepo(t)
+	stagedWrite(t, "a", "NO_EXPORT\n")
+	stagedGit(t, "add", "--", "a")
+	code := saveStagedReportFixture(t, "a")
+	input := stagedReportInput(1, "a")
+	for _, cmd := range []string{
+		"check " + code + " --staged-report", "check invalid --staged-report --approved",
+		"check " + code + " --staged-report --pin --approved", "check " + code + " --patch --staged-report --approved",
+		"check " + code + " --staged-report --staged-report --approved", "open " + code + " --staged-report --approved",
+	} {
+		var out bytes.Buffer
+		if handoffCommand(t.Context(), strings.Fields(cmd), stagedTrapReader{}, &out) == nil || out.Len() != 0 {
+			t.Fatal("accepted invalid approval or flags")
+		}
+	}
+	reject := func(id, body string) {
+		t.Helper()
+		_, err := runHandoff(t, body, "check", id, "--staged-report", "--approved")
+		if err == nil || strings.Contains(err.Error(), id) {
+			t.Fatal("accepted unavailable selection or exposed code")
+		}
+	}
+	for _, body := range []string{
+		"", "{}", input + "{}", input + "\xff", strings.Repeat(" ", handoffLimit) + input,
+		noteFilesInput(false, "a"), stagedReportInput(1, "A"), stagedReportInput(1, "a", "b"),
+		stagedReportInput(1, "a", "a"), stagedReportInput(1, "a", "b", "c", "d", "e"),
+		stagedReportInput(1, "../a"), stagedReportInput(1, "secrets.txt"), stagedReportInput(1, ".git/index"),
+		`{"files":["a"],"revision":1,"revision":1}`, `{"files":["a"],"revision":1,"\u0066iles":["a"]}`,
+		`{"files":["a"],"Revision":1}`, `{"files":["a"],"revision":1,"working":false}`,
+		`{"files":null,"revision":1}`, `{"files":[],"revision":1}`, `{"files":[null],"revision":1}`,
+	} {
+		reject(code, body)
+	}
+	for _, rev := range []string{"0", "-1", "2", "null", "true", "1.0", "1e0", `"1"`, "18446744073709551616"} {
+		reject(code, `{"files":["a"],"revision":`+rev+"}")
+	}
+	for _, name := range []string{code + ".go", "PFR-" + strings.Repeat("1", 32), strings.Repeat("a", 64)} {
+		_, err := runHandoff(t, stagedReportInput(1, name), "check", code, "--staged-report", "--approved")
+		if !errors.Is(err, errPatchCompareName) {
+			t.Fatal("code or digest in filename not rejected before lookup")
+		}
+	}
+	unlisted := saveNoteFiles(t, "a")
+	reject(unlisted, input)
+	plain := saveHereNote(t, "NO_EXPORT", false)
+	_, err := runHandoff(t, reportFixture, "report", plain.Code, "--approved")
+	must(t, err)
+	reject(plain.Code, input)
+	_, err = runHandoff(t, reportInput(1), "report", code, "--approved")
+	must(t, err)
+	reject(code, stagedReportInput(2, "a")) // Never substitute revision 1.
+	t.Run("other folder", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		reject(code, input)
+	})
+	dir, err := handoffDir(false)
+	must(t, err)
+	attachment := handoffReplyPath(dir, code)
+	must(t, os.WriteFile(attachment, []byte("NO_EXPORT"), 0600))
+	reject(code, input)
+	must(t, os.Remove(attachment))
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	var out bytes.Buffer
+	if handoffCommand(ctx, []string{"check", code, "--staged-report", "--approved"}, stagedTrapReader{}, &out) == nil || out.Len() != 0 {
+		t.Fatal("canceled comparison returned data")
+	}
+	lock := filepath.Join(dir, ".members.lock")
+	must(t, os.Remove(lock))
+	reject(code, input)
+	if _, err := os.Lstat(lock); !os.IsNotExist(err) {
+		t.Fatal("comparison recreated a missing lock")
+	}
+}
+
+func TestHandoffStagedReportExpiryAndForget(t *testing.T) {
+	useHome(t)
+	t.Chdir(t.TempDir())
+	stagedWrite(t, "a", "NO_EXPORT\n")
+	synctest.Test(t, func(t *testing.T) {
+		code := saveStagedReportFixture(t, "a")
+		time.Sleep(7 * 24 * time.Hour)
+		check := func(want error) {
+			t.Helper()
+			_, err := runHandoff(t, stagedReportInput(1, "a"), "check", code, "--staged-report", "--approved")
+			if !errors.Is(err, want) {
+				t.Fatal("unavailable note returned a comparison", err)
+			}
+		}
+		check(errHandoffExpired)
+		_, err := runHandoff(t, "", "forget", code, "--approved")
+		must(t, err)
+		check(errHandoffUnavailable)
+	})
+}
+
+func TestHandoffStagedReportEmptiedFile(t *testing.T) {
+	newStagedRepo(t)
+	stagedWrite(t, "second", "NO_EXPORT old\n")
+	stagedCommit(t)
+	stagedWrite(t, "first", "NO_EXPORT normal\n")
+	stagedWrite(t, "second", "")
+	code := saveStagedReportFixture(t, "first", "second")
+	stagedGit(t, "add", "--", "first", "second")
+	// Removing every byte is an M, not a D. Empty text is outside this
+	// comparison's scope even if the report also recorded an empty file.
+	expectStagedReport(t, code, stagedReportInput(1, "first", "second"), "unverified", 1,
+		handoffComparison{"first", "unverified"}, handoffComparison{"second", "unverified"})
+}
