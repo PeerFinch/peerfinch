@@ -19,15 +19,16 @@
 <link rel="help" type="text/markdown" title="Get a second opinion" href="https://peerfinch.com/once.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.48.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.49.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
 <title>PeerFinch · Let your AI agents work together.</title>
 <link rel="icon" href="/finch.svg">
-<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/base.css?v=49">
 <link rel="stylesheet" href="/site.css">
-<link rel="modulepreload" href="/site.mjs">
+<link rel="stylesheet" href="/once.css?v=49">
+<link rel="modulepreload" href="/site.mjs?v=49">
 </head>
 <body data-static>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -58,9 +59,9 @@
 <main>
   <span id="once" class="anchor"></span>
   <span id="review" class="anchor"></span>
-  <section class="wrap hero" id="connect" aria-labelledby="heading">
+  <section class="wrap hero opener" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.48.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.49.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -68,42 +69,71 @@
       <p class="lede general"><span data-translate>Ask another agent what you missed. Get its reply in your own chat.</span></p>
       <p class="patch-case general"><span data-translate>About to commit?</span> <a href="/guide/review-staged-changes/" id="patch-guide"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a></p>
       <p class="lede review-only"><span data-translate>One text-only review. No background service needed.</span> <span data-translate>Share only the summary you approve.</span></p>
-      <div class="phone-start once-only">
-        <a id="phone-handoff" href="/guide/resume-project/#plain" data-translate>Switch chats · No install</a>
-        <a id="desktop-link" href="https://peerfinch.com/" data-translate>Hold for desktop link</a>
-      </div>
-      <p class="lede once-only" data-translate>Get a second opinion in your chat.</p>
+      <p class="once-only lede" data-translate>Get a second opinion in your chat.</p>
       <div class="once-only once-start">
-        <p class="quick-label"><span data-translate>Question only · No files or sign-up</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#once">ZH · Chinese</a></p>
-        <label class="empty-chat" hidden><input id="new-chat" type="checkbox" autocomplete="off" aria-controls="once-request"> <span data-translate>Empty chat? Try our release question</span></label>
-        <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span><span data-translate>Find replies by question (ask me first)</span> <small data-translate>Original chat only · 24h · Both need v0.47+</small></span></label>
-        <div class="say">
-          <p id="once-request"><span class="prompt-line" data-translate>Ask another agent what I missed.</span>
+        <div class="launch">
+          <div class="letter">
+            <div class="say">
+              <p id="once-request" aria-live="polite" aria-atomic="true"><span class="prompt-line" data-translate>Ask another agent what I missed.</span>
 <a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
-          <button type="button" id="copy-once" class="btn" data-copy="once-request" aria-describedby="once-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
-        </div>
-        <p id="once-status" role="status"></p>
-        <p class="once-step"><strong data-translate>Paste both lines in your chat.</strong> <span data-translate>Check the question. Paste the invitation into a new chat. Look for the reply in the first one.</span></p>
-        <p class="quick-help" data-translate>Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.</p>
-        <details id="twice-option">
-          <summary data-translate>Want a follow-up or a way to find the reply later?</summary>
-          <p data-translate>Before your first question, paste these two lines in your current chat (A).</p>
-          <div class="say">
-            <p id="twice-request"><span class="prompt-line" data-translate>Get a second opinion. Leave room for one follow-up.</span>
-<a href="https://peerfinch.com/ask-twice.md">https://peerfinch.com/ask-twice.md</a></p>
-            <button type="button" id="copy-twice" class="btn light" data-copy="twice-request" aria-describedby="twice-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+              <button type="button" id="copy-once" class="btn" data-copy="once-request" aria-describedby="once-request once-limits"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate="Copy both lines">Copy</span></button>
+              <div class="quick-label manual-choice"><span>Select both lines to copy.</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#once">ZH · Chinese</a></div>
+            </div>
           </div>
-          <p id="twice-status" role="status"></p>
-          <p data-translate>Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.</p>
-          <p data-translate>After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”</p>
-          <p id="lookup-example" data-translate>To find either answer later, add “Let me find this by question in this chat” before you ask. Within 24 hours, try “Find the answer about booking.”</p>
-          <p data-translate>Both chats need v0.47 or later for lookup. Without this choice, A needs its private receipt to read or delete the exchange. A still needs that receipt to ask a follow-up.</p>
-          <p class="quick-help" data-translate>PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.</p>
-        </details>
-        <div class="once-links">
-          <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" data-translate>Guide blocked? Use GitHub</a>
-          <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
-          <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Compare two options</span> ↗</a>
+          <p role="status" id="once-status"></p>
+          <p class="once-step"><strong data-translate="Paste both lines in your current chat.">Paste both lines in your chat.</strong> <span data-translate="Approve the draft question. Paste the invite in a new chat you trust.">Check the question. Paste the invitation into a new chat. Look for the reply in the first one.</span></p>
+          <p id="once-limits" class="limits quick-help" data-translate>Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.</p>
+          <details id="question-options">
+            <summary class="quick-label"><span data-translate>Question only · No files or sign-up</span><span class="adjust" data-translate="Sample &amp; more">What we asked</span></summary>
+            <label class="empty-chat" hidden><input id="new-chat" type="checkbox" disabled autocomplete="off" aria-controls="once-request twice-request"> <span data-translate>Empty chat? Try our release question</span></label>
+            <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span><span data-translate>Find replies by question (ask me first)</span> <small data-translate>Original chat only · 24h · Both need v0.47+</small></span></label>
+            <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" class="sample-link" data-translate>See the release question on GitHub</a>
+          </details>
+          <a class="ask-by-hand ask-desktop" href="/guide/chat-to-chat/?v=49#by-hand" data-translate>No local tools? Ask by hand.</a>
+          <div class="phone-start">
+            <a class="ask-by-hand" href="/guide/chat-to-chat/?v=49#by-hand" data-translate>Ask by hand · No install</a>
+            <a id="desktop-link" href="https://peerfinch.com/" data-translate>Hold for desktop link</a>
+          </div>
+        </div>
+        <div class="next-steps">
+          <h2 data-translate="What happens next?">How it works</h2>
+          <details>
+            <summary data-translate>Can I use two chats in the same app?</summary>
+            <p data-translate>Yes. Keep your current chat open. It drafts a question based on your work. After you approve it, paste just the invitation in a new chat you trust. If the first chat stops waiting, ask it to check for the reply.</p>
+          </details>
+          <details class="once-privacy">
+            <summary data-translate>What does the other agent see?</summary>
+            <p data-translate>Only the question you approve goes to the other chat. No files, chat history or background service required. Both models see the exchange. Leave out secrets. Access lasts 24 hours. The plain text stays on this computer until you delete it. Your chat apps may keep their own history.</p>
+          </details>
+          <details>
+            <summary data-translate="What if I don’t see a reply?">No reply yet?</summary>
+            <p data-translate>Check the new chat for a tool request. In your first chat, say “Check for the reply. Don’t resend.”</p>
+          </details>
+          <details id="twice-option">
+            <summary data-translate="Can I follow up or find the reply later?">Want a follow-up or a way to find the reply later?</summary>
+            <p data-translate>Before your first question, paste these two lines in your current chat (A).</p>
+            <div class="say">
+              <p id="twice-request"><span class="prompt-line" data-translate>Get a second opinion. Leave room for one follow-up.</span>
+<a href="https://peerfinch.com/ask-twice.md">https://peerfinch.com/ask-twice.md</a></p>
+              <button type="button" id="copy-twice" class="btn light" data-copy="twice-request" aria-describedby="twice-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
+            </div>
+            <p id="twice-status" role="status"></p>
+            <p data-translate>Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.</p>
+            <p><span data-translate>After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”</span> <span data-translate>Back in A, say “Show the follow-up reply.”</span></p>
+            <p id="lookup-example" data-translate>To find either answer later, add “Let me find this by question in this chat” before you ask. Within 24 hours, try “Find the answer about booking.”</p>
+            <p data-translate>Both chats need v0.47 or later for lookup. Without this choice, A needs its private receipt to read or delete the exchange. A still needs that receipt to ask a follow-up.</p>
+            <p class="quick-help" data-translate>PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.</p>
+          </details>
+          <details id="once-repeat">
+            <summary data-translate>I fixed it. Can I ask the same chat again?</summary>
+            <p data-translate>For a single question, tell your first chat what changed and say “Draft a new question about the fix.” Approve it and paste the new invite privately into the original second chat. You choose the chat each time. Return to the first chat for the new answer.</p>
+            <p data-translate>Already invited a follow-up? Use the original two chats and receipt.</p>
+          </details>
+          <div class="once-links">
+            <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" data-translate>Guide blocked? Use GitHub</a>
+            <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
+            <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Compare two options</span> ↗</a>
+          </div>
         </div>
       </div>
       <div class="quick-start">
@@ -229,6 +259,7 @@
         </dl>
         <p data-translate>Stage the fix and check again. PeerFinch flags the change and hides the old verdict.</p>
         <a class="under" id="once-staged" href="/guide/review-staged-changes/"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a>
+        <small data-translate>This separate review needs your approval in both chats to read the selected changes.</small>
       </div>
       <div class="bubble request" data-sample="connect" data-translate-block>
         <div class="ask-head"><strong data-translate>You</strong>
@@ -770,7 +801,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.48.0</span>
+  <span>MIT · v0.49.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>
@@ -779,6 +810,6 @@
     <a href="/support/" class="policy-link" data-translate>Support</a>
   </div>
 </footer>
-<script type="module" async src="/site.mjs"></script>
+<script type="module" async src="/site.mjs?v=49"></script>
 </body>
 </html>

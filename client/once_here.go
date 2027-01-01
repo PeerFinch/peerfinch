@@ -15,15 +15,15 @@ import (
 var (
 	errOnceHereChat   = errors.New("local lookup requires the original asking chat with one identifiable host session")
 	errOnceHereInput  = errors.New("use once here [--follow-up] [--with-question] --approved with a question keyword or exact created_at in Unix milliseconds on stdin")
-	errOnceHere       = errors.New("cannot verify a saved question here. Check the original asking chat, approved search, selected round and 24-hour limit")
+	errOnceHere       = errors.New("cannot verify a saved question here. Check the original asking chat, prior lookup consent and 24-hour limit. Use words from the selected round's question")
 	errOnceHereOutput = errors.New("could not return the read-only lookup. Check once here again with the same approved search")
 )
 
 func hereInvitation(lang, invite string) string {
 	if lang == "zh" {
-		return "双方都需要支持 once here 的最新版 PeerFinch。原提问对话可在 24 小时内在本机找回问答。" + invite
+		return "双方都需要支持 once here 的 PeerFinch v0.47+。原提问对话可在 24 小时内在本机找回问答。" + invite
 	}
-	return "Both chats need the latest PeerFinch with once here. The original asking chat can look up this exchange locally for 24 hours. " + invite
+	return "Both chats need PeerFinch v0.47+ with once here. The original asking chat can look up this exchange locally for 24 hours. " + invite
 }
 
 type onceHereQuery struct {

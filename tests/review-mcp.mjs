@@ -76,7 +76,7 @@ async function connect({name,host,args}){
   assert(!tool.annotations?.readOnlyHint);
   assert.deepEqual(reader.inputSchema.required,['op']);
   assert.equal(reader.inputSchema.additionalProperties,false);
-  assert.deepEqual(Object.keys(reader.inputSchema.properties).sort(),['before','code','op','peer','question_id','topic','wait_seconds']);
+  assert.deepEqual(Object.keys(reader.inputSchema.properties).sort(),['before','code','op','peer','previous_question_id','question_id','topic','wait_seconds']);
   async function call(tool,args={}){
     const out=await rpc('tools/call',{name:'peerfinch_'+tool,arguments:args});
     if(out.isError)throw Error('Rejected '+tool);
@@ -167,6 +167,8 @@ try{
   assert(!recalled.question&&!recalled.code);
   assert.deepEqual((await x.review('recall',{question_id:id})).answer,found.answer);
   await assert.rejects(x.review('recall',{topic:'single test',question_id:id}),/Rejected review_read/);
+  assert.equal((await x.review('recall',{previous_question_id:id})).phase,'not_found');
+  await assert.rejects(x.review('recall',{previous_question_id:id,question_id:id}),/Rejected review_read/);
   const metadata=await x.review('status',{code});
   for(const key of ['code','question','answer','receipt','phase'])assert(!(key in metadata));
   const {messages}=await x.call('find',{text:'sent',terms:[question]});

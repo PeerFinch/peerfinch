@@ -16,8 +16,13 @@ var (
 	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up] [--keep-here], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300], here [--follow-up] [--with-question], cleanup [--before MS] or forget [--here] with --approved last. Use JSON stdin except for cleanup")
 	errOnceText         = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
 	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period")
-	errOnceStore        = errors.New("cannot use the private local question folder")
+	errOnceStore        = errors.New("cannot use the private local question folder. Both chats need the same private configuration directory. Do not copy data or change permissions")
+	errOnceReviewCode   = errors.New("send only the private code from the invitation as review_code on JSON stdin. For once next use the code from the original two-question invitation")
+	errOnceResultCode   = errors.New("use the asking chat's private result_code on JSON stdin. The invitation cannot replace it. A follow-up always needs that receipt. For previously approved lookup see peerfinch guide once-here. Do not repeat ask")
+	errOncePairChat     = errors.New("each chat needs one stable host-provided chat ID for a follow-up. Check that Codex or Claude Code can identify each original chat. Do not copy or invent IDs")
 	errOnceDone         = errors.New("this question already has an answer. Check the result in the original chat")
+	errOnceFirstDone    = errors.New("the first question already has an answer. Do not reply again. On the owner's request check once next without --wait here with the original review_code")
+	errOnceFollowDone   = errors.New("the follow-up already has an answer. Do not reply again. In the original asking chat check once result --follow-up without --wait")
 	errOnceOutput       = errors.New("could not return the local question receipt. The same chat can use read or result again with the original code")
 	errOnceRemoved      = errors.New("could not return the invitation. The new question was removed. Discard any partial output")
 	errOnceKept         = errors.New("could not confirm the invitation receipt. The question may still be saved. Do not repeat ask. Use the original result code if available")
@@ -27,7 +32,7 @@ var (
 	errOnceFollowResult = errors.New("could not return the follow-up result. Check result --follow-up again in the original chat. Do not repeat follow")
 	errOnceNext         = errors.New("could not return the follow-up receipt. On request check next without --wait in the original reviewing chat")
 	errOnceWaited       = errors.New("the one foreground wait was already used. On request check next without --wait in the original reviewing chat")
-	errOncePair         = errors.New("a follow-up needs an invitation for two questions and the same two identifiable chats. Check the original invitation and first answer")
+	errOncePair         = errors.New("a follow-up needs a two-question invitation and a saved first answer in the original chats. A single question cannot be extended. Do not resend")
 	errOnceDuplicate    = errors.New("a follow-up was already saved. Check result --follow-up in the original chat. Do not repeat follow")
 	errOnceForgotten    = errors.New("the local record was deleted but the receipt failed. No further action is needed")
 
@@ -163,8 +168,11 @@ func (q *onceRequest) parse(in io.Reader) error {
 	case "read", "next":
 		q.review = v["review_code"]
 		q.followUp = validPatchCode(q.review, "PFO2-")
-		if len(f) != 1 || !f.only("review_code") || !q.followUp && (q.op == "next" || !validPatchCode(q.review, "PFOQ-")) {
+		if len(f) != 1 || !f.only("review_code") {
 			return errOnceInput
+		}
+		if !q.followUp && (q.op == "next" || !validPatchCode(q.review, "PFOQ-")) {
+			return errOnceReviewCode
 		}
 	case "reply":
 		if len(f) != 2 || !f.only("answer_code", "text") {
@@ -178,14 +186,16 @@ func (q *onceRequest) parse(in io.Reader) error {
 			}
 			q.followCode, q.answer = q.answer, "PFOA-"+locator
 		}
-	case "follow":
-		if len(f) != 2 || !f.only("result_code", "text") || !validPatchCode(v["result_code"], "PFOR-") {
+	case "follow", "result", "forget":
+		required := []string{"result_code"}
+		if q.op == "follow" {
+			required = append(required, "text")
+		}
+		if len(f) != len(required) || !f.only(required...) {
 			return errOnceInput
 		}
-		q.result = v["result_code"]
-	case "result", "forget":
-		if len(f) != 1 || !f.only("result_code") || !validPatchCode(v["result_code"], "PFOR-") {
-			return errOnceInput
+		if !validPatchCode(v["result_code"], "PFOR-") {
+			return errOnceResultCode
 		}
 		q.result = v["result_code"]
 	}
@@ -243,15 +253,22 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 			return q.cleanupHere(ctx, in, out)
 		}
 	}
+	// Explain missing chat support before reading a first question. This
+	// check uses only the requested mode, never a saved record or identity.
+	if q.op == "ask" && q.followUp && (q.actor == "" || q.actor == patchUnbound) {
+		return errOncePairChat
+	}
 	// A code alone must never add the question to an unbound result.
 	if q.actor == "" || q.withQuestion && q.actor == patchUnbound {
 		return errOnceLocal
 	}
-	if q.op == "ask" && q.followUp && q.actor == patchUnbound {
-		return errOncePair
-	}
 	if err := q.parse(in); err != nil {
 		return err
+	}
+	// The two-question prefix alone tells an unbound reviewer that their
+	// chat must supply an ID. Do not look up the invitation to explain this.
+	if (q.op == "read" || q.op == "next") && q.followUp && q.actor == patchUnbound {
+		return errOncePairChat
 	}
 	if err := ctx.Err(); err != nil {
 		return err

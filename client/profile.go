@@ -969,10 +969,30 @@ func (p *Profile) deliveryState(e Entry) string {
 func (p *Profile) readDeliveryState(e Entry) (string, error) {
 	state := p.savedDeliveryState(e)
 	m := e.Message
-	if state != "awaiting_owner" || !p.directPair(e, "sent", m.ID, m.To, e.PeerFingerprint) {
+	if !strings.HasPrefix(state, "awaiting_") || !p.directPair(e, "sent", m.ID, m.To, e.PeerFingerprint) {
 		return state, nil
 	}
-	return p.pendingDeliveryState(e)
+	return p.approvalDeliveryState(e, state)
+}
+
+// A local approval can expire while a direct message or a draft waits
+// for the peer. Use the matching outgoing decision, never the message
+// date or the recipient's clock. Keep an in-flight copy unconfirmed.
+func (p *Profile) approvalDeliveryState(e Entry, state string) (string, error) {
+	switch state {
+	case "awaiting_owner":
+		return p.pendingDeliveryState(e)
+	case "queued", "awaiting_peer", "awaiting_peer_upgrade", "awaiting_relay",
+		"awaiting_relay_permission", "awaiting_relay_retry", "awaiting_relay_update", "awaiting_top_up":
+		m := e.Message
+		var d Decision
+		if approvalMetadata(p.file("decisions", m.ID), &d) != nil &&
+			d.ID == m.ID && d.Direction == "out" && d.Peer == m.To && d.Digest == e.Digest &&
+			d.Choice == "approve" && d.FirstSeen > 0 && time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour {
+			return "expired", nil
+		}
+	}
+	return state, nil
 }
 
 // Call only for a saved outbound copy still awaiting its owner's decision.

@@ -523,13 +523,20 @@ try {
        await first.evaluate(()=>document.fonts.ready);
        for(const item of ['#copy-once','#once-request'])await visible(item);
        assert.equal(await first.locator('#once-request').textContent(),oncePrompt(zh));
-       if(width>=1024)await visible('#once-staged');
-       const scope=await first.locator('.once-start .quick-label,.eyebrow .once-only').innerText();
+       // The first task includes its restrictions. The separate code review is below it.
+       await visible('.launch .limits');
+       const limits=await first.locator('#once-limits').innerText();
+       assert.match(limits,zh?/本机工具.*同一台电脑.*私人系统账号.*未签名/s:/local tools.*one computer.*one private login.*unsigned/s);
+       await visible('#question-options summary');
+       assert(await first.locator('#new-chat').isHidden() && await first.locator('#lookup-here').isHidden());
+       assert(await first.locator('#once-staged').isVisible());
+       const scope=await first.locator('#question-options summary').innerText();
        assert.match(scope,zh?/只发问题，不传文件/:/Question only · No files/);
        const second=await first.locator('#traffic-example figcaption,figcaption [data-sample=once]').innerText();
        assert.match(second,zh?/暂存代码复核.*内部测试/s:/Staged code review.*Internal test/);
        const proof=first.locator('.ship-check');
        assert.equal(await proof.locator('a').getAttribute('id'),'once-staged');
+       assert.match(await proof.locator('small').innerText(),zh?/另行授权.*两个对话/:/approval in both chats/);
        assert.deepEqual(await proof.locator('dd').allTextContents(),zh?['8 / 8 通过','7 / 8 通过']:['8 / 8 passed','7 / 8 passed']);
        assert.match(await proof.locator('p').innerText(),zh?/暂存.*版本已变.*旧结论/:/Stage.*flags the change.*old verdict/);
        assert.equal(await first.locator('#once-staged').getAttribute('href'),guide);

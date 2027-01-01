@@ -45,7 +45,7 @@ func TestReviewReadScope(t *testing.T) {
 		must(t, err)
 		var s struct{ Properties map[string]any }
 		must(t, json.Unmarshal(raw, &s))
-		allowed := []string{"op", "code", "peer", "question_id", "wait_seconds", "before", "topic"}
+		allowed := []string{"op", "code", "peer", "question_id", "wait_seconds", "before", "topic", "previous_question_id"}
 		if len(s.Properties) != len(allowed) {
 			t.Fatal("unexpected input properties")
 		}

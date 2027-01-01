@@ -109,3 +109,8 @@ article:lang(zh-Hans){line-height:1.85}
 /* Keep the requested Chinese route visible if home.css fails. */
 #once article:has(#connect:target,.daily-only :target) .once-only,
 #once article:not(:has(#connect:target,.daily-only :target)) .daily-only{display:none}
+
+/* A language switch must keep the link-free request, even without JavaScript. */
+.top nav .manual-language{display:none}
+body:has(#by-hand:target,#plain:target) .top nav a:has(+.manual-language){display:none}
+body:has(#by-hand:target,#plain:target) .top nav .manual-language{display:inline-flex}

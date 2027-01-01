@@ -69,7 +69,7 @@ func TestOncePairExplicitApproval(t *testing.T) {
 			t.Fatal("accepted malformed flags or missing approval", args)
 		}
 	}
-	checkOnce(t, "ask --lang zh --follow-up", `{"text":"question"}`, errOncePair)
+	checkOnce(t, "ask --lang zh --follow-up", `{"text":"question"}`, errOncePairChat)
 	if _, err := onceDir(false); err == nil {
 		t.Fatal("unidentified asker created state")
 	}
@@ -90,7 +90,7 @@ func TestOncePairExplicitApproval(t *testing.T) {
 	checkOnce(t, "read", substituted, errOnceLocal)
 	first := checkOnce(t, "read", read, nil)
 	checkOnce(t, "reply", oncePairReply(first.AnswerCode, onceTestAnswer), nil)
-	checkOnce(t, "next --wait 1", read, errOnceInput)
+	checkOnce(t, "next --wait 1", read, errOnceReviewCode)
 	checkOnce(t, "next --wait 1", substituted, errOnceLocal)
 	t.Setenv("CODEX_THREAD_ID", testChatID)
 	checkOnce(t, "follow", (oncePairFixture{result: result}).follow(onceSecondQuestion), errOncePair)
@@ -108,7 +108,7 @@ func TestOncePairOriginalActorsAndReceipts(t *testing.T) {
 	checkOnce(t, "result --follow-up", p.result, errOncePair)
 	checkOnce(t, "read", p.read, errOnceLocal)
 	t.Setenv("CODEX_THREAD_ID", "")
-	checkOnce(t, "read", p.read, errOnceLocal)
+	checkOnce(t, "read", p.read, errOncePairChat)
 	t.Setenv("CODEX_THREAD_ID", strings.ToUpper(testChatID))
 	checkOnce(t, "read", p.read, errOnceLocal)
 	t.Setenv("CODEX_THREAD_ID", resumeThread)
@@ -138,9 +138,9 @@ func TestOncePairOriginalActorsAndReceipts(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_SESSION_ID", resumeThread)
 	checkOnce(t, "next", p.read, errOnceLocal)
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
-	checkOnce(t, "next", p.read, errOnceLocal)
+	checkOnce(t, "next", p.read, errOncePairChat)
 	t.Setenv("CODEX_THREAD_ID", resumeThread)
-	checkOnce(t, "read", p.read, errOnceDone)
+	checkOnce(t, "read", p.read, errOnceFirstDone)
 	checkOnce(t, "reply", oncePairReply(first.AnswerCode, "again"), errOnceDone)
 	checkOnce(t, "reply", oncePairReply("PFOB-"+first.AnswerCode[5:]+"-"+randomID(), "before read"), errOnceLocal)
 	second := checkOnce(t, "next --wait 60", p.read, nil)
@@ -165,8 +165,8 @@ func TestOncePairOriginalActorsAndReceipts(t *testing.T) {
 	if checkOnce(t, "reply", reply, nil) != (onceResult{State: "answered"}) {
 		t.Fatal("second reply disclosed data")
 	}
-	checkOnce(t, "next", p.read, errOnceDone)
-	checkOnce(t, "reply", reply, errOnceDone)
+	checkOnce(t, "next", p.read, errOnceFollowDone)
+	checkOnce(t, "reply", reply, errOnceFollowDone)
 	t.Setenv("CODEX_THREAD_ID", testChatID)
 	if checkOnce(t, "result", p.result, nil) != (onceResult{Round: 1, State: "answered", Text: onceTestAnswer, FollowUpState: "answered"}) ||
 		checkOnce(t, "result --follow-up --wait 300", p.result, nil) != (onceResult{Round: 2, State: "answered", Text: onceSecondAnswer}) {
@@ -290,7 +290,7 @@ func TestOncePairConcurrentWrites(t *testing.T) {
 	if got.Text != question {
 		t.Fatal("concurrent follow replaced the question")
 	}
-	answer := race("reply", func(text string) string { return oncePairReply(got.AnswerCode, text) }, errOnceDone)
+	answer := race("reply", func(text string) string { return oncePairReply(got.AnswerCode, text) }, errOnceFollowDone)
 	t.Setenv("CODEX_THREAD_ID", testChatID)
 	if checkOnce(t, "result --follow-up", p.result, nil).Text != answer || checkOnce(t, "result", p.result, nil).Text != onceTestAnswer {
 		t.Fatal("concurrent replies corrupted the pair")
@@ -408,7 +408,7 @@ func TestOncePairCommittedReceipts(t *testing.T) {
 	question := checkOnce(t, "next", p.read, nil)
 	reply := oncePairReply(question.AnswerCode, onceSecondAnswer)
 	fail("reply", reply, errOnceFollowReply)
-	checkOnce(t, "reply", reply, errOnceDone)
+	checkOnce(t, "reply", reply, errOnceFollowDone)
 	t.Setenv("CODEX_THREAD_ID", testChatID)
 	fail("result --follow-up", p.result, errOnceFollowResult)
 	if question.Text != onceSecondQuestion || checkOnce(t, "result --follow-up", p.result, nil).Text != onceSecondAnswer {
@@ -447,4 +447,58 @@ func TestOncePairMaximumEscapedText(t *testing.T) {
 		t.Fatal("invalid record or stored receipt")
 	}
 	checkOnce(t, "forget", p.result, nil)
+}
+
+func TestOncePairRecoveryHints(t *testing.T) {
+	useHome(t)
+	hint := func(cmd, body string, fragments ...string) {
+		t.Helper()
+		_, err := invokeOnce(t.Context(), cmd, body)
+		if err == nil {
+			t.Fatal("expected private refusal", cmd)
+		}
+		for _, fragment := range fragments {
+			if !strings.Contains(err.Error(), fragment) {
+				t.Errorf("%s missing recovery guidance %q", cmd, fragment)
+			}
+		}
+		for _, private := range []string{"PFO", testChatID, resumeThread, onceTestQuestion, onceTestAnswer, onceSecondQuestion, onceSecondAnswer} {
+			if strings.Contains(err.Error(), private) {
+				t.Fatal("private information in refusal")
+			}
+		}
+	}
+	hint("ask --lang zh --follow-up", `{"text":"question"}`, "chat ID")
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", resumeThread)
+	hint("ask --lang zh --follow-up", `{"text":"question"}`, "chat ID")
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "")
+	p := newOncePair(t, "zh", onceTestQuestion)
+	hint("result", strings.Replace(p.read, "review_code", "result_code", 1), "result_code", "guide once-here", "Do not repeat ask")
+	t.Setenv("CODEX_THREAD_ID", "")
+	hint("read", p.read, "chat ID")
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	body, err := json.Marshal(map[string]string{"review_code": oncePairInvitation("zh", "PFO2-"+randomID())})
+	must(t, err)
+	hint("read", string(body), "review_code", "invitation")
+	first := checkOnce(t, "read", p.read, nil)
+	checkOnce(t, "reply", oncePairReply(first.AnswerCode, onceTestAnswer), nil)
+	hint("read", p.read, "once next", "without --wait")
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	checkOnce(t, "follow", p.follow(onceSecondQuestion), nil)
+	checkOnce(t, "read", p.read, errOnceLocal)
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	hint("read", p.read, "once next", "without --wait")
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	if got := checkOnce(t, "result --follow-up", p.result, nil); got.State != "waiting" {
+		t.Fatal("a recovery hint opened the follow-up")
+	}
+	t.Setenv("CODEX_THREAD_ID", resumeThread)
+	second := checkOnce(t, "next", p.read, nil)
+	checkOnce(t, "reply", oncePairReply(second.AnswerCode, onceSecondAnswer), nil)
+	hint("next", p.read, "once result --follow-up", "asking chat")
+	t.Setenv("CODEX_THREAD_ID", testChatID)
+	if got := checkOnce(t, "result --follow-up", p.result, nil); got.Round != 2 || got.Text != onceSecondAnswer {
+		t.Fatal("recovery lost the follow-up")
+	}
 }

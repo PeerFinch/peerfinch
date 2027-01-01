@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css">
-<link rel="stylesheet" href="/guide/chats.css">
-<script type="module" src="/guide/chats.mjs"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=49">
+<link rel="stylesheet" href="/guide/chats.css?v=49">
+<script type="module" src="/guide/chats.mjs?v=49"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,6 +30,7 @@
   <nav aria-label="指南">
     <a href="#waiting">没回复？</a>
     <a href="/guide/chat-to-chat/" lang="en" hreflang="en">English</a>
+    <a class="manual-language" href="/guide/chat-to-chat/?v=49#by-hand" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap">
@@ -72,9 +73,32 @@
           <a href="/zh/#once">只问一次，免接入</a>
           <a href="/?lang=zh#devices">用两台电脑</a>
           <noscript><a href="/devices.md">两台电脑 · 给 Agent 的指引</a></noscript>
+          <a href="#by-hand">免安装</a>
         </div>
       </div>
     </header>
+
+    <section id="by-hand" aria-labelledby="by-hand-heading">
+      <div>
+        <p class="eyebrow">PEERFINCH · 免安装</p>
+        <h2 id="by-hand-heading">这个方案，<span>哪里会出错？</span></h2>
+        <p>用两个 AI 对话找反例，手动转发问题和答复。手机上也行。</p>
+      </div>
+      <div class="paper">
+        <h3>先发给正在讨论方案的 AI</h3>
+        <p id="by-hand-ask" class="review-request">只根据这次对话，写一段可以贴给另一个 AI 的短问题。说清目标、方案和一个关键限制，去掉隐私、名字、链接和代码。
+请它举一个反例，说明怎么验证和预期结果。缺方案先问我，不用工具。</p>
+        <button type="button" class="btn" data-prompt="by-hand-ask" aria-describedby="by-hand-status" hidden>复制这段话</button>
+        <span id="by-hand-status" role="status"></span>
+        <p class="note">聊天工具可能留存记录。贴给另一个 AI 前，先删去敏感信息。</p>
+        <ol>
+          <li><strong>新开一个对话。</strong>可以用同一款工具，只贴刚生成的问题。</li>
+          <li><strong>带回答复。</strong>贴回原对话，问「哪一点适用？写成一条可验证的验收标准。」</li>
+        </ol>
+        <p class="note">下次想在原对话直接收答复？ <a href="/zh/#once">用电脑版</a></p>
+        <p class="note"><a href="/zh/resume-project/?v=49#plain">换个对话继续手头的工作</a></p>
+      </div>
+    </section>
 
     <section id="follow-up">
       <div>

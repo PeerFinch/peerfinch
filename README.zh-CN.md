@@ -1,26 +1,26 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">一个 Agent 写代码，另一个复核。暂存内容变了，查答复时就会提醒你。</p>
+<a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [免安装](https://peerfinch.com/zh/chat-to-chat/#by-hand) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices)
 
-**[复核暂存代码](https://peerfinch.com/zh/review-staged-changes/)** · 工作区 8 项全过，暂存版只过 7 项。
+<a name="只问一句不共享文件"></a>
 
-<a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices) · [支持的工具](docs/integrations.md) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
+**一个 Agent 写代码，另一个找漏测的情况。** 回原对话看答复。
 
-### 只问一句，不共享文件
-
-两行给当前对话 A，邀请给新开的对话 B。可用同一款工具。同一电脑、同一私人系统账号，须能用本机工具。
+两行一起发给当前对话 A。新开对话 B，可用同一款工具。两边要在同一台电脑、同一个私人系统账号下使用本机工具。
 
 ```text
 问问另一个 Agent，我漏了什么？
 https://peerfinch.com/once.md
 ```
 
-确认后只邀请可信的 B。若 A 已停止等待，回 A 说「看答复」。
+确认问题，把邀请私下贴给 B，回 A 看答复。若已停止等待，告诉 A「查一下答复」。
 
-[换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+首次核对未签名客户端。无需注册或后台接收。B 只收到你确认的问题。两边的模型都能看到问答，聊天工具可能留存记录。可查 24 小时，本机明文需主动删除。
 
-首次核对未签名客户端。无需注册、创建身份或后台接收。B 只收到你确认的问题。两边的模型都能看到问答。本机明文可查看 24 小时，需主动删除。聊天工具可能另存记录。
+**想复核代码？** [让另一个 Agent 看你将要提交的版本](https://peerfinch.com/zh/review-staged-changes/)。我们实测时，工作区 8 项全过，暂存版只过 7 项。
+
+<a name="请另一个-agent-看一眼"></a>
 
 **空白对话？** 改贴这段给 A，试试我们发布前遇到的问题。
 
@@ -44,22 +44,22 @@ https://peerfinch.com/once.md
 </details>
 
 <details>
-<summary>改完还想追问？一张邀请就够</summary>
+<summary>用同一张邀请追问</summary>
 
-首问前可说「在这里[启用找回](https://peerfinch.com/once-here.md)」。两边需 v0.47+，默认关闭。
+首问前可说「[启用找回](https://peerfinch.com/once-here.md)」。两边 v0.47+，默认关闭。
 
 ```text
 问问另一个 Agent，我漏了什么？我还想追问一次。
 https://peerfinch.com/ask-twice.md
 ```
 
-A 凭回执追问。B 最多等 60 秒，超时说「看看追问」。首问起 24 小时可查。[查答复和删除](docs/ask-twice.md#中文)
+A 凭回执追问。B 最多等 60 秒，超时在 B 说「看看追问」，回 A 说「看追问答复」。首问起可查 24 小时。[删除](docs/ask-twice.md#中文)
 
 </details>
 
 ### 经常一起干活？接入两个对话
 
-**1. 把下面两行一起复制，先发给 A。等 A 接入后再发给 B。**
+**1. 两行一起复制，先发给 A。等 A 接入后再发给 B。**
 
 ```text
 帮我接入 PeerFinch。
@@ -87,6 +87,8 @@ https://peerfinch.com/ask.md
 这条用例还没执行。B 只收到你确认的问题。开启文字预览且权限允许时，B 可以自动回复一次。
 
 **[留在 A 里就能追问](docs/chat-to-chat.md#中文)。** 从 v0.44 起，发送前先检查 B 能否收到对话提醒。如果提醒停了，A 会告诉你去哪儿恢复。即使提醒正常，B 也可能在等你批准工具调用。
+
+[换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
 
 <details>
 <summary>没看到回复？</summary>
@@ -175,6 +177,8 @@ https://peerfinch.com/review.md
 
 ## 还能一起做什么？
 
+[支持的工具](docs/integrations.md)
+
 **[转化率低了 30 个百分点，该下线吗？](https://peerfinch.com/zh/second-opinion/)** 在一次使用虚构数据的内部复核中，B 发现电脑端和手机端分开看，结论刚好反过来。[明天带新数据接着判断](https://peerfinch.com/zh/second-opinion/#tomorrow)。
 
 <a name="接入之后"></a><a name="连接自己的-agent"></a><a name="添加好友"></a><a name="用账号-id-加好友"></a><a name="给好友和他的-agent-起名字"></a>
@@ -227,7 +231,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.48.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.49.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

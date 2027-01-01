@@ -76,6 +76,44 @@ async function rapidToggle(page) {
   assert.deepEqual(result,{valid:true,clean:true,stale:false},'An older details toggle interfered with copying')
 }
 
+// The browser dispatches hashchange after navigation. A copy started at
+// the new anchor must survive that event. A later navigation must clear it.
+async function rapidJump(page) {
+  const result = await page.evaluate(async () => {
+    const request = document.querySelector('#by-hand-ask')
+    const copy = document.querySelector('[data-prompt=by-hand-ask]')
+    const status = document.querySelector('#by-hand-status')
+    let reject
+    let mode = 'deny'
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => mode === 'deny'
+        ? Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+        : new Promise((_, fail) => { reject = fail })
+    } })
+    const jump = hash => new Promise(resolve => {
+      window.addEventListener('hashchange', resolve, { once: true })
+      location.hash = hash
+    })
+    const arrived = jump('#by-hand')
+    copy.click()
+    await arrived
+    const valid = !!status.textContent && String(getSelection()) === request.textContent
+    await jump('#waiting')
+    const clean = !status.textContent && !String(getSelection())
+    await jump('#by-hand')
+    mode = 'pending'
+    copy.click()
+    await jump('#start')
+    reject(new DOMException('Denied', 'NotAllowedError'))
+    await Promise.resolve()
+    const stale = !!status.textContent || !!String(getSelection())
+    delete navigator.clipboard
+    history.replaceState(null, '', location.pathname)
+    return {valid, clean, stale}
+  })
+  assert.deepEqual(result, {valid:true, clean:true, stale:false}, 'Copy must belong to the active section')
+}
+
 async function exercise(page, zh, js, mobile) {
   const path = zh ? zhPath : enPath
   assert.equal(page.url(), origin + path)
@@ -87,7 +125,7 @@ async function exercise(page, zh, js, mobile) {
     : /Claude Code.*Codex.*same app.*local tools.*private OS login/s)
   const devices = js ? (zh ? '/?lang=zh#devices' : '/#devices') : '/devices.md'
   assert.deepEqual(await page.locator('.routes a:visible').evaluateAll(links => links.map(link => link.getAttribute('href'))),
-    [zh ? '/zh/#once' : '/#once', devices])
+    [zh ? '/zh/#once' : '/#once', devices, '#by-hand'])
   assert.deepEqual(await page.locator('.example .who').allTextContents(), ['A', 'B', 'A', 'B'])
   assert.match(await page.locator('.example').innerText(), zh ? /甲 → 乙 → 甲.*最后一次搜索/s : /Alice → Bob → Alice.*latest search/s)
   assert.match(await page.locator('#waiting').innerText(), zh
@@ -115,7 +153,10 @@ async function exercise(page, zh, js, mobile) {
     assert(box.y + box.height <= height, path + ' first request below the fold at ' + width)
   }
 
-  if (js) await rapidToggle(page)
+  if (js) {
+    await rapidToggle(page)
+    await rapidJump(page)
+  }
 
   // Check the actual plain text pasted in an isolated browser field. No agent or backend.
   await page.evaluate(() => document.body.append(document.createElement('textarea')))
@@ -133,17 +174,27 @@ async function exercise(page, zh, js, mobile) {
     const guide = { ask: 'ask', follow: 'ask', connect: 'connect', check: 'answer' }[id]
     const url = 'https://peerfinch.com/' + guide + '.md'
     const text = await prompt.innerText()
-    assert.match(text.split('\n')[0], patterns[id])
-    assert.deepEqual(text.split('\n').slice(1), [url])
-    assert.equal(await prompt.locator('a').getAttribute('href'), url)
-    assert.equal(await prompt.locator('a').evaluate(link => link.getClientRects().length), 1)
+    if (id === 'by-hand-ask') {
+      assert.equal(text.split('\n').length, 2)
+      assert.match(text, zh ? /这次对话.*限制.*隐私.*\n.*反例.*预期.*不用工具/ : /this chat.*constraint.*private.*\n.*counterexample.*expected.*no tools/i)
+      assert.doesNotMatch(text, /https?:|PeerFinch|\.md\b/i)
+      assert.equal(await prompt.locator('a').count(), 0)
+    } else {
+      assert.match(text.split('\n')[0], patterns[id])
+      assert.deepEqual(text.split('\n').slice(1), [url])
+      assert.equal(await prompt.locator('a').getAttribute('href'), url)
+      assert.equal(await prompt.locator('a').evaluate(link => link.getClientRects().length), 1)
+    }
     assert.equal(await button.isVisible(), js)
     if (js) {
       if (mobile) await button.tap()
       else await button.press('Enter')
-      const status = page.locator('#' + id + '-status')
+      const status = page.locator('#' + await button.getAttribute('aria-describedby'))
       await status.filter({ hasText: denied ? /manually|手动/ : /Copied|已复制/ }).waitFor()
-      if (!denied) assert.match(await status.innerText(), id === 'connect' ? /A (and|和) B/ : /A only|只贴给 A/)
+      if (!denied) {
+        const expected = id === 'connect' ? /A (and|和) B/ : id === 'by-hand-ask' ? /with your plan|讨论方案/ : /A only|只贴给 A/
+        assert.match(await status.innerText(), expected)
+      }
     } else await prompt.selectText()
     if (denied || !js) {
       assert.equal(await page.evaluate(() => String(getSelection())), text)
@@ -170,6 +221,19 @@ async function exercise(page, zh, js, mobile) {
     await copy('connect', denied)
     await ready()
     await copy('follow', denied)
+    const manual = '#by-hand'
+    for (const name of ['README' + (zh ? '.zh-CN' : '') + '.md',
+         'public/' + (zh ? 'zh' : 'guide') + '/review-staged-changes/index.html']) {
+      assert(readFileSync(name, 'utf8').includes(path + manual), name)
+    }
+    await page.locator('a[href="#by-hand"]').click()
+    await page.waitForURL(origin + path + manual)
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=49' + manual)
+    const section = page.locator(manual)
+    assert.match(await section.innerText(), zh ? /手动转发.*敏感信息.*新开一个对话.*贴回原对话/s : /Copy the question.*private details.*fresh chat.*original chat/s)
+    const manualButton = section.locator(js ? 'button' : '#by-hand-ask')
+    await page.waitForFunction(el => el.getBoundingClientRect().bottom <= innerHeight, await manualButton.elementHandle())
+    await copy('by-hand-ask', denied)
     await page.locator('nav a[href="#waiting"]').click()
     await page.waitForURL(origin + path + '#waiting')
     await page.locator('summary').press('Enter')
@@ -178,7 +242,7 @@ async function exercise(page, zh, js, mobile) {
     assert.equal(await page.locator('#check').isVisible(), false)
     await page.locator('footer a[href="#start"]').click()
   }
-  await page.locator('nav [hreflang]').click()
+  await page.locator('nav [hreflang]:visible').click()
   await page.waitForURL(origin + (zh ? enPath : zhPath))
 }
 
@@ -194,7 +258,8 @@ try {
     await page.route('**/*', route => {
       const req = route.request()
       const path = new URL(req.url()).pathname
-      if (req.method() !== 'GET' || req.url() !== origin + path || !files.includes(path)) {
+      const version = ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path) ? '?v=49' : ''
+      if (req.method() !== 'GET' || req.url() !== origin + path + version || !files.includes(path)) {
         errors.push('Unexpected request ' + req.url())
         return route.abort()
       }
@@ -206,7 +271,7 @@ try {
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('✓ Chat to chat · offline English and Chinese, setup, ask, follow-up, late answer, paste fallback, 320px and no scripts')
+  console.log('✓ Chat to chat · offline English and Chinese, setup, ask, follow-up, late answer, manual handoff, paste fallback, 320px and no scripts')
 } finally {
   await browser.close()
 }

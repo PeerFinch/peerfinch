@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
 const origin = 'https://twice.invalid'
-const assets = ['/', '/zh/', '/base.css', '/finch.svg', '/site.css', '/site.mjs', '/agent-prompt.mjs',
+const assets = ['/', '/zh/', '/once.css', '/once.svg', '/base.css', '/finch.svg', '/site.css', '/site.mjs', '/agent-prompt.mjs',
+  '/guide/chat-to-chat/', '/zh/chat-to-chat/', '/guide/chats.css', '/guide/chats.mjs',
   '/guide/resume-project/', '/zh/resume-project/', '/guide/resume.css',
   '/recordings/en.jpg', '/guide/guide.css', '/guide/staged.mjs', '/zh/home.css']
 const policy = readFileSync('public/_headers', 'utf8').match(/Content-Security-Policy: (.+)/)[1]
@@ -37,6 +38,7 @@ const text = {
 async function exercise(page, path, js, mobile) {
   const zh = path !== '/'
   const staticZh = path === '/zh/'
+  const options = page.locator('#question-options > summary')
   const lookup = page.locator('#lookup-here')
   const summary = page.locator('#twice-option > summary')
   const prompt = page.locator('#twice-request')
@@ -57,21 +59,31 @@ async function exercise(page, path, js, mobile) {
   assert.match(await page.locator('h1').innerText(), zh ? /一起干活/ : /work together/)
   assert.equal(await page.locator('#twice-option').evaluate(el => el.open), false)
   assert(await prompt.isHidden())
-  assert.equal(await lookup.isVisible(), js)
+  assert(await options.isVisible())
+  assert.equal(await page.locator('#question-options').evaluate(panel => panel.open), false)
+  assert(await lookup.isHidden())
   assert.equal(await lookup.isChecked(), false)
-  if (js) {
-    assert.equal(await lookup.getAttribute('aria-controls'), 'once-request twice-request')
-    assert.match(await page.locator('.lookup-choice').innerText(), zh
-      ? /按问题找回答复.*确认.*仅限原对话.*24 小时.*两边.*v0\.47\+/s
-      : /Find replies by question.*ask me first.*Original chat only.*24h.*Both.*v0\.47\+/s)
-  }
   assert(await page.locator('#get-started,[data-prompt=ask-connect]').isHidden())
   assert.equal(await page.locator('#daily-link').getAttribute('href'), '#connect')
   const phone = page.locator('.phone-start:visible a')
+  const again = page.locator('#once-repeat')
+  assert(await again.isVisible())
+  if (staticZh) {
+    assert(await page.locator('#connected-repeat').isHidden())
+    assert(await page.locator('#review-repeat').isHidden())
+  } else await press(again.locator('summary'))
+  assert.match(await again.innerText(), zh
+    ? /只问了一句.*新问题.*新邀请.*私下.*上次.*你选对话.*这次的答复.*原回执/s
+    : /single question.*new question.*new invite privately.*original second chat.*choose the chat.*new answer.*original two chats and receipt/s)
+  if (!staticZh) await press(again.locator('summary'))
+  await page.evaluate(() => window.scrollTo(0,0))
   for (const [width, height] of mobile ? [[390,844],[360,800],[375,667],[412,915],[320,568]] : [[1440,920],[1024,600],[768,820]]) {
     await page.setViewportSize({ width, height })
     await fits()
     assert.equal(await phone.count(), mobile ? 2 : 0)
+    const manual = page.locator('.ask-by-hand:visible')
+    assert.equal(await manual.count(), 1)
+    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=49#by-hand')
     for (const link of await phone.all()) {
       assert(await link.evaluate(el => {
         const { top, bottom, left, width, height } = el.getBoundingClientRect()
@@ -81,10 +93,27 @@ async function exercise(page, path, js, mobile) {
     }
     const box = await page.locator(js ? '#copy-once' : '#once-request').boundingBox()
     assert(box.y >= 0 && box.y + box.height <= height, 'Default action outside first screen')
+    const control = await options.boundingBox()
+    assert(control.height >= 44 && control.y >= box.y + box.height && control.y + control.height <= height)
+    await press(options)
+    assert.equal(await lookup.isVisible(), js)
     if (js) {
-      const label = await page.locator('.lookup-choice').boundingBox()
-      assert(label.height >= 44 && label.y >= 0 && label.y + label.height <= box.y)
+      for (const selector of ['.empty-chat', '.lookup-choice']) {
+        const label = await page.locator(selector).boundingBox()
+        assert(label.height >= 44 && label.y >= control.y + control.height - 1)
+      }
+    } else {
+      assert(await page.locator('#question-options .sample-link').isVisible())
     }
+    await fits()
+    await press(options)
+  }
+  if (js) {
+    await press(options)
+    assert.equal(await lookup.getAttribute('aria-controls'), 'once-request twice-request')
+    assert.match(await page.locator('.lookup-choice').innerText(), zh
+      ? /按问题找回答复.*确认.*仅限原对话.*24 小时.*两边.*v0\.47\+/s
+      : /Find replies by question.*ask me first.*Original chat only.*24h.*Both.*v0\.47\+/s)
   }
   // Inspect a real paste in this offline browser, including Ctrl+C from the selected fallback.
   await page.evaluate(() => {
@@ -98,7 +127,9 @@ async function exercise(page, path, js, mobile) {
     const receipt = page.locator('#' + kind + '-status')
     const guide = 'https://peerfinch.com/' + (kind === 'once' ? 'once' : 'ask-twice') + '.md'
     const suffix = await lookup.isChecked() ? text.lookup[Number(chinese)] : ''
-    const expected = text[choice][Number(chinese)] + suffix + '\n' + guide
+    const follow = kind === 'twice' && choice === 'release'
+      ? (chinese ? '我还想追问一次。' : ' Leave room for one follow-up.') : ''
+    const expected = text[choice][Number(chinese)] + follow + suffix + '\n' + guide
     assert.equal(await el.innerText(), expected)
     assert.equal(await el.locator('a').getAttribute('href'), guide)
     assert.equal(await el.locator('a').evaluate(a => a.getClientRects().length), 1)
@@ -161,6 +192,7 @@ async function exercise(page, path, js, mobile) {
   assert.equal(await fresh.isVisible(), js)
   if (js) {
     assert.equal(await fresh.isChecked(), false)
+    assert.equal(await fresh.getAttribute('aria-controls'), 'once-request twice-request')
     await choose(true)
     await copy('once', zh, false, 'release')
     assert.match(await page.locator('#once-status').innerText(), /A.*B.*A/)
@@ -186,6 +218,8 @@ async function exercise(page, path, js, mobile) {
   assert.match(await page.locator('#twice-option').innerText(), zh
     ? /第一问前.*A 确认.*私下.*前台.*60 秒.*看看追问.*原对话.*模型.*24 小时.*本机.*明文.*主动删除/s
     : /Before your first.*Approve each.*privately.*foreground.*60 seconds.*Check my follow-up.*original chats.*models.*24 hours.*plain text.*delete/s)
+  assert.match(await page.locator('#twice-option').innerText(), zh
+    ? /看看追问.*回 A.*看追问答复/s : /Check my follow-up.*in A.*Show the follow-up reply/s)
   if (js && mobile) await page.waitForFunction(() => {
     const box = document.querySelector('#copy-twice').getBoundingClientRect()
     return box.top >= 0 && box.bottom <= innerHeight
@@ -197,15 +231,28 @@ async function exercise(page, path, js, mobile) {
   assert.equal(await status.textContent(), '')
 
   if (js) {
+    // A blank chat needs the release facts in its first question even when
+    // the owner chooses the separate two-round guide and optional lookup.
+    await choose(true)
+    await copy('twice', zh, false, 'release')
+    assert.match(await page.locator('#lookup-example').innerText(),
+      zh ? /找回关于复制的答复/ : /Find the answer about Copy/)
     if (!staticZh) {
       await press(page.locator('#lang'))
       assert.equal(await page.locator('html').getAttribute('lang'), zh ? 'en' : 'zh-Hans')
-      await copy('twice', !zh)
+      await copy('twice', !zh, false, 'release')
       await press(page.locator('#lang'))
       assert.equal(await status.textContent(), '')
     }
     await chooseLookup(false)
+    await copy('twice', zh, false, 'release')
+    await choose(false)
     await copy('twice')
+    if (!staticZh) {
+      await press(page.locator('#lang'))
+      await copy('twice', !zh)
+      await press(page.locator('#lang'))
+    }
     // A late success cannot confirm a different request, even after toggling back.
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
       writeText: () => new Promise(resolve => { window.finishCopy = resolve })
@@ -239,6 +286,7 @@ async function exercise(page, path, js, mobile) {
     await copy('once', zh, true)
     await choose(true)
     await copy('once', zh, true, 'release')
+    await copy('twice', zh, true, 'release')
     await choose(false)
     assert.equal(await status.textContent(), '')
     await chooseLookup(false)
@@ -287,11 +335,31 @@ async function exercise(page, path, js, mobile) {
   // A long press shares the public home URL only. The other link opens the
   // existing manual handoff, even in a chat that cannot follow a guide URL.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
-  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/'
+  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=49'
   assert.equal(await phone.last().getAttribute('href'), 'https://peerfinch.com/' + (zh ? 'zh/' : ''))
-  assert.equal(await phone.first().getAttribute('href'), guide + '#plain')
+  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=49#by-hand'
+  assert.equal(await phone.first().getAttribute('href'), question)
   assert.match(await phone.first().innerText(), zh ? /免安装/ : /No install/)
   await press(phone.first())
+  await page.waitForURL(origin + question)
+  await fits()
+  const ask = page.locator('#by-hand-ask')
+  const manualText = await ask.textContent()
+  assert.equal(manualText.trim().split('\n').length, 2)
+  assert.match(manualText, zh ? /关键限制.*去掉隐私.*反例.*预期结果.*不用工具/s : /constraint.*private details.*counterexample.*expected result.*no tools/s)
+  assert.doesNotMatch(manualText, /https?:|\.md|example=|PFOQ-/i)
+  assert.equal(await ask.evaluate(el => getComputedStyle(el).userSelect), 'all')
+  const copyByHand = page.locator('[data-prompt=by-hand-ask]')
+  assert.equal(await copyByHand.isVisible(), js)
+  if (js) {
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async text => { window.copied = text }
+    } }))
+    await press(copyByHand)
+    assert.equal(await page.evaluate(() => window.copied), manualText)
+    assert.match(await page.locator('#by-hand-status').textContent(), zh ? /讨论方案/ : /with your plan/)
+  } else await ask.selectText()
+  await press(page.locator('#by-hand a[href="' + guide + '#plain"]'))
   await page.waitForURL(origin + guide + '#plain')
   await fits()
   const plain = page.locator('#ask-plain')
@@ -358,6 +426,13 @@ async function copyWithoutFollowUp(path, fixture) {
     assert.deepEqual(failures, [], path + fixture + ' initialization')
     await page.locator('#copy-once').click()
     assert.equal(await page.evaluate(() => window.copied), text.once[+zh] + '\nhttps://peerfinch.com/once.md')
+    if (fixture === 'omitted') {
+      const options = page.locator('#question-options')
+      if (await options.count() && !await options.evaluate(el => el.open)) await options.locator('summary').click()
+      await page.locator('#new-chat').check()
+      await page.locator('#copy-once').click()
+      assert.equal(await page.evaluate(() => window.copied), text.release[+zh] + '\nhttps://peerfinch.com/once.md')
+    }
     assert.match(await page.locator('#once-status').textContent(), zh ? /已复制/ : /Copied/)
     assert.deepEqual(failures, [], path + fixture + ' first copy')
   } finally {

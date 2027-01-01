@@ -2,13 +2,11 @@
 
 [Connect me to PeerFinch · 帮我接入 PeerFinch](first-message.md#tell-your-agent) · [Site down? Use GitHub · 官网打不开？](first-message.md#github-setup)
 
-[Ask once from GitHub · 只问一次](github-once.md) · [Ask and follow up · 在原对话追问](chat-to-chat.md)
+<a name="connect-two-chats--让两个对话连起来"></a>
 
-## Connect two chats · 让两个对话连起来
+Paste both lines in your current chat (A). Once A connects, repeat in a new chat (B). The same app works. Both need local tools under one private login on one computer.
 
-Keep the chat where you’re working (A). Open a second chat (B) in the same app or another tool. Both need local tools under the same private login on one computer.
-
-保留正在工作的对话 A，在同一款工具或另一款工具里新开对话 B。两边都要能在同一台电脑、同一个私人系统账号下使用本机工具。
+对话 A 和新开的对话 B 可用同一款工具。须在同一台电脑、同一私人系统账号下使用本机工具。两行一起复制，先发给 A。等 A 接入后再发给 B。
 
 ```text
 Connect me to PeerFinch.
@@ -20,13 +18,15 @@ https://peerfinch.com/connect.md
 https://peerfinch.com/connect.md
 ```
 
-Paste both lines in A. Once A connects, paste them in B. After setup, return to A to ask your question.
+**Back in A, ask about your work.** Try this if you’re testing uploads.
 
-选一种语言，把两行一起复制，先发给 A。等 A 接入后再发给 B。都接入后，回 A 提问。
+**回 A 问你手头的事。** 比如你正在测试文件上传，可以这样问。
 
 > Ask my other local agent what to test if a file upload retries. If several match, let me choose. Wait for the reply.
 
 > 问问本机另一个 Agent，文件上传重试该测什么？有多个就让我选。等它回复。
+
+[Ask once from GitHub · 只问一次](github-once.md) · [Ask and follow up · 在原对话追问](chat-to-chat.md)
 
 The answer comes back to the first chat. **No reply yet?** In the other chat, say “Check the PeerFinch file upload question. If you haven’t answered, reply once.” Back here, say “Find the reply to my file upload question. Don’t resend it.” [Turn on alerts](alerts.md).
 

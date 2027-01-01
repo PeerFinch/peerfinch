@@ -16,9 +16,20 @@ const guide = read(guidePath);
 const tag = 'v' + JSON.parse(read('package.json')).version;
 const once = 'https://peerfinch.com/once.md';
 
+test('Readers get both requests without opening agent-only instructions', () => {
+  const setup = read('docs/first-message.md').split('## GitHub setup')[0];
+  const visible = setup.replace(/<details\b[^>]*>[\s\S]*?<\/details>/gi, '');
+  assert.doesNotMatch(visible, /Trusted CLI|host_session|peerfinch current|contacts\.self/);
+  for (const request of ['Connect me to PeerFinch.', '帮我接入 PeerFinch。']) {
+    assert(visible.includes(request + '\nhttps://peerfinch.com/connect.md\n'));
+  }
+  assert(visible.includes('](#github-setup)'));
+});
+
 test('Both empty-chat examples and three GitHub entry pages link directly to the one-question guide', () => {
   for (const name of ['README.md', 'README.zh-CN.md', 'docs/first-message.md', 'docs/quickstart.md', 'docs/integrations.md']) {
-    const top = first2K(read(name)).split('<details')[0].replace(/<!--[\s\S]*?-->/g, '');
+    // Ignore folded instructions. A visible link after a closed disclosure is still usable.
+    const top = first2K(read(name)).replace(/<details\b[^>]*>[\s\S]*?<\/details>/gi, '').split('<details')[0].replace(/<!--[\s\S]*?-->/g, '');
     const link = name.startsWith('docs/') ? 'github-once.md' : guidePath;
     const prose = top.replace(/```[\s\S]*?```/g, '');
     const marker = Array.from(prose.matchAll(/\[([^\]\n]+)\]\(([^)\n]+)\)/g)).find(m => m[2] === link);

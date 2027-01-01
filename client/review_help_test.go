@@ -95,7 +95,7 @@ func TestReviewHelpExamples(t *testing.T) {
 	for _, key := range []string{
 		"regression test", "expected result", "peerfinch help patch", "peerfinch current",
 		"owner approval", "only with permission", `{"text":"approved words"} on stdin`,
-		"--create-if-missing", "review recent", "question_received", "question_delivered",
+		"--create-if-missing", "review recent", "review recall", `{"previous_question_id":"Q"}`, "question_received", "question_delivered",
 		"answer_received", "answer.reply_to matching question.id", "Never resend",
 		"https://peerfinch.com/review.md", "https://peerfinch.com/request.md",
 	} {

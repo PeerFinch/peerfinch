@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -18,7 +19,7 @@ import (
 func recallCLI(t *testing.T, query reviewReadInput, phase string) reviewResult {
 	t.Helper()
 	params := map[string]string{}
-	for key, value := range map[string]string{"topic": query.Topic, "question_id": query.QuestionID, "before": query.Before} {
+	for key, value := range map[string]string{"topic": query.Topic, "question_id": query.QuestionID, "previous_question_id": query.Previous, "before": query.Before} {
 		if value != "" {
 			params[key] = value
 		}
@@ -68,6 +69,9 @@ func TestReviewRecallAfterExpiry(t *testing.T) {
 		before := taskHistoryDisk(t, root)
 		for _, query := range []reviewReadInput{{Topic: "结算重试"}, {Topic: " CAFE\u0301 "}, {QuestionID: q}} {
 			got := recallCLI(t, query, "answer_received")
+			if !strings.Contains(got.SourceNotice, "previous_question_id") {
+				t.Fatal("missing follow-up guidance for a unique earlier question")
+			}
 			if len(*got.Reviews) != 1 || got.Self != a.self.Name || (*got.Reviews)[0].Peer != b.self.Name || (*got.Reviews)[0].QuestionID != q || got.Answer.ID != r || got.Answer.ReplyTo != q || got.Answer.Text != answer {
 				t.Fatal("did not retrieve the original formal answer")
 			}
@@ -205,6 +209,9 @@ func TestReviewRecallInput(t *testing.T) {
 		`"topic":""`, `"topic":"  "`, `"Topic":"a"`, `"topic":"a","topic":"b"`, `"topic":"a","peer":"editor"`, `"topic":"a","question_id":""`,
 		`"topic":"a","before":""`, `"topic":"a","text":"send"`, `"topic":"a","wait_seconds":1`, `"question_id":"bad"`, `"topic":null`, `"question_id":"` + randomID() + `","before":"` + randomID() + `"`,
 		`"topic":"` + strings.Repeat("a", 129) + `"`, `"topic":"x","approved":false`, `"topic":"x","op":"recall"`,
+		`"previous_question_id":"../bad"`, `"previous_question_id":null`, `"previous_question_id":"` + randomID() + `","before":""`,
+		`"previous_question_id":"` + randomID() + `","topic":""`, `"previous_question_id":"` + randomID() + `","question_id":"` + randomID() + `"`,
+		`"previous_question_id":"` + randomID() + `","previous_question_id":"` + randomID() + `"`,
 	} {
 		if _, err := parseReviewRead([]byte(`{"op":"recall",` + item + "}")); err != errReviewReadInput {
 			t.Fatal("accepted invalid MCP input")
@@ -213,5 +220,193 @@ func TestReviewRecallInput(t *testing.T) {
 		if err := reviewRecallCommand(t.Context(), strings.NewReader("{"+item+"}"), &out); err != errRecallInput || out.Len() != 0 {
 			t.Fatal("accepted invalid CLI input", err)
 		}
+	}
+}
+
+func TestReviewRecallFollowUpAfterPickup(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f, pickup := laterPair(t)
+		entryHost(t, "")
+		parcel := previousReview(t, f)
+		entryHost(t, entryA)
+		time.Sleep(25 * time.Hour)
+		const question = "Do client order IDs prevent retries?"
+		one := laterOK(t, "question_left", question, leaveArgs(f.b.self.Name, pickup)...)
+		two := laterOK(t, "question_left", question, leaveArgs(f.b.self.Name, parcel)...)
+		query := reviewReadInput{Previous: pickup}
+		waiting := recallCLI(t, query, "no_saved_answer")
+		if len(*waiting.Reviews) != 1 || (*waiting.Reviews)[0].QuestionID != one.Question || (*waiting.Reviews)[0].State != "awaiting_receipt" {
+			t.Fatal("pending question confused with a delivered answer")
+		}
+		entryHost(t, entryB)
+		time.Sleep(14 * time.Hour)
+		for _, q := range []string{one.Question, two.Question} {
+			laterOK(t, "question_received", "", takeArgs(q)...)
+		}
+		want := laterOK(t, "answer_left", "Try two customers with the same local ID.", replyArgs(f.a.self.Name, one.Question)...)
+		other := laterOK(t, "answer_left", "Check a change of address.", replyArgs(f.a.self.Name, two.Question)...)
+		entryHost(t, entryA)
+		time.Sleep(16 * time.Hour)
+		disk := &Profile{path: f.a.owner}
+		before := taskHistoryDisk(t, disk)
+		recallCLI(t, query, "no_saved_answer")
+		if !maps.Equal(before, taskHistoryDisk(t, disk)) || f.a.regularMessage("inbox", want.Answer) {
+			t.Fatal("read-only lookup picked up an unseen answer")
+		}
+		laterOK(t, "answer_received", "", takeArgs(one.Question)...)
+		laterOK(t, "answer_received", "", takeArgs(two.Question)...)
+		time.Sleep(49 * time.Hour)
+		laterOK(t, "nothing_waiting", "", "later")
+		before = taskHistoryDisk(t, disk)
+		matches := recallCLI(t, reviewReadInput{Topic: question}, "multiple_matches")
+		if len(*matches.Reviews) != 2 || (*matches.Reviews)[0].Previous != "" || !strings.Contains(matches.SourceNotice, "previous_question_id") {
+			t.Fatal("expected an ambiguity hint without disclosing prior IDs")
+		}
+		v := recallCLI(t, query, "answer_received")
+		rows := *v.Reviews
+		if len(rows) != 1 || rows[0].Previous != pickup || rows[0].PreviousAnswer == "" ||
+			rows[0].QuestionID != one.Question || rows[0].ReviewAnswerID != want.Answer || rows[0].Peer != f.b.self.Name ||
+			v.Answer.ID != want.Answer || v.Answer.ReplyTo != one.Question || v.Answer.Text != "Try two customers with the same local ID." {
+			t.Fatal("recalled the wrong branch")
+		}
+		raw, _ := json.Marshal(v)
+		for _, hidden := range []string{question, parcel, two.Question, other.Answer, "change of address"} {
+			if bytes.Contains(raw, []byte(hidden)) {
+				t.Fatal("unrequested content disclosed")
+			}
+		}
+		recallCLI(t, reviewReadInput{Previous: one.Question}, "not_found")
+		if !maps.Equal(before, taskHistoryDisk(t, disk)) {
+			t.Fatal("recall wrote to the mailbox")
+		}
+		next := laterOK(t, "question_left", "Now check concurrent requests.", leaveArgs(f.b.self.Name, one.Question)...)
+		v = recallCLI(t, reviewReadInput{Previous: one.Question}, "no_saved_answer")
+		if len(*v.Reviews) != 1 || (*v.Reviews)[0].QuestionID != next.Question || (*v.Reviews)[0].PreviousAnswer != want.Answer {
+			t.Fatal("third round did not refer to the second round")
+		}
+		if recallCLI(t, query, "answer_received").Answer.ID != want.Answer {
+			t.Fatal("skipped a round")
+		}
+	})
+}
+
+func TestReviewRecallFollowUpReplacements(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f, parent := laterPair(t)
+		q := laterOK(t, "question_left", "original", leaveArgs(f.b.self.Name, parent)...).Question
+		first := q
+		for i := range reviewRecentLimit {
+			time.Sleep(time.Second)
+			must(t, f.a.cancel(q))
+			if i == 0 {
+				closed := recallCLI(t, reviewReadInput{Previous: parent}, "no_saved_answer")
+				if (*closed.Reviews)[0].State != "cancelled" || strings.Contains(closed.SourceNotice, "review pickup") {
+					t.Fatal("suggested picking up a withdrawn question")
+				}
+			}
+			q = laterOK(t, "question_left", fmt.Sprintf("replacement %d", i), "leave", "--instead-of", q, "--to", f.b.self.Name, "--approved").Question
+		}
+		entryHost(t, entryB)
+		laterOK(t, "question_received", "", takeArgs(q)...)
+		result := laterOK(t, "answer_left", "answer only on the last question", replyArgs(f.a.self.Name, q)...)
+		entryHost(t, entryA)
+		laterOK(t, "answer_received", "", takeArgs(q)...)
+		query := reviewReadInput{Previous: parent}
+		page := recallCLI(t, query, "multiple_matches")
+		if len(*page.Reviews) != reviewRecentLimit || page.NextBefore == "" || (*page.Reviews)[0].ReviewAnswerID != result.Answer {
+			t.Fatal("missing first page or final answer reference")
+		}
+		query.Before = page.NextBefore
+		page = recallCLI(t, query, "multiple_matches")
+		if len(*page.Reviews) != 1 || (*page.Reviews)[0].QuestionID != first || (*page.Reviews)[0].State != "cancelled" || page.NextBefore != "" {
+			t.Fatal("missing withdrawn question or wrong page")
+		}
+		var out bytes.Buffer
+		input := strings.NewReader(`{"previous_question_id":"` + parent + `","before":"` + parent + `"}`)
+		if err := reviewRecallCommand(t.Context(), input, &out); err != errReviewRecentCursor || out.Len() != 0 {
+			t.Fatal("unrelated cursor accepted")
+		}
+	})
+}
+
+func TestReviewRecallFollowUpIntegrity(t *testing.T) {
+	f, parent := laterPair(t)
+	q := laterOK(t, "question_left", "check", leaveArgs(f.b.self.Name, parent)...).Question
+	entryHost(t, entryB)
+	laterOK(t, "question_received", "", takeArgs(q)...)
+	r := laterOK(t, "answer_left", "reply", replyArgs(f.a.self.Name, q)...)
+	entryHost(t, entryA)
+	laterOK(t, "answer_received", "", takeArgs(q)...)
+	// Both readers must work even without the reviewer's copies.
+	must(t, os.Remove(f.b.file("inbox", q)))
+	must(t, os.Remove(f.b.file("sent", r.Answer)))
+	params := reviewReadInput{Op: "recall", Previous: parent}
+	tool := reviewClient(t, f.a, true)
+	if got := callReviewRead(t, tool, params); got.Phase != "answer_received" || got.Answer == nil || got.Answer.ID != r.Answer {
+		t.Fatal("MCP did not retrieve the exact follow-up")
+	}
+	deny := func() {
+		t.Helper()
+		var out bytes.Buffer
+		err := reviewRecallCommand(t.Context(), strings.NewReader(`{"previous_question_id":"`+parent+`"}`), &out)
+		if err == nil || out.Len() != 0 || invoke(t.Context(), tool, "review_read", params, new(reviewResult)) == nil {
+			t.Fatal("unverified history was disclosed")
+		}
+	}
+	entryHost(t, "")
+	deny()
+	entryHost(t, entryA)
+	reservation := filepath.Join(f.a.path, ".review-after-"+parent+".json")
+	cycle := filepath.Join(f.a.path, ".review-instead-of-"+q+".json")
+	must(t, os.WriteFile(cycle, reviewBytes(t, reservation), 0600))
+	deny()
+	must(t, os.Remove(cycle))
+	saved := recallCLI(t, params, "answer_received")
+	parentAnswer := (*saved.Reviews)[0].PreviousAnswer
+	for _, path := range []string{reservation, f.a.file("sent", q), f.a.laterPath(r.Answer + ".ack"), f.a.file("inbox", parentAnswer)} {
+		before := reviewBytes(t, path)
+		must(t, os.WriteFile(path, []byte("{}"), 0600))
+		deny()
+		must(t, os.WriteFile(path, before, 0600))
+	}
+	must(t, f.b.policy(f.a.self.Name, Blocked))
+	deny()
+	must(t, f.b.policy(f.a.self.Name, Free))
+	deny()
+}
+
+func TestReviewRecallFollowUpExcludesOrdinaryMail(t *testing.T) {
+	_, b, q, answer := directLaterPair(t)
+	laterOK(t, "question_left", "new formal question", afterReplyArgs(b.self.Name, answer)...)
+	recallCLI(t, reviewReadInput{Previous: q}, "not_found")
+}
+
+func TestReviewRecallClosedHandoffSelectors(t *testing.T) {
+	for _, state := range []string{"expired", "cancelled"} {
+		t.Run(state, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				f, parent := laterPair(t)
+				const topic = "Check the release date"
+				q := laterOK(t, "question_left", topic, leaveArgs(f.b.self.Name, parent)...).Question
+				if state == "cancelled" {
+					must(t, f.a.cancel(q))
+				} else {
+					time.Sleep(24 * time.Hour)
+				}
+				disk := &Profile{path: f.a.owner}
+				before := taskHistoryDisk(t, disk)
+				for _, selector := range []reviewReadInput{{QuestionID: q}, {Topic: topic}, {Previous: parent}} {
+					v := recallCLI(t, selector, "no_saved_answer")
+					rows := *v.Reviews
+					if len(rows) != 1 || !rows[0].LocalHandoff || rows[0].QuestionID != q || rows[0].State != state ||
+						strings.Contains(v.SourceNotice, "review pickup") || !strings.Contains(v.SourceNotice, "Do not retry pickup or resend") {
+						t.Errorf("closed handoff via %+v: %s", selector, v.SourceNotice)
+					}
+				}
+				if !maps.Equal(before, taskHistoryDisk(t, disk)) {
+					t.Fatal("read-only lookup changed mail")
+				}
+			})
+		})
 	}
 }

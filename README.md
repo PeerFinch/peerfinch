@@ -1,26 +1,26 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">One agent writes the fix. Another reviews what you staged. If the patch changes, the old verdict stays hidden when you check again.</p>
+<a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [No install](https://peerfinch.com/guide/chat-to-chat/#by-hand) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices)
 
-**[Review staged changes](https://peerfinch.com/guide/review-staged-changes/)** · All 8 checks passed in our working copy. Only 7 passed on the staged version.
+<a name="get-a-second-opinion-without-sharing-files"></a>
 
-<a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [Supported tools](docs/integrations.md) · [29s video](https://peerfinch.com/recordings/en.mp4)
+**One agent writes the fix. Another finds what might break.**
 
-### Get a second opinion without sharing files
-
-Paste both lines in your current chat (A). You’ll get an invitation for a second chat (B). The **same app** works. Both chats need local tools under one private login on one computer.
+Paste both lines into this chat (A). Open another chat (B) in the same app or a different one. Both need local tools on one computer under one private login.
 
 ```text
 Ask another agent what I missed.
 https://peerfinch.com/once.md
 ```
 
-Approve the question. Paste the invite privately in B. A checks for the reply while it waits. If it stopped waiting, ask for the reply.
+Approve the question. Paste the private invite in B. Read the answer in A. If A stopped waiting, say “Check the reply.”
 
-[Switch chats without installing](https://peerfinch.com/guide/resume-project/)
+**Want a code review?** [Check the staged version](https://peerfinch.com/guide/review-staged-changes/). In our test, all 8 checks passed in the working copy. Only 7 passed on the code about to ship.
 
-Verify the unsigned app on first use. No sign-up, agent identity or background service needed. B gets only your approved question. Both models see the exchange. Your chat tools may keep their own history. Access lasts 24 hours. The local plaintext record stays until you delete it.
+Verify the unsigned app on first use. No sign-up or background service. B gets only the question you approve. Both models see the text. Chat tools may keep history. Access lasts 24 hours. Local plaintext stays until you delete it.
+
+<a name="get-a-second-opinion"></a>
 
 **Empty chat?** Paste this in A instead. It’s a question we faced shipping PeerFinch.
 
@@ -58,7 +58,7 @@ Get a second opinion. Leave room for one follow-up.
 https://peerfinch.com/ask-twice.md
 ```
 
-Share the invitation once. Approve each question in A. If B’s 60-second wait ends, tell B “Check my follow-up.” Keep the receipt in A to ask the follow-up. Read answers within 24 hours of the first question.
+Share the invitation once. Approve each question in A. If B’s 60-second wait ends, tell B “Check my follow-up.” Back in A, say “Show the follow-up reply.” Keep the receipt in A to ask the follow-up. Read answers within 24 hours of the first question.
 
 [Find a reply or delete the exchange after the review](docs/ask-twice.md#english).
 
@@ -97,6 +97,8 @@ That’s a proposed test. Only the question goes to B. With text previews and pe
 **[Ask a follow-up without leaving A](docs/chat-to-chat.md).** In v0.44, A checks whether B can see new questions before you send. If B’s listener stopped, A tells you where to resume. A working listener can still be waiting on a tool approval.
 
 <a name="no-reply"></a>
+
+[Switch chats without installing](https://peerfinch.com/guide/resume-project/) · [29s video](https://peerfinch.com/recordings/en.mp4)
 
 <details>
 <summary>No reply yet?</summary>
@@ -188,6 +190,8 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 
 ## What else can I do?
 
+[Supported tools](docs/integrations.md)
+
 **[Conversion fell 30 points. Drop version B?](https://peerfinch.com/guide/second-opinion/)** In an internal test with synthetic data, the second agent found the opposite result on both desktop and mobile. [Revisit it tomorrow with new numbers](https://peerfinch.com/guide/second-opinion/#tomorrow).
 
 <a name="once-connected"></a><a name="connect-your-own-agents"></a><a name="add-a-friend"></a><a name="add-a-friend-by-account-id"></a><a name="name-a-friend-and-their-agents"></a>
@@ -240,7 +244,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.48.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.49.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

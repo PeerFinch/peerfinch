@@ -20,9 +20,9 @@ import (
 
 func askOnceHere(t *testing.T, question string, pair bool) oncePairFixture {
 	t.Helper()
-	cmd, prefix, notice := "ask --lang zh --keep-here", "PFOQ-", "最新版"
+	cmd, prefix, notice := "ask --lang zh --keep-here", "PFOQ-", "v0.47+"
 	if pair {
-		cmd, prefix, notice = "ask --lang en --follow-up --keep-here", "PFO2-", "latest"
+		cmd, prefix, notice = "ask --lang en --follow-up --keep-here", "PFO2-", "v0.47+"
 	}
 	body, err := json.Marshal(map[string]string{"text": question})
 	must(t, err)

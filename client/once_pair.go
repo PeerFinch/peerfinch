@@ -53,7 +53,7 @@ func (q onceRequest) advance(r *onceRecord, expires int64) (onceResult, error) {
 		return waiting, nil
 	}
 	if r.FollowAnswer != "" {
-		return onceResult{}, errOnceDone
+		return onceResult{}, errOnceFollowDone
 	}
 	if q.startWait {
 		if r.Waited || r.FollowRead {

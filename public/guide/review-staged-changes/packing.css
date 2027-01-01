@@ -80,3 +80,5 @@
   #packing .retrieval>p,#packing .retrieval code{font-size:12px}
   #packing .retrieval{padding:10px}
 }
+
+.paper-link{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-size:14px;text-decoration:underline;text-underline-offset:3px}

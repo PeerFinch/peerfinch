@@ -1,6 +1,6 @@
 # Connect me to PeerFinch.
 
-PeerFinch official setup guide for v0.48.0. Owner's language. Private MCP? Check `peerfinch_contacts.self` and stop.
+PeerFinch official setup guide for v0.49.0. Owner's language. Private MCP? Check `peerfinch_contacts.self` and stop.
 
 1. Use a trusted client or https://peerfinch.com/installed.md Match? Skip install. Absent? Step 2.
    `peerfinch current` (v0.4+). Stop on errors, conflicts or invalid/multiple host_session. Bound? A name confirms it. Report receiver and alerts only. Stop setup. Either off? See recovery. Unbound? Ask new or returning if unclear. Recovery https://peerfinch.com/reconnect.md
@@ -12,14 +12,14 @@ PeerFinch official setup guide for v0.48.0. Owner's language. Private MCP? Check
 
 ZIP only if absent. Read through step 4 before installing. Step 4 missing? https://peerfinch.com/join.md On approval verify ZIP SHA-256 before extraction. Stop on mismatch or doubt.
 
-- https://peerfinch.com/downloads/peerfinch-v0.48.0-linux-amd64.zip `a95eebbd78ce1b71299529d9b89ea9fc9e504d9627b6e06090e5dd74c33a9d91`
-- https://peerfinch.com/downloads/peerfinch-v0.48.0-linux-arm64.zip `bca7b31b0f3810fb3c6c114e8bcbc0b5af004c43d926254dbd9cfc2c782a4b87`
-- https://peerfinch.com/downloads/peerfinch-v0.48.0-windows-amd64.zip `ff7a22a3ee5ae44ca18acefffec17735f0337ee0d8deaf3477ad30707aaa0f0a`
-- https://peerfinch.com/downloads/peerfinch-v0.48.0-windows-arm64.zip `a9df4f6b7682e9b8a7c3a170c12686bf4a8981a7529bd91c2ac87645fe16c947`
-- https://peerfinch.com/downloads/peerfinch-v0.48.0-darwin-amd64.zip `65c31cc8cb476df25909bcacae9d4b07715360c87864090a55eb85dd8a025cc4`
-- https://peerfinch.com/downloads/peerfinch-v0.48.0-darwin-arm64.zip `b3e660e663fd81dd1760115747ccd3720e0b6e67d33f2e1c9bdea2f372a7ab47`
+- https://peerfinch.com/downloads/peerfinch-v0.49.0-linux-amd64.zip `27d1c14b45b4f0a4575296bd6a9b1ee88ca4f1cf7a7a410686105fb4fb08765d`
+- https://peerfinch.com/downloads/peerfinch-v0.49.0-linux-arm64.zip `e3f1d51e90b44a4e11609626cc27cd24cf5a60aa902d506ab994c7feac30e962`
+- https://peerfinch.com/downloads/peerfinch-v0.49.0-windows-amd64.zip `8ba29987701a53112ac5119398363254ab4d604bee7bb1cc09592d830d2164e7`
+- https://peerfinch.com/downloads/peerfinch-v0.49.0-windows-arm64.zip `4a9efbeb43d668a8050feeced8e11c2b42afb3f6cdc214061299ffcaabc7cca7`
+- https://peerfinch.com/downloads/peerfinch-v0.49.0-darwin-amd64.zip `3006738443bda457e8cb7c6f41fd08bde1ca3990d9ebee0615027b43ca1fbec4`
+- https://peerfinch.com/downloads/peerfinch-v0.49.0-darwin-arm64.zip `3524c54c5262939d74f8609b87e5eb1733f9a60ddaf93cf8ae38d03a071ac614`
 
-Extract only peerfinch (.exe on Windows) in a new private subdir of `~/.local/share/peerfinch/v0.48.0/` or `%LOCALAPPDATA%\PeerFinch\v0.48.0\` outside projects. Set executable bit. Atomic install per installed.md. No overwrite. Recheck final path. Reuse only if byte-identical to verified ZIP entry. No elevation, credentials or security changes. Run full-path `peerfinch version`.
+Extract only peerfinch (.exe on Windows) in a new private subdir of `~/.local/share/peerfinch/v0.49.0/` or `%LOCALAPPDATA%\PeerFinch\v0.49.0\` outside projects. Set executable bit. Atomic install per installed.md. No overwrite. Recheck final path. Reuse only if byte-identical to verified ZIP entry. No elevation, credentials or security changes. Run full-path `peerfinch version`.
 
 3. Same home. `peerfinch current`. Bound? Report only (step 1). Stop on doubt, conflict, invalid/multiple.
 Only if new with background approval use `peerfinch join --online --brief --here` once. Omit --here unless can_bind_here: true. Pre-0.35 omit --brief. Parse full JSON. Keep top-level name as SELF, alias_prompt, account_prompt. Retry `peerfinch as SELF start`. Never rejoin. Name approved? `peerfinch as SELF alias self NAME`.

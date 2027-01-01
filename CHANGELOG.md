@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.49.0 · Find the answer to the revised question
+
+- [Ask a second chat what you missed](https://peerfinch.com/#once). Bring a decision of your own or start with a release question. If the chats can't run local tools, [copy a single question and answer by hand](https://peerfinch.com/guide/chat-to-chat/#by-hand). You choose which words to share with each model.
+- If you chose a follow-up, the second chat can check for it again after the wait ends. With [lookup enabled before asking](https://peerfinch.com/once-here.md), the first question's timestamp can identify the matching second round within the original 24 hours. You still need the receipt to ask the follow-up.
+- Two local reviews can have the same follow-up text. In the original chat, [find the saved revision](https://peerfinch.com/later.md) by its first question. Confirm which one if there are replacements. The CLI and private MCP read existing answers without picking up or sending anything.
+- When you explicitly ask to wait for a friend’s reply, the guides keep the question on your list even if the send requires approval. An expired send approval while the other side is deciding now shows as expired. For an expired text reply with a verified parent, ask to see the original thread. Lost receipts still show as unconfirmed. No automatic resend.
+- Reopen the same link after closing a panel in the [staged review guide](https://peerfinch.com/guide/review-staged-changes/). Compare files, save progress or ask for more context without reloading.
+- When all copies of a draft reply miss the local approval deadline, that reply leaves the discussion. Keep the receipt in local history. If one member received it, it stays in the discussion.
+
+### 改稿之后，再回来找答复
+
+- [问问另一个 Agent，我漏了什么？](https://peerfinch.com/zh/#once) 对话不能使用本机工具时，也可以[只复制问题和答复](https://peerfinch.com/zh/chat-to-chat/#by-hand)，自己决定两边能看到哪些内容。
+- 单次提问想多问一轮、稍后按问题找答复，第一次提问前就告诉 Agent。找回期限从第一问开始算 24 小时。正式本机复核可按原问题找出改稿后已经收下的答复。
+- 托 Agent 等好友回复时，待批准的问题也会列出。对方还在确认时，如果自己的发送批准已过期，记录会显示过期。查这条文字答复时，可按提示找回原问题。不会自动重发。
+- 在[提交前复核指南](https://peerfinch.com/zh/review-staged-changes/)里收起「比对工作文件」「保存进度」或「补看」后，再点同一入口就能重新展开。
+- 群稿回复如果所有副本都因审批超时而没发出去，讨论里就不再计入这条。本机历史仍可查回执。只要有一位成员收到，讨论里就会保留。
+
 ## 0.48.0 · Check earlier feedback before sharing a group draft
 
 - [Which edit did we miss?](https://peerfinch.com/guide/review-a-draft/) Compare the current text with comments and replies on previous versions, including both sides of a merge. Each comment names its author and the version they reviewed. A parallel draft stays separate until merged.

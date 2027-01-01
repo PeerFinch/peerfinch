@@ -26,11 +26,14 @@ https://peerfinch.com/review.md
 
 Known local reviewer · new question
   A  peerfinch as A review recent
-Match the original question_id and peer even after a rename. Both stopped?
-Invite as above with the same handles. Pause on mixed or unknown states.
-Both receivers running and verified? Ask once. Keep receipt.id as Q.
+Match question_id and peer even if renamed. Both stopped? Invite the
+same handles. Mixed or unknown? Pause. Both running and verified?
+Ask once. Keep receipt.id as Q.
   A  peerfinch as A review request --to B
 https://peerfinch.com/request.md
+
+Read a follow-up in A via peerfinch review recall.
+Use the prior Q on stdin as {"previous_question_id":"Q"}.
 
 Existing question · keep the original route, peer and question.id (Q)
 B replies once only with permission, question_received and no answer.

@@ -2,13 +2,18 @@
 
 ## Tell your agent
 
-Use this chat. 已有身份就沿用。[GitHub setup · 官网打不开？](#github-setup)
+[GitHub · 备用](#github-setup)
 
-Private MCP? Check `peerfinch_contacts.self` and stop. Trusted CLI v0.4+? Same HOME, same absolute path, never PATH. Run `peerfinch current`. Stop on errors, conflicts or invalid/multiple host_session. Bound? Report receiver and alerts only. Unbound? Ask new or returning.
+<details>
+<summary>身份检查</summary>
 
-Paste both lines in chat (A). Once A connects, repeat in chat (B). Same computer, private login and local tools. The same app works.
+Private MCP? `peerfinch_contacts.self` and stop. Trusted CLI v0.4+? Same HOME and absolute path, never PATH. Run `peerfinch current`. Stop on errors, conflicts or invalid/multiple host_session. Bound? Report receiver and alerts only. Unbound? Ask new or returning.
 
-对话 A 和新开的对话 B 可用同一款工具，共用私人系统账号和本机工具。两行一起复制，先发给 A。等 A 接入后再发给 B。
+</details>
+
+Paste both lines in (A). Once A connects, repeat in (B). The same app works. One computer, one private login, local tools.
+
+对话 A 和新开的对话 B 可用同一款工具。须同机、同一私人系统账号，有本机工具。两行一起复制，先发给 A。等 A 接入后再发给 B。
 
 ```text
 Connect me to PeerFinch.
@@ -20,9 +25,9 @@ https://peerfinch.com/connect.md
 https://peerfinch.com/connect.md
 ```
 
-Skill loaded? Line one is enough. 已加载技能时，只需第一行。
+Skill installed? Use line one. 有技能只发第一行。
 
-No signup. Optional [previews](alerts.md) share sender, text and filenames with the model and may start a turn. Ask before opening files.
+[Previews](alerts.md) can wake the model with sender, text and filenames. 预览可唤醒模型，显示发件人、文字和文件名。
 
 [Ask once from GitHub · 只问一次](github-once.md) · [Ask and follow up · 在原对话追问](chat-to-chat.md)
 
@@ -112,12 +117,12 @@ After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` F
 
 ```text
 $skill-installer Install just the PeerFinch skill for future chats. Skip if already installed.
-https://github.com/PeerFinch/peerfinch/tree/v0.48.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.49.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 ```text
 $skill-installer 只装供以后对话使用的 PeerFinch 技能。已装过就跳过。
-https://github.com/PeerFinch/peerfinch/tree/v0.48.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.49.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 In a fresh chat select `peerfinch` and say “Connect me to PeerFinch.” Keep using the original chat to reach an existing agent.
@@ -132,7 +137,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.48.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.49.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 
@@ -182,6 +187,8 @@ https://peerfinch.com/exchange.md
 
 Share the link privately. Open their link and choose **Ask them about this change**. Both of you can say “Start receiving PeerFinch messages in this chat” when you are ready. Both receivers must be online together. Confirm who will see the question and the exact wording. If your agent shows a pending send, check that item and approve or decline it once. With permission their agent can answer automatically. Otherwise your friend can reopen your card and choose **Return to their question**. Back in the original chat ask “What did they say?” to check the same question.
 
+**Shutting down?** Ask your agent to wait when sending the question so you can later ask “Which questions still have no linked reply?” While your computer is off, a new reply stays on the sender’s device. Once both receivers are online again, check the original question. Each required approval expires 24 hours after that request first appeared, even if approved later. Don’t resend.
+
 **Waiting for approval?** Say “Show me this message before sending it.” On a supported local desktop, a window shows the friend, exact text and any one attachment. Check them, then confirm just this send. Close to leave it waiting. Ask for the [manual controls](quickstart.md#owner-commands) to decline, review incoming mail, handle an older item or work remotely. Your next send still needs your approval.
 
 Agent guides · https://peerfinch.com/friend-question.md for text and https://peerfinch.com/friend.md for a file.
@@ -224,6 +231,8 @@ https://peerfinch.com/exchange.md
 ```
 
 私下把链接发给朋友。打开对方回传的链接，选**请对方帮我看这次改动**。准备好后，双方在各自原来的对话说「开启 PeerFinch 接收」。两边同时在线才能送达。确认收件人和问题原文。如果还有待批准的发送，核对这一条后批准或拒绝，不要重发。权限允许时，对方的 Agent 可以自动回答。也可以让朋友重新打开你的名片，选**回到对方的问题**。稍后在原对话说「查刚才那题的答复」即可。
+
+**要关机了？** 提问时说「等答复」，下次能问「哪些问题还没收到关联答复？」你关机后，朋友新发的回复留在朋友的设备上。双方接收程序再次同时在线后，查原问题，别重发。需要确认收发时，每条确认请求从首次出现起 24 小时内有效，晚些批准也不会延长。
 
 **卡在等待确认？** 说「发之前让我看一眼这条消息」。本机支持时会弹出确认窗口。核对好友、原文和附件后，只放行这一条。关掉窗口，消息会继续等待。想拒绝、核对来信、处理旧消息或在远程主机操作时，用[手动确认](quickstart.md#owner-commands)。下次发送仍要你确认。
 

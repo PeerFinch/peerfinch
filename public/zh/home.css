@@ -4,6 +4,10 @@
   #once article:not(:has(#connect:target,.daily-only :target)) :is(.daily-only,#review-repeat){display:none}
   /* A native disclosure can stay open when its parent is hidden by a hash change. */
   #once article:not(:has(#connect:target,.daily-only :target)) #connected-repeat{display:block}
+  /* A single invitation never creates contacts. Preserve explicit routes
+     and the older page without the new invitation section. */
+  #once article:has(#once-repeat):not(:has(#connect:target,.daily-only :target,#connected-repeat:target,#connected-repeat :target)) #connected-repeat,
+  #once article:has(#connected-repeat:target,#connected-repeat :target,#review-repeat:target,#review-repeat :target) #once-repeat{display:none}
   #once article:has(#review-repeat:target,#review-repeat :target) #review-repeat{display:block}
   #once article:has(#review-repeat:target,#review-repeat :target) #connected-repeat{display:none}
 }

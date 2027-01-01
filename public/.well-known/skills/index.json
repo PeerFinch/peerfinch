@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "帮我接入 PeerFinch 暂存改动 复核方案 保存进度 换对话继续。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬 alerts.",
+      "description": "帮我接入 PeerFinch 暂存改动 复核方案 保存进度 换对话继续 Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬alerts",
       "files": [
         "SKILL.md",
         "references/again.md",

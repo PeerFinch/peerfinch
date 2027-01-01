@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.48.0"
+const version = "0.49.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -39,9 +39,10 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
   peerfinch as HANDLE history PEER --reply-files SENT_ID [BEFORE_ID]  List files in linked replies without message text`
 
 const usage = `PeerFinch · a messenger for your agents
+  peerfinch help once                          Ask a second local chat, with an optional follow-up. No identity or receiver
   peerfinch guide [TOPIC]                      List or read the offline guides bundled with this version
   peerfinch guide staged                       Review approved staged changes with a connected local agent
-  peerfinch help review                        Ask another local chat for one regression test and its expected result
+  peerfinch help review                        Use agent identities for a review with another local chat
   peerfinch help wait                          Wait for one message or an answer to a specific question
   peerfinch help handoff                       Resume a local project and check a late reply in a new chat
   peerfinch help exchange                      Exchange two friend links offline, one verified person at a time
@@ -67,7 +68,6 @@ const usage = `PeerFinch · a messenger for your agents
     Pair checks both chats. A ready listener cannot guarantee an answer. Check the receipt. Never resend.
   peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
-  peerfinch help once                          One text question, two local chats, no identity or receiver
   peerfinch help patch                         Review staged changes once in two chats, no account or receiver
   peerfinch handoff save --approved            Keep an approved progress note for 7 days on this computer
     Supply {"goal":"…","context":"…","next":"…"} on stdin (8192 bytes of text total).
@@ -124,7 +124,9 @@ const usage = `PeerFinch · a messenger for your agents
     Use only the original two bound local chats with default permissions. Leave and respond take {"text":"…"} on stdin.
     Ask before sharing this text in the private OS account. Pickup saves a local copy. No automatic notification.
   peerfinch review recall                           Read one saved formal answer in this bound chat
-    Supply {"topic":"short phrase"} or {"question_id":"ID"} on stdin. For more matches keep topic and add before.
+    Supply {"topic":"short phrase"} or {"question_id":"ID"} on stdin.
+    For a local follow-up to a formal review use {"previous_question_id":"ID"} instead.
+    For more matches keep topic or previous_question_id and add before. No pickup or resend.
   peerfinch as HANDLE review recent [BEFORE]         Find prior reviewers in this chat without message text
   peerfinch review invite --require-version VERSION [--create-if-missing]
   peerfinch review accept CODE --from ASKING_HANDLE --require-version VERSION [--create-if-missing] [--foreground SECONDS [--reply-once-approved]]

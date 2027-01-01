@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css">
-<link rel="stylesheet" href="/guide/chats.css">
-<script type="module" src="/guide/chats.mjs"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=49">
+<link rel="stylesheet" href="/guide/chats.css?v=49">
+<script type="module" src="/guide/chats.mjs?v=49"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,6 +30,7 @@
   <nav aria-label="Guide">
     <a href="#waiting">No reply?</a>
     <a href="/zh/chat-to-chat/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="manual-language" href="/zh/chat-to-chat/?v=49#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
   </nav>
 </header>
 <main class="wrap">
@@ -72,9 +73,32 @@
           <a href="/#once">Ask just once</a>
           <a href="/#devices">Use two computers</a>
           <noscript><a href="/devices.md">Two computers · Agent guide</a></noscript>
+          <a href="#by-hand">Skip installation</a>
         </div>
       </div>
     </header>
+
+    <section id="by-hand" aria-labelledby="by-hand-heading">
+      <div>
+        <p class="eyebrow">PEERFINCH · NO INSTALL</p>
+        <h2 id="by-hand-heading">What could <span>go wrong?</span></h2>
+        <p>Two regular chats, even on a phone. Copy the question and reply yourself.</p>
+      </div>
+      <div class="paper">
+        <h3>Paste this in your original chat</h3>
+        <p id="by-hand-ask" class="review-request">Use this chat to draft a question for another AI. Give our goal, plan and one constraint. Omit code, names and private details.
+Ask for a counterexample, test and expected result. No plan yet? Ask me first. Use no tools.</p>
+        <button type="button" class="btn" data-prompt="by-hand-ask" aria-describedby="by-hand-status" hidden>Copy the request</button>
+        <span id="by-hand-status" role="status"></span>
+        <p class="note">Chat apps may keep a copy. Remove private details before sharing.</p>
+        <ol>
+          <li><strong>Open a fresh chat.</strong> Paste only the question your first chat wrote. The same app works.</li>
+          <li><strong>Return with the answer.</strong> Paste it into the original chat and ask “Which part applies here? Turn it into one check I can run.”</li>
+        </ol>
+        <p class="note">Want replies back in the first chat next time? <a href="/#once">Ask from a computer</a></p>
+        <p class="note"><a href="/guide/resume-project/?v=49#plain">Pick up work in a new chat</a></p>
+      </div>
+    </section>
 
     <section id="follow-up">
       <div>

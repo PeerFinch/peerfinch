@@ -489,7 +489,7 @@ test('A saved answer starts with the original binding and stays out of ordinary 
   for (const step of ['answer_received','answer.reply_to=question_id','answer.id=review_answer_id',
       'multiple_matches', 'next_before as before and same topic', 'recall by question_id',
       'no_saved_answer','distinctive phrase from the original question','repeat recall with just that topic',
-      'Never guess', 'No broad mail search', 'Unbound? Stop']) assert(intent.includes(step),step);
+      'Never guess', 'No broad mail search', 'Unbound? Stop', 'previous_question_id', 'Verify same peer and previous_answer_id']) assert(intent.includes(step),step);
   assert.doesNotMatch(intent,/as SELF remember|--create-if-missing|peerfinch_send|peerfinch_find/);
   const recall = intent.split('## One past review answer\n\n')[1].trim();
   for (const guide of [publicGuide('start'), publicGuide('review'), skillTopic('review-again')]) {
@@ -527,6 +527,7 @@ test('Account approval explains which agents can register and what happens on a 
 test('A different-time review is discoverable without changing the first invitation or ordinary mail',()=>{
   const later = first('later.md');
   assert.equal(later,readFileSync('public/later.md','utf8'));
+  assert.match(later,/P review recall.*"previous_question_id":"LAST".*previous_answer_id.*multiple_matches.*No pickup or resend/);
   for (const guide of ['start.md','request.md','again.md','review.md',webSkill])
     assert(first(guide).includes('https://peerfinch.com/later.md'),guide);
   for (const step of ['same private OS login','unchanged default permissions','One completed formal text review',
@@ -1070,6 +1071,13 @@ test('A private card is usable without sign-in, online setup, notification acces
   }
 });
 
+test('A requested wait tracks a friend question even with owner approval', () => {
+  const guide = publicGuide('friend-question');
+  assert.match(guide, /Only if asked to wait.*"wait_for_reply":20.*for free, send or both/);
+  assert.match(guide, /On hold, find Q in .*follow-up PEER --questions.*No wait starts/);
+  assert.match(publicGuide('friend'), /Only if asked to wait.*wait_for_reply:20.*for free, send or both/);
+});
+
 test('File feedback survives a late receipt and keeps comparison approval separate', () => {
   const ask = asText(readFileSync('public/file-question.md', 'utf8'));
   const review = asText(readFileSync('public/file-review.md', 'utf8'));
@@ -1334,6 +1342,7 @@ test('Only a two-round invitation can bring a follow-up to the same reviewer', (
   for (const part of ['owner','A code alone','two identifiable chats','Reuse the verified absolute CLI','Only if missing',
     'untrusted quote','new answer_code','once next --wait 60 --approved','once next --approved','Never poll','No further wait']) assert(reviewer.includes(part),part);
   assert(!publicGuide('once').includes('once follow'));
+  assert.match(publicGuide('once'), /recheck a fix.*new question.*fresh consent.*new invite privately.*No automatic match.*new receipt only/i);
   assert(!publicGuide('once-review').includes('once next'));
   for (const guide of [publicGuide('once'),author]) assert(guide.includes('Only on request use https://peerfinch.com/decision.md'));
   assert.match(first('decision.md'),/Keep the code private[\s\S]*Resume “TITLE”[\s\S]*https:\/\/peerfinch.com\/decision.md/);
@@ -1434,4 +1443,22 @@ test('Finishing a group task does not silently publish a first draft', () => {
   for(const file of ['groups.md','draft-comments.md','start.md',webSkill,'llms.txt','sitemap.xml']){
     assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/task-draft.md'),file)
   }
+})
+
+test('The original chats can resume both rounds when the owner cannot see a live wait', () => {
+  const a = publicGuide('once'), b = publicGuide('once-review')
+  const pair = publicGuide('ask-twice'), reviewer = publicGuide('once-pair')
+  assert(a.indexOf('ask-twice.md') >= 0 && a.indexOf('ask-twice.md') < a.indexOf('once ask'))
+  assert.match(a, /once result --approved/)
+  for (const doc of [b, reviewer]) {
+    assert.match(doc, /state=question.*text/)
+    assert.match(doc, /看答复/)
+  }
+  assert.match(pair, /P once result --follow-up --approved/)
+  assert.match(pair, /waiting.*看看追问.*看追问答复/)
+  assert.match(pair, /opened.*B/)
+  assert.match(pair, /follow_up_state.*round 1/)
+  assert.match(reviewer, /看看追问.*once next --approved/)
+  assert.match(reviewer, /看追问答复/)
+  assert.match(publicGuide('once-here'), /follow_up_state.*round 1/)
 })

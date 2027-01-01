@@ -228,6 +228,11 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 		return onceResult{}, errOnceLocal
 	}
 	if (q.op == "read" || q.op == "reply" && q.followCode == "") && r.Answer != "" {
+		// A returning reviewer may repeat read instead of next. Give the
+		// same hint before and after a follow-up, without opening one.
+		if q.op == "read" && r.Pair {
+			return onceResult{}, errOnceFirstDone
+		}
 		return onceResult{}, errOnceDone
 	}
 	before := r
@@ -251,7 +256,7 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 				return onceResult{}, errOnceLocal
 			}
 			if r.FollowAnswer != "" {
-				return onceResult{}, errOnceDone
+				return onceResult{}, errOnceFollowDone
 			}
 			r.FollowAnswer = q.text
 		} else {

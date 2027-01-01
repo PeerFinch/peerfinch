@@ -7,17 +7,20 @@ const panels = [twiceOption, document.getElementById('review')?.closest('details
 const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
 // Leave the two-line requests readable without JS or behind a cached script.
 const connected = document.getElementById('connected-review');
-if (connected) {
-  if (!connected.contains(document.querySelector(':target'))) connected.open = false;
-  // Following the same fragment twice does not dispatch hashchange.
-  document.querySelector('a[href="#connected-review"]')?.addEventListener('click', () => {
-    clearCopy();
-    connected.open = true;
-  });
-  connected.querySelector('summary')?.addEventListener('click', clearCopy);
-}
+if (connected && !connected.contains(document.querySelector(':target'))) connected.open = false;
 const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat','connected-review'].includes(panel.id));
 if (linkedPanels.length) {
+  // Following the same fragment twice does not dispatch hashchange.
+  for (const panel of linkedPanels) {
+    panel.querySelector('summary')?.addEventListener('click', clearCopy);
+    for (const link of document.querySelectorAll('a[href="#' + panel.id + '"]')) {
+      link.addEventListener('click', event => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        clearCopy();
+        if (location.hash === '#' + panel.id) panel.open = true;
+      });
+    }
+  }
   const showPanel = () => {
     const panel = linkedPanels.find(item => location.hash === '#' + item.id);
     if (panel) panel.open = true;
@@ -34,6 +37,8 @@ if (linkedPanels.length) {
 function clearCopy() {
   if (!lastCopy) return;
   lastCopy.status.textContent = '';
+  clearTimeout(lastCopy.timer);
+  lastCopy.restore?.();
   const selection = getSelection();
   if (selection && lastCopy.prompt.contains(selection.anchorNode)) selection.removeAllRanges();
   lastCopy = null;
@@ -47,18 +52,24 @@ if (onceLine && (newChat || lookupHere)) {
   const example = document.getElementById('lookup-example'), manual = example?.textContent;
   if (lookupHere) {
     // Keep the unsigned app warning in the first 4 KiB of the static page.
-    onceLine.parentElement.closest('.once-prompt')?.before(lookupHere.parentElement);
+    if (!lookupHere.closest('details')) onceLine.parentElement.closest('.once-prompt')?.before(lookupHere.parentElement);
     lookupHere.checked = false;
   }
+  // Older modules only copy the example into the one-question request.
+  if (newChat) newChat.disabled = false;
   for (const option of [newChat, lookupHere].filter(Boolean)) {
+    option.checked = false;
     option.parentElement.hidden = false;
     option.addEventListener('change', () => {
       clearCopy();
       const question = newChat?.checked ? '网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。' : first;
       const ask = lookupHere?.checked ? '请先问我是否同意保存，方便在原对话按问题找回答复。' : '';
       onceLine.textContent = question + ask + '\n';
-      if (twiceLine) twiceLine.textContent = second + ask + '\n';
-      if (example) example.textContent = ask ? '第一行已加上请求。第一问发出前，在 A 确认按问题找回。24 小时内可以说「找回关于预约的答复」。' : manual;
+      if (twiceLine) twiceLine.textContent = (newChat?.checked ? question + '我还想追问一次。' : second) + ask + '\n';
+      if (example) {
+        const tip = ask ? '第一行已加上请求。第一问发出前，在 A 确认按问题找回。24 小时内，用确认过的问题里的词查，比如「找回关于预约的答复」。' : manual;
+        example.textContent = newChat?.checked ? tip.replace('预约', '复制') : tip;
+      }
     });
   }
   newChat?.addEventListener('change', () => {
@@ -74,8 +85,8 @@ if (onceLine && (newChat || lookupHere)) {
 twiceOption?.querySelector('summary')?.addEventListener('click', clearCopy);
 for (const panel of panels) panel.addEventListener('toggle', () => {
   if (lastCopy && !unchanged(lastCopy)) clearCopy();
-  if (panel === twiceOption && panel.open && panel.querySelector('button')?.getBoundingClientRect().bottom > innerHeight) {
-    panel.scrollIntoView({block: 'nearest'});
+  if (panel === twiceOption && panel.open) {
+    panel.querySelector('#twice-request')?.parentElement.scrollIntoView({block:'nearest'});
   }
 });
 window.addEventListener('pagehide', clearCopy);
@@ -101,6 +112,17 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
     try {
       await navigator.clipboard.writeText(text);
       if (!current()) return;
+      const label = button.querySelector('.once-copy-label');
+      if (label) {
+        const initial = label.textContent;
+        button.classList.add('done');
+        label.textContent = zh ? '已复制' : 'Copied';
+        attempt.restore = () => {
+          label.textContent = initial;
+          button.classList.remove('done');
+        };
+        attempt.timer = setTimeout(attempt.restore, 3500);
+      }
       status.textContent = chat
         ? (zh ? '已复制。把两行贴到对话 ' + chat + '。' : 'Copied. Paste both lines into chat ' + chat + '.')
         : prompt.id === 'ask-patch'
@@ -115,7 +137,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : prompt.id === 'ask-patch-resume' ? (zh?'已复制。贴到原文件夹里的新对话。':'Copied. Paste in a new chat in the same folder.')
         : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
         : zh && prompt.id === 'once-request' && newChat?.checked ? '已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
-        : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'
+        : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。\n回原对话说「看答复」。'
         : zh && prompt.id === 'twice-request' ? '已复制。第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '已复制两行。先贴给原对话 A。等 A 接入后，再贴给同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'
         : zh && prompt.id === 'ask-review-repeat' ? '贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'
@@ -132,7 +154,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       status.textContent = chat
         ? (zh ? '手动复制选中的两行，贴到对话 ' + chat + '。' : 'Copy both selected lines manually for chat ' + chat + '.')
         : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
-        : zh && prompt.id === 'once-request' ? '手动复制这两行到当前对话，再把邀请贴到新对话。'
+        : zh && prompt.id === 'once-request' ? '手动复制两行，贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。'
         : zh && prompt.id === 'twice-request' ? '手动复制选中的两行，第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'
         : ['ask-patch-nearby','ask-patch-compare','ask-patch-save'].includes(prompt.id) ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')

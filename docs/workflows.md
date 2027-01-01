@@ -68,6 +68,7 @@ https://peerfinch.com/after-reply.md
 After confirming, you can shut down. Within 24 hours ask in B, “Pick up the question and reply once.” Within 24 hours of the reply, ask in A, “Get the answer.” Only the new text is left for B. Your original conversation stays in place. The clock keeps running while the computer is off.
 
 - **“What test did the reviewer suggest for retries?”** Ask in the original chat. PeerFinch looks up the saved review without pulling in ordinary messages. If several match, choose a date and reviewer or give a more specific phrase.
+- **“Which follow-up test went with the pickup order review?”** If the same reviewer checked two fixes with the same wording, start from the first formal review in A. A can [find the next saved answer](../public/later.md) by that review, even after pickup. Check for `previous_question_id` in `peerfinch help review`. A replacement can add another choice.
 - **“Ask the same reviewer to look at my fix.”** PeerFinch [finds the reviewer](../public/request.md) by the original question, even after a rename. You confirm who gets the new question and what it says.
 - **“Leave this for that reviewer to check tomorrow.”** After a completed text review, [take turns in the same two chats](../public/later.md). In B, say **“Pick up the question and reply once.”** Back in A, say **“Get the answer.”** B has 24 hours to reply. A has 24 hours from that reply to collect it. Both chats need v0.26+, the same private computer login and unchanged default permissions. You can shut down between turns. The clock keeps running.
 
@@ -406,7 +407,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.48.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.49.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

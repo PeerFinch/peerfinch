@@ -15,6 +15,8 @@ const reviewRecentLimit = 12
 var errReviewRecentCursor = errors.New("use next_before from this agent's recent reviews or restart without before")
 
 type reviewRecentItem struct {
+	Previous       string `json:"previous_question_id,omitempty"`
+	PreviousAnswer string `json:"previous_answer_id,omitempty"`
 	LocalHandoff   bool   `json:"local_handoff,omitempty"`
 	QuestionID     string `json:"question_id"`
 	Peer           string `json:"peer"`
@@ -215,6 +217,12 @@ func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, in 
 			return nil
 		}
 		item := reviewRecentItem{LocalHandoff: e.Handoff != nil, QuestionID: m.ID, Peer: m.To, Created: m.Created, State: e.State, OnDevice: peer.onDevice}
+		if in.Previous != "" {
+			if e.Handoff == nil || e.Handoff.Previous != in.Previous {
+				return errFollowData
+			}
+			item.Previous, item.PreviousAnswer = e.Handoff.Previous, e.Handoff.PreviousAnswer
+		}
 		q := recentReviewQuestion{reviewRecentItem: item, stamp: stamp, digest: e.Digest, named: m.NamedReview}
 		rows = slices.Insert(rows, i, q)
 		rows = rows[:min(len(rows), reviewRecentLimit+1)]
@@ -226,6 +234,10 @@ func (p *Profile) recentReviewQuestions(ctx context.Context, a ownerAccount, in 
 			if err := visit(e, stamp); err != nil {
 				return nil, err
 			}
+		}
+	} else if in.Previous != "" {
+		if err := p.walkReviewFollowUps(ctx, a, in.Previous, visit); err != nil {
+			return nil, err
 		}
 	} else if err := p.walkReviewMail(ctx, "sent", in.Topic != "", visit); err != nil {
 		return nil, err
@@ -335,6 +347,13 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 			break
 		}
 		q.State = state
+		if in.Previous != "" {
+			h := e.Handoff
+			if h == nil || !h.verified(p.card()) || !h.matches(e.Message) || h.Owner != owner ||
+				h.Previous != in.Previous || h.PreviousAnswer != q.PreviousAnswer || state == "interrupted" {
+				return empty, errFollowData
+			}
+		}
 		if q.ReviewAnswerID != "" {
 			reply, mark := p.recentReviewMail(&reader, "inbox", q.ReviewAnswerID)
 			if !e.Replies || e.Route != "local" || reply.Digest != q.answerDigest || !q.matchesAnswer(reply, mark, pin) {
@@ -354,6 +373,18 @@ func (p *Profile) verifiedRecentReviews(ctx context.Context, owner string, peers
 	}
 	if fresh.ID != owner {
 		return empty, errFollowData
+	}
+	if in.Previous != "" && len(page.Reviews) > 0 {
+		first := page.Reviews[0]
+		peer, local := fresh.find(first.Peer)
+		if !local || !p.defaultPair(fresh, peer) || !p.completedPair(fresh, peer, first.Previous, first.PreviousAnswer, true) {
+			return empty, errFollowData
+		}
+		for _, row := range page.Reviews {
+			if row.ReviewAnswerID != "" && !p.completedPair(fresh, peer, row.QuestionID, row.ReviewAnswerID, true) {
+				return empty, errFollowData
+			}
+		}
 	}
 	for name, old := range peers {
 		if err := ctx.Err(); err != nil {

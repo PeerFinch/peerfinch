@@ -1,4 +1,17 @@
 const zh={
+  "What if I don’t see a reply?": "没看到答复怎么办？",
+  "Check the new chat for a tool request. In your first chat, say “Check for the reply. Don’t resend.”": "看看新对话是不是在等你批准使用工具。回原对话说「查一下答复，别重发」。",
+  "This separate review needs your approval in both chats to read the selected changes.": "这项复核需另行授权。在两个对话里分别确认允许读取的改动。",
+  "Paste both lines in your current chat.": "把这两行贴到当前对话。",
+  "Approve the draft question. Paste the invite in a new chat you trust.": "确认问题，把邀请私下贴给可信的新对话。",
+  "Sample & more": "示例与选项",
+  "What happens next?": "接下来怎么做？",
+  "What does the other agent see?": "另一个 Agent 能看到什么？",
+  "Only the question you approve goes to the other chat. No files, chat history or background service required. Both models see the exchange. Leave out secrets. Access lasts 24 hours. The plain text stays on this computer until you delete it. Your chat apps may keep their own history.": "另一个对话只会收到你确认的问题，不会收到文件或对话记录。无需后台接收。两边的模型都能看到问答，请勿包含隐私或密钥。24 小时后访问失效，本机的明文记录会保留到你主动删除。对话工具也可能保存历史记录。",
+  "Can I use two chats in the same app?": "两个对话可以用同一个应用吗？",
+  "Yes. Keep your current chat open. It drafts a question based on your work. After you approve it, paste just the invitation in a new chat you trust. If the first chat stops waiting, ask it to check for the reply.": "可以。保留当前对话，它会根据你手头的工作起草一个问题。你确认后，只把邀请私下发给可信的新对话。如果原对话已停止等待，回去说「看答复」。",
+  "Copy both lines": "复制两行",
+  "See the release question on GitHub": "在 GitHub 查看发布前的问题",
   "Our release review \u00b7 Shortened": "发布前的内部复核 · 节选",
   "What we asked": "我们的问题",
   "The new button and Copy share a script. Which test could catch a broken release?": "新按钮和复制按钮共用脚本。发布前该怎么测，才能知道复制还能用？",
@@ -26,14 +39,16 @@ const zh={
   "Ask another agent what I missed.": "问问另一个 Agent，我漏了什么？",
   "Paste both lines in your chat.": "把这两行发给当前对话。",
   "Check the question. Paste the invitation into a new chat. Look for the reply in the first one.": "确认问题，再把邀请贴到新对话。回原对话看答复。",
-  "Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.": "两个对话都要能在同一台电脑、同一个私人系统账户下使用本机工具。首次核对未签名客户端，无需后台接收。",
+  "Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.": "两个对话都要能用本机工具。请用同一台电脑和同一个私人系统账号。\n首次使用前核对未签名客户端，无需后台接收。",
+  "Can I follow up or find the reply later?": "想追问，或稍后找回答复？",
   "Want a follow-up or a way to find the reply later?": "想追问，或稍后找回答复？",
   "Before your first question, paste these two lines in your current chat (A).": "第一问前，把这两行贴给当前对话 A。",
   "Get a second opinion. Leave room for one follow-up.": "问问另一个 Agent，我漏了什么？我还想追问一次。",
   "Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.": "每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。",
   "After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”": "B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。",
+  "Back in A, say “Show the follow-up reply.”": "再回 A 说「看追问答复」。",
   "PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.": "PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。",
-  "To find either answer later, add “Let me find this by question in this chat” before you ask. Within 24 hours, try “Find the answer about booking.”": "想晚点回来查答复，第一问发出前加一句「帮我在这个对话里保留按问题找回答复的方式」。24 小时内可以说「找回关于预约的答复」。",
+  "To find either answer later, add “Let me find this by question in this chat” before you ask. Within 24 hours, try “Find the answer about booking.”": "想晚点回来查答复，第一问发出前加一句「帮我在这个对话里保留按问题找回答复的方式」。24 小时内，用确认过的问题里的词查，比如「找回关于预约的答复」。",
   "Both chats need v0.47 or later for lookup. Without this choice, A needs its private receipt to read or delete the exchange. A still needs that receipt to ask a follow-up.": "按问题找回需要两边都用 v0.47 或更新版本。没选这项，A 就得保留私密回执才能查找或删除问答。追问始终需要原回执。",
   "Guide blocked? Use GitHub": "指南打不开？用 GitHub",
   "Connect for daily use": "长期接入",
@@ -53,6 +68,11 @@ const zh={
   "About to commit?": "准备提交代码？",
   "Review staged changes": "复核暂存改动",
   "Switch chats · No install": "换个对话继续 · 免安装",
+  "I fixed it. Can I ask the same chat again?": "改好了，怎么再请刚才的对话看看？",
+  "For a single question, tell your first chat what changed and say “Draft a new question about the fix.” Approve it and paste the new invite privately into the original second chat. You choose the chat each time. Return to the first chat for the new answer.": "如果上次只问了一句，回原对话说你改了哪里，再说「帮我把改动写成一道新问题」。确认后，把新邀请私下贴回上次的第二个对话。每次都由你选对话，再回原对话看这次的答复。",
+  "Already invited a follow-up? Use the original two chats and receipt.": "第一问就选了追问？直接用原对话和原回执。",
+  "Ask by hand · No install": "手动提问 · 免安装",
+  "No local tools? Ask by hand.": "对话不能用本机工具？手动提问，免安装。",
   "Hold for desktop link": "长按复制电脑链接",
   "Did we miss any feedback before merging?": "合稿前后的意见，哪条漏改了？",
   "Two agents edited the same draft?": "两位 Agent 同时改了一份稿？",
@@ -373,7 +393,9 @@ const zh={
 };
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
-const labels=new Map($$('[data-translate]').map(el=>[el,el.textContent]));
+// Keep static text recognizable to a cached bilingual module. The current
+// module can use a shorter label while preserving the same action.
+const labels=new Map($$('[data-translate]').map(el=>[el,el.dataset.translate||el.textContent]));
 const question=$('#question');
 const englishDescription=$('meta[name=description]').content;
 const guide='https://peerfinch.com/start.md';
@@ -490,7 +512,8 @@ const twiceOption=$('#twice-option');
 // Only the currently selected request can claim to be on the clipboard.
 function clearOpinionCopy(){
   ++lastCopy;
-  const selection=getSelection();
+  // A slow module can arrive while the unchanged English request is selected by hand.
+  const selection=en&&document.body.hasAttribute('data-static')?null:getSelection();
   for(const kind of ['once','twice']){
     const button=$('#copy-'+kind);
     if(!button)continue;
@@ -504,14 +527,20 @@ const newChat=$('#new-chat'),onceLine=$('#once-request .prompt-line');
 const lookupHere=$('#lookup-here'),twiceLine=$('#twice-request .prompt-line'),lookupExample=$('#lookup-example');
 function opinionLines(){
   // The option changes only the visible request. The owner still approves in A.
+  const sample=newChat?.checked?'HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.':'';
   const ask=lookupHere?.checked?t(' Ask me before saving so I can find replies by question here.','请先问我是否同意保存，方便在原对话按问题找回答复。'):'';
   if(lookupExample){
     const tip=labels.get(lookupExample);
-    lookupExample.textContent=ask?t('The first line now asks for lookup. Confirm in A before you ask. Within 24 hours, try “Find the answer about booking.”','第一行已加上请求。第一问发出前，在 A 确认按问题找回。24 小时内可以说「找回关于预约的答复」。'):t(tip,zh[tip]??tip);
+    lookupExample.textContent=ask?t('The first line now asks for lookup. Confirm in A before you ask. Within 24 hours, use a word from the approved question. Try “Find the answer about booking.”','第一行已加上请求。第一问发出前，在 A 确认按问题找回。24 小时内，用确认过的问题里的词查，比如「找回关于预约的答复」。'):t(tip,zh[tip]??tip);
+    if(sample)lookupExample.textContent=lookupExample.textContent.replace(t('booking','预约'),t('Copy','复制'));
   }
   for(const line of [onceLine,twiceLine]){
-    const text=labels.get(line);
-    if(text)line.textContent=t(text,zh[text]??text)+ask;
+    if(!line)continue;
+    const text=sample||labels.get(line);
+    if(!text)continue;
+    const follow=sample&&line===twiceLine?t(' Leave room for one follow-up.','我还想追问一次。'):'';
+    const next=t(text,zh[text]??text)+follow+ask;
+    if(line.textContent!==next)line.textContent=next;
   }
 }
 if(lookupHere&&onceLine){
@@ -520,12 +549,12 @@ if(lookupHere&&onceLine){
   lookupHere.onchange=()=>{clearOpinionCopy();opinionLines()};
 }
 if(newChat&&onceLine){
-  const original=labels.get(onceLine);
+  // Only a module that also updates the follow-up may enable this choice.
+  newChat.disabled=false;
+  newChat.checked=false;
   newChat.parentElement.hidden=false;
   newChat.onchange=()=>{
     clearOpinionCopy();
-    const text=newChat.checked?'HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.':original;
-    labels.set(onceLine,text);
     opinionLines();
     if($('.hero').classList.contains('is-once'))showSample('once');
   };
@@ -533,7 +562,7 @@ if(newChat&&onceLine){
 // Native toggle events may be coalesced on a quick close and reopen.
 twiceOption?.querySelector('summary')?.addEventListener('click',clearOpinionCopy);
 twiceOption?.addEventListener('toggle',()=>{
-  if(twiceOption.open&&$('#copy-twice')?.getBoundingClientRect().bottom>innerHeight)twiceOption.scrollIntoView({block:'nearest'});
+  if(twiceOption.open)$('#twice-request')?.parentElement.scrollIntoView({block:'nearest'});
 });
 window.addEventListener('pagehide',clearOpinionCopy);
 const shortcuts=['review','assign','again','connect'];
@@ -589,7 +618,7 @@ for(const button of $$('button[data-copy]')){
       id==='friend-file'?$('#friend-file-status'):
       id==='draft-request'?$('#draft-status'):id==='merge-request'?$('#merge-status'):id==='group-request'?$('#group-status'):$('#action-status'));
     if(!text)return;
-    if(opinionStatus)clearOpinionCopy();
+    clearOpinionCopy();
     const attempt=++lastCopy;
     // The setup goes to both chats. A question goes only to A.
     if(!$('#quick-connect').hidden){
@@ -627,7 +656,7 @@ for(const button of $$('button[data-copy]')){
           id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='once-request'&&newChat?.checked?t('Copied. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
-          id==='once-request'?t('Copied. Paste in your current chat, confirm the question and put its invitation in a new chat.', '已复制。贴到当前对话，确认问题，再把邀请贴到新对话。'):
+          id==='once-request'?t('Copied. Paste in your current chat.\nApprove the draft. Paste the invite privately in a trusted new chat. Ask your first chat for the reply.', '已复制。贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。\n回原对话说「看答复」。'):
           id==='twice-request'?t('Copied. Paste in A before your first question.','已复制。第一问前贴到当前对话 A。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -647,7 +676,7 @@ for(const button of $$('button[data-copy]')){
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
         id==='once-request'&&newChat?.checked?t('Copy manually. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
-        id==='once-request'?t('Copy both lines manually into the current chat. Give just the invitation to the other chat.','手动复制这两行到当前对话，再把邀请贴到新对话。'):
+        id==='once-request'?t('Copy both lines manually. Paste in your current chat.\nApprove the question. Give just the invite to a trusted new chat.','手动复制两行，贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。'):
         id==='twice-request'?t('Copy the two selected lines manually. Paste in A before your first question.','手动复制选中的两行，第一问前贴到当前对话 A。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A. Once A connects, paste once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'):
         (id==='example-question'||id==='second-question')?t('Copy both lines manually. Paste only in A.','手动复制选中的两行，只贴给 A。'):
@@ -790,13 +819,17 @@ function language(){
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=49#by-hand','/zh/chat-to-chat/?v=49#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');
   $('#version-guide').href=t('/guide/find-file-version/','/zh/find-file-version/');
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';
   for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');
-  labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
+  labels.forEach((text,el)=>{
+    const next=en?text:(zh[text]??text);
+    if(el.textContent!==next)el.textContent=next;
+  });
   opinionLines();
   for(const btn of $$('.done'))mark(btn,false);
   question.placeholder=t('Write a question your other agent can answer without your chat history.','写一个对方不用看你的聊天记录就能回答的问题。');

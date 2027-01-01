@@ -6,7 +6,7 @@ import {chromium} from 'playwright-core';
 import {connectPrompt} from '../public/agent-prompt.mjs';
 
 const origin='https://resilience.invalid';
-const assets=new Set(['/','/zh/','/site.mjs','/base.css','/site.css','/finch.svg',
+const assets=new Set(['/','/zh/','/site.mjs','/once.css','/once.svg','/base.css','/site.css','/finch.svg',
   '/recordings/en.jpg','/guide/staged.mjs','/guide/guide.css','/zh/home.css']);
 const policy=readFileSync('public/_headers','utf8').match(/Content-Security-Policy: (.+)/)[1];
 const executablePath=process.env.CHROME_PATH||['/usr/bin/google-chrome','/usr/bin/chromium',
@@ -86,7 +86,7 @@ async function verify(task,zh,canonical,manual=false){
   if(canonical&&task!=='once')assert(await page.locator('#once-request').isHidden());
   if(canonical&&task==='once')assert(await page.locator('#ask-connect').isHidden());
   const lookup=page.locator('#lookup-here');
-  assert.equal(await lookup.isVisible(),task==='once'&&!manual);
+  assert(await lookup.isHidden());
   assert.equal(await lookup.isChecked(),false);
   if(manual){
     await page.locator(prompt).selectText();
@@ -103,6 +103,8 @@ async function verify(task,zh,canonical,manual=false){
     await page.locator(status).filter({hasText:/manually|手动/}).waitFor();
     await paste(expected,true);
     if(task==='once'){
+      await page.locator('#question-options summary').tap();
+      assert(await lookup.isVisible());
       await lookup.tap();
       const extra=zh?'请先问我是否同意保存，方便在原对话按问题找回答复。':' Ask me before saving so I can find replies by question here.';
       const selected=expected.replace('\n',extra+'\n');
@@ -128,12 +130,16 @@ try{
       if(!canonical)await first('.quick-label a[href="/zh/#'+task+'"]');
       await verify(task,canonical,canonical,true);
       assert.equal(seen,1);
+      // Hold a native selection as the delayed module takes over.
+      if(task==='once')await page.locator('#once-request').selectText();
       release();
       await page.waitForLoadState('load');
       const button=canonical&&task!=='once'?'[data-prompt=ask-'+task+']':controls[task][1];
       await page.locator(button).waitFor();
       assert.equal(page.url(),origin+path);
       assert.equal(await page.locator('html').getAttribute('lang'),prefix==='/'?'en':'zh-Hans');
+      if(task==='once')assert.equal(await page.evaluate(()=>String(getSelection())),
+        prefix==='/?lang=zh'?'':promptFor(task,canonical));
     }
     for(const file of ['/base.css','/site.css']){
       await visit('/?lang=zh#connect',file,true);
@@ -155,6 +161,7 @@ try{
       const task=hash.slice(1)||'once';
       const files=canonical?['/guide/staged.mjs','/guide/guide.css','/zh/home.css','/base.css','/finch.svg']:
         ['/site.mjs',null,'/site.css','/base.css','/finch.svg','/recordings/en.jpg'];
+      if(task==='once')files.push('/once.css');
       for(const failure of files){
         const path=prefix+hash;
         await visit(path,failure);

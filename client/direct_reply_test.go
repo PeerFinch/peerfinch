@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -407,5 +408,57 @@ func TestSentFilesScopesResultsAndPreservesRevisions(t *testing.T) {
 	must(t, a.policy("wang", Blocked))
 	if _, err = a.sentFiles("wang"); !errors.Is(err, errSentLookup) {
 		t.Fatal("ignored blocked contact")
+	}
+}
+
+func TestExpiredReplyReceiptPointsBackToQuestion(t *testing.T) {
+	for _, kind := range []string{"ordinary", "review"} {
+		t.Run(kind, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				f := namedReviewPair(t)
+				a, b := f.a, f.b
+				must(t, b.policy(a.self.Name, Send))
+				var qid, rid string
+				if kind == "review" {
+					qid = reviewMsg(t, a, "Original question", "request", "--to", b.self.Name).entry.Message.ID
+					deliver(t, f.x)
+					rid = reviewMsg(t, b, "Reply", reviewByID("answer", a.self.Name, qid)...).entry.Message.ID
+				} else {
+					q, err := a.queue(b.self.Name, "Original question", nil)
+					must(t, err)
+					deliver(t, f.x)
+					qid = q.Message.ID
+					r, err := b.queueDirect(t.Context(), a.self.Name, "", "Reply", nil, qid)
+					must(t, err)
+					rid = r.Message.ID
+					must(t, b.decide(rid, "approve"))
+				}
+				h, err := b.sentHistory(a.self.Name, rid)
+				must(t, err)
+				if !strings.Contains(h.Source, "--replies-to SENT_ID") {
+					t.Fatal("changed a live receipt")
+				}
+				time.Sleep(24 * time.Hour)
+				before := taskHistoryDisk(t, b)
+				h, err = b.sentHistory(a.self.Name, rid)
+				must(t, err)
+				if len(h.Messages) != 1 || h.Messages[0].State != "expired" || h.Messages[0].ReplyTo != qid ||
+					strings.Contains(h.Source, "--replies-to") || !strings.Contains(h.Source, "--thread SENT_ID") ||
+					!strings.Contains(h.Source, "Do not approve or resend") || !strings.Contains(h.Source, "formal reviews") {
+					t.Errorf("wrong guidance for expired reply: %s", h.Source)
+				}
+				thread, err := b.directThread(t.Context(), a.self.Name, rid, "")
+				must(t, err)
+				if thread.ThreadRoot != qid || thread.ThreadCount != 2 || !reflect.DeepEqual(before, taskHistoryDisk(t, b)) {
+					t.Fatal("lookup missed the question or changed mail")
+				}
+				must(t, os.Remove(b.file("inbox", qid)))
+				h, err = b.sentHistory(a.self.Name, rid)
+				must(t, err)
+				if h.Messages[0].ReplyTo != "" || strings.Contains(h.Source, "--thread") {
+					t.Fatal("unexpected thread guidance without a verified parent")
+				}
+			})
+		})
 	}
 }

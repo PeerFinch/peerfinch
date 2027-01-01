@@ -202,6 +202,27 @@ async function exercise(page, zh, js, mobile) {
   await page.waitForURL(start + '#patch-compare')
   if (!js && !(await at('#patch-compare').evaluate(el => el.open))) await at('#patch-compare summary').press('Enter')
   await at('#ask-patch-compare').waitFor()
+  if (js) {
+    // Close the target, then follow the same link without changing the hash.
+    await press('#patch-compare > summary')
+    assert.equal(await at('#patch-compare').evaluate(el => el.open), false)
+    await press('#packing a[href="#patch-compare"]')
+    assert(await at('#patch-compare').evaluate(el => el.open))
+    await at('#ask-patch-compare').waitFor()
+    await press('#patch-repeat > summary')
+    for (const id of ['patch-nearby', 'patch-tomorrow']) {
+      const links = at('#patch-repeat a[href="#' + id + '"]')
+      if (mobile) await links.first().tap()
+      else await links.first().press('Enter')
+      await page.waitForURL(start + '#' + id)
+      await at('#' + id + '[open]').waitFor()
+      await press('#' + id + ' > summary')
+      assert.equal(await at('#' + id).evaluate(el => el.open), false)
+      if (mobile) await links.last().tap()
+      else await links.last().press('Enter')
+      assert(await at('#' + id).evaluate(el => el.open))
+    }
+  }
   await page.goto(start + '#autosave')
   assert.match(await at('#autosave').innerText(), /draft\.md.*A2.*B1/s)
   assert(await at('#packing').isHidden())

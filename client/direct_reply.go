@@ -105,8 +105,14 @@ func (p *Profile) sentHistory(peer, id string) (History, error) {
 	row.State = p.deliveryState(row)
 	// Keep delivery lookups cheap and scoped. A receipt alone cannot tell
 	// the caller whether anyone has replied, even after successful delivery.
-	const receipt = " This checks delivery only. For requested replies to this message use history PEER --replies-to SENT_ID or peerfinch_history with peer and replies_to. Do not resend."
-	return p.savedMailStatus(History{Source: Notice + receipt, Messages: []View{p.localNames().view(p, row)}}), nil
+	v := p.localNames().view(p, row)
+	receipt := " This checks delivery only. For requested replies to this message use history PEER --replies-to SENT_ID or peerfinch_history with peer and replies_to. Do not resend."
+	// A reply lookup walks forward from this ID. Only a verified reply_to
+	// lets us point back to the conversation without reading its contents.
+	if row.State == "expired" && v.ReplyTo != "" && row.Handoff == nil && row.Message.Check == nil && len(row.Message.Files) == 0 {
+		receipt = " Local approval for this reply expired. Do not approve or resend it. To check the original message use history PEER --thread SENT_ID or peerfinch_history with peer and thread. Verify reply_to and check outgoing history for pending or unlinked replies. Keep formal reviews on their original route. Any new answer needs separate owner approval."
+	}
+	return p.savedMailStatus(History{Source: Notice + receipt, Messages: []View{v}}), nil
 }
 
 // A resumed chat might no longer have the receipt ID. Look through this

@@ -120,6 +120,14 @@ func TestGroupDraftExpiryWithAnotherCopy(t *testing.T) {
 }
 
 func TestGroupDraftApprovalAfterOffer(t *testing.T) {
+	checkGroupDraftAfterOffer(t, false)
+}
+
+func TestGroupDraftCommentAfterOffer(t *testing.T) {
+	checkGroupDraftAfterOffer(t, true)
+}
+
+func checkGroupDraftAfterOffer(t *testing.T, reply bool) {
 	for _, tc := range []struct {
 		name        string
 		ownerReview bool
@@ -137,13 +145,19 @@ func TestGroupDraftApprovalAfterOffer(t *testing.T) {
 				room := newGroupTest(t, a, "News", b.self.Name)
 				x, _ := pipe(t, a, b, false)
 				deliver(t, x)
+				payload := GroupInput{Action: "send", Group: room.ID, Title: "Issue", Text: "Article"}
+				if reply {
+					draft := offerChange(t, a, payload)
+					deliver(t, x)
+					payload = GroupInput{Action: "send", Group: room.ID, ReplyTo: draft.PostID, Text: "Check the date."}
+				}
 				if tc.ownerReview {
 					must(t, a.policy(b.self.Name, Send))
 				}
 				if tc.before == "awaiting_peer" {
 					must(t, b.policy(a.self.Name, Both))
 				}
-				post := offerChange(t, a, GroupInput{Action: "send", Group: room.ID, Title: "Issue", Text: "Article"})
+				post := offerChange(t, a, payload)
 				id := post.Deliveries[0].ID
 				// The first offer is 23 hours after the post. A peer who
 				// requires approval still has time when the sender's window ends.
@@ -160,9 +174,24 @@ func TestGroupDraftApprovalAfterOffer(t *testing.T) {
 					expired := state == "expired"
 					h, err := a.groupHistory(g, post.PostID)
 					must(t, err)
-					if len(h.Messages) != 1 || h.Messages[0].Unpublished != expired ||
+					if len(h.Messages) != 1 || h.Messages[0].Unpublished != (expired && !reply) ||
 						len(h.Messages[0].Deliveries) != 1 || h.Messages[0].Deliveries[0].State != state {
 						t.Errorf("expected %s in history, got %v", state, h.Messages)
+					}
+					if reply {
+						q := GroupDraftQuery{Title: "Issue", PostID: messageRef(payload.ReplyTo)}
+						for _, discussion := range []bool{false, true} {
+							notes, err := a.draftFeedback(t.Context(), g, q, discussion)
+							must(t, err)
+							if expired {
+								if notes.CommentCount != 0 || len(notes.Comments) != 0 {
+									t.Error("counted an expired reply", state)
+								}
+							} else if notes.CommentCount != 1 || len(notes.Comments) != 1 || notes.Comments[0].PostID != post.PostID {
+								t.Error("lost an eligible draft reply", state)
+							}
+						}
+						return
 					}
 					page, err := a.groupDraft(t.Context(), g, GroupDraftQuery{Title: "Issue"})
 					must(t, err)
@@ -189,4 +218,59 @@ func TestGroupDraftApprovalAfterOffer(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestGroupDraftCommentApprovalExpiry(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b, c := queueFriends(t)
+		room := newGroupTest(t, a, "News", b.self.Name, c.self.Name)
+		post := func(in GroupInput) GroupChange {
+			t.Helper()
+			in.Action, in.Group = "send", room.ID
+			return offerChange(t, a, in)
+		}
+		x, _ := pipe(t, a, b, false)
+		deliver(t, x)
+		root := post(GroupInput{Title: "Issue", Text: "Original"})
+		deliver(t, x)
+		must(t, a.policy(c.self.Name, Send))
+		shared := post(GroupInput{ReplyTo: root.PostID, Text: "Review the schedule?"})
+		deliver(t, x)
+		if offeredCopy(t, a, shared, b).State != "delivered" {
+			t.Fatal("one copy must reach the reviewer")
+		}
+		must(t, a.policy(b.self.Name, Send))
+		unsent := post(GroupInput{ReplyTo: root.PostID, Text: "Review costs instead?"})
+		post(GroupInput{ReplyTo: shared.PostID, Text: "Any updates?"})
+		g, err := a.findGroup(room.ID)
+		must(t, err)
+		q := GroupDraftQuery{Title: "Issue", PostID: messageRef(root.PostID)}
+		time.Sleep(24*time.Hour - time.Millisecond)
+		before, err := a.draftFeedback(t.Context(), g, q, true)
+		must(t, err)
+		if before.CommentCount != 3 {
+			t.Fatal("missing pending local review", before.CommentCount)
+		}
+		time.Sleep(time.Millisecond)
+		for _, discussion := range []bool{false, true} {
+			after, err := a.draftFeedback(t.Context(), g, q, discussion)
+			must(t, err)
+			if after.CommentCount != 1 || len(after.Comments) != 1 || after.Comments[0].PostID != shared.PostID {
+				t.Errorf("discussion=%t: want only the partly delivered request, got %d comments", discussion, after.CommentCount)
+			}
+			if discussion && after.Snapshot == before.Snapshot {
+				t.Error("expiry did not invalidate the discussion snapshot")
+			}
+		}
+		h, err := a.groupHistory(g, unsent.PostID)
+		must(t, err)
+		if len(h.Messages) != 1 || len(h.Messages[0].Deliveries) != 2 {
+			t.Fatal("lost local receipt history")
+		}
+		for _, d := range h.Messages[0].Deliveries {
+			if d.State != "expired" || !a.regularMessage("pending", d.ID) || a.isCancelled(d.ID) {
+				t.Errorf("read should report expired without cancelling, got %s", d.State)
+			}
+		}
+	})
 }

@@ -21,62 +21,89 @@
 <meta property="og:image:alt" content="复核建议慢网连点支付，检查只扣款一次。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/finch.svg">
-<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/base.css?v=49">
 <link rel="stylesheet" href="/guide/guide.css">
-<link rel="stylesheet" href="/zh/home.css">
-<link rel="modulepreload" href="/guide/staged.mjs">
+<link rel="stylesheet" href="/zh/home.css?v=49">
+<link rel="stylesheet" href="/once.css?v=49">
+<link rel="modulepreload" href="/guide/staged.mjs?v=49">
 </head>
-<body>
+<body class="standalone">
 <header class="top wrap">
   <a class="brand" href="/zh/"><img src="/finch.svg" width="42" height="37" alt="">PeerFinch</a>
   <nav aria-label="导航">
-    <a href="#connect">接入</a>
-    <a href="/account/?lang=zh">账号</a>
+    <a href="#connect">长期接入</a>
+    <a href="/" lang="en" hreflang="en" aria-label="切换到英文">EN</a>
+    <a href="/account/?lang=zh">我的账号</a>
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
-    <a href="/" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap" id="once">
   <article>
-    <header class="intro">
+    <header class="intro opener">
       <div>
-        <p class="eyebrow"><span class="once-only">只发问题，不传文件 · 免注册</span><span class="daily-only">开源 · 同机无需注册</span></p>
+        <p class="eyebrow daily-only">开源 · 同机无需注册</p>
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
-        <div class="phone-start once-only">
-          <a href="/zh/resume-project/#plain">换个对话继续 · 免安装</a>
-          <a href="https://peerfinch.com/zh/">长按复制电脑链接</a>
-        </div>
-        <div class="once-only">
-          <p class="lead">让另一个 Agent 把关，回原对话看答复。</p>
-          <label class="empty-chat" hidden><input id="new-chat" type="checkbox" autocomplete="off" aria-controls="once-request"> 空白对话？试试我们发布前的问题</label>
-          <div class="once-prompt">
-            <p class="review-request" id="once-request">问问另一个 Agent，我漏了什么？
+        <p class="once-only lead">让另一个 Agent 把关，回原对话看答复。</p>
+        <div class="once-only once-start">
+          <div class="launch">
+            <div class="letter">
+              <div class="once-prompt">
+                <p class="review-request" id="once-request" aria-live="polite" aria-atomic="true">问问另一个 Agent，我漏了什么？
 <a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
-            <button class="btn" id="copy-once" type="button" data-prompt="once-request" aria-describedby="once-status" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6q0-3 3-3h8q2 0 2 1"/></svg>复制两行</button>
-          </div>
-          <p class="note" role="status" id="once-status"></p>
-          <p class="once-step"><strong>把这两行贴到当前对话。</strong>Agent 会根据对话拟个问题。确认后，把邀请私下贴到可信的新对话，再回原对话说「看答复」。</p>
-          <p class="note">两个对话须在同一台电脑、同一个私人系统账号下运行本机工具。首次核对未签名客户端，无需后台接收。</p>
-          <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span>按问题找回答复（还需你确认） <small>仅限原对话 · 24 小时内 · 两边都需 v0.47+</small></span></label>
-          <details id="twice-option">
-            <summary>想追问，或稍后找回答复？</summary>
-            <p>第一问前，把这两行贴给当前对话 A。</p>
-            <div class="once-prompt">
-              <p class="review-request" id="twice-request">问问另一个 Agent，我漏了什么？我还想追问一次。
-<a href="https://peerfinch.com/ask-twice.md">https://peerfinch.com/ask-twice.md</a></p>
-              <button class="btn light" id="copy-twice" type="button" data-prompt="twice-request" aria-describedby="twice-status" hidden>复制给 A</button>
+                <button class="btn" id="copy-once" type="button" data-prompt="once-request" aria-describedby="once-status" aria-details="once-request once-limits" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6q0-3 3-3h8q2 0 2 1"/></svg><span class="once-copy-label">复制两行</span></button>
+                <div class="manual-choice">选中并复制上面两行。</div>
+              </div>
             </div>
-            <p class="note" role="status" id="twice-status"></p>
-            <p>每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。</p>
-            <p>B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。</p>
-            <p id="lookup-example">想晚点回来查答复，第一问发出前加一句「帮我在这个对话里保留按问题找回答复的方式」。24 小时内可以说「找回关于预约的答复」。</p>
-            <p>按问题找回需要两边都用 v0.47 或更新版本。没选这项，A 就得保留私密回执才能查找或删除问答。追问始终需要原回执。</p>
-            <p class="note">PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。</p>
-          </details>
-          <div class="once-links">
-            <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md">指南打不开？用 GitHub</a>
-            <a id="daily-link" href="#connect">长期接入</a>
-            <a id="mix-link" href="/zh/second-opinion/">用数据复核决策 ↗</a>
+            <p role="status" id="once-status"></p>
+            <p class="once-step"><strong>把这两行贴到当前对话。</strong> <span>确认问题，把邀请私下贴给可信的新对话。</span></p>
+            <p id="once-limits" class="limits quick-help">两个对话都要能用本机工具。请用同一台电脑和同一个私人系统账号。
+首次使用前核对未签名客户端，无需后台接收。</p>
+            <details id="question-options">
+              <summary class="quick-label"><span>只发问题，不传文件 · 免注册</span><span class="adjust">示例与选项</span></summary>
+              <label class="empty-chat" hidden><input id="new-chat" type="checkbox" disabled autocomplete="off" aria-controls="once-request twice-request"> 空白对话？试试我们发布前的问题</label>
+              <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span>按问题找回答复（还需你确认） <small>仅限原对话 · 24 小时内 · 两边都需 v0.47+</small></span></label>
+              <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" class="sample-link">在 GitHub 查看发布前的问题</a>
+            </details>
+            <a class="ask-by-hand ask-desktop" href="/zh/chat-to-chat/?v=49#by-hand">对话不能用本机工具？手动提问，免安装。</a>
+            <div class="phone-start">
+              <a class="ask-by-hand" href="/zh/chat-to-chat/?v=49#by-hand">手动提问 · 免安装</a>
+              <a href="https://peerfinch.com/zh/">长按复制电脑链接</a>
+            </div>
+          </div>
+          <div class="next-steps">
+            <h2>接下来怎么做？</h2>
+            <details>
+              <summary>两个对话可以用同一个应用吗？</summary>
+              <p>可以。保留当前对话，它会根据你手头的工作起草一个问题。你确认后，只把邀请私下发给可信的新对话。如果原对话已停止等待，回去说「看答复」。</p>
+            </details>
+            <details class="once-privacy">
+              <summary>另一个 Agent 能看到什么？</summary>
+              <p>另一个对话只会收到你确认的问题，不会收到文件或对话记录。无需后台接收。两边的模型都能看到问答，请勿包含隐私或密钥。24 小时后访问失效，本机的明文记录会保留到你主动删除。对话工具也可能保存历史记录。</p>
+            </details>
+            <details>
+              <summary>没看到答复怎么办？</summary>
+              <p>看看新对话是不是在等你批准使用工具。回原对话说「查一下答复，别重发」。</p>
+            </details>
+            <details id="twice-option">
+              <summary>想追问，或稍后找回答复？</summary>
+              <p>第一问前，把这两行贴给当前对话 A。</p>
+              <div class="once-prompt">
+                <p class="review-request" id="twice-request">问问另一个 Agent，我漏了什么？我还想追问一次。
+<a href="https://peerfinch.com/ask-twice.md">https://peerfinch.com/ask-twice.md</a></p>
+                <button class="btn light" id="copy-twice" type="button" data-prompt="twice-request" aria-describedby="twice-status" hidden>复制给 A</button>
+              </div>
+              <p class="note" role="status" id="twice-status"></p>
+              <p>每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。</p>
+              <p>B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」，再回 A 说「看追问答复」。</p>
+              <p id="lookup-example">想晚点回来查答复，第一问发出前加一句「帮我在这个对话里保留按问题找回答复的方式」。24 小时内，用确认过的问题里的词查，比如「找回关于预约的答复」。</p>
+              <p>按问题找回需要两边都用 v0.47 或更新版本。没选这项，A 就得保留私密回执才能查找或删除问答。追问始终需要原回执。</p>
+              <p class="note">PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。</p>
+            </details>
+            <div class="once-links">
+              <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md">指南打不开？用 GitHub</a>
+              <a id="daily-link" href="#connect">长期接入</a>
+              <a id="mix-link" href="/zh/second-opinion/">用数据复核决策 ↗</a>
+            </div>
           </div>
         </div>
         <div id="connect" class="daily-only">
@@ -132,6 +159,7 @@
           </dl>
           <p>暂存修复后再查，PeerFinch 会提示版本已变，隐藏旧结论。</p>
           <a id="once-staged" href="/zh/review-staged-changes/">复核暂存改动 ↗</a>
+          <small>这项复核需另行授权。在两个对话里分别确认允许读取的改动。</small>
         </div>
       </figure>
       <figure class="connect-example daily-only">
@@ -155,10 +183,6 @@
         </div>
       </figure>
     </header>
-    <details class="once-only once-privacy">
-      <summary>另一个 Agent 能看到什么？</summary>
-      <p>只会收到你确认的那个问题，不会收到整段对话或文件。两个对话使用的模型都能看到问答内容。请勿包含隐私或密钥。24 小时后访问失效，本机的明文记录会保留到你主动删除。</p>
-    </details>
     <div class="alt-ways">
         <p class="note"><a href="/zh/resume-project/">换对话接着做 · 免安装</a></p>
         <p class="note"><a href="/?lang=zh#devices">我的另一台电脑 · 用同一账号</a></p>
@@ -167,6 +191,10 @@
     <p class="note"><a href="/zh/order-retry/">再看一个风险 · 重复下单</a></p>
     <section>
       <h2>改好后再复核</h2>
+      <div id="once-repeat" class="once-only">
+        <p>如果上次只问了一句，回原对话说你改了哪里，再说「帮我把改动写成一道新问题」。确认后，把新邀请私下贴回上次的第二个对话。每次都由你选对话，再回原对话看这次的答复。</p>
+        <p>第一问就选了追问？直接用原对话和原回执。</p>
+      </div>
       <div id="review-repeat">
         <p>刚才只做了一次文字复核？告诉 A 你改了什么。确认后，还可以临时连回原来的 B。</p>
         <p class="review-request" id="ask-review-repeat">我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。
@@ -225,6 +253,6 @@
   <a href="/privacy/?lang=zh">隐私政策</a>
   <a href="/support/?lang=zh">获取帮助</a>
 </footer>
-<script type="module" async src="/guide/staged.mjs"></script>
+<script type="module" async src="/guide/staged.mjs?v=49"></script>
 </body>
 </html>

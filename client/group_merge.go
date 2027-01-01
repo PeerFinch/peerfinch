@@ -127,7 +127,7 @@ func (p *Profile) checkMergeRoster(g *groupState) error {
 			if !ok {
 				return errMergeChanged
 			}
-			state, err := p.draftDelivery(sent, p.deliveryState(sent))
+			state, err := p.approvalDeliveryState(sent, p.deliveryState(sent))
 			if err != nil || groupDeliveryFailed(state) {
 				return errMergeChanged
 			}

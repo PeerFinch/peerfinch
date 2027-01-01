@@ -130,6 +130,15 @@ try {
       await p.locator('#connect').waitFor();
     }
     await p.goto(url+'/zh/');
+    // A one-off invitation and a connected conversation recover in different ways.
+    const onceHelp=p.locator('.next-steps details').filter({hasText:'没看到答复怎么办？'});
+    await onceHelp.locator('summary').press('Enter');
+    assert.match(await onceHelp.innerText(),/新对话.*回原对话.*查一下答复，别重发/s);
+    assert(await p.locator('#connected-repeat').isHidden());
+    await p.locator('#daily-link').press('Enter');
+    await p.waitForURL(url+'/zh/#connect');
+    assert(await p.locator('#connected-repeat').isVisible());
+    assert(await onceHelp.isHidden());
     const help=p.locator('details').filter({hasText:'没收到回复？'});
     await help.locator('summary').click();
     assert.match(await help.innerText(),/是否送达.*v0\.34.*专属提醒.*私下.*B 的原对话.*别重发/s);

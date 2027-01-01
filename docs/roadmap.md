@@ -4,7 +4,7 @@ Can two people keep their own AI tools and get work back without chasing each ot
 
 | What would you ask your agent? | How we check it |
 | --- | --- |
-| Can someone else check this change? | [Ask for a second opinion](https://peerfinch.com/#review). Check that the answer comes back to the first chat. |
+| Can someone else check this change? | [Ask in a second chat](https://peerfinch.com/#once) or [ask a teammate](https://peerfinch.com/#next). Check the answer in the original chat. |
 | Who reviewed this last time? | [Return to the same reviewer](https://peerfinch.com/again.md). Check the original identity after a new chat, rename or restart. |
 | Which draft did we hand in? | [Find the group's selection](groups.md#which-draft-did-the-editor-deliver). Try two files with the same name and see whether the original recipients agree. |
 

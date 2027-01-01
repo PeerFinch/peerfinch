@@ -156,9 +156,12 @@ func TestOnceLocalInput(t *testing.T) {
 		must(t, err)
 		checkOnce(t, "ask --lang en", string(data), errOnceText)
 	}
+	checkOnce(t, "read", `{"review_code":"PFOR-`+randomID()+`"}`, errOnceReviewCode)
+	for _, cmd := range []string{"result", "result --follow-up", "forget"} {
+		checkOnce(t, cmd, `{"result_code":"PFOQ-`+randomID()+`"}`, errOnceResultCode)
+	}
+	checkOnce(t, "follow", `{"result_code":"PFO2-`+randomID()+`","text":"question"}`, errOnceResultCode)
 	for _, tc := range []struct{ cmd, body string }{
-		{"read", `{"review_code":"PFOR-` + randomID() + `"}`},
-		{"result", `{"result_code":"PFOQ-` + randomID() + `"}`},
 		{"reply", `{"answer_code":"PFOA-` + randomID() + `","text":"ok","text":"no"}`},
 		{"forget", `{"result_code":"PFOR-` + randomID() + `","text":"ok"}`},
 	} {
@@ -458,4 +461,19 @@ func TestOnceLocalWithQuestionRoundAndLease(t *testing.T) {
 		checkOnce(t, second, p.result, errOnceLocal)
 		checkOnce(t, "forget", p.result, nil)
 	})
+}
+
+func TestOnceHelpReturnRoutes(t *testing.T) {
+	first, review := strings.Index(usage, "peerfinch help once"), strings.Index(usage, "peerfinch help review")
+	if first < 0 || review < 0 || first > review {
+		t.Fatal("show the no-profile option before identity-based review")
+	}
+	for _, args := range [][]string{{"help", "once"}, {"once", "--help"}} {
+		help := strings.ReplaceAll(cliHelp(args), "\n", "\r\n")
+		for _, part := range []string{"result_code", "review_code", "state=question", "answer_code", "once next without --wait", "check once result --follow-up"} {
+			if !strings.Contains(help[:min(2048, len(help))], part) {
+				t.Errorf("missing %q from first 2 KiB of help", part)
+			}
+		}
+	}
 }

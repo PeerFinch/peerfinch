@@ -45,6 +45,9 @@ jobs:
       - name: Verify recovery in the original chat and concurrent review replies
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceCleanup|OnceHere|ForegroundLocal|StagedKind|StagedPreview|StagedNotice|AlertPreviewShortWrite|AlertPreviewDuringCommit|AlertCheck)' .
+      - name: Revisit the right answer and show lapsed send approvals after a restart
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^Test(OnceRevisit|ReviewRevisit|ReviewRecall|ExpiredReplyReceipt|DirectApprovalAfterOffer|FriendWaitWithApproval|OncePairRecoveryHints|OnceHelpReturnRoutes)' .
       - name: Check local questions and task status after restart
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(OnceLocal|OncePair|FollowTask)' .

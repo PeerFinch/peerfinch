@@ -5,7 +5,6 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"time"
 )
 
 // GroupRef is returned to readers, never put into the host's user-role cue.
@@ -287,27 +286,6 @@ func groupDraftHeads(events []groupEvent, titles map[string]string) map[string][
 	return heads
 }
 
-// A revision that still needs to send its body cannot proceed after its
-// own local 24-hour approval expires, even while it waits for another
-// recipient's approval or for relay data. Never infer a deadline from the
-// post date or hide a copy already in flight. This is a read-only check.
-func (p *Profile) draftDelivery(e Entry, state string) (string, error) {
-	switch state {
-	case "awaiting_owner":
-		return p.pendingDeliveryState(e)
-	case "queued", "awaiting_peer", "awaiting_peer_upgrade", "awaiting_relay",
-		"awaiting_relay_permission", "awaiting_relay_retry", "awaiting_relay_update", "awaiting_top_up":
-		m := e.Message
-		var d Decision
-		if approvalMetadata(p.file("decisions", m.ID), &d) != nil &&
-			d.ID == m.ID && d.Direction == "out" && d.Peer == m.To && d.Digest == e.Digest &&
-			d.Choice == "approve" && d.FirstSeen > 0 && time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour {
-			return "expired", nil
-		}
-	}
-	return state, nil
-}
-
 // Refresh a local post's receipts and report whether every copy of a
 // draft failed. A queued copy can still arrive. Only the first copy of a
 // displayed post needs its attachments decoded. For an off-page draft
@@ -348,8 +326,10 @@ func (p *Profile) groupReceipts(ev groupEvent, body *Entry, reader *verifiedMail
 			return false, errGroupState
 		}
 		d.State, d.Route = p.deliveryState(sent), sent.Route
-		if ev.Header.Title != "" {
-			state, err := p.draftDelivery(sent, d.State)
+		// Ordinary replies can be part of a draft discussion. Apply the
+		// same per-copy approval clock even when the reply has no title.
+		if ev.Header.Title != "" || ev.Header.ReplyTo != "" && ev.Header.Task == nil {
+			state, err := p.approvalDeliveryState(sent, d.State)
 			if err != nil {
 				return false, errGroupState
 			}
