@@ -27,7 +27,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.50.0. `P as SELF` (no @).
+P=verified absolute path. V=0.51.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -78,6 +78,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 
 - `references/decision.md` · Save a decision and compare new evidence. https://peerfinch.com/decision.md
 - `references/ask-twice.md` · One invitation, one optional follow-up. https://peerfinch.com/ask-twice.md
+- `references/same-chat.md` · Keep working with the same reviewer. Match one answered receipt in A within 24h on request. https://peerfinch.com/same-chat.md
 - `references/once-here.md` · Find a question and its reply after context loss. Original chat and prior opt-in only. https://peerfinch.com/once-here.md
 - `references/once-two.md` · Compare two separate opinions about the same question. https://peerfinch.com/once-two.md
 - `references/once-opinion.md` · Answer one PFOV- invitation. https://peerfinch.com/once-opinion.md

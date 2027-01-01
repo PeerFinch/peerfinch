@@ -346,7 +346,7 @@ func TestOnceHereDoesNotUpgradeOrdinaryQuestions(t *testing.T) {
 	}
 	files, err = os.ReadDir(dir)
 	must(t, err)
-	if len(files) != 3 {
+	if _, err := os.Lstat(filepath.Join(dir, oldID+".sessions")); len(files) != 4 || err != nil {
 		t.Fatal("failed opt-in wrote a question")
 	}
 }

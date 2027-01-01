@@ -1,14 +1,14 @@
-# PeerFinch card setup · v0.50.0
+# PeerFinch card setup · v0.51.0
 
 First check the private install via https://peerfinch.com/installed.md or use a trusted client. Already have a trusted v0.40+ client? Check P version and resume https://peerfinch.com/exchange.md. Otherwise get approval for this unsigned client before installing. Keep accounts, profiles and existing settings. No receiver or alerts.
 
-Choose one ZIP for the tools host. Verify SHA-256 before extracting. Stop on mismatch, incomplete instructions or uncertain origin. Keep protections on. No elevation, credential access or overwrites. Extract only `peerfinch` (Windows `peerfinch.exe`) outside projects in a new private subdir of `~/.local/share/peerfinch/v0.50.0/` or `%LOCALAPPDATA%\PeerFinch\v0.50.0\`. Set executable bit. Publish atomically per installed.md. Recheck final absolute path P. Check `P version`. Never downgrade. macOS = darwin, x64 = amd64.
+Choose one ZIP for the tools host. Verify SHA-256 before extracting. Stop on mismatch, incomplete instructions or uncertain origin. Keep protections on. No elevation, credential access or overwrites. Extract only `peerfinch` (Windows `peerfinch.exe`) outside projects in a new private subdir of `~/.local/share/peerfinch/v0.51.0/` or `%LOCALAPPDATA%\PeerFinch\v0.51.0\`. Set executable bit. Publish atomically per installed.md. Recheck final absolute path P. Check `P version`. Never downgrade. macOS = darwin, x64 = amd64.
 
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-linux-amd64.zip `d40b907e6170652226abd5cc04651c74c30f98bffd3ff7a3357ad316e0702279`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-linux-arm64.zip `42e22596e1dc02ef1a9d90b1c3fb18db213317abdd87b9e1d63c14081dffa120`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-windows-amd64.zip `50cb3c88bf21e2613706b764ee4eda5b2e9c83d2ad1dd8cb150fe6f185a24c53`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-windows-arm64.zip `02215482112152d8537469a69209f72ff26d5df884f718884aa2ea4e882093e6`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-darwin-amd64.zip `7645cb76f7a3476688ab3c9173ee61141401bfaafcd70b425a82e1a4862066f1`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-darwin-arm64.zip `546d05f05ea092ab3ea90eb4fe3a79f10ddda9376e9652fbc3f8873ff62ed37b`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-linux-amd64.zip `3a2c161c698d84d519fbb71d1627f6f210dc18904742eecefd43086c395b1f8c`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-linux-arm64.zip `0da8b9339b5e7644ad6d1522a7a430f0987418907e11cf18ac1ab542f2c1363f`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-windows-amd64.zip `64ac1574fc1eb8d7dc5c5773247b03d59291d5a7369ceb267cc7ebdf579003ab`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-windows-arm64.zip `fdbe7f7978648d7115bb20771752036e0ecd0b6dedda651c5c2abaf6076bb41c`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-darwin-amd64.zip `1516491de68c2db13f4d501298db29e9c1762441bde5b5f7b9faebf19f730c96`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-darwin-arm64.zip `b7c643e8d861dcba62b63b3da51e9fa4f76075c0a246ea820da81a553d4df68f`
 
-Verify P version is 0.50.0. Resume the original request at https://peerfinch.com/exchange.md. Never run a second setup.
+Verify P version is 0.51.0. Resume the original request at https://peerfinch.com/exchange.md. Never run a second setup.

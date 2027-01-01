@@ -243,8 +243,9 @@ func (p *Profile) stagedCommand(ctx context.Context, args []string, in io.Reader
 	}
 	scope := stagedScope{pair: pair, grants: p.checkGrants(pair)}
 	var before alertState
+	var pending bool
 	if wait > 0 {
-		before = p.previewBeforeWait(waitSeconds(wait / time.Second))
+		before, pending = p.previewAtWait(waitSeconds(wait / time.Second))
 		err := p.waitStagedResult(ctx, request, &scope, wait)
 		if ctx.Err() != nil {
 			return errStagedWaitCanceled
@@ -290,7 +291,7 @@ func (p *Profile) stagedCommand(ctx context.Context, args []string, in io.Reader
 	if before.ID != "" && result.ReplyTo == request.QuestionID && result.Text != "" &&
 		(result.State == "pass" || result.State == "block" || result.State == "unverified") &&
 		!slices.Contains(before.Recent, result.ID) {
-		p.commitWaitPreview(ctx, before, pair.peer, pair.pin, result.ID, result.ReplyTo, func(s alertState) bool {
+		p.commitWaitPreview(ctx, before, pair.peer, pair.pin, result.ID, result.ReplyTo, pending, func(s alertState) bool {
 			return p.matchesStagedPreview(ctx, s, scope, request, result)
 		})
 	}

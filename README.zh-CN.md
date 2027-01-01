@@ -68,6 +68,18 @@ https://peerfinch.com/connect.md
 
 无需注册。核对[未签名客户端和后台接收请求](https://peerfinch.com/?lang=zh#connect)。可选的文字预览可能消耗模型额度。[临时连接复核 · 保留身份和消息](https://peerfinch.com/?lang=zh#review) · [指南打不开？](docs/first-message.md#github-setup)
 
+<details>
+<summary>以后直接问 B，不用再贴邀请</summary>
+
+上次只请了一位 Agent 回答？提问后 24 小时内，把这两行贴回原对话 A。A 用原回执核对 B。如果需要，分别在原对话接入，在 B 开启文字预览。以后直接在 A 确认对象和问题，不用再贴邀请。两边从第一问起需用 v0.51 或更新版。旧版问的，仍可把新邀请贴回 B。
+
+```text
+以后还找刚才那位 Agent。
+https://peerfinch.com/same-chat.md
+```
+
+</details>
+
 **2. 接好后，回 A 问刚做的改动。** A 会根据当前对话拟一句问题，等你确认发给谁、发什么。
 
 ```text
@@ -102,7 +114,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=50#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=51#two-opinions)
 
 </details>
 
@@ -248,7 +260,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.50.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.51.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

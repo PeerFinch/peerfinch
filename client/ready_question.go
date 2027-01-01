@@ -127,6 +127,10 @@ func (r questionReadiness) result(state, reason, next, notice string) questionRe
 // Use the local registry before the optional directory merge. Neither an
 // account friend nor a linked device qualifies, even when it can send freely.
 func (p *Profile) questionReady(ctx context.Context, peer string) (questionReadiness, error) {
+	return p.questionReadyIn(ctx, peer, "")
+}
+
+func (p *Profile) questionReadyIn(ctx context.Context, peer, reviewer string) (questionReadiness, error) {
 	var empty questionReadiness
 	if !handle.MatchString(peer) || peer == "me" {
 		return empty, errReadyForUsage
@@ -163,7 +167,7 @@ func (p *Profile) questionReady(ctx context.Context, peer string) (questionReadi
 		r = r.result("restore", "peer_receiver", "check_peer_receiver",
 			"Check receiving and the client version in the original receiving chat. Ask there before restarting or updating, then recheck here.")
 	default:
-		r = b.questionListener(r, localActor(p.card()), contact)
+		r = b.questionListener(r, localActor(p.card()), contact, reviewer)
 	}
 	// Recheck bindings, keys and permissions after crossing the profile
 	// boundary. The send path also calls this under its existing locks.
@@ -204,7 +208,7 @@ func (b *Profile) questionBinding(s alertState, contact chatOwner) bool {
 
 // Never run a host adapter or inspect the other inbox. The listener can
 // advertise a viable route even while its host is busy or waiting on tools.
-func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner) questionReadiness {
+func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner, reviewer string) questionReadiness {
 	manual := r.result("manual", "manual_pickup", "ask_in_peer_chat",
 		"Nothing sent. This pair cannot reply automatically. Offer the owner a question to paste privately in the original receiving chat. Keep both chats' settings unchanged.")
 	restore := r.result("restore", "peer_alerts", "check_peer_alerts",
@@ -233,7 +237,8 @@ func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner)
 	if s.Host == "next" || s.Host == "stream" {
 		return manual
 	}
-	if s.Host != "codex" && s.Host != "claude" || !b.questionBinding(s, contact) ||
+	if reviewer != "" && s.Session != reviewer ||
+		s.Host != "codex" && s.Host != "claude" || !b.questionBinding(s, contact) ||
 		s.From == "" && s.Pin != "" || s.From != "" && (!handle.MatchString(s.From) || !validHash.MatchString(s.Pin)) ||
 		s.From == self.Name && s.Pin != self.Pin {
 		return blocked
@@ -271,4 +276,71 @@ func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner)
 	r.Pair = hash([]byte("question/v1/" + self.Name + "/" + self.Pin + "/" + from.digest() + "/" + contact.Name + "/" + contact.Pin + "/" + s.Host + "/" + s.Session))[:32]
 	return r.result("ready", "text_preview", "confirm_question",
 		"Confirm the exact recipient and new text here. Keep both chats open. The other chat may reply once if its owner and host allow it. This check confirms neither delivery nor an answer.")
+}
+
+var errReadyFromOnce = errors.New("cannot verify the original reviewing chat. Use an answered receipt within 24 hours in the original asking chat. Both chats must have used v0.51+ from the start. Older questions still support once result. Check --receipt-only before setup. Matching needs two approved local connections and text previews in the reviewing chat. Nothing sent. Do not substitute another contact")
+
+// An approved, read-only bridge. No account lookup during once itself.
+// Use only the exact receipt on stdin. Never enumerate other questions,
+// disclose the reviewer on failure or hold the store lock during output.
+func readyFromOnce(ctx context.Context, in io.Reader, out io.Writer, receiptOnly bool) error {
+	q := onceRequest{op: "result", actor: onceActor(), session: onceSession()}
+	if in == nil || out == nil || ctx.Err() != nil || !validHash.MatchString(q.actor) {
+		return errReadyFromOnce
+	}
+	var err error
+	q.dir, err = onceDir(false)
+	if err != nil || q.parse(in) != nil || q.two {
+		return errReadyFromOnce
+	}
+	r, expires, err := q.reviewerReady(ctx, receiptOnly)
+	if err != nil || !q.storeCurrent(ctx) || q.session != onceSession() || time.Now().UnixMilli() >= expires {
+		return errReadyFromOnce
+	}
+	if receiptOnly {
+		// This check precedes enrollment. No chat lookup, account or pair.
+		return json.NewEncoder(out).Encode(struct {
+			State string `json:"state"`
+		}{"eligible"})
+	}
+	return json.NewEncoder(out).Encode(r)
+}
+
+func (q onceRequest) reviewerReady(ctx context.Context, receiptOnly bool) (questionReadiness, int64, error) {
+	var empty questionReadiness
+	unlock, err := q.lock(ctx)
+	if err != nil {
+		return empty, 0, errReadyFromOnce
+	}
+	defer unlock()
+	var record onceRecord
+	now := time.Now().UnixMilli()
+	if !q.storeCurrent(ctx) || exchangeRecord(q.recordPath(), onceRecordLimit, &record) != nil ||
+		!record.valid(q.answer, now) || !record.permits("result", q.actor) ||
+		record.ClaimB != "" || record.Answer == "" || !validHash.MatchString(record.Reviewer) ||
+		now >= record.Created+patchTTL {
+		return empty, 0, errReadyFromOnce
+	}
+	chats, ok := q.chatsFor(record)
+	if !ok || chats.Asker != q.session || q.session != onceSession() {
+		return empty, 0, errReadyFromOnce
+	}
+	if receiptOnly {
+		return empty, record.Created + patchTTL, nil
+	}
+	// Read only the exact alert pointer. Requiring the same live listener
+	// prevents a stale pointer to an agent now active in a different chat.
+	dir, err := accountDirectory(false)
+	if err != nil {
+		return empty, 0, errReadyFromOnce
+	}
+	peer, err := readChatOwner(filepath.Join(dir, ".chat-"+chats.Reader+".json"))
+	if err != nil || peer.Name == "" {
+		return empty, 0, errReadyFromOnce
+	}
+	r, err := (*Profile)(nil).questionReadyIn(ctx, peer.Name, chats.Reader)
+	if err != nil || r.State != "ready" || r.PeerPin != peer.Pin {
+		return empty, 0, errReadyFromOnce
+	}
+	return r, record.Created + patchTTL, nil
 }

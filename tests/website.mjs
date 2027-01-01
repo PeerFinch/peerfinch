@@ -280,10 +280,10 @@ try {
 
  // A page without the interactive module must still give A a selectable request.
  const manual=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
- const sameApp=zh=>zh?/保留原对话 A.*等 A 接入后.*同一应用.*新开独立对话 B.*同一台电脑.*同一个私人系统账号.*本机工具/s:
-   /Keep your chat \(A\) open.*Once A connects.*new chat \(B\).*same app.*local tools.*one computer.*same private login/s;
- const setupReceipt=zh=>zh?/已复制两行.*先贴给原对话 A.*等 A 接入后.*再贴给同一应用.*新对话 B.*接入后回 A.*手头的任务.*B/:
-   /Copied both lines.*once in A.*Once A connects.*once in a new chat B.*same app.*Back in A.*B.*your work/;
+ const sameApp=zh=>zh?/保留原对话 A.*等 A 接入后.*回到原来的 B.*同一应用.*新开独立对话 B.*同一台电脑.*同一个私人系统账号.*本机工具/s:
+   /Keep your chat \(A\) open.*Once A connects.*return to B.*new chat \(B\).*same app.*local tools.*one computer.*same private login/s;
+ const setupReceipt=zh=>zh?/已复制两行.*先贴给原对话 A.*等 A 接入后.*再贴给原来的 B.*同一应用.*新对话 B.*接入后回 A.*手头的任务.*B/:
+   /Copied both lines.*once in A.*Once A connects.*once in B or in a new chat B.*same app.*Back in A.*B.*your work/;
  const askURL='https://peerfinch.com/ask.md';
  const repeatReview=zh=>(zh?'我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。':'I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.')+'\nhttps://peerfinch.com/request.md';
  const firstCheck=zh=>(zh?'问问本机另一个 Agent，这次改动漏测了什么？让我确认发给谁、发什么，等它回复。':'Ask another agent on this computer what I missed in this change. Confirm the question and recipient with me. Wait for a reply.')+'\n'+askURL;

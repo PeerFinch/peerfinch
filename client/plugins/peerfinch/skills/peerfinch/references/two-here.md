@@ -6,6 +6,8 @@ Only if the owner wants to find both opinions by question before asking, include
 
 On an explicit request to find both answers with no receipt, `P once here --two --approved` with {"keyword":"distinctive words from the original question"}. Add --with-question before --approved only on request. Report each opinion as in once-two. If ambiguous, ask for a narrower phrase or an exact created_at in Unix milliseconds from choices. Never guess. This returns no new receipt and sends nothing.
 
+For a new chat, offer to keep just the owner’s decision and next check, without quotes. Save only after approval. https://peerfinch.com/decision.md
+
 **Remove only on request.** A's original receipt works with `P once forget --approved`. Lost receipt? With lookup enabled:
 1. `P once cleanup --two --approved` previews timestamps only. For older entries use --before with next_before. Never show selection. Ask the owner to confirm exactly one unambiguous question by time, including whether expired.
 2. `P once forget --here --two --approved` with the exact confirmed {"created_at":…,"expired":…,"selection":"…"} from that preview, within five minutes. Require forgotten. This removes the question and both answers locally. Other chats retain history.

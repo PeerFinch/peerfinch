@@ -50,6 +50,9 @@ type GroupInput struct {
 // MCP arguments so an omitted reference stays distinct from null or "".
 func checkGroupReferences(raw []byte) error {
 	var refs struct {
+		Task *struct {
+			After messageRef `json:"after"`
+		} `json:"task"`
 		Before     messageRef `json:"before"`
 		PostID     messageRef `json:"post_id"`
 		ReplyTo    messageRef `json:"reply_to"`
@@ -372,6 +375,8 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 			return r, err
 		case "claim":
 			return p.claimDispatch(ctx, in.Group, in.Task.TaskID)
+		case "overview":
+			return p.groupTaskOverview(ctx, in.Group, in.Task.After)
 		case "status", "list", "allow", "stop":
 			return p.localTask(ctx, in.Group, *in.Task)
 		}

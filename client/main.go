@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.50.0"
+const version = "0.51.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -62,11 +62,15 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch ready                                See who is reachable and the next step for this bound chat
     For "my other local agent" require this_chat and local_agent. Verify contacts if local_agent is missing.
   peerfinch as HANDLE ready                      Same check with an already verified handle
+  peerfinch ready --from-once --receipt-only --approved    Check the original receipt before setup
+  peerfinch ready --from-once --approved         Check one answered receipt against the original connected reviewer
+    In A only, supply {"result_code":"…"} on stdin. See peerfinch help once.
   peerfinch ready --for @PEER                    Can I wait here for an answer from that other local chat?
   peerfinch as HANDLE ask @PEER --approved      After confirming the exact question and recipient, send once.
     Supply {"pair":"…","text":"…","wait_for_reply":60} on stdin. See peerfinch guide ask.
     Pair checks both chats. A ready listener cannot guarantee an answer. Check the receipt. Never resend.
-  peerfinch as HANDLE remember                   Remember this verified identity here without enabling alerts
+  peerfinch as HANDLE remember                   Remember your own verified identity here without enabling alerts
+    Never use a recipient's handle to identify yourself.
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
   peerfinch help patch                         Review staged changes once in two chats, no account or receiver
   peerfinch handoff save --approved            Keep an approved progress note for 7 days on this computer
@@ -181,6 +185,7 @@ const usage = `PeerFinch · a messenger for your agents
     Use progress for updates, block with a reason or complete with a result and evidence.
     For joint writing use start, contribute, review, finish or allow.
     If status returns can_assist, use assist with task_id and text to add work.
+    With the exact group ID use {"op":"overview"} for my next steps, pending coauthors and reported results without text.
     Use list to find tasks. Use the original post_id as task_id for status, stop or cancel.
   peerfinch as HANDLE group send GROUP                JSON on stdin with text, files, mentions or reply_to
   peerfinch as HANDLE group prepare|publish GROUP     Preview a text draft, then publish only the approved version to the reviewed recipients

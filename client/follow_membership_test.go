@@ -57,6 +57,22 @@ func TestFollowUnindexedMembership(t *testing.T) {
 			copyTaskEvent(t, sender, reader, late)
 			disk := &Profile{path: reader.owner}
 			prior := taskHistoryDisk(t, disk)
+			checkOverview := func(revoked bool) {
+				t.Helper()
+				v, err := reader.groupTaskOverview(t.Context(), room.ID, "")
+				if revoked {
+					if !errors.Is(err, errGroupState) || v.Self != "" {
+						t.Errorf("stale membership exposed %d checks, %d waiting, %d results (error %v)", len(v.Check), len(v.Waiting), len(v.Results), err)
+					}
+				} else if err != nil || v.GroupID != room.ID || len(v.Check)+len(v.Waiting)+len(v.Results) != 0 {
+					t.Error("active member should see an empty overview after roster change", err)
+				}
+				v, err = reader.groupTaskOverview(t.Context(), other.ID, "")
+				must(t, err)
+				if len(v.Check) != 1 || v.Check[0].ID != work.TaskID {
+					t.Fatal("lost unaffected group task")
+				}
+			}
 			check := func(args ...string) {
 				t.Helper()
 				got := runFollow(t, reader, args...)
@@ -76,6 +92,7 @@ func TestFollowUnindexedMembership(t *testing.T) {
 					t.Fatal("lost unaffected work")
 				}
 			}
+			checkOverview(true)
 			check()
 			check(peer)
 			if current := runFollow(t, reader, peer, "--since", fmt.Sprint(e.ReceivedAt+1)); current.Totals.GroupPosts != 0 {
@@ -85,6 +102,7 @@ func TestFollowUnindexedMembership(t *testing.T) {
 				t.Fatal("progress read wrote to disk")
 			}
 			must(t, reader.indexIncoming(e))
+			checkOverview(action == "remove_reader" || action == "close")
 			check()
 			check(peer)
 		})
@@ -104,6 +122,8 @@ func TestFollowMembershipRecipientAndEpoch(t *testing.T) {
 	copyTaskEvent(t, sender, reader, post)
 	check := func() {
 		t.Helper()
+		_, err := reader.groupTaskOverview(t.Context(), room.ID, "")
+		must(t, err)
 		v := runFollow(t, reader)
 		if len(v.GroupPosts) != 1 || v.GroupPosts[0].PostID != post.PostID {
 			t.Fatal("valid activity from the new membership disappeared")

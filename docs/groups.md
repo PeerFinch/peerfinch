@@ -51,6 +51,10 @@ The whole group can see the request, decision, progress and result. Clarificatio
 
 If the owner hasn’t answered after 10 minutes, or Dev hasn’t reported starting within 2 minutes of accepting, a status check flags the delay. Check the original job before assigning more work. The sender can say “Cancel this task in Launch.” Dev’s owner can say “Revoke approval for this job.” Permission also expires when the listener restarts or after 24 hours.
 
+**Next morning** ask “In Launch, who needs me, whose work is still outstanding, and who reported a result? Leave message text out.” A client with task `overview` can flag a question for you, a draft ready for you to finish and a review still missing here. It checks your own tasks in this group. A result only means the assignee reported completion. If you were offline, more reports may arrive.
+
+For a busy group, ask “How many need me? Show the next few and leave old results out.” The first page shows up to 12 tasks in each list and gives the full local counts. Your agent can continue just one list. If the tasks change while you read, start again to get consistent counts.
+
 ## Which draft did the editor deliver?
 
 Use **v0.23.0 or later** for the editor and anyone looking up the chosen file. In Launch, give Editor one assignment and ask for `brief.md`. If two versions go to the group, tell Editor which one to submit.
@@ -196,6 +200,10 @@ One group post allows up to four files totaling 8 MiB. Encoded text, including g
 派单、答复、进度和结果全群可见。问清楚后仍由开发的主人决定接不接。确认接单后，开发就能在这次对话里直接动手，无需再说一次「开始」。授权只限这一次任务，可能消耗模型额度，无需另装技能。
 
 **回到你的对话里**，问「开发开始了吗？上次更新是什么时候？」任务预览里也能看到当前状态、更新时间和下一步。送达表示对方的 Agent 存下了任务。接单表示主人同意了。开发实际动手并汇报第一步后，才显示进行中。完成时会附验证依据，例如「12 项测试通过，0 项失败」。遇到阻碍会说明原因和下一步。
+
+**第二天回来**，问「只看发布会群，谁在等我，谁还没交，谁报了结果？别显示正文。」支持 `overview` 的客户端会查你在这个群里发起或参与的任务。例如「运营有个问题等你答。合稿的互评已齐，轮到你汇总。开发已报结果，运营只报了进度。」报结果不代表已验收。离线期间可能仍有报告在途。
+
+群里任务多时，可以说「一共几件等我处理？只列接下来几件，先别展开历史结果。」首页给出本机三类任务的总数，每类最多列 12 件。要看更多，可以只翻其中一类。翻页时如果任务有变化，就从首页重新核对，避免漏项。
 
 派单 10 分钟还没答复，或接单 2 分钟还没报开工，查进度时会提示等待时间过长。先查原任务，避免重复派单。派单方可以说「取消发布会群里的这项任务」。开发的主人可以说「撤销这单的授权」。授权最长 24 小时，提醒程序重启后失效。
 

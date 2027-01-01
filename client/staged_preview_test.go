@@ -327,3 +327,166 @@ func outputOtherForTest(c *taskTestChat, peer, q, r string, live alertState, t *
 		return len(b), nil
 	}))
 }
+
+// Both waits started on a clean window. The other command consumes its
+// lone answer before the listener publishes this command's answer.
+func TestStagedPreviewSplitWaits(t *testing.T) {
+	for _, mode := range []string{"later", "same_text", "short_write", "changed_binding", "revoked"} {
+		t.Run(mode, func(t *testing.T) {
+			f, sha := stagedWaitFixture(t)
+			since := time.Now().Add(-time.Second).UnixMilli()
+			const text = "Check line two."
+			exchange := func(subject string) (string, string) {
+				q, err := f.a.writeCheck(t.Context(), f.code, "ask", "", checkInput{Text: subject, SHA256: sha, stagedAsk: true})
+				must(t, err)
+				deliver(t, f.x)
+				r, err := f.b.writeCheck(t.Context(), f.code, "reply", q.Message.ID, checkInput{Text: text, SHA256: sha, Verdict: "block"})
+				must(t, err)
+				deliver(t, f.y)
+				return q.Message.ID, r.Message.ID
+			}
+			peer := f.b.self.Name
+			q1, r1 := exchange("First question?")
+			q2, r2 := exchange("Second question?")
+			ids := []string{r1}
+			want := map[string]string{r1: q1}
+			if mode == "same_text" {
+				q3, r3 := exchange("Third question?")
+				ids = []string{r3, r1}
+				want[r3] = q3
+			}
+			c := bindCheckChat(t, f.a, testChatID)
+			c.state.ID, c.state.Started, c.state.Version = randomID(), since, version
+			c.save(t)
+			outer := replyWriter(func(b []byte) (int, error) {
+				var got stagedResult
+				must(t, json.Unmarshal(b, &got))
+				if got.ID != r1 || got.ReplyTo != q1 || got.Text != text || got.State != "block" {
+					t.Fatal("wrong outer result")
+				}
+				first := c.state
+				must(t, c.queuePreviews(&first, []string{r2}))
+				must(t, outputOtherForTest(c, peer, q2, r2, first, t))
+				if !c.resumeExact(".alerts-seen.json", previewCursor{Run: first.ID, Through: 1}) {
+					t.Fatal("other wait did not finish the first scan")
+				}
+				must(t, c.queuePreviews(&c.state, ids))
+				c.save(t)
+				switch mode {
+				case "short_write":
+					return len(b) - 1, nil
+				case "changed_binding":
+					t.Setenv("CODEX_THREAD_ID", "11111111-aabb-1111-2233-0123456789ab")
+				case "revoked":
+					must(t, c.policy(peer, Send))
+				}
+				return len(b), nil
+			})
+			err := c.checkCommand(t.Context(), stagedWaitArgs(peer, q1, "1"), strings.NewReader(stagedWaitFiles), outer)
+			var wantErr error
+			if mode == "short_write" {
+				wantErr = io.ErrShortWrite
+			}
+			if err != wantErr {
+				t.Fatalf("write error %v, want %v", err, wantErr)
+			}
+			w, err := c.previewWindow(c.state)
+			must(t, err)
+			if w.cursor.Through != 1 || !slices.Equal(w.ids, ids) || !c.resumeExact(alertStateFile, c.state) {
+				t.Fatal("changed the listener or consumed another arrival")
+			}
+			if mode == "revoked" || mode == "changed_binding" {
+				if w.cursor.Returned != [4]stagedReturn{} {
+					t.Fatal("annotated after losing permission")
+				}
+				return
+			}
+			c.state.Attempts++
+			for _, m := range c.read(t).Messages {
+				ref := m.CheckRef
+				if ref == nil || m.From != peer || m.Text != text || ref.QuestionID != want[ref.ReplyID] ||
+					ref.AlreadyReturned != (ref.ReplyID == r1 && mode != "short_write") {
+					t.Fatal("wrong preview or marker", ref)
+				}
+				delete(want, ref.ReplyID)
+			}
+			if len(want) > 0 || !c.resumeExact(".alerts-seen.json", previewCursor{Run: c.state.ID, Through: c.state.Arrivals}) {
+				t.Fatal("lost an answer or left a marker after reading")
+			}
+		})
+	}
+}
+
+// A staged wait with older pending mail may annotate a fresh exact
+// receipt. It may never consume the older mail or the fresh answer.
+func TestStagedPreviewPendingAtStart(t *testing.T) {
+	for _, mode := range []string{"older", "older_read", "short_write", "changed_tail"} {
+		t.Run(mode, func(t *testing.T) {
+			f, sha := stagedWaitFixture(t)
+			since := time.Now().Add(-time.Second).UnixMilli()
+			const text = "Check the first line."
+			exchange := func(subject string) (string, string) {
+				q, err := f.a.writeCheck(t.Context(), f.code, "ask", "", checkInput{Text: subject, SHA256: sha, stagedAsk: true})
+				must(t, err)
+				deliver(t, f.x)
+				r, err := f.b.writeCheck(t.Context(), f.code, "reply", q.Message.ID, checkInput{Text: text, SHA256: sha, Verdict: "block"})
+				must(t, err)
+				deliver(t, f.y)
+				return q.Message.ID, r.Message.ID
+			}
+			q1, r1 := exchange("First?")
+			q2, r2 := exchange("Second?")
+			q3, r3 := exchange("Third?")
+			c := bindCheckChat(t, f.a, testChatID)
+			c.state.ID, c.state.Started, c.state.Version = randomID(), since, version
+			must(t, c.queuePreviews(&c.state, []string{r2}))
+			c.save(t)
+			want := map[string]string{r1: q1, r2: q2}
+			var through int64
+			got := c.checkCommand(t.Context(), stagedWaitArgs(f.b.self.Name, q1, "1"), strings.NewReader(stagedWaitFiles), replyWriter(func(b []byte) (int, error) {
+				if mode == "older_read" {
+					older := c.read(t).Messages
+					if len(older) != 1 || older[0].CheckRef == nil || older[0].CheckRef.ReplyID != r2 || older[0].CheckRef.AlreadyReturned {
+						t.Fatal("lost older item")
+					}
+					delete(want, r2)
+					through++
+				}
+				if mode == "changed_tail" {
+					c.state.Recent = []string{r3}
+					delete(want, r2)
+					want[r3] = q3
+				}
+				must(t, c.queuePreviews(&c.state, []string{r1}))
+				c.save(t)
+				if mode == "short_write" {
+					return len(b) - 1, nil
+				}
+				return len(b), nil
+			}))
+			var wantErr error
+			if mode == "short_write" {
+				wantErr = io.ErrShortWrite
+			}
+			if got != wantErr {
+				t.Fatal("unexpected foreground error", got)
+			}
+			w, err := c.previewWindow(c.state)
+			must(t, err)
+			if w.cursor.Through != through || len(w.ids) != len(want) {
+				t.Fatal("wait consumed a pending answer")
+			}
+			for _, m := range c.read(t).Messages {
+				ref := m.CheckRef
+				if ref == nil || m.Text != text || want[ref.ReplyID] != ref.QuestionID ||
+					ref.AlreadyReturned != (ref.ReplyID == r1 && (mode == "older" || mode == "older_read")) {
+					t.Fatal("wrong preview or marker", ref)
+				}
+				delete(want, ref.ReplyID)
+			}
+			if len(want) != 0 {
+				t.Fatal("lost preview")
+			}
+		})
+	}
+}

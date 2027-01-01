@@ -7,8 +7,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -368,5 +371,223 @@ func TestFollowTasksJointApprovalIsScoped(t *testing.T) {
 		if s := followTaskRows(t, a, peer, 1)[0]; s.State != "contribute" || s.Next != next {
 			t.Fatal("wrong contribution scope", peer, s)
 		}
+	}
+}
+
+// A result can arrive before earlier reports. Keep the gap visible and show
+// the leader which task needs a reply without including the question text.
+func TestGroupTaskOverviewAfterRestart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		lead, worker, helper, room, _ := followRoom(t)
+		makeTask := func(in GroupTaskInput) GroupChange {
+			t.Helper()
+			root := offerChange(t, lead, GroupInput{Action: "task", Group: room.ID, Task: &in})
+			copyTaskEvent(t, lead, worker, root)
+			copyTaskEvent(t, lead, helper, root)
+			return root
+		}
+		doc := makeTask(GroupTaskInput{Op: "start", Text: "PRIVATE_DOCUMENT", Assignments: map[string]string{"worker": "PRIVATE_A", "helper": "PRIVATE_B"}})
+		copyTaskEvent(t, worker, lead, manualTaskStep(t, worker, doc, "contribute", nil))
+		job := makeTask(GroupTaskInput{Op: "assign", Assignee: "worker", Text: "PRIVATE_BRIEF"})
+		question := makeTask(GroupTaskInput{Op: "assign", Assignee: "helper", Text: "PRIVATE_OTHER"})
+		ask := offerChange(t, helper, GroupInput{Action: "task", Group: room.ID, Task: &GroupTaskInput{Op: "clarify", TaskID: question.PostID, Text: "PRIVATE_QUESTION"}})
+		copyTaskEvent(t, helper, lead, ask)
+		report := func(op string, seq int) {
+			t.Helper()
+			at := time.Now().UnixMilli()
+			event := receiveDispatchPost(t, lead, worker, job, op, seq, at)
+			saveReportClocks(t, lead, event, at, at)
+		}
+		report("accept", 1)
+		report("complete", 3)
+		other := newGroupTest(t, lead, "PRIVATE_ELSEWHERE", "worker", "helper")
+		offerChange(t, lead, GroupInput{Action: "task", Group: other.ID, Task: &GroupTaskInput{Op: "assign", Assignee: "worker", Text: "PRIVATE_SIDE"}})
+		time.Sleep(25 * time.Hour)
+		p, err := namedProfile(lead.self.Name)
+		must(t, err)
+		read := func() groupTaskOverview {
+			t.Helper()
+			before := taskHistoryDisk(t, p)
+			var out strings.Builder
+			must(t, p.groupCommand(t.Context(), []string{"task", room.ID}, strings.NewReader(`{"op":"overview"}`), &out))
+			for _, bad := range []string{other.ID, "PRIVATE_", "NO_EXPORT", `"reason"`, `"actions"`, `"allowed"`, `"evidence"`, "Checked all seven paragraphs"} {
+				if strings.Contains(out.String(), bad) {
+					t.Fatal("broader scope or free text", bad)
+				}
+			}
+			var v groupTaskOverview
+			must(t, json.Unmarshal([]byte(out.String()), &v))
+			if v.Self != "lead" || v.GroupID != room.ID || v.Running == nil || *v.Running || !reflect.DeepEqual(before, taskHistoryDisk(t, p)) {
+				t.Fatal("wrong or stateful local task read")
+			}
+			return v
+		}
+		before := read()
+		if len(before.Check) != 1 || before.Check[0].Next != "answer_question" || len(before.Waiting) != 2 || len(before.Results) != 0 {
+			t.Fatal("premature result or missing question", before)
+		}
+		waiting := map[string]followTask{}
+		for _, r := range before.Waiting {
+			waiting[r.ID] = r
+		}
+		if !slices.Equal(waiting[doc.PostID].Pending, []string{"helper"}) || waiting[job.PostID].Next != "wait_for_missing_updates" {
+			t.Fatal("wrong pending author or skipped a gap", waiting)
+		}
+		report("begin", 2)
+		copyTaskEvent(t, helper, lead, manualTaskStep(t, helper, doc, "contribute", nil))
+		after := read()
+		if len(after.Check) != 2 || len(after.Waiting) != 0 || len(after.Results) != 1 || after.Results[0].ID != job.PostID || after.Results[0].LastReport == nil || after.Results[0].LastReport.Op != "complete" ||
+			!slices.ContainsFunc(after.Check, func(r followTask) bool { return r.ID == doc.PostID && r.Next == "finish" && len(r.Pending) == 0 }) {
+			t.Fatal("missed the coordinator's step or completion", after)
+		}
+		must(t, p.policy("helper", Blocked))
+		if v, err := p.groupTaskOverview(t.Context(), room.ID, ""); err == nil || v.Self != "" {
+			t.Fatal("disclosed a blocked group")
+		}
+	})
+}
+
+// A delayed start or confirmation is a prompt to check local status only.
+// A gap in the report sequence takes precedence over either time hint.
+func TestGroupTaskOverviewLeaderTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		p, worker, _, room, _ := followRoom(t)
+		task := offerChange(t, p, GroupInput{Action: "task", Group: room.ID, Task: &GroupTaskInput{Op: "assign", Assignee: "worker", Text: "PRIVATE_BRIEF"}})
+		receipt := offeredCopy(t, p, task, worker)
+		receipt.State = "delivered"
+		must(t, writeJSON(p.file("sent", receipt.Message.ID), receipt))
+		check := func(next string) {
+			t.Helper()
+			v, err := p.groupTaskOverview(t.Context(), room.ID, "")
+			must(t, err)
+			rows := v.Check
+			if next == "wait" || next == "wait_for_missing_updates" {
+				rows = v.Waiting
+			}
+			if len(v.Check)+len(v.Waiting)+len(v.Results) != 1 || len(rows) != 1 || rows[0].ID != task.TaskID || rows[0].Next != next {
+				t.Errorf("want %s, got check=%+v waiting=%+v", next, v.Check, v.Waiting)
+			}
+		}
+		check("wait")
+		time.Sleep(10 * time.Minute)
+		check("check_confirmation")
+		report := func(op string, seq int) {
+			t.Helper()
+			at := time.Now().UnixMilli()
+			saveReportClocks(t, p, receiveDispatchPost(t, p, worker, task, op, seq, at), at, at)
+		}
+		report("accept", 1)
+		check("wait")
+		time.Sleep(2 * time.Minute)
+		check("check_launch")
+		if followTaskRows(t, p, "", 1)[0].Next != "wait" {
+			t.Fatal("changed the general follow-up view")
+		}
+		report("complete", 3)
+		check("wait_for_missing_updates")
+	})
+}
+
+func TestGroupTaskOverviewPages(t *testing.T) {
+	useHome(t)
+	p, worker := newOwned(t, "lead"), newOwned(t, "worker")
+	room := newGroupTest(t, p, "PRIVATE_ROOM", "worker")
+	ctx := t.Context()
+	client, err := probeClient(ctx, p)
+	must(t, err)
+	defer client.Close()
+	ids := make(map[string]string)
+	var waiting GroupChange
+	report := func(task GroupChange, op string, seq int) {
+		t.Helper()
+		at := time.Now().UnixMilli()
+		saveReportClocks(t, p, receiveDispatchPost(t, p, worker, task, op, seq, at), at, at)
+	}
+	const n = followPageSize + 1
+	for _, section := range []string{"check", "waiting", "results"} {
+		for range n {
+			root := offerChange(t, p, GroupInput{Action: "task", Group: room.ID, Task: &GroupTaskInput{Op: "assign", Assignee: "worker", Text: "PRIVATE_BRIEF"}})
+			ids[root.TaskID] = section
+			if section != "check" {
+				report(root, "accept", 1)
+				report(root, "begin", 2)
+				if section == "results" {
+					report(root, "complete", 3)
+				} else {
+					waiting = root
+				}
+			}
+		}
+	}
+	read := func(task map[string]any, reject bool) groupTaskOverview {
+		t.Helper()
+		raw, err := json.Marshal(task)
+		must(t, err)
+		var out strings.Builder
+		cliErr := selectAgent(ctx, []string{"as", p.self.Name, "group", "task", room.ID}, strings.NewReader(string(raw)), &out)
+		var cli, tool groupTaskOverview
+		toolErr := invoke(ctx, client, "group", map[string]any{"group": room.ID, "action": "task", "task": task}, &tool)
+		if reject {
+			if cliErr == nil || out.Len() != 0 || toolErr == nil || tool.Self != "" {
+				t.Fatal("invalid page returned data")
+			}
+			return cli
+		}
+		must(t, cliErr)
+		must(t, toolErr)
+		must(t, json.Unmarshal([]byte(out.String()), &cli))
+		if !reflect.DeepEqual(cli, tool) || strings.Contains(out.String(), "PRIVATE_") || strings.Contains(out.String(), "Checked all seven paragraphs") {
+			t.Fatal("CLI and MCP differ or returned message text")
+		}
+		return cli
+	}
+	before := taskHistoryDisk(t, p)
+	first := read(map[string]any{"op": "overview"}, false)
+	if first.Section != "" || first.Totals != (groupTaskTotals{n, n, n}) || len(first.NextAfter) != 3 {
+		t.Fatal("missing full totals or independent lists", first.Totals)
+	}
+	lists := func(v groupTaskOverview) map[string][]followTask {
+		return map[string][]followTask{"check": v.Check, "waiting": v.Waiting, "results": v.Results}
+	}
+	for section, rows := range lists(first) {
+		if len(rows) != followPageSize {
+			t.Fatal("first page", section, len(rows))
+		}
+		next := read(map[string]any{"op": "overview", "after": first.NextAfter[section]}, false)
+		if next.Section != section || next.Totals != first.Totals || len(next.NextAfter) != 0 {
+			t.Fatal("incorrect last page", section)
+		}
+		for name, tail := range lists(next) {
+			if name != section {
+				if tail != nil {
+					t.Fatal("unrequested list returned as an empty answer", name)
+				}
+				continue
+			}
+			if len(tail) != 1 {
+				t.Fatal("lost last task")
+			}
+			for i, r := range append(rows, tail...) {
+				if ids[r.ID] != name || i > 0 && r.Updated > rows[i-1].Updated {
+					t.Fatal("duplicate, unordered or wrong list")
+				}
+				delete(ids, r.ID)
+			}
+		}
+	}
+	if len(ids) > 0 || !reflect.DeepEqual(before, taskHistoryDisk(t, p)) {
+		t.Fatal("incomplete or stateful read")
+	}
+	cursor := first.NextAfter["check"]
+	for _, bad := range []any{"", nil, "invalid", strings.Replace(cursor, "check", "waiting", 1), strings.Repeat("a", 81)} {
+		read(map[string]any{"op": "overview", "after": bad}, true)
+	}
+	read(map[string]any{"op": "list", "after": cursor}, true)
+	// A result changed only waiting and results. Invalidate even the
+	// outstanding check page so counts from both snapshots cannot mix.
+	report(waiting, "complete", 3)
+	read(map[string]any{"op": "overview", "after": cursor}, true)
+	if v := read(map[string]any{"op": "overview"}, false); v.Totals != (groupTaskTotals{n, n - 1, n + 1}) || v.NextAfter["waiting"] != "" {
+		t.Fatal("restart missed a move or added a spurious next page")
 	}
 }

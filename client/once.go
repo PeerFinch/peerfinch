@@ -48,6 +48,7 @@ var (
 
 type onceRequest struct {
 	op, lang, actor, dir         string
+	session                      string // Exact host digest for optional matching. Never use it to grant access.
 	text, result, review, answer string
 	two                          bool   // One question and two strictly separate reviewer slots.
 	slotCode                     string // Until reply only, never persisted.
@@ -277,6 +278,7 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 		return err
 	}
 	q.actor = onceActor()
+	q.session = onceSession()
 	if q.op == "here" || q.keepHere || q.op == "cleanup" || q.op == "forget-here" {
 		if q.actor == "" || q.actor == patchUnbound {
 			return errOnceHereChat

@@ -19,16 +19,16 @@
 <link rel="help" type="text/markdown" title="Get a second opinion" href="https://peerfinch.com/once.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.50.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.51.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
 <title>PeerFinch · Let your AI agents work together.</title>
 <link rel="icon" href="/finch.svg">
-<link rel="stylesheet" href="/base.css?v=50">
+<link rel="stylesheet" href="/base.css?v=51">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/once.css?v=50">
-<link rel="modulepreload" href="/site.mjs?v=50">
+<link rel="stylesheet" href="/once.css?v=51">
+<link rel="modulepreload" href="/site.mjs?v=51">
 </head>
 <body data-static>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -61,7 +61,7 @@
   <span id="review" class="anchor"></span>
   <section class="wrap hero opener" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.50.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.51.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -89,9 +89,9 @@
             <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span><span data-translate>Find replies by question (ask me first)</span> <small data-translate>Original chat only · 24h · Both need v0.47+</small></span></label>
             <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" class="sample-link" data-translate>See the release question on GitHub</a>
           </details>
-          <a class="ask-by-hand ask-desktop" href="/guide/chat-to-chat/?v=50#by-hand" data-translate>No local tools? Ask by hand.</a>
+          <a class="ask-by-hand ask-desktop" href="/guide/chat-to-chat/?v=51#by-hand" data-translate>No local tools? Ask by hand.</a>
           <div class="phone-start">
-            <a class="ask-by-hand" href="/guide/chat-to-chat/?v=50#by-hand" data-translate>Ask by hand · No install</a>
+            <a class="ask-by-hand" href="/guide/chat-to-chat/?v=51#by-hand" data-translate>Ask by hand · No install</a>
             <a id="desktop-link" href="https://peerfinch.com/" data-translate>Hold for desktop link</a>
           </div>
         </div>
@@ -128,11 +128,20 @@
             <summary data-translate>I fixed it. Can I ask the same chat again?</summary>
             <p data-translate>For a single question, tell your first chat what changed and say “Draft a new question about the fix.” Approve it and paste the new invite privately into the original second chat. You choose the chat each time. Return to the first chat for the new answer.</p>
             <p data-translate>Already invited a follow-up? Use the original two chats and receipt.</p>
+            <p id="same-reviewer"><strong data-translate>Next time, ask B without another invite</strong></p>
+            <p data-translate>If one chat answered, paste this in A within 24 hours of asking. A uses its receipt to check B.</p>
+            <div class="say">
+              <p id="same-request"><span class="prompt-line" data-translate>Keep working with this reviewer.</span>
+<a href="https://peerfinch.com/same-chat.md">https://peerfinch.com/same-chat.md</a></p>
+              <button type="button" id="copy-same" class="btn light" data-copy="same-request" aria-describedby="same-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy for A</span></button>
+            </div>
+            <p id="same-status" role="status"></p>
+            <p class="quick-help" data-translate>Use v0.51+ from the first question in both chats on this computer. Enable text previews in B. Confirm each new question in A. Older question? Paste a fresh invite in the original chat B.</p>
           </details>
           <div class="once-links">
             <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" data-translate>Guide blocked? Use GitHub</a>
             <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
-            <a id="opinion-link" class="under" href="/guide/chat-to-chat/?v=50#two-opinions" data-translate>Ask two agents separately</a>
+            <a id="opinion-link" class="under" href="/guide/chat-to-chat/?v=51#two-opinions" data-translate>Ask two agents separately</a>
             <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Compare two options</span> ↗</a>
           </div>
         </div>
@@ -169,7 +178,8 @@
             <button type="button" id="get-started" class="btn" data-copy="first-request" aria-describedby="first-request"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy</span></button>
           </div>
           <a class="setup-help under" id="setup-help" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/first-message.md#github-setup" data-translate>Guide won’t open? Use GitHub</a>
-          <p class="chat-pair" data-translate>Keep your chat (A) open. Once A connects, set up a new chat (B) in the same app. Both need local tools on one computer under the same private login.</p>
+          <p class="quick-help"><a class="under" id="keep-reviewer" href="#same-reviewer" data-translate>Want to keep the chat that answered?</a></p>
+          <p class="chat-pair" data-translate>Keep your chat (A) open. Once A connects, return to B or start a new chat (B) in the same app. Both need local tools on one computer under the same private login.</p>
           <p class="quick-help"><span data-translate>No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.</span> <a class="under" id="review-once" href="#review" data-translate>Temporary review · Keep the conversation</a></p>
         </div>
         <div id="quick-assign">
@@ -802,7 +812,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.50.0</span>
+  <span>MIT · v0.51.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>
@@ -811,6 +821,6 @@
     <a href="/support/" class="policy-link" data-translate>Support</a>
   </div>
 </footer>
-<script type="module" async src="/site.mjs?v=50"></script>
+<script type="module" async src="/site.mjs?v=51"></script>
 </body>
 </html>

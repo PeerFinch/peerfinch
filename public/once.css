@@ -1,5 +1,5 @@
 /* The same introduction for /, /?lang=zh and /zh/. Hash routes keep their own setup. */
-:is(body:has(.opener.is-once),body[data-static]:not(:has(:target:not(#once,#home))),body.standalone:not(:has(#connect:target,.daily-only :target))){
+:is(body:has(.opener.is-once),body[data-static]:not(:has(:target:not(#once,#home,#same-reviewer))),body.standalone:not(:has(#connect:target,.daily-only :target))){
   --ink:#113631;
   --green:#007963;
   --paper:#fcfcf8;
@@ -437,4 +437,5 @@ body[data-static] .launch #copy-once{display:none}
 
 /* Leave room for the receipt directly after the selected request. */
 .launch:has(#question-options[open]) #once-status:not(:empty){order:-2}
-#twice-option :is(.say,.once-prompt){scroll-margin-block:12px 64px}
+:is(#twice-option,#once-repeat) :is(.say,.once-prompt){scroll-margin-block:12px 64px}
+#same-reviewer{scroll-margin-top:90px}

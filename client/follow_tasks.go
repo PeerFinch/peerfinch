@@ -13,6 +13,7 @@ import (
 // A role and a possible next step are not a grant to act. Never embed a
 // task listing: even its reason or the participant's role can be free text.
 type followTask struct {
+	Pending            []string            `json:"pending,omitempty"`
 	ClarificationReply *clarificationReply `json:"clarification_reply,omitempty"`
 	LastReport         *followTaskReport   `json:"last_report,omitempty"`
 
@@ -146,7 +147,7 @@ func (p *Profile) followWork(ctx context.Context, peer string, v *followResult, 
 		if v != nil {
 			before = len(v.GroupPosts)
 		}
-		items, err := p.followTaskChannel(ctx, *g, peer, v)
+		items, err := p.followTaskChannel(ctx, *g, peer, v, false)
 		if err != nil {
 			return nil, err
 		}
@@ -215,7 +216,7 @@ func (p *Profile) followTaskAccess(a ownerAccount, g *groupState, peer string) b
 	return match
 }
 
-func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer string, v *followResult) ([]followTask, error) {
+func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer string, v *followResult, overview bool) ([]followTask, error) {
 	id := g.latest.Header.ID
 	dir := p.groupDir(id)
 	if g.privatePeer != "" {
@@ -350,6 +351,15 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 		}
 		if row.followStatus(s) {
 			row.LastReport = lastTaskReport(s, reports)
+			// Only the leader's exact-group overview includes pending
+			// coauthors or status hints for an overdue confirmation/start.
+			if overview && row.Kind == "group_task" && row.Role == "leader" {
+				if s.Assignee == "" {
+					row.Pending = s.Pending
+				} else if row.Next == "wait" && s.Timeout != "" && (s.NextAction == "check_confirmation" || s.NextAction == "check_launch") {
+					row.Next = s.NextAction
+				}
+			}
 			if approval && s.ManualRetry == "" && row.Next != "wait_for_missing_updates" {
 				row.Next = "review_approval"
 			} else if row.Role == "assignee" && (row.Next == "check_launch" || row.Next == "report_progress_or_result") {

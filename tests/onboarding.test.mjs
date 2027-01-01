@@ -1402,6 +1402,14 @@ test('Returning reviewers can list received requests without inferring an obliga
   assert(Buffer.byteLength(first('catch-up.md').replaceAll('\n','\r\n'))<=4096);
 });
 
+test('One group task overview stays local and text-free', () => {
+  for (const doc of [publicGuide('groups'), skillTopic('groups')]) {
+    const paragraph = doc.split('\n').find(row => row.includes('{"op":"overview"}'))
+    assert(paragraph?.includes('peerfinch as SELF group task GROUP_ID'))
+    assert.match(paragraph, /original chat.*exact active group ID.*action=task.*check, then waiting and results.*pending.*endpoint_running.*Never send.*reveal message text/)
+  }
+})
+
 test('Comments on earlier versions stay tied to the selected group draft', () => {
   const guide=publicGuide('draft-comments')
   assert(Buffer.byteLength(guide.replaceAll('\n','\r\n'))<=2048)
@@ -1486,4 +1494,37 @@ test('A asks for two opinions before writing a question. B or C gets only its ow
   }
   const reader = publicGuide('once-opinion')
   for (const part of ['PFOV-', 'once read', 'slot', 'once reply', 'PFOX-']) assert(reader.includes(part), part)
+})
+
+test('A can carry only the decision forward after either two-opinion result route', () => {
+  for (const topic of ['once-two','two-here']) {
+    const guide = publicGuide(topic)
+    assert.match(guide, /decision and next check,? without quotes.*https:\/\/peerfinch\.com\/decision\.md/)
+    assert.doesNotMatch(guide, /--copy-opinions/)
+  }
+  for (const locale of ['guide','zh']) {
+    const page = readFileSync('public/' + locale + '/chat-to-chat/index.html', 'utf8')
+    const ask = page.split('id="ask-two">')[1].split('</p>')[0]
+    const keep = page.split('id="keep-two">')[1].split('</p>')[0]
+    assert.doesNotMatch(ask, /--keep-here|--copy-opinions|decision\.md|找回/)
+    assert.match(keep, /https:\/\/peerfinch\.com\/decision\.md/)
+    assert.doesNotMatch(keep, /PF[OH]|--approved|--copy-opinions/)
+  }
+})
+
+test('Ask the original reviewer again through one private answered receipt', () => {
+  const name = 'same-chat'
+  const doc = skillTopic(name)
+  assert.equal(doc, publicGuide(name))
+  const link = 'https://peerfinch.com/' + name + '.md'
+  for (const file of ['README.md','README.zh-CN.md','public/llms.txt','public/sitemap.xml','public/once.md','public/ask-twice.md'])
+    assert(readFileSync(file, 'utf8').includes(link), file)
+  for (const view of [doc, asText(doc), doc.replaceAll('\n','\r\n')]) {
+    assert.equal(first2KiB(view), view)
+    for (const term of ['Never choose by alias', 'sole contact', 'No PFOT-', 'Within 24h', 'stable chat IDs',
+        'B needs active text previews', 'Never widen scope', 'ready --from-once --receipt-only --approved', 'state=eligible',
+        'v0.51+ from first ask', 'Setup only?', 'Nothing sent.', 'ready --from-once --approved', 'result_code',
+        'stdin only', 'identical self, peer and pair', 'No follow_up_to', 'Never resend']) assert(view.includes(term), term)
+    assert.doesNotMatch(view,/join --online|alerts on|contact add|ask @|send @|--for @/)
+  }
 })

@@ -75,6 +75,18 @@ https://peerfinch.com/connect.md
 
 No signup. Check the unsigned app and background access before installing. Optional text previews can use model quota. [Temporary review with saved identities and messages](https://peerfinch.com/#review) · [Guide won’t open?](docs/first-message.md#github-setup)
 
+<details>
+<summary>Next time, ask B without another invite</summary>
+
+Asked a single reviewer? Paste both lines in A within 24 hours of asking. A checks its receipt. Connect both original chats and enable text previews in B if needed. Then approve a new question in A without another invite. Both chats need v0.51+ from the first question. For older questions, paste a fresh invitation in B.
+
+```text
+Keep working with this reviewer.
+https://peerfinch.com/same-chat.md
+```
+
+</details>
+
 **2. Ask in A about the change you just made.** A drafts a short question from this chat. Check the recipient and words before sending.
 
 ```text
@@ -108,7 +120,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=50#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=51#two-opinions)
 
 </details>
 
@@ -261,7 +273,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.50.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.51.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

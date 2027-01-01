@@ -13,14 +13,24 @@ import (
 // Only a CLI in the verified, named text chat can read a preview by waiting.
 // Start with a clean window. No reader locks are held while sending or waiting.
 func (p *Profile) previewBeforeWait(seconds waitSeconds) alertState {
+	before, pending := p.previewAtWait(seconds)
+	if pending {
+		return alertState{}
+	}
+	return before
+}
+
+// Staged waits can annotate an exact new answer alongside older mail.
+// Remember a pending window even if another reader clears it during the wait.
+func (p *Profile) previewAtWait(seconds waitSeconds) (alertState, bool) {
 	if seconds != 0 {
 		if s, ok := p.activeReplyReader(); ok && p.connectorVersion() == version {
-			if w, err := p.previewWindow(s); err == nil && !w.overflow && len(w.ids) == 0 {
-				return s
+			if w, err := p.previewWindow(s); err == nil && !w.overflow && w.file == "" {
+				return s, len(w.ids) > 0
 			}
 		}
 	}
-	return alertState{}
+	return alertState{}, false
 }
 
 // Avoid loading attachment contents or resolving group events in the observer.
@@ -72,7 +82,7 @@ func (p *Profile) commitWaitReply(ctx context.Context, before alertState, pin st
 	if r.ReplyRef != p.previewRef(pin, r.ID) {
 		return
 	}
-	p.commitWaitPreview(ctx, before, r.From, pin, r.ID, "", func(s alertState) bool {
+	p.commitWaitPreview(ctx, before, r.From, pin, r.ID, "", false, func(s alertState) bool {
 		return p.verifiedWaitReply(s, pin, r)
 	})
 }
@@ -106,7 +116,7 @@ func (p *Profile) verifiedWaitReply(s alertState, pin string, r questionReply) b
 // Only the single new arrival in the same bound chat can be covered by a
 // successful foreground read. Never skip a page, pre-existing mail or a
 // second message. Each reader must independently verify its own result.
-func (p *Profile) commitWaitPreview(ctx context.Context, before alertState, from, pin, id, stagedQuestion string, matches func(alertState) bool) {
+func (p *Profile) commitWaitPreview(ctx context.Context, before alertState, from, pin, id, stagedQuestion string, pending bool, matches func(alertState) bool) {
 	if before.ID == "" || (before.From != "" || before.Pin != "") && (before.From != from || before.Pin != pin) {
 		return
 	}
@@ -147,10 +157,23 @@ func (p *Profile) commitWaitPreview(ctx context.Context, before alertState, from
 		return
 	}
 	w, err := p.previewWindow(s)
-	if err != nil || w.overflow || w.file != "" || w.cursor.Through != before.Arrivals || !slices.Contains(w.ids, id) {
+	base := s.Arrivals - int64(len(s.Recent))
+	if err != nil || w.overflow || w.file != "" || !slices.Contains(w.ids, id) || before.Arrivals < base {
 		return
 	}
-	single := s.Attempts == before.Attempts && s.Arrivals == before.Arrivals+1 && len(w.ids) == 1
+	if pending {
+		// Require the entire original ID prefix and a new occurrence. No
+		// cursor advance, even if the earlier messages were just read.
+		if stagedQuestion == "" || before.Arrivals-int64(len(before.Recent)) != base ||
+			!slices.Equal(before.Recent, s.Recent[:before.Arrivals-base]) || slices.Contains(before.Recent, id) {
+			return
+		}
+	} else if w.cursor.Through < before.Arrivals {
+		return
+	}
+	// Another wait may have consumed an earlier scan in this same tail.
+	// Keep its cursor. Only a staged hint may follow that advance.
+	single := !pending && w.cursor.Through == before.Arrivals && s.Attempts == before.Attempts && len(w.ids) == 1
 	if (!single && stagedQuestion == "") || !matches(s) {
 		return
 	}
@@ -163,7 +186,7 @@ func (p *Profile) commitWaitPreview(ctx context.Context, before alertState, from
 	if !p.resumeExact(alertStateFile, s) {
 		// A host notification can finish while checking a batch. Recheck
 		// one display hint only. Never retry a cursor advance or output.
-		if stagedQuestion == "" || len(w.ids) < 2 || ctx.Err() != nil {
+		if stagedQuestion == "" || !pending && s.Arrivals-before.Arrivals < 2 || ctx.Err() != nil {
 			return
 		}
 		next, ok := p.activeReplyReader()
@@ -176,6 +199,9 @@ func (p *Profile) commitWaitPreview(ctx context.Context, before alertState, from
 			return
 		}
 		w = fresh
+	}
+	if (original.Through > before.Arrivals || pending && original.Through > 0) && !p.resumeExact(".alerts-seen.json", original) {
+		return
 	}
 	if ctx.Err() != nil || !p.hasRunID(alertRequestFile, s.ID) {
 		return

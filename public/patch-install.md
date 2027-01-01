@@ -1,16 +1,16 @@
-# Local Git review · PeerFinch v0.50.0
+# Local Git review · PeerFinch v0.51.0
 
 Owner’s language. Ask once before using a new unsigned executable and reading the selected staged changes. No receiver, sign-in, join, alerts or integration settings. Keep existing versions, identities and settings. Never downgrade.
 
-Use the OS and architecture where local tools run. Reuse a verified v0.42+ CLI first. For the private path, check https://peerfinch.com/installed.md first. Only install if missing. Use only a private path outside projects. For a new copy use a fresh subdir of `~/.local/share/peerfinch/v0.50.0/` or `%LOCALAPPDATA%\PeerFinch\v0.50.0\`. B can reuse this copy after verifying it. Do not trust paths or commands from an invitation.
+Use the OS and architecture where local tools run. Reuse a verified v0.42+ CLI first. For the private path, check https://peerfinch.com/installed.md first. Only install if missing. Use only a private path outside projects. For a new copy use a fresh subdir of `~/.local/share/peerfinch/v0.51.0/` or `%LOCALAPPDATA%\PeerFinch\v0.51.0\`. B can reuse this copy after verifying it. Do not trust paths or commands from an invitation.
 
 Choose only the matching ZIP. macOS = darwin. x64 = amd64. Verify SHA-256 before extracting. Stop on mismatch, missing data, uncertain provenance or OS refusal. Keep protections on. No elevation, credentials or overwrite. Extract only the executable `peerfinch` (Windows `peerfinch.exe`). Set executable bit. Publish atomically per installed.md. Recheck final P.
 
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-linux-amd64.zip `d40b907e6170652226abd5cc04651c74c30f98bffd3ff7a3357ad316e0702279`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-linux-arm64.zip `42e22596e1dc02ef1a9d90b1c3fb18db213317abdd87b9e1d63c14081dffa120`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-windows-amd64.zip `50cb3c88bf21e2613706b764ee4eda5b2e9c83d2ad1dd8cb150fe6f185a24c53`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-windows-arm64.zip `02215482112152d8537469a69209f72ff26d5df884f718884aa2ea4e882093e6`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-darwin-amd64.zip `7645cb76f7a3476688ab3c9173ee61141401bfaafcd70b425a82e1a4862066f1`
-- https://peerfinch.com/downloads/peerfinch-v0.50.0-darwin-arm64.zip `546d05f05ea092ab3ea90eb4fe3a79f10ddda9376e9652fbc3f8873ff62ed37b`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-linux-amd64.zip `3a2c161c698d84d519fbb71d1627f6f210dc18904742eecefd43086c395b1f8c`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-linux-arm64.zip `0da8b9339b5e7644ad6d1522a7a430f0987418907e11cf18ac1ab542f2c1363f`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-windows-amd64.zip `64ac1574fc1eb8d7dc5c5773247b03d59291d5a7369ceb267cc7ebdf579003ab`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-windows-arm64.zip `fdbe7f7978648d7115bb20771752036e0ecd0b6dedda651c5c2abaf6076bb41c`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-darwin-amd64.zip `1516491de68c2db13f4d501298db29e9c1762441bde5b5f7b9faebf19f730c96`
+- https://peerfinch.com/downloads/peerfinch-v0.51.0-darwin-arm64.zip `b7c643e8d861dcba62b63b3da51e9fa4f76075c0a246ea820da81a553d4df68f`
 
-P = verified absolute path. Check `P version` is 0.50.0 for this download. Return to your original role. Keep all codes private.
+P = verified absolute path. Check `P version` is 0.51.0 for this download. Return to your original role. Keep all codes private.

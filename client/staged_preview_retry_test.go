@@ -15,7 +15,7 @@ import (
 // Change the listener's checkpoint inside the existing receipt verification
 // callback. No sleeps or racing goroutines are needed to hit the commit gap.
 func TestStagedPreviewNoticeRetry(t *testing.T) {
-	for _, mode := range []string{"first", "second", "twice", "grants", "cancel", "single", "single_notified",
+	for _, mode := range []string{"first", "second", "split", "split_cursor", "twice", "grants", "cancel", "single", "single_notified",
 		"ordinary", "reordered", "extra", "new_run", "deferred", "failure", "cursor", "seen", "stopped"} {
 		t.Run(mode, func(t *testing.T) {
 			f, sha := stagedWaitFixture(t)
@@ -77,8 +77,12 @@ func TestStagedPreviewNoticeRetry(t *testing.T) {
 			c.save(t)
 			cursorPath := filepath.Join(c.path, ".alerts-seen.json")
 			wantCursor := previewCursor{Run: c.state.ID}
+			if mode == "split" || mode == "split_cursor" {
+				wantCursor.Through = 1
+				must(t, writeJSON(cursorPath, wantCursor))
+			}
 			calls := 0
-			c.commitWaitPreview(ctx, before, pair.peer, pair.pin, r1, question, func(s alertState) bool {
+			c.commitWaitPreview(ctx, before, pair.peer, pair.pin, r1, question, false, func(s alertState) bool {
 				calls++
 				ok := c.matchesStagedPreview(ctx, s, scope, req, got)
 				if calls > 1 && mode != "twice" {
@@ -86,6 +90,11 @@ func TestStagedPreviewNoticeRetry(t *testing.T) {
 				}
 				if !ok {
 					t.Fatal("valid receipt did not match")
+				}
+				if mode == "split_cursor" {
+					wantCursor.MailSignal = randomID()
+					must(t, writeJSON(cursorPath, wantCursor))
+					return ok
 				}
 				completeNotice()
 				switch mode {
@@ -120,7 +129,7 @@ func TestStagedPreviewNoticeRetry(t *testing.T) {
 			})
 			wantCalls := 1
 			switch mode {
-			case "first", "second", "twice", "grants":
+			case "first", "second", "split", "twice", "grants":
 				wantCalls = 2
 			case "ordinary":
 				wantCalls = 0
@@ -128,13 +137,13 @@ func TestStagedPreviewNoticeRetry(t *testing.T) {
 			if calls != wantCalls {
 				t.Errorf("receipt checks %d, want %d", calls, wantCalls)
 			}
-			if mode == "cursor" || mode == "seen" {
+			if mode == "cursor" || mode == "seen" || mode == "split_cursor" {
 				if !c.resumeExact(".alerts-seen.json", wantCursor) {
 					t.Fatal("overwrote another reader's cursor")
 				}
 				return
 			}
-			if mode != "first" && mode != "second" {
+			if mode != "first" && mode != "second" && mode != "split" {
 				if _, err := os.Lstat(cursorPath); !os.IsNotExist(err) {
 					t.Fatal("published a cursor without a stable receipt")
 				}
@@ -142,16 +151,19 @@ func TestStagedPreviewNoticeRetry(t *testing.T) {
 			}
 			w, err := c.previewWindow(c.state)
 			must(t, err)
-			if w.cursor.Through != 0 || len(w.ids) != 2 {
+			if w.cursor.Through != wantCursor.Through || len(w.ids) != 2-int(wantCursor.Through) {
 				t.Fatal("annotation moved the unread window")
 			}
 			messages := c.read(t).Messages
-			if len(messages) != 2 {
+			if len(messages) != len(w.ids) {
 				t.Fatal("missing simultaneous reply")
 			}
 			want := map[string]previewCheckRef{
 				r1: {Role: "asker", QuestionID: q1, ReplyID: r1, Staged: true, AlreadyReturned: true},
 				r2: {Role: "asker", QuestionID: q2, ReplyID: r2, Staged: true},
+			}
+			if mode == "split" {
+				delete(want, r2)
 			}
 			for _, m := range messages {
 				ref := m.CheckRef

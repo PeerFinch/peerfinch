@@ -48,6 +48,9 @@ jobs:
       - name: Revisit the right answer and show lapsed send approvals after a restart
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceRevisit|ReviewRevisit|ReviewRecall|ExpiredReplyReceipt|DirectApprovalAfterOffer|FriendWaitWithApproval|OncePairRecoveryHints|OnceHelpReturnRoutes)' .
+      - name: Match the original reviewer and check group tasks and staged replies
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^Test(ReadyFromOnce|GroupTaskOverview|StagedPreviewNoticeRetry|StagedNoticeCompleted)' .
       - name: Keep separate opinions and file-only draft replies with their original question
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceTwo|GroupDraftFileOnly)' .

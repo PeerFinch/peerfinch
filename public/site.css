@@ -626,8 +626,8 @@ body[data-static] #quick-connect .setup-help{display:block}
 /* A single question is the first route. Keep setup and its own example together. */
 /* Let visitors select the same request while the script loads, or without it. */
 body:not([data-static]) .hero:not(.is-once) .once-only,
-body[data-static]:has(:target:not(#once,#home)) :is(.once-only,[data-sample=once]),
-body[data-static]:not(:has(:target:not(#once,#home))) .hero :is(.lede.general,.patch-case,.quick-start,[data-sample=connect]){display:none}
+body[data-static]:has(:target:not(#once,#home,#same-reviewer)) :is(.once-only,[data-sample=once]),
+body[data-static]:not(:has(:target:not(#once,#home,#same-reviewer))) .hero :is(.lede.general,.patch-case,.quick-start,[data-sample=connect]){display:none}
 .hero.is-once :is(.lede.general,.patch-case,.quick-start){display:none}
 .once-start{max-width:505px;margin-top:clamp(20px,3vh,32px)}
 .once-start .quick-label{font-weight:650;color:var(--green)}
@@ -635,16 +635,17 @@ body[data-static]:not(:has(:target:not(#once,#home))) .hero :is(.lede.general,.p
 .once-step strong{color:var(--ink)}
 .once-links{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px;color:var(--green);font-weight:600;margin-top:8px}
 .once-links a,.once-evidence a{display:inline-flex;align-items:center;min-height:44px}
-:is(#once-status,#twice-status):not(:empty){font-size:14px;margin-top:10px;line-height:1.4;color:var(--green);font-weight:600}
+:is(#once-status,#twice-status,#same-status):not(:empty){font-size:14px;margin-top:10px;line-height:1.4;color:var(--green);font-weight:600}
 #once-status:not(:empty)+.once-step{display:none}
 #twice-option{font-size:15px;line-height:1.5;color:#2d5048;text-wrap:pretty}
 #twice-option summary{width:fit-content;min-height:44px;padding:11px 0;font-size:14px;color:var(--green)}
 #twice-option summary:focus-visible{outline:3px solid #df682c;outline-offset:2px}
-#twice-option .say{margin-block:9px;color:var(--ink);box-shadow:none}
 #twice-option .prompt-line{font-size:16px}
 #twice-option>p+p{margin-top:8px}
-#copy-twice{box-shadow:none}
-#copy-twice:hover{background:var(--mint)}
+:is(#twice-option,#once-repeat) .say{margin-block:9px;color:var(--ink);box-shadow:none}
+#once-repeat .prompt-line{font-size:16px}
+#copy-twice,#copy-same{box-shadow:none}
+:is(#copy-twice,#copy-same):hover{background:var(--mint)}
 .exchange .reply[data-sample=once]{margin-top:24px}
 .once-evidence{align-self:stretch;display:grid;gap:8px;margin-top:22px;font-size:14px;line-height:1.35}
 .once-evidence p{font-weight:650}

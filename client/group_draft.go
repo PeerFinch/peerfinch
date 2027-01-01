@@ -262,6 +262,10 @@ func (p *Profile) readGroupDraft(ctx context.Context, g *groupState, q GroupDraf
 
 const groupUsage = `peerfinch as SELF group list
 peerfinch as SELF group show GROUP
+peerfinch as SELF group task GROUP_ID   JSON stdin {"op":"overview"}
+  Current tasks for this identity in one active group. No message text.
+  Check next steps, pending coauthors and reported results. Use each id
+  as task_id for an authorized status lookup. No automatic action.
 peerfinch as SELF group draft GROUP   JSON stdin {"title":"Switch chats"}
   Read this title's current versions and authors. For older current versions
   add "before" from next_before. For one revision add "post_id" instead.

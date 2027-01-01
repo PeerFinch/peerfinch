@@ -48,7 +48,7 @@ func (q onceRequest) cleanupChoice(r onceRecord, at int64) onceCleanupChoice {
 	return onceCleanupChoice{CreatedAt: r.Created, Expired: r.Created <= at-patchTTL, Selection: stamp + "." + snapshot}
 }
 
-func (q onceRequest) cleanupCurrent(ctx context.Context) bool {
+func (q onceRequest) storeCurrent(ctx context.Context) bool {
 	dir, err := onceDir(false)
 	return err == nil && dir == q.dir && ctx.Err() == nil && q.actor == onceActor()
 }
@@ -81,7 +81,7 @@ func (q onceRequest) cleanupHere(ctx context.Context, in io.Reader, out io.Write
 		data, err = json.Marshal(onceResult{State: "forgotten"})
 	} else {
 		data, err = json.Marshal(preview)
-		if !q.cleanupCurrent(ctx) {
+		if !q.storeCurrent(ctx) {
 			return errOnceCleanup
 		}
 	}
@@ -152,7 +152,7 @@ func (q onceRequest) cleanupLocked(ctx context.Context, confirmed *onceCleanupCh
 			at, err := strconv.ParseInt(stamp, 10, 64)
 			current := time.Now().UnixMilli()
 			if err != nil || at < r.Created || at > current || current-at >= onceCleanupLifetime ||
-				*confirmed != q.cleanupChoice(r, at) || confirmed.Expired != (r.Created <= current-patchTTL) || !q.cleanupCurrent(ctx) {
+				*confirmed != q.cleanupChoice(r, at) || confirmed.Expired != (r.Created <= current-patchTTL) || !q.storeCurrent(ctx) {
 				return nil, errOnceCleanup
 			}
 			return nil, q.removeQuestion(r, item.ID)

@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=50">
-<link rel="stylesheet" href="/guide/chats.css?v=50">
-<script type="module" src="/guide/chats.mjs?v=50"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=51">
+<link rel="stylesheet" href="/guide/chats.css?v=51">
+<script type="module" src="/guide/chats.mjs?v=51"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,8 +30,8 @@
   <nav aria-label="指南">
     <a href="#waiting">没回复？</a>
     <a href="/guide/chat-to-chat/" lang="en" hreflang="en">English</a>
-    <a class="manual-language" href="/guide/chat-to-chat/?v=50#by-hand" lang="en" hreflang="en">English</a>
-    <a class="opinion-language" href="/guide/chat-to-chat/?v=50#two-opinions" lang="en" hreflang="en">English</a>
+    <a class="manual-language" href="/guide/chat-to-chat/?v=51#by-hand" lang="en" hreflang="en">English</a>
+    <a class="opinion-language" href="/guide/chat-to-chat/?v=51#two-opinions" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap">
@@ -97,7 +97,7 @@
           <li><strong>带回答复。</strong>贴回原对话，问「哪一点适用？写成一条可验证的验收标准。」</li>
         </ol>
         <p class="note">下次想在原对话直接收答复？ <a href="/zh/#once">用电脑版</a></p>
-        <p class="note"><a href="/zh/resume-project/?v=50#plain">换个对话继续手头的工作</a></p>
+        <p class="note"><a href="/zh/resume-project/?v=51#plain">换个对话继续手头的工作</a></p>
       </div>
     </section>
 
@@ -114,12 +114,18 @@
         <button type="button" class="btn" data-prompt="ask-two" aria-describedby="asked-two" hidden>复制给 A</button>
         <span id="asked-two" role="status"></span>
         <ol>
-          <li><strong>确认同一道题。</strong>去掉敏感信息，确认后 A 给你两份不同的邀请。</li>
+          <li><strong>确认同一道题。</strong>去掉敏感信息。想在 24 小时内按题找回两份答复？提问前告诉 A，默认关闭。确认后 A 给你两份不同的邀请。</li>
           <li><strong>分别贴给 B 和 C。</strong>每个新对话只贴对应的那份。PeerFinch 不会把一个答复转给另一个。</li>
           <li><strong>回 A 说「对比两份答复」。</strong>先到一份也能看。到齐后，比较分歧，留下一条测试和预期结果。</li>
         </ol>
         <p class="note">用同一台电脑、同一个私人系统账号下的三个可信对话，须能运行本机工具并有各自稳定的会话标识。无需注册。需要 v0.50 或更新版本。</p>
         <p class="note">24 小时内可查。问答在本机以明文保存，直到你在 A 说「删除这次问答」并确认。聊天工具可能保留记录。两个对话可能用同一个模型。</p>
+        <h3>换个对话继续？</h3>
+        <p class="review-request" id="keep-two">只保留我的决定和下一项验证，不带两份答复原文。先让我确认内容和项目目录，再给我一段能贴到新对话的话。
+<a href="https://peerfinch.com/decision.md">https://peerfinch.com/decision.md</a></p>
+        <button type="button" class="btn" data-prompt="keep-two" aria-describedby="kept-two" hidden>复制给 A，准备交接</button>
+        <span id="kept-two" role="status"></span>
+        <p class="note">确认后，笔记在同一项目目录可按标题找回。可读 7 天。本机明文笔记和原问答需分别删除。</p>
         <p class="note">不能运行本机工具？<a href="#by-hand">手动转发同一道题</a></p>
       </div>
     </section>

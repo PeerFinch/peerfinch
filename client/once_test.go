@@ -271,15 +271,22 @@ func TestOnceLocalPrivateStore(t *testing.T) {
 	must(t, err)
 	entries, err := os.ReadDir(dir)
 	must(t, err)
-	if len(roots) != 1 || roots[0].Name() != "once-v1" || len(entries) != 2 ||
-		entries[0].Name() != ".lock" || !validHash.MatchString(strings.TrimSuffix(entries[1].Name(), ".json")) {
+	if len(roots) != 1 || roots[0].Name() != "once-v1" || len(entries) != 3 ||
+		entries[0].Name() != ".lock" || !validHash.MatchString(strings.TrimSuffix(entries[1].Name(), ".json")) ||
+		entries[2].Name() != strings.TrimSuffix(entries[1].Name(), ".json")+".sessions" {
 		t.Fatal("created unrelated state or exposed a code in the filename")
 	}
 	path := filepath.Join(dir, entries[1].Name())
 	saved, err := os.ReadFile(path)
 	must(t, err)
+	markerPath := filepath.Join(dir, entries[2].Name())
+	marker, err := os.ReadFile(markerPath)
+	must(t, err)
+	if bytes.Contains(marker, []byte(onceTestQuestion)) || len(marker) > 512 {
+		t.Fatal("session file retained content")
+	}
 	for _, secret := range []string{"PFOQ-", "PFOR-", q.AnswerCode, testChatID, resumeThread, os.Getenv("HOME")} {
-		if bytes.Contains(saved, []byte(secret)) {
+		if bytes.Contains(saved, []byte(secret)) || bytes.Contains(marker, []byte(secret)) {
 			t.Fatal("stored a code, raw host session or path")
 		}
 	}
@@ -295,6 +302,9 @@ func TestOnceLocalPrivateStore(t *testing.T) {
 	must(t, os.WriteFile(path, saved, 0600))
 	_, other, _ := askOnce(t, "en", "Another question?")
 	checkOnce(t, "forget", result, nil)
+	if _, err := os.Lstat(markerPath); !os.IsNotExist(err) {
+		t.Fatal("session digests not removed")
+	}
 	if _, err := os.Lstat(path); !os.IsNotExist(err) || checkOnce(t, "result", other, nil).State != "waiting" {
 		t.Fatal("forget did not remove exactly one record")
 	}
@@ -476,4 +486,93 @@ func TestOnceHelpReturnRoutes(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestReadyFromOnce(t *testing.T) {
+	a, b := readyQuestionChats(t)
+	expected, err := json.Marshal(readyQuestionCLI(t, "ready"))
+	must(t, err)
+	query := []string{"ready", "--from-once", "--approved"}
+	probe := func(input string, ok bool, args ...string) {
+		t.Helper()
+		if len(args) == 0 {
+			args = query
+		}
+		var out bytes.Buffer
+		err := selectAgent(t.Context(), args, strings.NewReader(input), &out)
+		if ok {
+			must(t, err)
+			if !bytes.Equal(out.Bytes(), append(expected, '\n')) {
+				t.Fatal("wrong route or additional information exposed")
+			}
+		} else if err == nil || out.Len() != 0 || (len(args) == len(query) && err != errReadyFromOnce) {
+			t.Fatal("unverified route or leaked information")
+		}
+	}
+	read, result, _ := askOnce(t, "zh", onceTestQuestion)
+	probe(result, false)
+	entryHost(t, entryB)
+	opened := checkOnce(t, "read", read, nil)
+	entryHost(t, entryA)
+	probe(result, false)
+	entryHost(t, entryB)
+	checkOnce(t, "reply", `{"answer_code":"`+opened.AnswerCode+`","text":"`+onceTestAnswer+`"}`, nil)
+	for _, session := range []string{entryB, "", testChatID} {
+		entryHost(t, session)
+		probe(result, false)
+	}
+	entryHost(t, entryA)
+	probe(result, false, "ready", "--from-once")
+	probe(result, false, "as", a.self.Name, "ready", "--from-once", "--approved")
+	probe(read, false)
+	probe(result+result, false)
+	probe(result[:len(result)-1]+`,"peer":"editor"}`, false)
+	probe(strings.Replace(result, "PFOR-", "PFOT-", 1), false)
+	probe(result, true)
+
+	// The original pointer survives, but the same agent listens in a new chat.
+	// A direct check by handle is valid. A check by receipt must now refuse.
+	initial := b.state
+	entryHost(t, testChatID)
+	other, err := detectChat("")
+	must(t, err)
+	must(t, other.remember(b.Profile))
+	b.state.Session = other.digest()
+	b.save(t)
+	entryHost(t, entryA)
+	readyQuestionCLI(t, "ready")
+	probe(result, false)
+	b.state = initial
+	b.state.Preview = "off"
+	b.save(t)
+	probe(result, false)
+	b.state = initial
+	b.save(t)
+	must(t, b.policy(a.self.Name, Blocked))
+	probe(result, false)
+	must(t, b.policy(a.self.Name, Free))
+	probe(result, true)
+
+	q := onceRequest{op: "result"}
+	q.dir, err = onceDir(false)
+	must(t, err)
+	must(t, q.parse(strings.NewReader(result)))
+	var original onceRecord
+	must(t, exchangeRecord(q.recordPath(), onceRecordLimit, &original))
+	for _, change := range []func(*onceRecord){
+		func(r *onceRecord) { r.Created -= patchTTL },
+		func(r *onceRecord) { r.Reviewer = patchUnbound },
+		func(r *onceRecord) { r.Owner = patchUnbound },
+		func(r *onceRecord) { r.Reviewer = r.Owner },
+	} {
+		modified := original
+		change(&modified)
+		modified.seal(q.answer)
+		must(t, writeJSON(q.recordPath(), modified))
+		probe(result, false)
+	}
+	must(t, writeJSON(q.recordPath(), original))
+	probe(result, true)
+	checkOnce(t, "forget", result, nil)
+	probe(result, false)
 }

@@ -121,9 +121,11 @@ function claim(page,pair,next=false){
 function records(count){
   same(readdirSync(config),['once-v1'],'Unexpected account, identity or background state');
   const store=join(config,'once-v1'),files=readdirSync(store).filter(n=>n!=='.lock');
-  assert(files.length===count,'Unexpected number of local records');
+  const questions=files.filter(name=>name.endsWith('.json'));
+  assert(questions.length===count&&files.length===2*count&&
+    questions.every(name=>files.includes(name.slice(0,-5)+'.sessions')),'Unexpected number of local records');
   for(const file of files){
-    assert(/^[a-f0-9]{64}\.json$/.test(file),'Unexpected record name');
+    assert(/^[a-f0-9]{64}\.(json|sessions)$/.test(file),'Unexpected record name');
     const path=join(store,file),raw=readFileSync(path,'utf8');
     if(process.platform!=='win32')assert(!(statSync(path).mode&0o077),'Shared private record');
     const exposed=[...codes].some(code=>code.slice(5).split('-').some(part=>raw.includes(part)));

@@ -5,6 +5,7 @@ import {zipSync,unzipSync} from 'fflate';
 import {createHash} from 'node:crypto';
 import { materializeSkill } from './skill-assets.mjs';
 const items=[
+ 'public/reuse-linux-4x.md','public/reuse-windows-4x.md','public/reuse-darwin-4x.md',
  'scripts/reuse.mjs','tests/reuse.test.mjs','public/reuse-linux.md','public/reuse-windows.md','public/reuse-darwin.md',
  'client/foreground_cancel_test.go','client/patch_receipt.go','client/patch_receipt_test.go',
  'client/handoff_here_files_test.go','client/patch_context_test.go',
@@ -18,6 +19,7 @@ const items=[
  'public/two-here.md','client/plugins/peerfinch/skills/peerfinch/references/two-here.md',
  'client/once_cleanup.go','client/once_cleanup_test.go','client/once_cleanup_linux_test.go',
  'client/once_here.go','client/once_here_store.go','client/once_here_test.go','client/once_here_linux_test.go',
+ 'public/same-chat.md','client/plugins/peerfinch/skills/peerfinch/references/same-chat.md',
  'public/once-here.md','client/plugins/peerfinch/skills/peerfinch/references/once-here.md',
  'public/ask-twice.md','public/once-pair.md','client/once_pair.go','client/once_pair_test.go',
  'client/plugins/peerfinch/skills/peerfinch/references/ask-twice.md',
@@ -26,7 +28,7 @@ const items=[
  'docs/github-once.md','docs/search-review.md','tests/github-once.test.mjs',
  'docs/ask-twice.md','tests/registration_review.py',
  'client/once_output_unix.go','client/once_output_windows.go','client/once_receipt_test.go',
- 'client/once.go','client/once_store.go','client/once_test.go','client/once_linux_test.go',
+ 'client/once.go','client/once_store.go','client/once_match.go','client/once_test.go','client/ready_receipt_test.go','client/once_linux_test.go',
  'client/follow_task_report.go','client/follow_task_report_test.go','client/follow_task_resume_test.go',
  'client/short_question_help.go','tests/compat/once.mjs','tests/compat/decision.mjs','tests/compat/ask-here.mjs',
  'public/zh/home.css','public/guide/second-opinion/index.html','public/zh/second-opinion/index.html',
@@ -299,6 +301,7 @@ const items=[
  'scripts/store/Assets/StoreLogo.png','scripts/store/Assets/Square44x44Logo.png','scripts/store/Assets/Square150x150Logo.png',
  '.github/workflows/attest-v0.8.0.yml','docs/releases/v0.8.0.SHA256SUMS',
  '.github/workflows/attest-v0.9.0.yml','docs/releases/v0.9.0.SHA256SUMS',
+ '.github/workflows/attest-v0.50.0.yml','docs/releases/v0.50.0.SHA256SUMS',
  '.github/workflows/attest-v0.49.0.yml','docs/releases/v0.49.0.SHA256SUMS',
  '.github/workflows/attest-v0.48.0.yml','docs/releases/v0.48.0.SHA256SUMS',
  '.github/workflows/attest-v0.47.0.yml','docs/releases/v0.47.0.SHA256SUMS',

@@ -1,4 +1,9 @@
 const zh={
+  "Want to keep the chat that answered?": "还想找上次回答的那个 Agent？",
+  "Next time, ask B without another invite": "以后直接问 B，不用再贴邀请",
+  "If one chat answered, paste this in A within 24 hours of asking. A uses its receipt to check B.": "如果只请了一位 Agent 回答，请在提问后 24 小时内贴回 A。A 会用原回执核对 B。",
+  "Keep working with this reviewer.": "以后还找刚才那位 Agent。",
+  "Use v0.51+ from the first question in both chats on this computer. Enable text previews in B. Confirm each new question in A. Older question? Paste a fresh invite in the original chat B.": "两边从第一问起就要在本机用 v0.51 或更新版。B 开启文字预览，A 每次确认发给谁、问什么。旧版问的？仍可把新邀请贴给原来的 B。",
   "What if I don’t see a reply?": "没看到答复怎么办？",
   "Check the new chat for a tool request. In your first chat, say “Check for the reply. Don’t resend.”": "看看新对话是不是在等你批准使用工具。回原对话说「查一下答复，别重发」。",
   "This separate review needs your approval in both chats to read the selected changes.": "这项复核需另行授权。在两个对话里分别确认允许读取的改动。",
@@ -182,7 +187,7 @@ const zh={
   "Paste both lines into your agent chat": "把这两行粘贴到自己的 Agent 对话里",
   "1 · Paste both lines in each chat": "1 · 把这两行分别发到两个对话",
   "Keep your chat (A) open. Start a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A，在同一应用里新开独立对话 B 即可。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
-  "Keep your chat (A) open. Once A connects, set up a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A。等 A 接入后，在同一应用里新开独立对话 B。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
+  "Keep your chat (A) open. Once A connects, return to B or start a new chat (B) in the same app. Both need local tools on one computer under the same private login.": "保留原对话 A。等 A 接入后，回到原来的 B，或在同一应用里新开独立对话 B。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。",
   "Connect me to PeerFinch.": "帮我接入 PeerFinch。",
   "Temporary review · Keep the conversation": "临时连接，保留问答记录",
   "No sign-up. Review the unsigned app and background access. Optional text previews show replies and may use model quota.": "无需注册。核对未签名客户端和后台接收请求。可选文字预览查看回复，可能消耗模型额度。",
@@ -515,7 +520,7 @@ function clearOpinionCopy(){
   ++lastCopy;
   // A slow module can arrive while the unchanged English request is selected by hand.
   const selection=en&&document.body.hasAttribute('data-static')?null:getSelection();
-  for(const kind of ['once','twice']){
+  for(const kind of ['once','twice','same']){
     const button=$('#copy-'+kind);
     if(!button)continue;
     clearTimeout(button.timer);
@@ -561,7 +566,7 @@ if(newChat&&onceLine){
   };
 }
 // Native toggle events may be coalesced on a quick close and reopen.
-twiceOption?.querySelector('summary')?.addEventListener('click',clearOpinionCopy);
+for(const panel of [twiceOption,$('#once-repeat')])panel?.querySelector('summary')?.addEventListener('click',clearOpinionCopy);
 twiceOption?.addEventListener('toggle',()=>{
   if(twiceOption.open)$('#twice-request')?.parentElement.scrollIntoView({block:'nearest'});
 });
@@ -612,7 +617,7 @@ for(const button of $$('button[data-copy]')){
     const id=button.dataset.copy,el=$('#'+id),text=el.textContent;
     const side=id==='prompt-a'?'A':id==='prompt-b'?'B':'';
     const sampleStatus=button.closest('.exchange .bubble')?.querySelector('[role=status]');
-    const opinionStatus=id==='once-request'?$('#once-status'):id==='twice-request'?$('#twice-status'):null;
+    const opinionStatus=id==='once-request'?$('#once-status'):id==='twice-request'?$('#twice-status'):id==='same-request'?$('#same-status'):null;
     const status=sampleStatus||opinionStatus||(side?$('#feedback'):id==='ask-check'?$('#check-status'):id==='account-prompt'?$('#account-status'):id==='device-question'?$('#device-question-status'):
       id==='setup-url'?$('#url-status'):button.closest('.quick-start .say')?$('#first-status'):
       id==='alert-request'?$('#guide-status'):id==='friend-prompt'?$('#friend-status'):id==='friend-ask'?$('#friend-ask-status'):
@@ -650,7 +655,7 @@ for(const button of $$('button[data-copy]')){
           id==='account-prompt'?t('Copied. Paste once on each computer. Check both codes and approve with the same account.','已复制。两台电脑各粘贴一次，分别核对确认码，用同一账号批准。'):
           id==='device-question'?t('After sync, paste this in just one chat.','同步后，只在一个对话里粘贴。'):
           id==='repeat-question'?t('Paste in the original chat A. Explain your fix and confirm the reviewer and question.','贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'):
-          id==='first-request'?t('Copied both lines. Paste once in A. Once A connects, paste once in a new chat B in the same app. Back in A, ask B about your work.','已复制两行。先贴给原对话 A。等 A 接入后，再贴给同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'):
+          id==='first-request'?t('Copied both lines. Paste once in A. Once A connects, paste once in B or in a new chat B in the same app. Back in A, ask B about your work.','已复制两行。先贴给原对话 A。等 A 接入后，再贴给原来的 B，或同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'):
           id==='answer-request'?t('Paste in A. Take only its reminder to B.','贴回 A，只把 A 给的提醒贴到 B。'):
           id==='example-question'?t('After setup, paste only in A. If needed, add a sentence about your change.','接入后只贴给 A。需要时补一句改了什么。'):
           id==='second-question'?t('Paste both lines in the original chat (A). Confirm the question before sending.','两行都贴回原对话 A。发送前确认问题内容。'):
@@ -658,6 +663,7 @@ for(const button of $$('button[data-copy]')){
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
           id==='once-request'&&newChat?.checked?t('Copied. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
           id==='once-request'?t('Copied. Paste in your current chat.\nApprove the draft. Paste the invite privately in a trusted new chat. Ask your first chat for the reply.', '已复制。贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。\n回原对话说「看答复」。'):
+          id==='same-request'?t('Copied. Paste only in the original chat A. Keep its receipt private.','已复制。只贴给原对话 A，别转发回执。'):
           id==='twice-request'?t('Copied. Paste in A before your first question.','已复制。第一问前贴到当前对话 A。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
           id==='ask-check'?t('Copied. Paste in A to check progress.','已复制。粘贴到 A 查进度。'):
@@ -678,6 +684,7 @@ for(const button of $$('button[data-copy]')){
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
         id==='once-request'&&newChat?.checked?t('Copy manually. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
         id==='once-request'?t('Copy both lines manually. Paste in your current chat.\nApprove the question. Give just the invite to a trusted new chat.','手动复制两行，贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。'):
+        id==='same-request'?t('Copy the selected lines manually. Paste only in the original chat A.','手动复制选中的两行，只贴给原对话 A。'):
         id==='twice-request'?t('Copy the two selected lines manually. Paste in A before your first question.','手动复制选中的两行，第一问前贴到当前对话 A。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A. Once A connects, paste once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'):
         (id==='example-question'||id==='second-question')?t('Copy both lines manually. Paste only in A.','手动复制选中的两行，只贴给 A。'):
@@ -763,8 +770,13 @@ function destination(){
   const hash=location.hash==='#review-steps'?'#review':location.hash;
   const catchUp=hash==='#catch-up';
   // A cached page may still have the connection prompt as its first action.
-  const once=$('#copy-once')&&(hash==='#once'||hash==='#home'||!hash);
+  const same=hash==='#same-reviewer'&&$('#same-reviewer');
+  const once=$('#copy-once')&&(same||hash==='#once'||hash==='#home'||!hash);
   showQuickStart(once?'once':catchUp?'again':shortcuts.includes(hash.slice(1))?hash.slice(1):'connect');
+  if(same){
+    $('#once-repeat').open=true;
+    requestAnimationFrame(()=>{if(location.hash===hash)same.scrollIntoView({block:'start'})});
+  }
   if(catchUp)$('#catch-up').open=true;
   if(hash==='#alerts')$('#alerts').open=true;
   if(hash==='#tools')$('.tested').open=true;
@@ -814,14 +826,14 @@ function language(){
   $('#task-guide').href=t('/guide/find-file-version/#task','/zh/find-file-version/#task');
   clearOpinionCopy();
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=50#two-opinions','/zh/chat-to-chat/?v=50#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=51#two-opinions','/zh/chat-to-chat/?v=51#two-opinions');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=50#by-hand','/zh/chat-to-chat/?v=50#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=51#by-hand','/zh/chat-to-chat/?v=51#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

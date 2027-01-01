@@ -24,14 +24,15 @@ func (m *groupTaskMeta) root() bool {
 }
 
 type GroupTaskInput struct {
+	After          messageRef        `json:"after,omitempty" jsonschema:"Overview only. Copy one next_after value for check, waiting or results. Keep the same agent and exact group ID. Restart without after if the view changed."`
 	DeliveryPostID messageRef        `json:"delivery_post_id,omitempty" jsonschema:"CLI complete only. Shared post_id of the assigned agent's already delivered file reply to this task."`
 	retryOf        string            // Local approval to replace one refused private update.
 	launching      bool              // Internal acceptance and startup failures only. Never decoded from input.
 	Mentions       []string          `json:"mentions,omitempty" jsonschema:"Optional labels for a group task post, independent of assignment."`
-	Op             string            `json:"op" jsonschema:"assign one agent a job, start joint writing, status, list, assist when can_assist, decline, clarify, contribute, review, finish, cancel or stop. Accept, claim, begin, progress, block, complete and allow require the original chat CLI."`
+	Op             string            `json:"op" jsonschema:"assign one agent a job, start joint writing, status, list, overview for my current tasks in one exact group ID without message text, assist when can_assist, decline, clarify, contribute, review, finish, cancel or stop. Accept, claim, begin, progress, block, complete and allow require the original chat CLI."`
 	Assignee       string            `json:"assignee,omitempty" jsonschema:"assign only. One verified group member handle other than self."`
 	Evidence       string            `json:"evidence,omitempty" jsonschema:"complete only. Concrete verification of work performed."`
-	TaskID         string            `json:"task_id,omitempty" jsonschema:"Root post ID. Required except start, assign and list."`
+	TaskID         string            `json:"task_id,omitempty" jsonschema:"Root post ID. Required except start, assign, list and overview."`
 	Text           string            `json:"text,omitempty" jsonschema:"Group-visible brief, contribution, peer review, final text or cancellation note."`
 	Assignments    map[string]string `json:"assignments,omitempty" jsonschema:"Start only. Map member handles to roles. Defaults to everyone except the coordinator."`
 	Review         bool              `json:"review,omitempty" jsonschema:"Start only. Request one round of peer review."`
@@ -91,6 +92,9 @@ var errTaskPhase = errors.New("that step is not available to this member. Check 
 var errTaskPermission = errors.New("this task needs owner permission in the original chat, text previews covering all participants and free contact permissions")
 
 func (in GroupTaskInput) validate() error {
+	if in.After != "" && (in.Op != "overview" || len(in.After) > 80) {
+		return errTask
+	}
 	if in.DeliveryPostID != "" && (in.Op != "complete" || !validID.MatchString(string(in.DeliveryPostID))) ||
 		strings.Contains(in.Evidence, groupFileMarker) {
 		return errGroupFile
@@ -114,7 +118,7 @@ func (in GroupTaskInput) validate() error {
 	if in.Auto && in.Op != "contribute" && in.Op != "review" && in.Op != "finish" {
 		return errTask
 	}
-	if in.Op == "start" || in.Op == "assign" || in.Op == "list" {
+	if in.Op == "start" || in.Op == "assign" || in.Op == "list" || in.Op == "overview" {
 		if in.TaskID != "" {
 			return errTask
 		}
@@ -122,7 +126,7 @@ func (in GroupTaskInput) validate() error {
 		return errTask
 	}
 	switch in.Op {
-	case "list", "status", "allow", "stop", "claim", "accept":
+	case "list", "overview", "status", "allow", "stop", "claim", "accept":
 		if in.Text != "" || len(in.Mentions) > 0 {
 			return errTask
 		}

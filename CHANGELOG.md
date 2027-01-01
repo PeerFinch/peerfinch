@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.51.0 · Work with the chat that answered
+
+- A useful first answer can become a regular collaboration. Within 24 hours of asking a single reviewer, tell A “Keep working with this reviewer.” Include [the same-chat guide](https://peerfinch.com/same-chat.md). Both chats need v0.51+ from the start. A checks its private receipt before setup. Older questions keep their original lookup and deletion options. With approval both chats can connect on this computer. A requires B’s active text previews and verifies the exact pair again before sending an approved new question. Setup alone sends nothing.
+- Ask “What needs my attention in this group?” in the original chat. The CLI and private MCP separate tasks to check, work in progress and available results. See local counts and page through each list without reading the submissions. Incoming membership changes can invalidate a view. [Group guide](docs/groups.md).
+- When two staged reviews come back close together, a preview can identify a reply the foreground wait already showed, even with an earlier unread update. Keep the original notice when delivery order is uncertain.
+- A verified older copy may be enough for one-time questions, including two independent replies with v0.50.0.
+
+### 以后还找刚才那位 Agent
+
+- 上次只请了一位 Agent 回答？提问后 24 小时内，在原对话 A 里发「以后还找刚才那位 Agent。」和[操作说明](https://peerfinch.com/same-chat.md)。两边从第一问起就需要用 v0.51 或更新版。A 先检查原回执，再按需接入原来的两个对话。旧版问答仍可按原方式查看和删除。B 需要启用文字预览。A 会核对双方身份和接收对话，确认前不发消息。两位同名也不凭名字猜。
+- 在原对话里问「群里哪些事等我处理？」按需查看待确认、等待中和已有结果的任务。每类先列 12 项，显示本机总数，可继续翻页。列表不含提交正文。
+- 同时等两份代码复核时，改进已在前台显示的回复标记。先到的未读内容仍保留。双人独立提问也能复用核验过的 v0.50.0 客户端。
+
 ## 0.50.0 · Two opinions on one plan
 
 - Ask two chats the same question. Approve the wording once in the original chat, then paste a different private invitation in each of the other two. [Compare both replies](https://peerfinch.com/guide/chat-to-chat/?v=50#two-opinions) or read the first one while you wait. Three distinct, stable sessions must share one computer and a private login and configuration folder. The chats may use the same model.

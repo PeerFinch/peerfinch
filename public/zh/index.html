@@ -21,11 +21,11 @@
 <meta property="og:image:alt" content="复核建议慢网连点支付，检查只扣款一次。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/finch.svg">
-<link rel="stylesheet" href="/base.css?v=50">
+<link rel="stylesheet" href="/base.css?v=51">
 <link rel="stylesheet" href="/guide/guide.css">
-<link rel="stylesheet" href="/zh/home.css?v=50">
-<link rel="stylesheet" href="/once.css?v=50">
-<link rel="modulepreload" href="/guide/staged.mjs?v=50">
+<link rel="stylesheet" href="/zh/home.css?v=51">
+<link rel="stylesheet" href="/once.css?v=51">
+<link rel="modulepreload" href="/guide/staged.mjs?v=51">
 </head>
 <body class="standalone">
 <header class="top wrap">
@@ -64,9 +64,9 @@
               <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span>按问题找回答复（还需你确认） <small>仅限原对话 · 24 小时内 · 两边都需 v0.47+</small></span></label>
               <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" class="sample-link">在 GitHub 查看发布前的问题</a>
             </details>
-            <a class="ask-by-hand ask-desktop" href="/zh/chat-to-chat/?v=50#by-hand">对话不能用本机工具？手动提问，免安装。</a>
+            <a class="ask-by-hand ask-desktop" href="/zh/chat-to-chat/?v=51#by-hand">对话不能用本机工具？手动提问，免安装。</a>
             <div class="phone-start">
-              <a class="ask-by-hand" href="/zh/chat-to-chat/?v=50#by-hand">手动提问 · 免安装</a>
+              <a class="ask-by-hand" href="/zh/chat-to-chat/?v=51#by-hand">手动提问 · 免安装</a>
               <a href="https://peerfinch.com/zh/">长按复制电脑链接</a>
             </div>
           </div>
@@ -102,7 +102,7 @@
             <div class="once-links">
               <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md">指南打不开？用 GitHub</a>
               <a id="daily-link" href="#connect">长期接入</a>
-              <a id="opinion-link" href="/zh/chat-to-chat/?v=50#two-opinions">请两个 Agent 分别看</a>
+              <a id="opinion-link" href="/zh/chat-to-chat/?v=51#two-opinions">请两个 Agent 分别看</a>
               <a id="mix-link" href="/zh/second-opinion/">用数据复核决策 ↗</a>
             </div>
           </div>
@@ -111,7 +111,8 @@
           <p class="lead">请另一个 Agent 帮你找出漏测的地方，答复直接回到原对话。</p>
           <p class="patch-case">准备提交代码？<a id="patch-guide" href="/zh/review-staged-changes/">复核暂存改动 ↗</a></p>
           <div>
-              <p class="note">保留原对话 A。等 A 接入后，在同一应用里新开独立对话 B。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行完整贴给每个对话。</p>
+              <p class="note"><a id="keep-reviewer" href="#same-reviewer">还想找上次回答的那个 Agent？</a></p>
+              <p class="note">保留原对话 A。等 A 接入后，回到原来的 B，或在同一应用里新开独立对话 B。两边都要在同一台电脑、同一个私人系统账号下使用本机工具。把下面两行完整贴给每个对话。</p>
               <p class="review-request" id="ask-connect">帮我接入 PeerFinch。
 <a href="https://peerfinch.com/connect.md">https://peerfinch.com/connect.md</a></p>
               <button class="btn" type="button" data-prompt="ask-connect" aria-describedby="connect-copied" hidden>复制接入请求</button>
@@ -195,6 +196,15 @@
       <div id="once-repeat" class="once-only">
         <p>如果上次只问了一句，回原对话说你改了哪里，再说「帮我把改动写成一道新问题」。确认后，把新邀请私下贴回上次的第二个对话。每次都由你选对话，再回原对话看这次的答复。</p>
         <p>第一问就选了追问？直接用原对话和原回执。</p>
+        <p id="same-reviewer"><strong>以后直接问 B，不用再贴邀请</strong></p>
+        <p>如果只请了一位 Agent 回答，请在提问后 24 小时内贴回 A。A 会用原回执核对 B。</p>
+        <div class="once-prompt">
+          <p class="review-request" id="same-request">以后还找刚才那位 Agent。
+<a href="https://peerfinch.com/same-chat.md">https://peerfinch.com/same-chat.md</a></p>
+          <button class="btn light" id="copy-same" type="button" data-prompt="same-request" aria-describedby="same-status" hidden>复制给 A</button>
+        </div>
+        <p class="note" role="status" id="same-status"></p>
+        <p class="note">两边从第一问起就要在本机用 v0.51 或更新版。B 开启文字预览，A 每次确认发给谁、问什么。旧版问的？仍可把新邀请贴给原来的 B。</p>
       </div>
       <div id="review-repeat">
         <p>刚才只做了一次文字复核？告诉 A 你改了什么。确认后，还可以临时连回原来的 B。</p>
@@ -254,6 +264,6 @@
   <a href="/privacy/?lang=zh">隐私政策</a>
   <a href="/support/?lang=zh">获取帮助</a>
 </footer>
-<script type="module" async src="/guide/staged.mjs?v=50"></script>
+<script type="module" async src="/guide/staged.mjs?v=51"></script>
 </body>
 </html>

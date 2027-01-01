@@ -138,8 +138,9 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
         : zh && prompt.id === 'once-request' && newChat?.checked ? '已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。\n回原对话说「看答复」。'
+        : zh && prompt.id === 'same-request' ? '已复制。只贴给原对话 A，别转发回执。'
         : zh && prompt.id === 'twice-request' ? '已复制。第一问前贴到当前对话 A。'
-        : zh && prompt.id === 'ask-connect' ? '已复制两行。先贴给原对话 A。等 A 接入后，再贴给同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'
+        : zh && prompt.id === 'ask-connect' ? '已复制两行。先贴给原对话 A。等 A 接入后，再贴给原来的 B，或同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'
         : zh && prompt.id === 'ask-review-repeat' ? '贴回原对话 A，说明你改了什么，确认原来的复核人和问题。'
         : zh && prompt.id === 'ask-first' ? '接入后只贴给 A。需要时补一句改了什么。'
         : zh && prompt.id === 'ask-second' ? '两行都贴回原对话 A。发送前确认问题内容。'
@@ -155,6 +156,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         ? (zh ? '手动复制选中的两行，贴到对话 ' + chat + '。' : 'Copy both selected lines manually for chat ' + chat + '.')
         : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '手动复制两行，贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。'
+        : zh && prompt.id === 'same-request' ? '手动复制选中的两行，只贴给原对话 A。'
         : zh && prompt.id === 'twice-request' ? '手动复制选中的两行，第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'
         : ['ask-patch-nearby','ask-patch-compare','ask-patch-save'].includes(prompt.id) ? (zh?'手动复制选中的两行，贴回原对话 A。':'Copy the two selected lines manually for the original chat.')

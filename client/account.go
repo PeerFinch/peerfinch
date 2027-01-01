@@ -527,6 +527,14 @@ func selectAgent(ctx context.Context, args []string, in io.Reader, out io.Writer
 	case "exchange":
 		return exchangeCommand(ctx, nil, args[1:], in, out)
 	case "ready":
+		if len(args) >= 2 && args[1] == "--from-once" {
+			switch {
+			case len(args) == 3 && args[2] == "--approved":
+				return readyFromOnce(ctx, in, out, false)
+			case len(args) == 4 && args[2] == "--receipt-only" && args[3] == "--approved":
+				return readyFromOnce(ctx, in, out, true)
+			}
+		}
 		return readyCommand(ctx, nil, args[1:], out)
 	case "agents":
 		if len(args) == 2 && args[1] == "--local" {

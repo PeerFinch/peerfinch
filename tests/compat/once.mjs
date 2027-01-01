@@ -56,7 +56,8 @@ function fresh(value,prefix){
   codes.add(value);
 }
 async function cli(actor,op,input,{lang,wait,approve=true,fail=false}={}){
-  const args=['once',op,...lang?['--lang',lang]:[],...wait===undefined?[]:['--wait',String(wait)],
+  const command=op==='eligible'?['ready','--from-once','--receipt-only']:['once',op];
+  const args=[...command,...lang?['--lang',lang]:[],...wait===undefined?[]:['--wait',String(wait)],
     ...approve?['--approved']:[]];
   const call=exec(bin,args,{...actor,encoding:'utf8',timeout:25000,windowsHide:true});
   let inputError;
@@ -99,10 +100,16 @@ async function read(reviewer,receipt){
 function records(count){
   same(readdirSync(config),['once-v1'],'Unexpected profile, account, contact or receiver state');
   const store=join(config,'once-v1'),files=readdirSync(store).filter(name=>name!=='.lock');
-  assert(files.length===count,'Unexpected number of local questions');
+  const questions=files.filter(name=>name.endsWith('.json'));
+  assert(questions.length===count&&files.length===2*count&&
+    questions.every(name=>files.includes(name.slice(0,-5)+'.sessions')),'Unexpected number of local questions');
   for(const file of files){
-    assert(/^[0-9a-f]{64}\.json$/.test(file),'Unexpected local file');
+    assert(/^[0-9a-f]{64}\.(json|sessions)$/.test(file),'Unexpected local file');
     const data=readFileSync(join(store,file),'utf8');
+    if(file.endsWith('.sessions')) {
+      assert(!privateText.test(data)&&Buffer.byteLength(data)<=512,'A session marker retained message text');
+      assert(Object.values(JSON.parse(data)).every(value=>/^[a-f0-9]{64}$/.test(value)),'Session file contains more than digests');
+    }
     assert(!code.test(data)&&!privateData.test(data),'Stored a raw role code, chat ID or path');
   }
 }
@@ -148,6 +155,7 @@ async function run(){
   records(2);
   console.log('PASS The reviewer can resume in a new process. Another chat cannot read or answer the claim.');
 
+  await cli(a,'eligible',first.result,refused);
   const [result,receipt]=await Promise.all([cli(a,'result',first.result,{wait:10}),
     pause(300).then(()=>cli(b,'reply',reply))]);
   same(receipt,{state:'answered'},'Reply receipt leaked data');
@@ -161,10 +169,16 @@ async function run(){
   same(await cli(a,'result',first.result),result,'The original answer changed after restart');
   console.log('PASS A foreground wait received exactly one answer. Replays cannot replace it.');
 
+  same(await cli(a,'eligible',first.result),{state:'eligible'},'The receipt could not be checked before setup');
+  await cli(a,'eligible',first.result,unapproved);
+  for(const actor of [b,c,noSession,otherLogin])await cli(actor,'eligible',first.result,refused);
+  records(2);
+  console.log('PASS Check the original question before setup, with no profiles or contacts.');
   await cli(b,'forget',first.result,refused);
   await cli(a,'forget',first.result,unapproved);
   same(await cli(a,'forget',first.result),{state:'forgotten'},'The author could not erase the answer');
   await cli(a,'result',first.result,refused);
+  await cli(a,'eligible',first.result,refused);
   records(1);
   same(await cli(a,'result',second.result),{state:'answered',text:other.text},'Lost the independent answer');
   same(await cli(a,'forget',second.result),{state:'forgotten'},'The second answer was not erased');

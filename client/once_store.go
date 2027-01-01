@@ -186,6 +186,13 @@ func (q onceRequest) removeQuestion(r onceRecord, id string) error {
 	if !validHash.MatchString(id) || os.Remove(filepath.Join(q.dir, id+".json")) != nil {
 		return errOnceStore
 	}
+	// The adjacent session digests cannot be used without the question.
+	if r.ClaimB == "" {
+		path := filepath.Join(q.dir, id+".sessions")
+		if s, err := os.Lstat(path); err == nil && s.Mode().IsRegular() {
+			_ = os.Remove(path)
+		}
+	}
 	// A damaged index must never prevent deletion. A stale pointer alone
 	// has no text and can never return a question.
 	if r.KeepHere {
@@ -320,7 +327,11 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	if q.op != "ask" && r == before {
 		return result, nil
 	}
-	return q.commitOnce(r, result)
+	saved, err := q.commitOnce(r, result)
+	if err == nil {
+		q.updateChats(before, r)
+	}
+	return saved, err
 }
 
 // The opt-in lookup and the question must agree even on an interrupted

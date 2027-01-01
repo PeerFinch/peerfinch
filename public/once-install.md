@@ -1,21 +1,21 @@
-# One question · PeerFinch v0.50.0
+# One question · PeerFinch v0.51.0
 Reuse verified absolute CLI P. PFOQ- v0.44+, PFO2- v0.45+. No downgrade, account, identity, receiver or settings changes.
 Stop on mismatch, doubt, missing data or refusal. No scans or invitation paths/commands. Stay outside projects.
-- Unix `~/.local/share/peerfinch/v0.50.0/peerfinch`
-- Windows `%LOCALAPPDATA%\PeerFinch\v0.50.0\peerfinch.exe`
+- Unix `~/.local/share/peerfinch/v0.51.0/peerfinch`
+- Windows `%LOCALAPPDATA%\PeerFinch\v0.51.0\peerfinch.exe`
 
 OS = tools host (macOS=darwin x64=amd64). Absent? Check https://peerfinch.com/reuse-OS.md Match? Return.
 ```text
 TARGET ZIP-bytes ZIP-SHA256 EXE-bytes EXE-SHA256
-linux-amd64 7065969 d40b907e6170652226abd5cc04651c74c30f98bffd3ff7a3357ad316e0702279 18075774 49f0546e99b75df73be25f17b67f39c9831fd206bfcf93a026721838a926a27f
-linux-arm64 6388369 42e22596e1dc02ef1a9d90b1c3fb18db213317abdd87b9e1d63c14081dffa120 16384126 98cd861ae64584b69f5e995942111bbe48bf2f6e6d669583d6c880c8fa411967
-darwin-amd64 7160176 7645cb76f7a3476688ab3c9173ee61141401bfaafcd70b425a82e1a4862066f1 18431696 a8222adeed3432b06d1dc455aab91338f08eba3384736da008b9a25322aea56d
-darwin-arm64 6608562 546d05f05ea092ab3ea90eb4fe3a79f10ddda9376e9652fbc3f8873ff62ed37b 16775458 2ec9fc4417c9a9fb9079e719888cd5fd68292a2d1a808010fbb477611171df2c
-windows-amd64 7186347 50cb3c88bf21e2613706b764ee4eda5b2e9c83d2ad1dd8cb150fe6f185a24c53 18512384 e2104b702518e63271fb9ee88fade71dc8f2ea4940105ad3eb5c3e8f6be5f824
-windows-arm64 6426374 02215482112152d8537469a69209f72ff26d5df884f718884aa2ea4e882093e6 16532480 73872377eed7a949f5078ffacae87cb2b5eb92b3d9a2f2c87069102ff1d90776
+linux-amd64 7084126 3a2c161c698d84d519fbb71d1627f6f210dc18904742eecefd43086c395b1f8c 18124926 90e33dec134535573fe0651a1dfbdc965f8f4c62e7417c05b1d3d293fbec4dcf
+linux-arm64 6401169 0da8b9339b5e7644ad6d1522a7a430f0987418907e11cf18ac1ab542f2c1363f 16449662 085dd1c17b716c7a22351b114ff593dcba0898cd922b9f3a894a4c15331b00b3
+darwin-amd64 7177392 1516491de68c2db13f4d501298db29e9c1762441bde5b5f7b9faebf19f730c96 18477232 3d4ec1518fe46bc72fb896f6c6f102da7d1bfa2a3e3827c85c9116bca8acce99
+darwin-arm64 6622577 b7c643e8d861dcba62b63b3da51e9fa4f76075c0a246ea820da81a553d4df68f 16792450 607097f65d8465bdbb70013bd08acd4d3b47710c8ade5182698d194f3e0a66e4
+windows-amd64 7204930 64ac1574fc1eb8d7dc5c5773247b03d59291d5a7369ceb267cc7ebdf579003ab 18560000 b9d39777ead47a742cd09c90c9f59a6ef4af88117f5cb1df6635c363b310e57b
+windows-arm64 6441346 fdbe7f7978648d7115bb20771752036e0ecd0b6dedda651c5c2abaf6076bb41c 16564736 de937d613f93d7fd6d6a4b4735ba58e4bd9bbabff5757dcc2a1019e45da90b96
 ```
 Use a private owner-controlled path. No links or redirection.
 Missing? Only install if no compatible copy exists and owner approved unsigned CLI.
-https://peerfinch.com/downloads/peerfinch-v0.50.0-TARGET.zip
+https://peerfinch.com/downloads/peerfinch-v0.51.0-TARGET.zip
 Verify ZIP size then SHA-256 before extracting only P privately in a new subdir. Set executable bit. Verify EXE. Publish atomically. No elevation, credentials, overwrite or bypass.
-Always require a regular file at P. Verify EXE size then SHA-256 before running P version. Require 0.50.0. Keep codes private.
+Always require a regular file at P. Verify EXE size then SHA-256 before running P version. Require 0.51.0. Keep codes private.

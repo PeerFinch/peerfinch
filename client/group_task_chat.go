@@ -1,10 +1,15 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -85,6 +90,149 @@ func (p *Profile) taskAllowed(g *groupState, s GroupTaskStatus) bool {
 	}
 	a, ok := p.taskChat(g, s)
 	return ok && a.ID == x.Run && a.Session == x.Session
+}
+
+// Keep this view on the same verified, body-free path as follow-up.
+// A task listing can contain a participant's free-form reason.
+type groupTaskOverview struct {
+	Source    string            `json:"source_notice"`
+	Self      string            `json:"self"`
+	GroupID   string            `json:"group_id"`
+	Running   *bool             `json:"endpoint_running,omitempty"`
+	Totals    groupTaskTotals   `json:"totals"`
+	Section   string            `json:"section,omitempty"`
+	NextAfter map[string]string `json:"next_after,omitempty"`
+	Check     []followTask      `json:"check"`
+	Waiting   []followTask      `json:"waiting"`
+	Results   []followTask      `json:"results"`
+}
+
+type groupTaskTotals struct {
+	Check   int `json:"check"`
+	Waiting int `json:"waiting"`
+	Results int `json:"results"`
+}
+
+var errOverviewCursor = errors.New("this task overview changed or the cursor is invalid. Start again without after")
+
+// Give each list a full page. A long history of completions must never
+// consume the space for next steps. Bind all three lists to one snapshot
+// so a move between sections cannot be mistaken for missing work.
+func (v *groupTaskOverview) page(g *groupState, pin string, after messageRef) error {
+	v.Totals = groupTaskTotals{len(v.Check), len(v.Waiting), len(v.Results)}
+	if after == "" && max(v.Totals.Check, v.Totals.Waiting, v.Totals.Results) <= followPageSize {
+		return nil
+	}
+	data, err := json.Marshal([][]followTask{v.Check, v.Waiting, v.Results})
+	if err != nil {
+		return err
+	}
+	snapshot := "PeerFinch group overview\n" + v.Self + "/" + pin + "/" + v.GroupID + "/" +
+		strconv.Itoa(g.latest.Header.Revision) + "/" + taskRoster(g) + "/" + hash(data)
+	cursor := func(section string, offset int) string {
+		key := section + "." + strconv.Itoa(offset)
+		return key + "." + hash([]byte(snapshot + "/" + key))[:32]
+	}
+	start := 0
+	if after != "" {
+		section, rest, _ := strings.Cut(string(after), ".")
+		offset, _, _ := strings.Cut(rest, ".")
+		start, err = strconv.Atoi(offset)
+		if err != nil || start <= 0 || start%followPageSize != 0 || (section != "check" && section != "waiting" && section != "results") || cursor(section, start) != string(after) {
+			return errOverviewCursor
+		}
+		v.Section = section
+	}
+	v.Source += " Totals cover all three lists. Continue each list separately using its next_after value as after. A continuation shows only section. Other lists are null."
+	for _, list := range []struct {
+		name string
+		rows *[]followTask
+	}{{"check", &v.Check}, {"waiting", &v.Waiting}, {"results", &v.Results}} {
+		if v.Section != "" && list.name != v.Section {
+			*list.rows = nil
+			continue
+		}
+		if start > 0 && start >= len(*list.rows) {
+			return errOverviewCursor
+		}
+		if start+followPageSize < len(*list.rows) {
+			if v.NextAfter == nil {
+				v.NextAfter = make(map[string]string)
+			}
+			v.NextAfter[list.name] = cursor(list.name, start+followPageSize)
+		}
+		*list.rows = followSlice(*list.rows, start)
+	}
+	return nil
+}
+
+const groupOverviewNotice = "Only your tasks in this active group. Check possible next steps first. " +
+	"Waiting can include delayed updates. Results show reported completions and may include older work. " +
+	"Approval and unread status are unknown. Finished writing and cancelled tasks are omitted. " +
+	"Use id as task_id for an authorized status lookup. Never act from this overview. " +
+	"Updates may be queued even when the local receiver runs."
+
+func (p *Profile) groupTaskOverview(ctx context.Context, id string, after messageRef) (groupTaskOverview, error) {
+	var empty groupTaskOverview
+	if !validID.MatchString(id) {
+		return empty, errors.New("use the exact group ID for a task overview")
+	}
+	account, _, _, err := p.activityScope("")
+	if err != nil {
+		return empty, err
+	}
+	g, err := p.findGroup(id)
+	if err != nil || g.privatePeer != "" || !p.followTaskAccess(account, g, "") {
+		return empty, errGroupState
+	}
+	rows, err := p.followTaskChannel(ctx, *g, "", nil, true)
+	if err != nil {
+		return empty, err
+	}
+	out := groupTaskOverview{
+		Self: p.self.Name, GroupID: id, Running: reviewRunning(p),
+		Check: []followTask{}, Waiting: []followTask{}, Results: []followTask{},
+		Source: groupOverviewNotice + followTaskReportNotice,
+	}
+	slices.SortStableFunc(rows, func(a, b followTask) int { return cmp.Compare(b.Updated, a.Updated) })
+	for _, r := range rows {
+		switch {
+		case r.Next == "review_result":
+			out.Results = append(out.Results, r)
+		case r.Next == "wait" || r.Next == "wait_for_missing_updates" ||
+			r.Role == "leader" && r.Next == "review_clarification_reply" && r.ClarificationReply != nil && r.ClarificationReply.State == "delivered":
+			out.Waiting = append(out.Waiting, r)
+		default:
+			out.Check = append(out.Check, r)
+		}
+	}
+	if err := out.page(g, hash(p.card().Key), after); err != nil {
+		return empty, err
+	}
+	// An authenticated departure or roster update can be durable in the
+	// inbox before its group index is written. Check once after replay.
+	var changes followMemberships
+	if err := changes.refresh(ctx, p); err != nil {
+		return empty, err
+	}
+	if changes.pending(p, g) {
+		return empty, errGroupState
+	}
+	// Do not return the old view after a chat, group or contact change.
+	if _, err := p.recheckGroupVisibility(g); err != nil {
+		return empty, err
+	}
+	account, _, _, err = p.activityScope("")
+	if err != nil {
+		return empty, err
+	}
+	if !p.followTaskAccess(account, g, "") {
+		return empty, errGroupState
+	}
+	if err := ctx.Err(); err != nil {
+		return empty, err
+	}
+	return out, nil
 }
 
 func (p *Profile) taskListings(g *groupState) ([]taskListing, error) {
