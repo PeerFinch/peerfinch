@@ -21,7 +21,9 @@ var (
 	errPatchUnavailable = errors.New("cannot verify this local review. Check the original chat, code, folder and expiry")
 	errPatchStore       = errors.New("cannot use the private local patch review folder")
 	errPatchDone        = errors.New("this review already has an answer. Ask the original chat to check the answered round before continuing")
-	errPatchOutput      = errors.New("could not return the local patch review result. A write may have succeeded. Check the intended round before trying again")
+	errPatchOutput      = errors.New("could not return the local patch review result. A write may have succeeded. Check patch status for a paired review or patch result in the asking chat before trying again")
+	errPatchRemoved     = errors.New("could not return the patch review receipt. The new review was removed. Discard any partial output")
+	errPatchKept        = errors.New("could not confirm the patch review receipt. The review may still be saved. Do not repeat ask. Use the original result code if available")
 	// Catch common pasted identifiers and paths, including Markdown quotes
 	// and paths next to Chinese text. Ordinary alternatives like read/write
 	// and 读/写 are still allowed. This cannot detect every sensitive detail.
@@ -224,21 +226,24 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		if err != nil {
 			return err
 		}
-		return writePatchJSON(out, status)
+		return scope.writeJSON(out, status)
 	}
 	result, err := scope.run(ctx, op, input, wait)
+	if err == errPatchSelection && invitationLang == "zh" {
+		return errors.New("未创建邀请。所选文件都要有已暂存的文本改动。请在编辑器的源代码管理中核对文件和暂存内容。如果只是保存了文件，请自己暂存要复核的改动，再发起复核。")
+	}
 	if err != nil {
 		return err
+	}
+	if op == "ask" && (scope.check(ctx) != nil || time.Now().UnixMilli() >= result.ExpiresAt || ctx.Err() != nil) {
+		return scope.lostReceipt(false)
 	}
 	if invitationLang != "" {
 		// The initial read already verified the staged snapshot. Emit a
 		// shareable sentence along with the private receipt, without an
 		// extra trip through an on-disk file or shell JSON processor.
 		if result.State != "waiting" || !validPatchCode(result.ReviewCode, "PFP-") || !validPatchCode(result.ResultCode, "PFR-") {
-			return errPatchOutput
-		}
-		if scope.checkHere(ctx) != nil || time.Now().UnixMilli() >= result.ExpiresAt || ctx.Err() != nil {
-			return errPatchOutput
+			return scope.lostReceipt(false)
 		}
 		result.Invitation = strings.TrimSuffix(patchInviteSentence(invitationLang, result.ReviewCode, paths, result.Nearby), "\n")
 		result.ReviewCode = ""
@@ -259,17 +264,22 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if n, err := io.WriteString(out, line); err != nil || n != len(line) {
+		if n, err := writeOnceReceipt(out, []byte(line)); err != nil || n != len(line) {
 			return errPatchOutput
 		}
 		return nil
 	}
-	return writePatchJSON(out, result)
+	return scope.writeJSON(out, result)
 }
 
-func writePatchJSON(out io.Writer, result any) error {
-	if json.NewEncoder(out).Encode(result) != nil {
-		return errPatchOutput
+func (s patchScope) writeJSON(out io.Writer, result any) error {
+	data, err := json.Marshal(result)
+	if err != nil {
+		return s.lostReceipt(false)
+	}
+	if n, err := writeOnceReceipt(out, append(data, '\n')); err != nil || n != len(data)+1 {
+		// A complete JSON value without the newline is still usable.
+		return s.lostReceipt(n >= len(data))
 	}
 	return nil
 }

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -562,4 +563,143 @@ func TestRefreshPreservesUnreadPreviewPages(t *testing.T) {
 		t.Fatal("invalid cursor accepted", err)
 	}
 	must(t, p.checkPreviewRefresh(chat.state, alertOptions{Preview: "off"}))
+}
+
+// Do not advance the unread window after a partial host pipe write,
+// even if the writer fails to supply the required error.
+func TestAlertPreviewShortWrite(t *testing.T) {
+	f := localChecks(t)
+	q := f.ask(t, "Can this save twice?", hash([]byte("version 1")))
+	c := bindCheckChat(t, f.b, testChatID)
+	c.state.ID = randomID()
+	c.state.Recent = []string{q.Message.ID}
+	c.state.Arrivals = 1
+	c.save(t)
+	if err := readChatAlerts(t.Context(), replyWriter(func(buf []byte) (int, error) {
+		return len(buf) - 1, nil
+	})); !errors.Is(err, io.ErrShortWrite) {
+		t.Fatal("expected short write", err)
+	}
+	if got := c.read(t); len(got.Messages) != 1 || got.Messages[0].CheckRef == nil || got.Messages[0].CheckRef.QuestionID != q.Message.ID {
+		t.Fatal("lost alert after a partial write")
+	}
+	if len(c.read(t).Messages) != 0 {
+		t.Fatal("repeated alert after successful write")
+	}
+}
+
+// A foreground reply commits its checkpoint under the same control lock
+// that a cue-driven reader needs. Only retry before starting the preview.
+func TestAlertPreviewDuringCommit(t *testing.T) {
+	for _, mode := range []string{"page", "file", "already_read", "more", "replaced", "settings", "stopped", "cancel", "deadline", "blocked"} {
+		t.Run(mode, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				useHome(t)
+				from, p := newOwned(t, "sender"), newOwned(t, "reader")
+				chat := bindTaskChat(t, p, testChatID)
+				chat.state.Started = 1
+				first := storePageEntry(t, p, "inbox", Entry{State: "received", Replies: true, PeerFingerprint: hash(from.card().Key), ReceivedAt: 10, Message: Message{ID: randomID(), From: from.self.Name, To: p.self.Name, Created: 5, Files: []Attachment{{Name: "agenda.txt", Bytes: []byte("edit")}}}})
+				must(t, p.queuePreviews(&chat.state, []string{first}))
+				chat.save(t)
+				args := []string{"read"}
+				if mode == "file" {
+					page := readCodexPreview(t)
+					if len(page.Messages) != 1 || page.Messages[0].FileRef == "" {
+						t.Fatal("missing committed file reference")
+					}
+					args = []string{"files", page.Messages[0].FileRef}
+				}
+				control, err := p.profileLock(".alerts-control.lock")
+				must(t, err)
+				defer control.Close()
+				parent := t.Context()
+				if mode == "deadline" {
+					var stop context.CancelFunc
+					parent, stop = context.WithTimeout(parent, 30*time.Millisecond)
+					defer stop()
+				}
+				ctx, cancel := context.WithCancel(parent)
+				defer cancel()
+				var out bytes.Buffer
+				done := make(chan error, 1)
+				var started atomic.Bool
+				writer := replyWriter(func(b []byte) (int, error) {
+					started.Store(true)
+					return out.Write(b)
+				})
+				go func() { done <- boundAlertCommand(ctx, args, writer) }()
+				synctest.Wait()
+				time.Sleep(20 * time.Millisecond)
+				synctest.Wait()
+				select {
+				case e := <-done:
+					t.Fatal("brief checkpoint collision should wait", e)
+				default:
+				}
+				if started.Load() {
+					t.Fatal("read before acquiring lock")
+				}
+				var want error
+				count := 1
+				switch mode {
+				case "already_read":
+					must(t, writeJSON(filepath.Join(p.path, ".alerts-seen.json"), previewCursor{Run: chat.state.ID, Through: 1}))
+					count = 0
+				case "more":
+					must(t, p.queuePreviews(&chat.state, []string{storedAlert(t, p, from, false)}))
+					chat.save(t)
+					count = 2
+				case "replaced":
+					chat.state.ID = randomID()
+					chat.save(t)
+					want = errPreviewUnavailable
+				case "settings":
+					chat.state.Names = "off"
+					chat.save(t)
+					want = errPreviewUnavailable
+				case "stopped":
+					must(t, os.Remove(filepath.Join(p.path, alertRequestFile)))
+					want = errPreviewUnavailable
+				case "cancel":
+					cancel()
+					want = context.Canceled
+				case "deadline":
+					time.Sleep(20 * time.Millisecond)
+					want = context.DeadlineExceeded
+				case "blocked":
+					time.Sleep(2 * alertPoll)
+					want = errBusy
+				}
+				synctest.Wait()
+				must(t, control.Close())
+				err = <-done
+				if want != nil {
+					if !errors.Is(err, want) || out.Len() != 0 || strings.Contains(err.Error(), "stop") {
+						t.Fatal("unsafe read or misleading advice", err)
+					}
+					if _, e := os.Stat(filepath.Join(p.path, ".alerts-seen.json")); !os.IsNotExist(e) {
+						t.Fatal("failed read advanced checkpoint", e)
+					}
+					return
+				}
+				must(t, err)
+				if mode == "file" {
+					var file alertFileResult
+					must(t, json.Unmarshal(out.Bytes(), &file))
+					if file.ID != first || len(file.Files) != 1 {
+						t.Fatal("lost file or targeted the wrong one")
+					}
+				} else {
+					var page previewPage
+					must(t, json.Unmarshal(out.Bytes(), &page))
+					if len(page.Messages) != count || page.More {
+						t.Fatal("stale or lost preview", len(page.Messages))
+					}
+				}
+				if left := readCodexPreview(t); len(left.Messages) != 0 || left.More {
+					t.Fatal("replayed a preview")
+				}
+			})
+		})
+	}
 }

@@ -12,7 +12,9 @@ import (
 
 const guideDir = "plugins/peerfinch/skills/peerfinch/references"
 const guideUsage = `peerfinch guide [TOPIC]
-List offline guides or read one by name, for example peerfinch guide patch-review.`
+List offline guides or read one by name.
+  peerfinch guide staged        Review staged changes with a connected local agent
+  peerfinch guide patch-review  Respond to a one-off staged review invitation`
 
 //go:embed plugins/peerfinch/skills/peerfinch/references/*.md
 var guideFiles embed.FS

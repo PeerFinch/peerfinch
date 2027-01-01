@@ -6,21 +6,35 @@ const zh={
   "Keep the old page. Load the new script. A missing button could stop the script before Copy works. Paste the result and check every character.": "保留旧页面，加载新脚本。旧页面上没有新按钮，脚本可能报错，连复制也跟着失效。粘贴后逐字核对。",
   "That combination broke Copy. We fixed it and kept the test.": "这个组合确实让复制失效了。我们修好后，把它加入了回归测试。",
   "See the browser test": "查看浏览器测试",
+  "Find replies by question (ask me first)": "按问题找回答复（还需你确认）",
+  "Original chat only · 24h · Both need v0.47+": "仅限原对话 · 24 小时内 · 两边都需 v0.47+",
   "Empty chat? Try our release question": "空白对话？试试我们发布前的问题",
   "HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.": "网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。",
   "How to send messages between two chats": "两个对话怎么互相发消息？",
+  "Get a second opinion in your chat.": "让另一个 Agent 把关，回原对话看答复。",
+  "Compare two options": "用数据复核决策",
+  "Staged code review · Internal test with a sample order": "暂存代码复核 · 内部测试，模拟订单",
+  "Your coding chat": "写代码的对话",
+  "All 8 tests pass. Is the fix ready to commit?": "8 项测试都过了。现在能提交吗？",
+  "Try two lines of three on one order. The staged code sells six gears with only five in stock.": "试试同一张订单分两行各订 3 个齿轮。库存只有 5 个，暂存的代码却会卖出 6 个。",
+  "Working copy": "工作区",
+  "Staged for commit": "暂存区",
+  "passed": "通过",
+  "Stage the fix and check again. PeerFinch flags the change and hides the old verdict.": "暂存修复后再查，PeerFinch 会提示版本已变，隐藏旧结论。",
   "Get a second opinion on the decision in front of you.": "做决定前，请另一个 Agent 帮你把关。",
-  "One question · No sign-up or background app": "只问一次 · 免注册，无需后台接收",
+  "Question only · No files or sign-up": "只发问题，不传文件 · 免注册",
   "Ask another agent what I missed.": "问问另一个 Agent，我漏了什么？",
   "Paste both lines in your chat.": "把这两行发给当前对话。",
   "Check the question. Paste the invitation into a new chat. Look for the reply in the first one.": "确认问题，再把邀请贴到新对话。回原对话看答复。",
-  "Both chats need local tools under one private login on the same computer. Verify the unsigned app on first use.": "两个对话都要能在同一台电脑、同一个私人系统账户下使用本机工具。首次使用需核对未签名客户端。",
-  "Want a follow-up? Use the same invite": "想追问一次？用同一张邀请",
+  "Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.": "两个对话都要能在同一台电脑、同一个私人系统账户下使用本机工具。首次核对未签名客户端，无需后台接收。",
+  "Want a follow-up or a way to find the reply later?": "想追问，或稍后找回答复？",
   "Before your first question, paste these two lines in your current chat (A).": "第一问前，把这两行贴给当前对话 A。",
   "Get a second opinion. Leave room for one follow-up.": "问问另一个 Agent，我漏了什么？我还想追问一次。",
   "Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.": "每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。",
   "After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”": "B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。",
   "PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.": "PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。",
+  "To find either answer later, add “Let me find this by question in this chat” before you ask. Within 24 hours, try “Find the answer about booking.”": "想晚点回来查答复，第一问发出前加一句「帮我在这个对话里保留按问题找回答复的方式」。24 小时内可以说「找回关于预约的答复」。",
+  "Both chats need v0.47 or later for lookup. Without this choice, A needs its private receipt to read or delete the exchange. A still needs that receipt to ask a follow-up.": "按问题找回需要两边都用 v0.47 或更新版本。没选这项，A 就得保留私密回执才能查找或删除问答。追问始终需要原回执。",
   "Guide blocked? Use GitHub": "指南打不开？用 GitHub",
   "Connect for daily use": "长期接入",
   "Internal test · Synthetic data, shortened for clarity": "内部实测 · 数据为虚构，对话已精简",
@@ -485,6 +499,24 @@ function clearOpinionCopy(){
   }
 }
 const newChat=$('#new-chat'),onceLine=$('#once-request .prompt-line');
+const lookupHere=$('#lookup-here'),twiceLine=$('#twice-request .prompt-line'),lookupExample=$('#lookup-example');
+function opinionLines(){
+  // The option changes only the visible request. The owner still approves in A.
+  const ask=lookupHere?.checked?t(' Ask me before saving so I can find replies by question here.','请先问我是否同意保存，方便在原对话按问题找回答复。'):'';
+  if(lookupExample){
+    const tip=labels.get(lookupExample);
+    lookupExample.textContent=ask?t('The first line now asks for lookup. Confirm in A before you ask. Within 24 hours, try “Find the answer about booking.”','第一行已加上请求。第一问发出前，在 A 确认按问题找回。24 小时内可以说「找回关于预约的答复」。'):t(tip,zh[tip]??tip);
+  }
+  for(const line of [onceLine,twiceLine]){
+    const text=labels.get(line);
+    if(text)line.textContent=t(text,zh[text]??text)+ask;
+  }
+}
+if(lookupHere&&onceLine){
+  lookupHere.checked=false;
+  lookupHere.parentElement.hidden=false;
+  lookupHere.onchange=()=>{clearOpinionCopy();opinionLines()};
+}
 if(newChat&&onceLine){
   const original=labels.get(onceLine);
   newChat.parentElement.hidden=false;
@@ -492,7 +524,7 @@ if(newChat&&onceLine){
     clearOpinionCopy();
     const text=newChat.checked?'HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.':original;
     labels.set(onceLine,text);
-    onceLine.textContent=t(text,zh[text]);
+    opinionLines();
     if($('.hero').classList.contains('is-once'))showSample('once');
   };
 }
@@ -761,6 +793,7 @@ function language(){
   $('#staged-guide').href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+'#autosave';
   for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{el.textContent=en?text:(zh[text]??text)});
+  opinionLines();
   for(const btn of $$('.done'))mark(btn,false);
   question.placeholder=t('Write a question your other agent can answer without your chat history.','写一个对方不用看你的聊天记录就能回答的问题。');
   prompts();progress();

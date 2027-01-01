@@ -138,7 +138,7 @@ func (p *Profile) readSavedAlerts(ctx context.Context, out io.Writer) error {
 	if !stillHere() {
 		return errSavedPreview
 	}
-	w.cursor.Through += int64(n)
+	w.cursor.advance(n)
 	if signal != "" {
 		w.cursor.MailSignal = signal
 	}

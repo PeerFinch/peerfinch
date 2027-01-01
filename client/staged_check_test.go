@@ -239,7 +239,7 @@ func TestStagedResultWaitForAnswer(t *testing.T) {
 					if result.State != "changed" || result.ID != id || result.Reply != answer.Message.ID || result.Text != "" || result.Source != "" {
 						t.Fatal("stale selection released an answer")
 					}
-				} else if result.State != "block" || result.ID != answer.Message.ID || result.ReplyTo != id || result.Text != reply.Text || result.Source != Notice {
+				} else if result.State != "block" || result.ID != answer.Message.ID || result.ReplyTo != id || result.Text != reply.Text || result.Source != stagedResultNotice {
 					t.Fatal("wrong verified answer")
 				}
 				saved := out.String()

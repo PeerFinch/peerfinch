@@ -42,6 +42,9 @@ jobs:
       - name: Verify answering once and waiting for the matching question
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(ReviewAfterReply|ReplyOnce|SendWait|Pickup|QuestionID|HistoryHelp|MCPHelp|CheckReady|CheckHelp|LocalCheckRecheck|UseHomeIsolatesHost|ForegroundWait|DirectFollow|AskHere|ReadyQuestion|ReadyLocalAgent|ReadyRemoteAgent|WaitPreview|LateReply|AlertArrivalRetry|AlertNoticeRetry|AlertGroup|AlertSenderNextToVerb)' .
+      - name: Verify recovery in the original chat and concurrent review replies
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^Test(OnceCleanup|OnceHere|ForegroundLocal|StagedKind|StagedPreview|StagedNotice|AlertPreviewShortWrite|AlertPreviewDuringCommit|AlertCheck)' .
       - name: Check local questions and task status after restart
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(OnceLocal|OncePair|FollowTask)' .

@@ -35,6 +35,7 @@ type previewTaskFile struct {
 }
 
 type previewItem struct {
+	checkReceipt string            // verified local check, never serialized
 	TaskFile     *previewTaskFile  `json:"task_file,omitempty"`
 	ReviewRef    *previewReviewRef `json:"review_ref,omitempty"`
 	LocalCheck   bool              `json:"local_check,omitempty"`
@@ -70,9 +71,10 @@ type previewPage struct {
 }
 
 type previewCursor struct {
-	MailSignal string `json:"mail_signal,omitempty"`
-	Run        string `json:"run"`
-	Through    int64  `json:"through"`
+	Returned   [4]stagedReturn `json:"staged_returns,omitzero"`
+	MailSignal string          `json:"mail_signal,omitempty"`
+	Run        string          `json:"run"`
+	Through    int64           `json:"through"`
 }
 
 func readChatAlerts(ctx context.Context, out io.Writer) error {
@@ -235,6 +237,55 @@ func (p *Profile) alertChatStatus(s alertState, active bool) (here bool, status 
 	}
 }
 
+// The foreground result and a cue can race to checkpoint the same page.
+// Wait only for the lock, never repeat any output or cursor mutation. The
+// original subscription must still be live when the reader gets its turn.
+func (p *Profile) lockPreview(ctx context.Context, flags int) (func(), error) {
+	var scope string
+	var dispatch, tasks bool
+	bounded, cancel := context.WithTimeout(ctx, alertPoll)
+	defer cancel()
+	release, err := waitWriteLock(bounded, func() (func(), error) {
+		f, err := p.openProfileLock(".alerts-control.lock", flags)
+		if err != nil {
+			if scope == "" && errors.Is(err, errBusy) {
+				s, active := p.alertState()
+				if !active || s.previewMode() != "text" || s.Session == "" {
+					return nil, errPreviewUnavailable
+				}
+				scope, dispatch, tasks = p.filePreviewScope(s), s.Dispatch, s.GroupTasks
+			}
+			return nil, err
+		}
+		if scope != "" {
+			s, active := p.alertState()
+			if !active || p.filePreviewScope(s) != scope || s.Dispatch != dispatch || s.GroupTasks != tasks {
+				f.Close()
+				return nil, errPreviewUnavailable
+			}
+		}
+		return func() { _ = f.Close() }, nil
+	})
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, errPreviewBusy{}
+		}
+	}
+	return release, err
+}
+
+// Existing callers can still recognize lock contention. A reader should
+// never stop the receiver to resolve it.
+type errPreviewBusy struct{}
+
+func (errPreviewBusy) Error() string {
+	return "another preview operation is still active. Retry alerts read in this chat. Leave the receiver running"
+}
+func (errPreviewBusy) Unwrap() error { return errBusy }
+
 // Called under .alerts-control.lock. The observer alone updates Recent,
 // while readers advance a separate cursor. That keeps a concurrent delivery
 // from being lost or an old listener's cursor from replaying history.
@@ -271,6 +322,7 @@ func (p *Profile) readAlerts(out io.Writer) error {
 		p.privateAlerts(&page, s)
 	}
 	if slices.ContainsFunc(page.Messages, func(item previewItem) bool { return item.CheckRef != nil }) {
+		p.flagStagedReturns(s, cursor, ids[:count], page.Messages)
 		page.Source += " " + checkPreviewNotice
 	}
 	if s.Names == "on" {
@@ -291,11 +343,11 @@ func (p *Profile) readAlerts(out io.Writer) error {
 	if !p.hasRunID(alertRequestFile, s.ID) || !p.alertRunning() || !p.running() {
 		return errPreviewUnavailable
 	}
-	if err = json.NewEncoder(out).Encode(page); err != nil {
+	if err = writeWaitOutput(out, page); err != nil {
 		return err
 	}
 	if count > 0 || page.AccountUpdates {
-		cursor.Through += int64(count)
+		cursor.advance(count)
 		if err := publishJSON(filepath.Join(p.path, ".alerts-seen.json"), cursor, replaceAlertCheckpoint); err != nil {
 			return err
 		}
@@ -588,6 +640,9 @@ func (p *Profile) previewItem(a ownerAccount, book aliasBook, o alertOptions, id
 		// Only readAlerts combines a bound, paged chat with named text previews.
 		if m.Check != nil && replies && o.Mode == "on" && o.Preview == "text" && row.Replies && !row.Historical {
 			item.CheckRef = p.alertCheckRef(a, original, row.Pin)
+			if item.CheckRef != nil && item.CheckRef.Staged && item.CheckRef.Role == "asker" {
+				item.checkReceipt = p.previewRef(row.Pin, id) + row.Digest
+			}
 		}
 	}
 	item.Text, item.received = m.Text, row.Received

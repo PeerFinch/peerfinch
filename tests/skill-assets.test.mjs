@@ -34,6 +34,7 @@ test('Discovery serves one complete text-only skill in either format', () => {
   const files = unzipSync(zip);
   assert.deepEqual(Object.keys(files), expected);
   assert.deepEqual(legacy.files, expected);
+  assert.deepEqual(Buffer.from(files['references/staged.md']), readFileSync('public/staged.md'));
   assert.equal(Object.keys(assets).length, expected.length);
   for (const name of expected) {
     const path = 'public/.well-known/skills/peerfinch/' + name;

@@ -28,18 +28,32 @@ type onceRecord struct {
 	FollowQuestion string `json:"follow_question,omitempty"`
 	FollowRead     bool   `json:"follow_read,omitempty"`
 	FollowAnswer   string `json:"follow_answer,omitempty"`
-	Digest         string `json:"digest,omitempty"`
+	// Bind opt-in to the ordinary role-checked digest. Old readers reject
+	// these records. Keep ordinary questions byte-for-byte compatible.
+	KeepHere   bool   `json:"keep_here,omitempty"`
+	HereDigest string `json:"here_digest,omitempty"`
+	Digest     string `json:"digest,omitempty"`
 }
 
 func (r onceRecord) digest(answer string) string {
-	r.Digest = ""
+	r.Digest, r.HereDigest = "", ""
 	data, _ := json.Marshal(r)
 	return hash(append([]byte("PeerFinch once record v1\n"+answer+"\n"), data...))
 }
 
 func (r onceRecord) valid(answer string, now int64) bool {
+	if r.Digest != r.digest(answer) || !r.validContent(now) {
+		return false
+	}
+	if r.KeepHere {
+		return r.HereDigest == r.hereDigest(onceRecordID(answer))
+	}
+	return r.HereDigest == ""
+}
+
+func (r onceRecord) validContent(now int64) bool {
 	actor := func(id string) bool { return id == patchUnbound || validHash.MatchString(id) }
-	return r.Created > 0 && r.Created <= now && r.Digest == r.digest(answer) &&
+	return r.Created > 0 && r.Created <= now && (!r.KeepHere || r.Owner != patchUnbound) &&
 		actor(r.Owner) && validOnceText(r.Question) &&
 		(r.Reviewer == "" || actor(r.Reviewer) && (r.Reviewer == patchUnbound || r.Reviewer != r.Owner)) &&
 		(r.Answer == "" || r.Reviewer != "" && validOnceText(r.Answer)) && r.validPair(now)
@@ -128,8 +142,19 @@ func (q onceRequest) lock(ctx context.Context) (func(), error) {
 	return unlock, nil
 }
 
+func onceRecordID(answer string) string {
+	return hash([]byte("PeerFinch once path v1\n" + answer))
+}
+
 func (q onceRequest) recordPath() string {
-	return filepath.Join(q.dir, hash([]byte("PeerFinch once path v1\n"+q.answer))+".json")
+	return filepath.Join(q.dir, onceRecordID(q.answer)+".json")
+}
+
+func (r *onceRecord) seal(answer string) {
+	r.Digest = r.digest(answer)
+	if r.KeepHere {
+		r.HereDigest = r.hereDigest(onceRecordID(answer))
+	}
 }
 
 // Output runs without the store lock. Only remove the exact, still unclaimed
@@ -143,12 +168,24 @@ func (q onceRequest) removeUnclaimed(result onceResult) bool {
 		return false
 	}
 	defer unlock()
-	want := onceRecord{Created: result.ExpiresAt - patchTTL, Owner: q.actor, Question: q.text, Pair: q.followUp}
-	want.Digest = want.digest(q.answer)
+	want := onceRecord{Created: result.ExpiresAt - patchTTL, Owner: q.actor, Question: q.text, Pair: q.followUp, KeepHere: q.keepHere}
+	want.seal(q.answer)
 	path := q.recordPath()
 	var stored onceRecord
 	return q.actor == onceActor() && exchangeRecord(path, onceRecordLimit, &stored) == nil &&
-		stored == want && os.Remove(path) == nil
+		stored == want && q.removeQuestion(stored, onceRecordID(q.answer)) == nil
+}
+
+func (q onceRequest) removeQuestion(r onceRecord, id string) error {
+	if !validHash.MatchString(id) || os.Remove(filepath.Join(q.dir, id+".json")) != nil {
+		return errOnceStore
+	}
+	// A damaged index must never prevent deletion. A stale pointer alone
+	// has no text and can never return a question.
+	if r.KeepHere {
+		_ = q.updateHereIndex(onceHereItem{ID: id, CreatedAt: r.Created}, false)
+	}
+	return nil
 }
 
 func onceAnswerState(answer string, opened bool) string {
@@ -176,7 +213,7 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 		if _, err := os.Lstat(path); !os.IsNotExist(err) {
 			return onceResult{}, errOnceStore
 		}
-		r = onceRecord{Created: time.Now().UnixMilli(), Owner: q.actor, Question: q.text, Pair: q.followUp}
+		r = onceRecord{Created: time.Now().UnixMilli(), Owner: q.actor, Question: q.text, Pair: q.followUp, KeepHere: q.keepHere}
 	} else if exchangeRecord(path, onceRecordLimit, &r) != nil || !r.valid(q.answer, time.Now().UnixMilli()) || !r.permits(q.op, q.actor) {
 		return onceResult{}, errOnceLocal
 	}
@@ -200,6 +237,9 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 		invite := onceInvitation(q.lang, q.review)
 		if r.Pair {
 			invite = oncePairInvitation(q.lang, q.review)
+		}
+		if r.KeepHere {
+			invite = hereInvitation(q.lang, invite)
 		}
 		result = onceResult{State: "waiting", Invitation: invite, ResultCode: q.result, ExpiresAt: expires}
 	case "read":
@@ -227,7 +267,7 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 			return onceResult{}, err
 		}
 	case "forget":
-		if os.Remove(path) != nil {
+		if q.removeQuestion(r, onceRecordID(q.answer)) != nil {
 			return onceResult{}, errOnceStore
 		}
 		return onceResult{State: "forgotten"}, nil
@@ -265,8 +305,17 @@ func (q onceRequest) step(ctx context.Context) (onceResult, error) {
 	if q.op != "ask" && r == before {
 		return result, nil
 	}
-	r.Digest = r.digest(q.answer)
+	r.seal(q.answer)
+	item := onceHereItem{ID: onceRecordID(q.answer), CreatedAt: r.Created}
+	if q.op == "ask" && r.KeepHere {
+		if err := q.updateHereIndex(item, true); err != nil {
+			return onceResult{}, err
+		}
+	}
 	if writeJSON(path, r) != nil {
+		if q.op == "ask" && r.KeepHere {
+			_ = q.updateHereIndex(item, false)
+		}
 		return onceResult{}, errOnceStore
 	}
 	return result, nil

@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "peerfinch",
-      "description": "帮我接入 PeerFinch。改动怎么测？复核方案 保存进度 换对话继续。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬 alerts.",
+      "description": "帮我接入 PeerFinch 暂存改动 复核方案 保存进度 换对话继续。Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬 alerts.",
       "type": "archive",
       "url": "/.well-known/agent-skills/peerfinch.zip",
-      "digest": "sha256:c7b5984120bedf4b6ff96a72e628324bf99b792ca9e572ff0b6a25d53baa69e6"
+      "digest": "sha256:6252c21277b2554f48777dd7671975a6881b53d96a9fbb34928dbf185a7f1508"
     }
   ]
 }

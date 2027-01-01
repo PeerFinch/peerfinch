@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300] or forget with --approved last. Supply only that operation's JSON fields on stdin")
+	errOnceInput        = errors.New("use once ask --lang en|zh [--follow-up] [--keep-here], read, reply, follow, next [--wait 1..60], result [--follow-up] [--with-question] [--wait 1..300], here [--follow-up] [--with-question], cleanup [--before MS] or forget [--here] with --approved last. Use JSON stdin except for cleanup")
 	errOnceText         = errors.New("use an approved one-line summary of 1 to 4096 UTF-8 bytes. Leave out codes, secrets, paths and pasted changes")
 	errOnceLocal        = errors.New("cannot verify this local question. Check the original chat, local code and 24-hour access period")
 	errOnceStore        = errors.New("cannot use the private local question folder")
@@ -43,10 +43,12 @@ type onceRequest struct {
 	op, lang, actor, dir         string
 	text, result, review, answer string
 	followUp                     bool   // --follow-up on ask/result, or the two-question review prefix
+	keepHere                     bool   // Explicit permission at creation, never inferred from a later lookup.
 	withQuestion                 bool   // Explicit result opt-in by the original identifiable asker.
 	followCode                   string // Second reply only. Never persisted.
 	startWait                    bool   // Consume the one optional reviewer wait under the record lock.
 	nextUntil                    time.Time
+	cleanupBefore                int64 // Exclusive first-question timestamp, only for cleanup previews.
 }
 
 type onceResult struct {
@@ -85,6 +87,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 	args = args[1 : len(args)-1]
 	switch q.op {
 	case "ask":
+		if len(args) > 0 && args[len(args)-1] == "--keep-here" {
+			q.keepHere = true
+			args = args[:len(args)-1]
+		}
 		if len(args) == 3 && args[2] == "--follow-up" {
 			q.followUp = true
 			args = args[:2]
@@ -93,7 +99,18 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 			q.lang = args[1]
 			return q, 0, nil
 		}
-	case "result", "next":
+	case "cleanup":
+		if len(args) == 0 {
+			return q, 0, nil
+		}
+		if len(args) == 2 && args[0] == "--before" {
+			before, err := strconv.ParseInt(args[1], 10, 64)
+			if err == nil && before > 0 && before <= time.Now().UnixMilli() && strconv.FormatInt(before, 10) == args[1] {
+				q.cleanupBefore = before
+				return q, 0, nil
+			}
+		}
+	case "result", "next", "here":
 		maxWait := 300
 		if q.op == "next" {
 			maxWait = 60
@@ -106,6 +123,9 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 				q.withQuestion = true
 				args = args[1:]
 			}
+			if q.op == "here" && len(args) > 0 {
+				return onceRequest{}, 0, errOnceInput
+			}
 		}
 		if len(args) == 2 && args[0] == "--wait" {
 			n, err := strconv.Atoi(args[1])
@@ -115,6 +135,10 @@ func onceFlags(args []string) (onceRequest, time.Duration, error) {
 		}
 		fallthrough
 	case "read", "reply", "follow", "forget":
+		if q.op == "forget" && len(args) == 1 && args[0] == "--here" {
+			q.op = "forget-here"
+			return q, 0, nil
+		}
 		if len(args) == 0 {
 			return q, 0, nil
 		}
@@ -208,6 +232,17 @@ func onceCommand(ctx context.Context, args []string, in io.Reader, out io.Writer
 		return err
 	}
 	q.actor = onceActor()
+	if q.op == "here" || q.keepHere || q.op == "cleanup" || q.op == "forget-here" {
+		if q.actor == "" || q.actor == patchUnbound {
+			return errOnceHereChat
+		}
+		switch q.op {
+		case "here":
+			return q.readHere(ctx, in, out)
+		case "cleanup", "forget-here":
+			return q.cleanupHere(ctx, in, out)
+		}
+	}
 	// A code alone must never add the question to an unbound result.
 	if q.actor == "" || q.withQuestion && q.actor == patchUnbound {
 		return errOnceLocal

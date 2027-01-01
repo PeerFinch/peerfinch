@@ -35,6 +35,45 @@ func patchFixture(t *testing.T) patchInput {
 	return patchInput{Files: []string{patchDoc}, Text: patchQuestionText}
 }
 
+func TestPatchAskSavedOnly(t *testing.T) {
+	ask := patchFixture(t)
+	// Unstage only this path. Keep the working file and another staged
+	// change intact.
+	stagedGit(t, "reset", "-q", "HEAD", "--", patchDoc)
+	index := func() string { return stagedGit(t, "ls-files", "--stage") }
+	before := index()
+	for _, lang := range []string{"en", "zh"} {
+		for _, partial := range []bool{false, true} {
+			input := ask
+			if partial {
+				input.Files = []string{patchNeighbor, patchDoc}
+			}
+			body, err := json.Marshal(input)
+			must(t, err)
+			var out bytes.Buffer
+			err = patchCommand(t.Context(), []string{"ask", "--invite", lang, "--approved"}, bytes.NewReader(body), &out)
+			need := map[string]string{"zh": "暂存", "en": "staged"}[lang]
+			noInvite := map[string]string{"zh": "未创建邀请", "en": "No invitation created"}[lang]
+			if err == nil || !strings.Contains(err.Error(), need) || !strings.Contains(err.Error(), noInvite) ||
+				strings.Contains(err.Error(), "NO_EXPORT") || out.Len() != 0 || index() != before {
+				t.Fatalf("%s saved-only request should explain how to select staged changes without publishing", lang)
+			}
+		}
+	}
+	raw, err := os.ReadFile(patchDoc)
+	must(t, err)
+	if string(raw) != "NO_EXPORT unstaged\n" {
+		t.Fatal("changed the working file")
+	}
+	// The user now stages only the intended edit. A fresh review can start.
+	stagedGit(t, "add", "--", patchDoc)
+	result, err := invokePatch(t.Context(), ask, "ask", "--invite", "zh")
+	must(t, err)
+	if result.State != "waiting" || result.Invitation == "" || result.ResultCode == "" {
+		t.Fatal("expected a new invitation after selecting the changes")
+	}
+}
+
 func invokePatch(ctx context.Context, in patchInput, args ...string) (patchResult, error) {
 	data, err := json.Marshal(in)
 	if err != nil {

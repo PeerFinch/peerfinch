@@ -85,6 +85,9 @@ async function verify(task,zh,canonical,manual=false){
   }
   if(canonical&&task!=='once')assert(await page.locator('#once-request').isHidden());
   if(canonical&&task==='once')assert(await page.locator('#ask-connect').isHidden());
+  const lookup=page.locator('#lookup-here');
+  assert.equal(await lookup.isVisible(),task==='once'&&!manual);
+  assert.equal(await lookup.isChecked(),false);
   if(manual){
     await page.locator(prompt).selectText();
     await paste(expected,true);
@@ -99,6 +102,16 @@ async function verify(task,zh,canonical,manual=false){
     await page.locator(button).tap();
     await page.locator(status).filter({hasText:/manually|手动/}).waitFor();
     await paste(expected,true);
+    if(task==='once'){
+      await lookup.tap();
+      const extra=zh?'请先问我是否同意保存，方便在原对话按问题找回答复。':' Ask me before saving so I can find replies by question here.';
+      const selected=expected.replace('\n',extra+'\n');
+      assert.equal(await page.locator(status).textContent(),'');
+      assert.equal(await page.locator(prompt).innerText(),selected);
+      await page.locator(button).tap();
+      await page.locator(status).filter({hasText:/manually|手动/}).waitFor();
+      await paste(selected,true);
+    }
     await page.evaluate(()=>{delete navigator.clipboard});
   }
 }

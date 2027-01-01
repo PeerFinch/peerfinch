@@ -1,0 +1,82 @@
+/* The original autosave links keep their own example and replay. */
+#autosave:not(:target),#autosave:target+#packing{display:none}
+#patch{align-items:start;padding-block:clamp(26px,3vw,50px);gap:clamp(28px,4vw,68px)}
+#patch .eyebrow a{display:none}
+#patch h1{font-size:clamp(37px,3.9vw,54px);line-height:1.1;margin:12px 0 18px}
+#patch:lang(zh) h1{line-height:1.2}
+#patch .lead{font-size:clamp(17px,1.38vw,19px);line-height:1.55}
+#patch .manual-copy,#patch .start-steps{font-size:16px;line-height:1.5;margin-top:14px}
+#patch .manual-copy{color:var(--green);font-weight:650}
+#patch button:not([hidden])~.manual-copy,#copied-patch:empty{display:none}
+#patch button{width:100%;margin-top:2px}
+#patch .note{margin-top:10px}
+#packing{min-width:0;line-height:1.5;scroll-margin-top:24px;padding:clamp(18px,2vw,30px);border-color:#c0d9ce}
+#packing h2{font-size:clamp(21px,1.85vw,26px);line-height:1.3;margin:12px 0 6px}
+#packing a{font-weight:600;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+#packing details{margin-top:2px}
+#packing summary{font-size:14px;min-height:44px;padding-block:11px}
+#packing details p{margin-top:10px;font-size:15px}
+#packing details code{display:block;user-select:all;padding:12px;border-radius:8px;background:var(--paper);overflow-wrap:anywhere}
+#packing fieldset{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;margin:18px 0 0;padding:0;border:0}
+#packing legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#packing input,#packing label{grid-area:1/1}
+#packing #stage-too,#packing [for=stage-too]{grid-area:1/2}
+#packing input{width:16px;height:16px;align-self:center;z-index:1;accent-color:var(--green);margin:0 0 0 14px}
+#packing label{display:flex;align-items:center;justify-content:center;padding:7px 10px 7px 34px;min-height:44px;border-radius:10px;border:1px solid #b1cbc0;font-size:15px;font-weight:600;cursor:pointer}
+#packing label:hover{border-color:var(--green)}
+#packing input:focus-visible{outline:none}
+#packing input:focus-visible+label{outline:3px solid #df682c;outline-offset:2px}
+#packing input:checked+label{background:#e2f5ec;border-color:var(--green);color:#075447}
+#packing-result{grid-column:1/-1;font-size:15px}
+#packing .check-row,#packing .old-reply{display:grid;grid-template-columns:1fr 1fr auto;align-items:baseline;gap:8px;padding-block:7px}
+#packing .check-row span:last-child{min-width:6em;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+#packing .old-reply{grid-template-columns:1fr auto;margin-top:6px;padding-block:12px;border-top:1px solid var(--line)}
+#packing .retrieval{padding:16px 18px;border-radius:14px;color:#804017;background:#fff1e1}
+#packing .retrieval>p{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;font-weight:600}
+#packing .retrieval code{font-size:13px;background:#fffc;padding:1px 7px;border-radius:6px}
+#packing .retrieval strong{display:block;font-size:20px;line-height:1.35;margin:4px 0}
+#work-only:checked~#packing-result .retrieval{background:#e3f6ec;color:#095441}
+#work-only:checked~#packing-result .if-stage,#stage-too:checked~#packing-result .if-work{display:none}
+@media(min-width:901px){
+  #autosave,#packing{scroll-margin-top:160px}
+}
+@media(min-width:901px) and (max-height:700px){
+  .top{height:66px}
+  #patch{padding-block:20px}
+  #packing{padding:18px 22px 10px}
+  #packing h2{margin:6px 0}
+  #packing fieldset{margin-top:12px;gap:6px}
+  #packing .retrieval{padding:10px 14px}
+  #packing .check-row{padding-block:4px}
+  #packing .old-reply{padding-block:8px}
+  #patch h1{font-size:clamp(36px,3.4vw,45px);margin:8px 0 12px}
+  #patch .lead,#patch .start-steps{line-height:1.43}
+}
+@media(max-width:900px){
+  #patch{padding-block:12px 22px;gap:22px}
+  #patch .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  #patch .eyebrow a{display:inline-flex;align-items:center;min-height:44px;letter-spacing:0;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+  #packing{scroll-margin-top:10px}
+  #patch h1{font-size:clamp(28px,8vw,43px);line-height:1.15;margin:8px 0 12px}
+  #patch .lead{font-size:16px;line-height:1.48}
+  #patch .start-steps,#patch .manual-copy{font-size:15px;margin-top:10px}
+}
+@media(max-width:540px){
+  #patch{padding-block:4px 16px;gap:18px}
+  #packing{padding:16px}
+  #packing,#packing-result{font-size:14px}
+  #packing fieldset{gap:8px;margin-top:14px}
+  #packing input{margin-left:9px}
+  #packing label{font-size:14px;padding-inline:28px 5px}
+  #packing .check-row{grid-template-columns:1.2fr 1fr auto;gap:4px}
+  #packing .check-row span:last-child{min-width:5.8em}
+  #packing .retrieval{padding:13px}
+  #packing .retrieval strong{font-size:18px}
+}
+@media(max-width:359px){
+  #patch .eyebrow{font-size:11px}
+  #packing h2{font-size:19px}
+  #packing .check-row{font-size:13px}
+  #packing .retrieval>p,#packing .retrieval code{font-size:12px}
+  #packing .retrieval{padding:10px}
+}

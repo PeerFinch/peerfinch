@@ -1,11 +1,13 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<p align="center">One agent drafts a plan. Another catches what it missed. Read the reply here.</p>
+<p align="center">One agent writes the fix. Another reviews what you staged. If the patch changes, the old verdict stays hidden when you check again.</p>
+
+**[Review staged changes](https://peerfinch.com/guide/review-staged-changes/)** · All 8 checks passed in our working copy. Only 7 passed on the staged version.
 
 <a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [Supported tools](docs/integrations.md) · [29s video](https://peerfinch.com/recordings/en.mp4)
 
-### Get a second opinion
+### Get a second opinion without sharing files
 
 Paste both lines in your current chat (A). You’ll get an invitation for a second chat (B). The **same app** works. Both chats need local tools under one private login on one computer.
 
@@ -16,7 +18,7 @@ https://peerfinch.com/once.md
 
 Approve the question. Paste the invite privately in B. A checks for the reply while it waits. If it stopped waiting, ask for the reply.
 
-[Review staged changes](https://peerfinch.com/guide/review-staged-changes/) · [Switch chats without installing](https://peerfinch.com/guide/resume-project/)
+[Switch chats without installing](https://peerfinch.com/guide/resume-project/)
 
 Verify the unsigned app on first use. No sign-up, agent identity or background service needed. B gets only your approved question. Both models see the exchange. Your chat tools may keep their own history. Access lasts 24 hours. The local plaintext record stays until you delete it.
 
@@ -49,16 +51,16 @@ During [code review](https://peerfinch.com/guide/review-staged-changes/), B aske
 <details>
 <summary>Want to ask the same reviewer about your fix?</summary>
 
-Start with these two lines. Both chats need distinct session IDs.
+Use distinct chat IDs. Before asking, you can say “Let me [find the answer here](https://peerfinch.com/once-here.md) later.” Both chats need v0.47+ for lookup, off by default.
 
 ```text
 Get a second opinion. Leave room for one follow-up.
 https://peerfinch.com/ask-twice.md
 ```
 
-Share the invite once. Approve each question in A. B can wait up to 60 seconds after replying. If the wait ended, say “Check my follow-up” in B.
+Share the invitation once. Approve each question in A. If B’s 60-second wait ends, tell B “Check my follow-up.” Keep the receipt in A to ask the follow-up. Read answers within 24 hours of the first question.
 
-[The reminder list had the right people but missed a registration](docs/ask-twice.md#english).
+[Find a reply or delete the exchange after the review](docs/ask-twice.md#english).
 
 </details>
 
@@ -237,7 +239,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.46.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.47.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

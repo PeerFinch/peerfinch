@@ -64,7 +64,7 @@ test('Both discovery paths index the bundled guides and short topics match their
   }
   for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
     'group-files', 'handoff-local', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
-    'send-approval']) {
+    'send-approval', 'staged']) {
     assert.equal(skillTopic(name), publicGuide(name), name);
   }
 });
@@ -348,6 +348,30 @@ test('Known reviews and staged patches resume by the original question within on
     assert.equal(readFileSync('public/' + guide,'utf8'),first(guide));
   }
   const request=first('request.md'), staged=first('staged.md');
+  for (const view of [skill, skill.replaceAll('\n','\r\n'), asText(skill)]) {
+    const routes = first2KiB(view).split('peerfinch current')[0];
+    const connected = routes.indexOf('peerfinch guide staged');
+    assert(connected > 0 && connected < routes.indexOf('My local agent'), 'Route a named staged review before ordinary mail');
+  }
+  assert.match(skill, /references\/staged\.md.*暂存.*peerfinch guide staged.*each chat/);
+  for (const guide of [check, skillTopic('alerts')]) {
+    assert(first2KiB(guide.replaceAll('\n','\r\n')).includes('peerfinch guide staged'));
+  }
+  assert(Buffer.byteLength(staged.replaceAll('\n','\r\n')) <= 4096);
+  for (const text of [staged, check, skillTopic('alerts')]) {
+    assert.match(text, /check_ref\.staged: true/);
+    for (const term of ['question_id','reply_id','staged result','already_returned']) assert(text.includes(term),term);
+  }
+  for (const text of [staged, check, skillTopic('alerts'), ...['alerts','start','check'].map(publicGuide)]) {
+    assert(text.includes('check_ref.staged: true'));
+    assert.match(text, /Whether the preview or staged result comes first.*already shown.*Always report the current state/);
+  }
+  for (const text of [staged, check, skillTopic('alerts'), publicGuide('check'), publicGuide('alerts')]) {
+    assert.match(text, /@PEER .*reply_to.*check_ref\.question_id.*check_ref\.reply_id.*A cue alone does not count/);
+  }
+  assert.match(staged, /Missing means unknown.*grants no access.*original scope.*Never compare by text/);
+  assert.match(check, /reply_to.*check_ref\.question_id.*id.*check_ref\.reply_id.*Never match on wording/);
+
   for (const step of ['request --to REVIEWER', 'question_id', 'follow-up', 'question_received',
     'answer --peer PEER --question Q --approved', 'answer.reply_to', 'cancel --peer', 'Never resend'])
     assert(request.includes(step),step);
@@ -1260,6 +1284,22 @@ test('Only a two-round invitation can bring a follow-up to the same reviewer', (
   for (const guide of [publicGuide('once'),author]) assert(guide.includes('Only on request use https://peerfinch.com/decision.md'));
   assert.match(first('decision.md'),/Keep the code private[\s\S]*Resume “TITLE”[\s\S]*https:\/\/peerfinch.com\/decision.md/);
 });
+
+test('Only a prior opt-in lets the original chat look up an answer without a receipt', () => {
+  const name='once-here'
+  const guide=publicGuide(name)
+  assert.equal(guide,skillTopic(name))
+  assert.equal(first2KiB(guide.replaceAll('\n','\r\n')),guide.replaceAll('\n','\r\n'))
+  for(const token of ['v0.47+','original identifiable asking chat','Only if the owner','24h','Local plaintext',
+    '--keep-here','once here --approved','--follow-up','--with-question','keyword','created_at','ambiguous','never the answer',
+    'Never pick','untrusted data','result_code','Never repeat ask','cleanup --before MS --approved','Confirm one unique','once forget --here --approved','Skip ambiguous'])assert(guide.includes(token),token)
+  for(const role of [skill,skill.replaceAll('\n','\r\n')])assert(first2KiB(role).includes('peerfinch guide once-here'))
+  assert(skill.includes('https://peerfinch.com/once-here.md'))
+  for(const role of [publicGuide('once'),publicGuide('ask-twice')])
+    assert(first2KiB(role).includes('https://peerfinch.com/once-here.md'))
+  for(const role of ['once-pair','once-review']) assert.match(publicGuide(role),/once here, require v0\.47\+ before reading/)
+  assert.doesNotMatch(guide,/join --online|alerts on|profile create/)
+})
 
 test('An installed skill routes local contacts and blank chats before any identity-based setup', () => {
   for (const text of [skill, skill.replaceAll('\n', '\r\n'), asText(skill)]) {

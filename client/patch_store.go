@@ -251,7 +251,8 @@ func acquirePatchLock(ctx context.Context, dir string, create, snapshot bool) (f
 
 type patchScope struct {
 	actor, workspace, dir, answer string
-	nearby                        bool // Approved in this command, never inferred from a stored record.
+	created                       *patchQuestion // Only this command's newly saved question, until its receipt is written.
+	nearby                        bool           // Approved in this command, never inferred from a stored record.
 	sameQuestion                  bool
 	replacePending                bool // An explicit replacement can never displace an answer.
 	round                         uint32

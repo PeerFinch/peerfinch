@@ -515,7 +515,7 @@ try {
        return r.width>0&&r.height>0&&r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
      }),selector+' outside '+first.url()+' at '+first.viewportSize().width);
    };
-   for(const [width,height] of [[320,568],[390,844],[1024,600],[1366,768]]){
+   for(const [width,height] of [[320,568],[390,844],[1024,600],[1280,680],[1366,768]]){
      await first.setViewportSize({width,height});
      for(const path of ['/','/?lang=zh','/zh/']){
        const zh=path!=='/', guide=zh?'/zh/review-staged-changes/':'/guide/review-staged-changes/';
@@ -523,6 +523,15 @@ try {
        await first.evaluate(()=>document.fonts.ready);
        for(const item of ['#copy-once','#once-request'])await visible(item);
        assert.equal(await first.locator('#once-request').textContent(),oncePrompt(zh));
+       if(width>=1024)await visible('#once-staged');
+       const scope=await first.locator('.once-start .quick-label,.eyebrow .once-only').innerText();
+       assert.match(scope,zh?/只发问题，不传文件/:/Question only · No files/);
+       const second=await first.locator('#traffic-example figcaption,figcaption [data-sample=once]').innerText();
+       assert.match(second,zh?/暂存代码复核.*内部测试/s:/Staged code review.*Internal test/);
+       const proof=first.locator('.ship-check');
+       assert.equal(await proof.locator('a').getAttribute('id'),'once-staged');
+       assert.deepEqual(await proof.locator('dd').allTextContents(),zh?['8 / 8 通过','7 / 8 通过']:['8 / 8 passed','7 / 8 passed']);
+       assert.match(await proof.locator('p').innerText(),zh?/暂存.*版本已变.*旧结论/:/Stage.*flags the change.*old verdict/);
        assert.equal(await first.locator('#once-staged').getAttribute('href'),guide);
        assert.equal(await first.locator('#mix-link').getAttribute('href'),(zh?'/zh/':'/guide/')+'second-opinion/');
        assert(await first.locator('#get-started,[data-prompt=ask-connect]').isHidden());

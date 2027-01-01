@@ -25,7 +25,7 @@ const stagedNearbyLines = 40
 
 var (
 	errStagedRepo    = errors.New("use the root of an approved local Git checkout with a trusted system Git. No review sent")
-	errStagedFiles   = errors.New("select one to four exact, visible, non-sensitive paths with staged text changes in each. Check additions, deletions or folder replacements. No review sent")
+	errStagedFiles   = errors.New("select one to four exact, visible, non-sensitive paths with staged text changes in each. If you only saved a file, check the staged changes in your editor. Check additions, deletions or folder replacements. No review sent")
 	errStagedRead    = errors.New("could not verify the selected staged changes locally. Check Git and the selection without sharing the raw error. No review sent")
 	errStagedChanged = errors.New("the staged selection changed while being read. Check the selection again. No review sent")
 	errStagedText    = errors.New("the selection needs nonempty UTF-8 text changes, files up to 8 MiB and a patch up to 128 KiB. No review sent")

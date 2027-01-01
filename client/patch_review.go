@@ -13,6 +13,8 @@ const patchCaptureAttempts = 4
 
 var errPatchGit = errors.New("cannot verify the selected staged text changes. Check the trusted checkout root, Git and exact selection")
 
+var errPatchSelection = errors.New("each selected file needs staged text changes. Check the exact paths and staged changes in your editor. If you only saved a file, stage just the intended changes yourself before asking again. No invitation created")
+
 var errPatchNearby = errors.New("review scope mismatch. Both chats must agree on the same context before reading")
 
 func patchChanges(ctx context.Context, files []string) ([]stagedChange, error) {
@@ -31,10 +33,13 @@ func patchContext(ctx context.Context, files []string, nearby bool, expected str
 	return readStagedContext(ctx, files, view, expected)
 }
 
-func (s patchScope) ask(ctx context.Context, in patchInput) (patchResult, error) {
+func (s *patchScope) ask(ctx context.Context, in patchInput) (patchResult, error) {
 	changes, err := patchContext(ctx, in.Files, s.nearby, "")
 	if ctx.Err() != nil {
 		return patchResult{}, ctx.Err()
+	}
+	if err == errStagedFiles {
+		return patchResult{}, errPatchSelection
 	}
 	if err != nil {
 		return patchResult{}, errPatchGit
@@ -65,6 +70,7 @@ func (s patchScope) ask(ctx context.Context, in patchInput) (patchResult, error)
 	if err := s.save(ctx, patchRecord{Question: q}); err != nil {
 		return patchResult{}, err
 	}
+	s.created = &q
 	return patchResult{State: "waiting", ReviewCode: review, ResultCode: result, ExpiresAt: q.Expires, Nearby: q.Nearby}, nil
 }
 
@@ -127,7 +133,7 @@ func (s patchScope) selectRecord(ctx context.Context, op, selection string, wait
 	}
 }
 
-func (s patchScope) run(ctx context.Context, op string, in patchInput, wait time.Duration) (patchResult, error) {
+func (s *patchScope) run(ctx context.Context, op string, in patchInput, wait time.Duration) (patchResult, error) {
 	if err := s.checkHere(ctx); err != nil {
 		return patchResult{}, err
 	}

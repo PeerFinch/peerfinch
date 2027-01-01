@@ -23,7 +23,7 @@ In MCP pass QUESTION_ID as question_id.
   result QUESTION_ID   Verify the finding with a fresh sha256.
 CLI in the approved Git root
   check @PEER staged ask|match|reply|result [QUESTION_ID] --approved
-  Supply files instead of sha256. Read staged.md first.
+  Supply files instead of sha256. First read peerfinch guide staged.
   Asker waits with staged result Q --wait 20 --approved
   Reviewer waits with status --wait 20
 https://peerfinch.com/check.md  https://peerfinch.com/staged.md`

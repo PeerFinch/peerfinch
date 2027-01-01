@@ -32,6 +32,7 @@ var (
 )
 
 type checkInput struct {
+	stagedAsk   bool
 	requireChat bool   // Named MCP only. A meet code cannot establish chat identity.
 	Text        string `json:"text,omitempty"`
 	SHA256      string `json:"sha256,omitempty"`
@@ -88,6 +89,7 @@ func (pair checkPair) label(sha string) string {
 }
 
 type checkItem struct {
+	Staged   bool   `json:"staged,omitempty"`
 	ID       string `json:"id"`
 	Role     string `json:"role"`
 	Created  int64  `json:"created"`
@@ -265,12 +267,12 @@ func (p *Profile) queueCheck(ctx context.Context, pair checkPair, in checkInput,
 		return checkWrite{}, errWriteCanceled
 	}
 	binding := &checkBinding{Pair: pair.tag, Version: pair.label(in.SHA256), Verdict: in.Verdict, Previous: in.Previous}
-	entry, err := p.queueMessageLocked(pair.peer, pair.pin, in.Text, parent, func(string) ([]Attachment, error) {
+	entry, err := p.queueMessageMode(pair.peer, pair.pin, in.Text, parent, func(string) ([]Attachment, error) {
 		if ctx.Err() != nil {
 			return nil, errWriteCanceled
 		}
 		return nil, nil
-	}, 0, binding, false)
+	}, 0, messageMode{check: binding, stagedCheck: in.stagedAsk && parent == ""})
 	return checkWrite{Entry: entry}, err
 }
 

@@ -250,14 +250,22 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	if len(args) == 1 && args[0] == "status" {
 		return p.printAlerts(out)
 	}
+	if len(args) == 1 && args[0] == "read" {
+		release, err := p.lockPreview(ctx, os.O_RDWR|os.O_CREATE)
+		if err != nil {
+			return err
+		}
+		defer release()
+		return p.readAlerts(out)
+	}
 	if len(args) == 2 && args[0] == "files" {
 		// A committed preview already has a control lock file. Do not
 		// create one or change any saved state for a metadata lookup.
-		control, err := p.openProfileLock(".alerts-control.lock", os.O_RDWR)
+		release, err := p.lockPreview(ctx, os.O_RDWR)
 		if err != nil {
 			return errAlertFiles
 		}
-		defer control.Close()
+		defer release()
 		return p.alertFiles(ctx, args[1], out)
 	}
 	control, e := p.profileLock(".alerts-control.lock")
@@ -268,9 +276,6 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 	defer release()
 	if len(args) == 1 && args[0] == "resume" {
 		return p.resumeAlerts(ctx, out)
-	}
-	if len(args) == 1 && args[0] == "read" {
-		return p.readAlerts(out)
 	}
 	if len(args) == 2 && args[0] == "read" && args[1] == "--saved" {
 		return p.readSavedAlerts(ctx, out)
@@ -876,7 +881,7 @@ func (p *Profile) observeArrivals(ctx context.Context, id string, o alertOptions
 			// preview becomes readable. A slow save can leave the next tick
 			// already queued. Another arrival always clears this deadline.
 			if chatPreview && o.Names == "on" && len(pending) == 1 && through == s.Arrivals-1 {
-				if len(readyIDs) == 1 && p.plainWaitAnswer(pending[0]) {
+				if len(readyIDs) == 1 && p.waitAnswerCandidate(pending[0], true) {
 					replyUntil = time.Now().Add(alertPoll)
 				}
 				if time.Now().Before(replyUntil) {

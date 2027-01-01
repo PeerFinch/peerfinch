@@ -31,4 +31,18 @@ Use read and reply as above. Get separate approval before follow.
 Use next's new answer_code for reply 2. Wait at most once in the foreground.
 Same 24h. Forget removes both local rounds. Chat history is separate.
 Round 1 keeps its answer. If follow_up_state is set, use result --follow-up
-for round 2. See guide ask-twice and guide once-pair.`
+for round 2. See guide ask-twice and guide once-pair.
+
+Optional recall in A. Both chats need v0.47+. Ask for permission up front.
+  once ask --lang en|zh [--follow-up] --keep-here --approved  {"text":"…"}
+  once here [--follow-up] [--with-question] --approved  {"keyword":"…"}
+Read only in the original identifiable asking chat with prior opt-in.
+Match the chosen round's question. For ambiguous results ask the owner to
+narrow the phrase or add created_at (first ask, Unix ms). Same 24 hours.
+No new receipt. Keep result_code private. See guide once-here.
+If the receipt was lost, only on the owner's cleanup request:
+  once cleanup [--before MS] --approved
+  once forget --here --approved  {"created_at":…,"expired":…,"selection":"…"}
+Only copy one exact unambiguous choice on stdin after owner confirmation.
+Choices expire in 5 minutes. Removes both rounds locally, even after expiry.
+Chat history is separate. Stop on error. Never repeat a write.`

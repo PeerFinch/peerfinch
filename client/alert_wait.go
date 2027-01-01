@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -24,12 +25,18 @@ func (p *Profile) previewBeforeWait(seconds waitSeconds) alertState {
 
 // Avoid loading attachment contents or resolving group events in the observer.
 func (p *Profile) plainWaitAnswer(id string) bool {
+	return p.waitAnswerCandidate(id, false)
+}
+
+// A check answer can defer one cue, but must never become an ordinary reply.
+func (p *Profile) waitAnswerCandidate(id string, includeChecks bool) bool {
 	var row previewReceipt
 	if !p.regularMessage("inbox", id) || readJSON(p.file("inbox", id), &row) != nil {
 		return false
 	}
 	m := row.Message
-	return row.Replies && !row.Historical && !row.Foreground && row.Handoff == nil && m.Check == nil && !m.NamedReview &&
+	return row.Replies && !row.Historical && !row.Foreground && row.Handoff == nil && !m.NamedReview &&
+		(m.Check == nil || includeChecks && row.Route == "local" && m.Check.Verdict != "") &&
 		len(m.Files) == 0 && validID.MatchString(m.ReplyTo) && !strings.HasPrefix(m.Text, groupPrefix) &&
 		p.directParent("sent", m.ReplyTo, m.From, row.Pin)
 }
@@ -62,20 +69,58 @@ func (p *Profile) writeWaitReply(ctx context.Context, out io.Writer, before aler
 }
 
 func (p *Profile) commitWaitReply(ctx context.Context, before alertState, pin string, r questionReply) {
-	if r.ReplyRef != p.previewRef(pin, r.ID) ||
-		(before.From != "" || before.Pin != "") && (before.From != r.From || before.Pin != pin) {
+	if r.ReplyRef != p.previewRef(pin, r.ID) {
+		return
+	}
+	p.commitWaitPreview(ctx, before, r.From, pin, r.ID, "", func(s alertState) bool {
+		return p.verifiedWaitReply(s, pin, r)
+	})
+}
+
+func (p *Profile) verifiedWaitReply(s alertState, pin string, r questionReply) bool {
+	if !p.plainWaitAnswer(r.ID) {
+		return false
+	}
+	// A standalone wait can target other kinds of saved mail. Only an
+	// ordinary question qualifies. Project out attachment bytes first.
+	if !p.regularMessage("sent", r.ReplyTo) {
+		return false
+	}
+	if _, files, ok := p.mailSummary("sent", r.ReplyTo); !ok || files {
+		return false
+	}
+	q, ok := p.directRecord("sent", r.ReplyTo, r.From, pin)
+	if !ok || len(q.Message.Files) > 0 || q.State != "delivered" || !q.Replies ||
+		q.Handoff != nil || q.Foreground || q.Message.Check != nil || q.Message.NamedReview || q.Message.ReplyTo != "" {
+		return false
+	}
+	if !p.matchesWaitPreview(s, r) {
+		return false
+	}
+	// Identity comes from the pinned pair and both message IDs. Reject even
+	// an exact ID if its verified receipt changed while writing the result.
+	answer, ok := p.directRecord("inbox", r.ID, r.From, pin)
+	return ok && answer.Message.Text == r.Text
+}
+
+// Only the single new arrival in the same bound chat can be covered by a
+// successful foreground read. Never skip a page, pre-existing mail or a
+// second message. Each reader must independently verify its own result.
+func (p *Profile) commitWaitPreview(ctx context.Context, before alertState, from, pin, id, stagedQuestion string, matches func(alertState) bool) {
+	if before.ID == "" || (before.From != "" || before.Pin != "") && (before.From != from || before.Pin != pin) {
 		return
 	}
 	// An answer may beat the first scan or its durable status write. Allow
 	// a slow scan and one bounded checkpoint retry on Windows. No locks
-	// are held here. A different run or an extra arrival still disqualifies it.
+	// are held here. Staged waits can also annotate a simultaneous answer.
+	// The first new arrival need not be the one that just reached stdout.
 	deadline := time.Now().Add(3 * alertPoll)
 	for {
 		var state alertState
 		if ctx.Err() != nil || readJSON(filepath.Join(p.path, alertStateFile), &state) != nil || state.ID != before.ID {
 			return
 		}
-		if state.Arrivals != before.Arrivals {
+		if state.Arrivals != before.Arrivals && (stagedQuestion == "" || slices.Contains(state.Recent, id)) {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -97,39 +142,44 @@ func (p *Profile) commitWaitReply(ctx context.Context, before alertState, pin st
 	}
 	defer unlock()
 	s, ok := p.activeReplyReader()
-	if !ok || s.Started != before.Started || s.Attempts != before.Attempts || s.Arrivals != before.Arrivals+1 ||
+	if !ok || s.Started != before.Started || s.Arrivals <= before.Arrivals ||
 		p.resumeScope(s, s.ManagedRun) != p.resumeScope(before, before.ManagedRun) || p.connectorVersion() != version {
 		return
 	}
 	w, err := p.previewWindow(s)
-	if err != nil || w.overflow || w.file != "" || w.cursor.Through != before.Arrivals || len(w.ids) != 1 || w.ids[0] != r.ID ||
-		!p.plainWaitAnswer(r.ID) {
+	if err != nil || w.overflow || w.file != "" || w.cursor.Through != before.Arrivals || !slices.Contains(w.ids, id) {
 		return
 	}
-	// A standalone wait can target other kinds of saved mail. Only an
-	// ordinary question qualifies. Project out attachment bytes first.
-	if !p.regularMessage("sent", r.ReplyTo) {
+	single := s.Attempts == before.Attempts && s.Arrivals == before.Arrivals+1 && len(w.ids) == 1
+	if (!single && stagedQuestion == "") || !matches(s) {
 		return
 	}
-	if _, files, ok := p.mailSummary("sent", r.ReplyTo); !ok || files {
+	original := w.cursor
+	if single {
+		w.cursor.advance(1)
+	} else if !p.noteStagedReturn(s, &w, from, pin, stagedQuestion, id) {
 		return
 	}
-	q, ok := p.directRecord("sent", r.ReplyTo, r.From, pin)
-	if !ok || len(q.Message.Files) > 0 || q.State != "delivered" || !q.Replies ||
-		q.Handoff != nil || q.Foreground || q.Message.Check != nil || q.Message.NamedReview || q.Message.ReplyTo != "" {
+	if !p.resumeExact(alertStateFile, s) {
+		// A host notification can finish while checking a batch. Recheck
+		// one display hint only. Never retry a cursor advance or output.
+		if stagedQuestion == "" || len(w.ids) < 2 || ctx.Err() != nil {
+			return
+		}
+		next, ok := p.activeReplyReader()
+		if !ok || !stagedNoticeCompleted(s, next) || p.connectorVersion() != version {
+			return
+		}
+		fresh, err := p.previewWindow(next)
+		if err != nil || fresh.overflow || fresh.file != "" || fresh.cursor != original || !slices.Equal(fresh.ids, w.ids) ||
+			!matches(next) || !p.noteStagedReturn(next, &fresh, from, pin, stagedQuestion, id) || !p.resumeExact(alertStateFile, next) {
+			return
+		}
+		w = fresh
+	}
+	if ctx.Err() != nil || !p.hasRunID(alertRequestFile, s.ID) {
 		return
 	}
-	if !p.matchesWaitPreview(s, r) {
-		return
-	}
-	// Identity comes from the pinned pair and both message IDs. Reject even
-	// an exact ID if its verified receipt changed while writing the result.
-	answer, ok := p.directRecord("inbox", r.ID, r.From, pin)
-	if !ok || answer.Message.Text != r.Text || !p.resumeExact(alertStateFile, s) ||
-		ctx.Err() != nil || !p.hasRunID(alertRequestFile, s.ID) {
-		return
-	}
-	w.cursor.Through++
 	_ = publishJSON(filepath.Join(p.path, ".alerts-seen.json"), w.cursor, replaceAlertCheckpoint)
 }
 

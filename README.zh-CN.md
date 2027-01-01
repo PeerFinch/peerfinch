@@ -1,22 +1,24 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<p align="center">一个 Agent 拟方案，另一个找漏洞。答复回到你手头的对话。</p>
+<p align="center">一个 Agent 写代码，另一个复核。暂存内容变了，查答复时就会提醒你。</p>
+
+**[复核暂存代码](https://peerfinch.com/zh/review-staged-changes/)** · 工作区 8 项全过，暂存版只过 7 项。
 
 <a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices) · [支持的工具](docs/integrations.md) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
 
-### 请另一个 Agent 看一眼
+### 只问一句，不共享文件
 
-两行发给当前对话 A，邀请贴给新开的对话 B。**同一款工具就行。** 同一台电脑、同一私人系统账号，都能用本机工具。
+两行给当前对话 A，邀请给新开的对话 B。可用同一款工具。同一电脑、同一私人系统账号，须能用本机工具。
 
 ```text
 问问另一个 Agent，我漏了什么？
 https://peerfinch.com/once.md
 ```
 
-确认问题后，邀请只给可信的 B。A 停止等待后，回 A 说「看答复」。
+确认后只邀请可信的 B。若 A 已停止等待，回 A 说「看答复」。
 
-[只复核暂存改动](https://peerfinch.com/zh/review-staged-changes/) · [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
+[换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/)
 
 首次核对未签名客户端。无需注册、创建身份或后台接收。B 只收到你确认的问题。两边的模型都能看到问答。本机明文可查看 24 小时，需主动删除。聊天工具可能另存记录。
 
@@ -37,25 +39,21 @@ https://peerfinch.com/once.md
 
 - [ ] 旧首页加载新脚本后，仍能复制正确的两行。
 
-B 复核代码时提醒我们检查缺失的控件。旧页实测复制失灵。修复后原 B 复核通过。另一次只给文字，B 也建议测新旧搭配。
-
-[旧页回归](tests/website.mjs) · [控件缺失测试](tests/ask-twice.mjs)
+[旧页](tests/website.mjs) · [复制](tests/ask-twice.mjs)
 
 </details>
 
 <details>
 <summary>改完还想追问？一张邀请就够</summary>
 
-首问用下面两行，需两个独立的会话标识。
+首问前可说「在这里[启用找回](https://peerfinch.com/once-here.md)」。两边需 v0.47+，默认关闭。
 
 ```text
 问问另一个 Agent，我漏了什么？我还想追问一次。
 https://peerfinch.com/ask-twice.md
 ```
 
-在 A 逐次确认。B 最多等 60 秒，错过后在 B 说「看看追问」。
-
-[名单上的人都对，为什么还漏了一个报名号？](docs/ask-twice.md#中文)
+A 凭回执追问。B 最多等 60 秒，超时说「看看追问」。首问起 24 小时可查。[查答复和删除](docs/ask-twice.md#中文)
 
 </details>
 
@@ -228,7 +226,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.46.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.47.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

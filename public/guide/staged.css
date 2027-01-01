@@ -60,3 +60,20 @@
  #reviewer details button.btn{white-space:normal;max-width:100%}
  #patch-tomorrow .checkpoints>div{padding:12px}
 }
+
+#patch .connected-link{display:flex;align-items:center;width:fit-content;min-height:44px;padding-block:4px;text-wrap:balance;color:var(--green);font-size:clamp(14px,1.15vw,16px);line-height:1.4;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#patch .connected-link:hover{color:var(--ink)}
+#patch .connected-link+#ask-patch{margin-top:0}
+#connected-review{scroll-margin-top:8px}
+#connected-review:focus-visible{outline:none}
+#connected-review:focus-visible>summary{outline:3px solid #df682c;outline-offset:4px}
+#connected-review .connected-step{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+#connected-review h3{margin:0;font-size:16px;color:var(--green)}
+#connected-review .prompt{margin:4px 0 0;grid-column:1;font-size:15px}
+#connected-review button{grid-area:1/2/3/3;align-self:center;margin:0}
+#connected-review [role=status]{grid-column:1/-1;color:var(--green);font-weight:600}
+#connected-review [role=status]:empty{display:none}
+@media(max-width:600px){
+  #connected-review .connected-step{display:block}
+  #connected-review button{margin-top:8px}
+}

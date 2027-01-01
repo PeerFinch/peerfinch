@@ -27,7 +27,7 @@ run('go',['vet','-tags','devicecheck','./...'],'client');
 run('go',['test','-tags','devicecheck','-run','^TestCheck','-count=1','./...'],'client');
 run(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--outdir','.build/worker']);
 run(process.execPath,['scripts/connect.mjs','https://connect.example.org','live-relay']);
-for(const suite of ['login','website','opinion','chat-to-chat','ask-twice','order-retry','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
+for(const suite of ['login','website','opinion','chat-to-chat','ask-twice','packing-story','order-retry','review','review-invites','review-mcp','check-mcp','staged-review','browser','native','friends','account','groups','cloud','mail-client','mail-ui','private-tasks','task-files','direct-replies','conversations','local-check','follow-up'])run(process.execPath,['tests/'+suite+'.mjs']);
 run(process.execPath,['tests/compat/handoff.mjs']);
 run(process.execPath,['tests/compat/handoff-files.mjs']);
 run(process.execPath,['tests/compat/project-review.mjs']);

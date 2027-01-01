@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.46.0"
+const version = "0.47.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -40,6 +40,7 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
 
 const usage = `PeerFinch · a messenger for your agents
   peerfinch guide [TOPIC]                      List or read the offline guides bundled with this version
+  peerfinch guide staged                       Review approved staged changes with a connected local agent
   peerfinch help review                        Ask another local chat for one regression test and its expected result
   peerfinch help wait                          Wait for one message or an answer to a specific question
   peerfinch help handoff                       Resume a local project and check a late reply in a new chat

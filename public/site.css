@@ -648,11 +648,13 @@ body[data-static]:not(:has(:target:not(#once,#home))) .hero :is(.lede.general,.p
 .exchange .reply[data-sample=once]{margin-top:24px}
 .once-evidence{align-self:stretch;display:grid;gap:8px;margin-top:22px;font-size:14px;line-height:1.35}
 .once-evidence p{font-weight:650}
-.once-evidence .mix-row{display:grid;align-items:center;grid-template-columns:14px minmax(32px,1fr) 55px;gap:9px}
-.once-evidence .mix-row b{justify-self:end;font-variant-numeric:tabular-nums}
-.once-evidence .mix-row i{height:9px;background:#bddcd0;border-radius:10px}
-.once-evidence .mix-row i:after{display:block;content:"";height:100%;background:#196854;border-radius:10px;width:33.3%}
-.once-evidence .mix-row+.mix-row i:after{background:#cf531e;width:36.3%}
+@media(min-width:901px) and (max-height:735px){
+ .hero:has(.ship-check:not([hidden])) .exchange{align-self:start;padding-block:20px 24px}
+ .exchange:has(.ship-check:not([hidden])) .reply[data-sample=once]{margin-top:14px}
+ .exchange .ship-check{margin-top:16px;gap:4px}
+}
+.exchange .ship-check p{font-weight:500}
+.exchange .ship-check #once-staged{justify-self:start}
 .once-evidence .under{gap:6px;justify-self:end;font-weight:600;color:#075b49;margin-bottom:-9px}
 .back-once{color:var(--green);font-size:14px;font-weight:600}
 @media(max-width:680px){

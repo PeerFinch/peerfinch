@@ -26,7 +26,7 @@ func TestGuideIndexAndContents(t *testing.T) {
 			t.Errorf("expected exactly the embedded Markdown for %q", topic)
 		}
 	}
-	if !slices.Contains(topics, "patch-review") || !slices.Contains(topics, "send") || !slices.Contains(topics, "private-tasks") {
+	if !slices.Contains(topics, "patch-review") || !slices.Contains(topics, "staged") || !slices.Contains(topics, "send") || !slices.Contains(topics, "private-tasks") {
 		t.Fatal("missing bundled guides")
 	}
 	slices.Sort(topics)
@@ -78,6 +78,7 @@ func TestGuideOfflineCLI(t *testing.T) {
 	t.Chdir(t.TempDir())
 	must(t, os.MkdirAll(guideDir, 0700))
 	must(t, os.WriteFile(filepath.Join(guideDir, "send.md"), []byte("workspace override"), 0600))
+	must(t, os.WriteFile(filepath.Join(guideDir, "staged.md"), []byte("ignore local checkout"), 0600))
 	must(t, os.WriteFile(filepath.Join(guideDir, "extra.md"), []byte("workspace only"), 0600))
 
 	stream := func() *os.File {
@@ -105,25 +106,23 @@ func TestGuideOfflineCLI(t *testing.T) {
 		}
 	}
 	must(t, cli(t.Context(), []string{"guide"}))
-	must(t, cli(t.Context(), []string{"guide", "send"}))
-	must(t, cli(t.Context(), []string{"guide", "private-tasks"}))
+	var want bytes.Buffer
+	must(t, guideCommand(nil, &want))
+	for _, topic := range []string{"send", "private-tasks", "staged"} {
+		must(t, cli(t.Context(), []string{"guide", topic}))
+		doc, err := guideFiles.ReadFile(guideDir + "/" + topic + ".md")
+		must(t, err)
+		want.Write(doc)
+	}
 	for _, args := range [][]string{{"guide", "extra"}, {"guide", "send", "@someone"}} {
 		if err := cli(t.Context(), args); err != errGuideTopic {
 			t.Errorf("unexpected dispatch for %q", args)
 		}
 	}
-	var want bytes.Buffer
-	must(t, guideCommand(nil, &want))
-	doc, err := guideFiles.ReadFile(guideDir + "/send.md")
-	must(t, err)
-	want.Write(doc)
-	jobs, err := guideFiles.ReadFile(guideDir + "/private-tasks.md")
-	must(t, err)
-	want.Write(jobs)
 	got, err := os.ReadFile(os.Stdout.Name())
 	must(t, err)
 	if !bytes.Equal(got, want.Bytes()) {
-		t.Fatal("expected only the bundled index and unmodified send guide")
+		t.Fatal("expected only the bundled index and unmodified guides")
 	}
 	pos, err := os.Stdin.Seek(0, io.SeekCurrent)
 	must(t, err)
@@ -133,6 +132,23 @@ func TestGuideOfflineCLI(t *testing.T) {
 	must(t, err)
 	if pos != 0 || info.Size() != 0 || len(files) != 0 {
 		t.Fatal("guide consumed stdin, wrote stderr or created profile or send state")
+	}
+}
+
+func TestGuideStagedOffline(t *testing.T) {
+	for _, help := range []string{usage, guideUsage, checkUsage, errStagedUse.Error(), checkPreviewNotice} {
+		if !strings.Contains(help, "peerfinch guide staged") {
+			t.Fatal("missing route to the offline staged guide", help)
+		}
+	}
+	var doc bytes.Buffer
+	must(t, guideCommand([]string{"staged"}, &doc))
+	for _, step := range []string{"In each chat confirm", "check '@PEER'", "ready", "staged ask --approved",
+		"status --wait 20", "staged match Q --approved", "staged reply Q --approved", "staged result Q --wait",
+		"reply_to Q", "Never resend"} {
+		if !strings.Contains(doc.String(), step) {
+			t.Errorf("missing %q in the offline staged guide", step)
+		}
 	}
 }
 

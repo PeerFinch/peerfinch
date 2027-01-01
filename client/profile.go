@@ -685,6 +685,7 @@ type messageMode struct {
 	pendingHeld                                  bool // guarded group batch holds .pending.lock through publication
 	follow                                       *followOrigin
 	check                                        *checkBinding
+	stagedCheck                                  bool
 	namedReview, foreground, replyOnce, chatSend bool
 }
 
@@ -763,6 +764,18 @@ func (p *Profile) queueMessageMode(to, pin, text, replyTo string, snapshot func(
 	if mode.follow != nil {
 		// Publish the local edge before either sent history or the outbox.
 		path, err := p.saveFollowLink(entry, *mode.follow)
+		if err != nil {
+			return Entry{}, err
+		}
+		defer func() {
+			if !committed {
+				_ = os.Remove(path)
+			}
+		}()
+	}
+	if mode.stagedCheck {
+		// Publish before either saved history or delivery can expose the question.
+		path, err := p.recordStagedCheck(entry)
 		if err != nil {
 			return Entry{}, err
 		}

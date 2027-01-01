@@ -29,6 +29,14 @@ func liveOlderAlerts(t *testing.T, release string) (*resumeFixture, *os.File) {
 	return f, listener
 }
 
+func TestAlertUpgradeRequiresExactRelease(t *testing.T) {
+	for _, release := range []string{version, "", "0.43.0", "0.46", "0.46.0-rc1", "0.46.1", "9.0.0"} {
+		if (alertState{Version: release}).knownUpgradeVersion() {
+			t.Errorf("unexpected upgrade source %q", release)
+		}
+	}
+}
+
 func TestAlertUpgradeOriginalReaderFirst(t *testing.T) {
 	dir := t.TempDir()
 	name := buildQueueFixture(t, dir)
@@ -38,7 +46,10 @@ func TestAlertUpgradeOriginalReaderFirst(t *testing.T) {
 	if path != filepath.Join(dir, name) {
 		t.Fatal("untrusted queue probe")
 	}
-	for _, release := range []string{"0.44.0", "0.45.0"} {
+	for _, release := range []string{"0.44.0", "0.45.0", "0.46.0"} {
+		if release == version {
+			continue
+		}
 		t.Run(release, func(t *testing.T) {
 			f, listener := liveOlderAlerts(t, release)
 			old := storedAlert(t, f.Profile, f.sender, false)

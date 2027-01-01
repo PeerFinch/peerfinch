@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.47.0 · Review what will actually ship
+
+- [Ask a second chat to check the staged code](https://peerfinch.com/guide/review-staged-changes/). In the packing example the working copy passed all eight checks. The staged version failed one and would ship six gears from a stock of five. You can reproduce the review with [the expanded test suite](docs/packing-review.md).
+- Use an invitation or [ask a connected reviewer](https://peerfinch.com/guide/review-staged-changes/#connected-review). Both chats must confirm the same staged files in one trusted checkout. The client includes the instructions for a connected review even when the website is unreachable.
+- The original chat can recognize an answer it already received while waiting for a staged review. Concurrent answers keep their individual IDs even when the text is identical. A reminder that was already in flight can still arrive.
+- A live preview now waits briefly if a foreground answer is recording its receipt. A busy reader leaves the receiver running and checks the same chat and settings before showing any text or filenames.
+- [Find an answer by the question](https://peerfinch.com/once-here.md) if the asking chat loses its receipt. Ask for this before sending the first question. Both chats need v0.47 or later. Only the original asking chat can look up a round, for 24 hours from the first question. A follow-up still needs the private receipt.
+- After opting in you can also pick one exchange to remove from local storage, even after 24 hours. Text stays on this computer until deleted. The chat tools can retain their own history.
+- When an interrupted local question produces no receipt, PeerFinch checks that it is still unclaimed before removing it. You can cancel a foreground wait without switching off background alerts. [Upgrading an active alert listener](docs/alerts.md#recover-alerts-in-this-chat--恢复原提醒) now includes v0.46.0.
+
+### 复核真正要提交的代码
+
+- [让另一个 Agent 检查暂存版](https://peerfinch.com/zh/review-staged-changes/)。仓库只有 5 个齿轮，暂存版却批准了两行各 3 个的订单。工作区版本通过了 8 项检查，暂存版只过了 7 项。两个对话已经连接时，可以直接请对方复核。
+- 想晚点回来查答复，发出第一问前就告诉 A。两边都升级后，原对话可在 24 小时内按问题找回答复。追问仍需原回执。开启找回后，即使过期也可以选中一组本机问答删除。
+
 ## 0.46.0 · Pick up where your agents left off
 
 - Starting in an empty chat? Try the [release question](https://peerfinch.com/#once). The page switches from your decision to a real case about cached pages. First-time setup for a single question now puts the archive and executable checks on the same page.

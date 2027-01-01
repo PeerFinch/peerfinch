@@ -8,6 +8,8 @@
 
 在同一台电脑的同一私人系统账号下打开两个可信对话。两边都需要本机工具和可区分的会话标识。首次使用要核验未签名的 PeerFinch v0.45 或更高版本。无需账号、后台接收或项目文件。
 
+**可选，首问前告诉 A。**「明天还要核对名单。请在这个对话保留[找回和清理的方式](https://peerfinch.com/once-here.md)，先让我确认。」两边都需 v0.47 或更高版本。默认关闭，事后不能补开。A 私下保留首问回执，发追问仍需它。给 B 的邀请不能代替回执。
+
 **1. 把下面两行发给 A。** 核对并确认问题，只把收到的一张私密邀请贴到 B。若 A 已结束等待，回 A 说「看答复」。
 
 ```text
@@ -25,13 +27,21 @@ https://peerfinch.com/ask-twice.md
 
 两位内部测试 Agent 用一张邀请跑通了这两轮。B 第一轮已经指出两种错误，第二轮用新规则逐号核对。首轮若已解决问题，直接用结果就好。
 
-**记录会留多久？** 两个模型都能看到文字。两轮从首问创建起共用 24 小时访问期，本机明文保留到删除为止。请 A「删除这两轮问答」可以清除 PeerFinch 的这条记录。聊天工具自己的历史可能保留文字和私码。还有明天要查的事，可以在项目文件夹里请 A [单独保存判断和下一步](https://peerfinch.com/decision.md)。
+**隔天回原对话 A。** 两轮从首问创建起共用 24 小时，追问不会延长时限。到期后不能再读问答。B 和新对话都不能替 A 查答复或删除。
+
+- **A 还保留回执。** 说「给我看追问答复」或「删除这两轮问答」。过期后仍可删除。
+- **回执丢了，首问前选过找回。** 说「找出追问题面里有『只留第一行』的那一轮，给我看答复」。用你确认过的那轮问题里的词，不能按答案搜索。要删除时说「列出可清理的首问时间，我选一条再删」。过期后也能列时间和过期状态。选定一条后，须在列出后 5 分钟内确认删除。超时就重新列，时间相同不要猜。
+- **既没回执，也没选找回。** PeerFinch 无法查回或单独删除这条记录。
+
+两个模型都能看到文字。本机明文保留到删除为止，聊天工具可能另存文字和私码。想换对话继续，可以趁结论还在时请 A 在项目文件夹里[单独保存判断和下一步](https://peerfinch.com/decision.md)。这份记录可查看 7 天，需单独删除。
 
 ## English
 
 Two names, two reminders. Even with the right recipients, one registration is missing. Use these seven fictional sign-up records to check the list without contacting anyone.
 
 Use two trusted chats with local tools and distinct session IDs on one computer under the same private OS login. Verify the unsigned PeerFinch v0.45 or later on first use. No account, receiver or project files required.
+
+**Optional, before sending the first question.** Tell A, “I’ll check this list tomorrow. Ask me to enable [lookup and cleanup in this chat](https://peerfinch.com/once-here.md).” Both chats need v0.47+. This is off by default and can’t be added later. A keeps the private receipt needed to send the follow-up. B’s invitation can’t replace it.
 
 **1. Paste both lines in A.** Approve the question and paste only the private invitation in B. If A stopped waiting, ask A for the reply.
 
@@ -50,7 +60,13 @@ I now take the last row per ID, filter pending rows and still keep the first per
 
 In our internal two-agent run B already spotted both errors in the first pass. The second pass checked the revised rule against all five IDs. Stop after one answer if it settles the question.
 
-**What stays on the computer?** Both models see the text. The two rounds share a 24-hour access window from the first question. Local plaintext remains until removed. Ask A to remove both rounds to clear the PeerFinch record. Your chat tools may keep text and codes in their own history. For unfinished work, ask A to [save a separate decision and next check](https://peerfinch.com/decision.md) in the project folder.
+**Tomorrow, return to the original chat A.** Both rounds share a 24-hour access window from the first question. The follow-up doesn’t extend it. After expiry you can’t read either round. Neither B nor a new chat can retrieve or delete the record for A.
+
+- **A still has the receipt.** Say “Show the follow-up answer” or “Delete both rounds.” Deletion still works after expiry.
+- **A lost the receipt and you opted in before asking.** Say “Show the answer to the follow-up that mentioned ‘first per contact’.” Use words from that round’s approved question. Answers aren’t searchable. To delete, say “List the times I asked so I can choose one.” Even after expiry, A can list first-question times and expiry status. Choose one unambiguous entry and confirm deletion within 5 minutes of listing it. After that, ask for a fresh list.
+- **No receipt and no prior opt-in.** PeerFinch can’t retrieve or individually delete this record.
+
+Both models see the text. Local plaintext remains until removed. Chat tools may retain text and codes. To continue in another chat, ask A to [save the decision and next check separately](https://peerfinch.com/decision.md) in the project folder while the conclusion is available. That note is readable for seven days and needs separate deletion.
 
 ## 核对名单 · Check the result
 

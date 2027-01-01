@@ -2,6 +2,27 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
+// Keep the two-round invitation distinct from the connected follow-up below.
+const story = readFileSync('docs/ask-twice.md', 'utf8')
+for (const zh of [false, true]) {
+  const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
+  const option = readme.split('<details>').map(block => block.split('</details>')[0])
+    .find(block => block.includes('https://peerfinch.com/ask-twice.md'))
+  assert(option, 'Missing two-round invitation in the README details')
+  const guide = zh ? story.split('## 中文')[1].split('## English')[0] : story.split('## English')[1]
+  for (const text of [option, guide]) {
+    const [before, prompt] = text.split('```text\n')
+    assert(before.includes('https://peerfinch.com/once-here.md') && before.includes('v0.47'))
+    assert.match(before, zh ? /首问.*默认关闭/ : /before.*off by default/is)
+    const lines = prompt.split('\n```')[0]
+    assert.match(lines, /^[^\n]+\nhttps:\/\/peerfinch\.com\/ask-twice\.md$/)
+    assert.doesNotMatch(lines, /--keep-here|once-here|找回|enable lookup/)
+    assert.match(text, zh ? /回执.*24 小时.*删除/s : /receipt.*24[ -]hour.*delet/is)
+  }
+  assert.match(guide, zh ? /只留第一行.*不能按答案.*5 分钟.*既没回执.*7 天/s
+    : /first per contact.*Answers aren’t searchable.*5 minutes.*No receipt.*seven days/s)
+}
+
 const origin = 'https://chats.invalid'
 const enPath = '/guide/chat-to-chat/'
 const zhPath = '/zh/chat-to-chat/'
@@ -74,6 +95,11 @@ async function exercise(page, zh, js, mobile) {
     : /Don’t resend.*Not sent.*manual pickup.*draft.*privately.*same time.*Delivered.*tool approval/s)
   assert.match(await page.locator('.ask').innerText(), zh
     ? /双方.*自由收发权限.*发件人名字.*文字预览/s : /both agents.*freely.*text previews.*name/s)
+  const invite = page.locator('#follow-up > div:first-child .note')
+  assert.equal(await invite.locator('a').getAttribute('href'),
+    'https://github.com/PeerFinch/peerfinch/blob/main/docs/ask-twice.md#' + (zh ? '中文' : 'english'))
+  assert.match(await invite.innerText(), zh ? /两轮邀请.*原对话 A.*24 小时.*回执.*首问前.*删除/
+    : /two-round invitation.*chat A.*24 hours.*receipt.*deleting.*before asking/)
   const radio = page.getByRole('radio')
   assert(await radio.first().isChecked())
   assert.equal(await page.locator('#connect').isVisible(), false)

@@ -19,7 +19,7 @@
 <link rel="help" type="text/markdown" title="Get a second opinion" href="https://peerfinch.com/once.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.46.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.47.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
@@ -60,7 +60,7 @@
   <span id="review" class="anchor"></span>
   <section class="wrap hero" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.46.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.47.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -72,10 +72,11 @@
         <a id="phone-handoff" href="/guide/resume-project/#plain" data-translate>Switch chats · No install</a>
         <a id="desktop-link" href="https://peerfinch.com/" data-translate>Hold for desktop link</a>
       </div>
-      <p class="lede once-only" data-translate>Get a second opinion on the decision in front of you.</p>
+      <p class="lede once-only" data-translate>Get a second opinion in your chat.</p>
       <div class="once-only once-start">
-        <p class="quick-label"><span data-translate>One question · No sign-up or background app</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#once">ZH · Chinese</a></p>
+        <p class="quick-label"><span data-translate>Question only · No files or sign-up</span> <a class="manual-switch under" hreflang="zh-Hans" href="/zh/#once">ZH · Chinese</a></p>
         <label class="empty-chat" hidden><input id="new-chat" type="checkbox" autocomplete="off" aria-controls="once-request"> <span data-translate>Empty chat? Try our release question</span></label>
+        <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span><span data-translate>Find replies by question (ask me first)</span> <small data-translate>Original chat only · 24h · Both need v0.47+</small></span></label>
         <div class="say">
           <p id="once-request"><span class="prompt-line" data-translate>Ask another agent what I missed.</span>
 <a href="https://peerfinch.com/once.md">https://peerfinch.com/once.md</a></p>
@@ -83,9 +84,9 @@
         </div>
         <p id="once-status" role="status"></p>
         <p class="once-step"><strong data-translate>Paste both lines in your chat.</strong> <span data-translate>Check the question. Paste the invitation into a new chat. Look for the reply in the first one.</span></p>
-        <p class="quick-help" data-translate>Both chats need local tools under one private login on the same computer. Verify the unsigned app on first use.</p>
+        <p class="quick-help" data-translate>Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.</p>
         <details id="twice-option">
-          <summary data-translate>Want a follow-up? Use the same invite</summary>
+          <summary data-translate>Want a follow-up or a way to find the reply later?</summary>
           <p data-translate>Before your first question, paste these two lines in your current chat (A).</p>
           <div class="say">
             <p id="twice-request"><span class="prompt-line" data-translate>Get a second opinion. Leave room for one follow-up.</span>
@@ -95,12 +96,14 @@
           <p id="twice-status" role="status"></p>
           <p data-translate>Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.</p>
           <p data-translate>After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”</p>
+          <p id="lookup-example" data-translate>To find either answer later, add “Let me find this by question in this chat” before you ask. Within 24 hours, try “Find the answer about booking.”</p>
+          <p data-translate>Both chats need v0.47 or later for lookup. Without this choice, A needs its private receipt to read or delete the exchange. A still needs that receipt to ask a follow-up.</p>
           <p class="quick-help" data-translate>PeerFinch must recognize both original chats. Both models see the text. Access lasts 24 hours from the first question. PeerFinch stores plain text only on this device until you delete it.</p>
         </details>
         <div class="once-links">
           <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" data-translate>Guide blocked? Use GitHub</a>
           <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
-          <a class="under" id="once-staged" href="/guide/review-staged-changes/"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a>
+          <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Compare two options</span> ↗</a>
         </div>
       </div>
       <div class="quick-start">
@@ -198,7 +201,7 @@
       </div>
     </div>
     <figure class="exchange">
-      <figcaption><span data-sample="release" data-translate hidden>Our release review · Shortened</span><span data-sample="once" data-translate>Internal test · Synthetic data, shortened for clarity</span><span id="connect-caption" data-sample="connect" data-translate>2 · Back in A, ask B about your work</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
+      <figcaption><span data-sample="release" data-translate hidden>Our release review · Shortened</span><span data-sample="once" data-translate>Staged code review · Internal test with a sample order</span><span id="connect-caption" data-sample="connect" data-translate>2 · Back in A, ask B about your work</span><span id="review-caption" data-sample="review" data-translate>Review example · Upload retries</span><span id="job-caption" data-sample="job" hidden data-translate>Example · A private assignment</span><span id="saved-caption" data-sample="saved" hidden data-translate>Example · One question, two replies</span></figcaption>
       <div class="bubble request" data-sample="release" hidden>
         <strong data-translate>What we asked</strong>
         <p data-translate>The new button and Copy share a script. Which test could catch a broken release?</p>
@@ -212,19 +215,20 @@
         <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs"><span data-translate>See the browser test</span> ↗</a>
       </div>
       <div class="bubble request" data-sample="once">
-        <strong data-translate>Your question</strong>
-        <p data-translate>A converted 49.5% of visitors, B only 19.5%. Should we drop B?</p>
-        <p class="counts"><span data-translate>Desktop · A 90/100, B 19/20</span><span data-translate>Mobile · A 9/100, B 20/180</span></p>
+        <strong data-translate>Your coding chat</strong>
+        <p data-translate>All 8 tests pass. Is the fix ready to commit?</p>
       </div>
       <div class="bubble reply" data-sample="once">
         <div class="result-head"><strong data-translate>The second agent</strong></div>
-        <p data-translate>Wait. B did better on both devices. Mobile visitors made up 90% of B and only 50% of A. Check the traffic split first.</p>
+        <p data-translate>Try two lines of three on one order. The staged code sells six gears with only five in stock.</p>
       </div>
-      <div class="once-evidence" data-sample="once">
-        <p data-translate>At 70% mobile for both versions</p>
-        <div class="mix-row"><strong>A</strong><i aria-hidden="true"></i><b>33.3%</b></div>
-        <div class="mix-row"><strong>B</strong><i aria-hidden="true"></i><b>36.3%</b></div>
-        <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Check the numbers</span> ↗</a>
+      <div class="once-evidence ship-check" data-sample="once">
+        <dl>
+          <div><dt data-translate>Working copy</dt><dd>8 / 8 <span data-translate>passed</span></dd></div>
+          <div><dt data-translate>Staged for commit</dt><dd>7 / 8 <span data-translate>passed</span></dd></div>
+        </dl>
+        <p data-translate>Stage the fix and check again. PeerFinch flags the change and hides the old verdict.</p>
+        <a class="under" id="once-staged" href="/guide/review-staged-changes/"><span data-translate>Review staged changes</span><span aria-hidden="true"> ↗</span></a>
       </div>
       <div class="bubble request" data-sample="connect" data-translate-block>
         <div class="ask-head"><strong data-translate>You</strong>
@@ -765,7 +769,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.46.0</span>
+  <span>MIT · v0.47.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>

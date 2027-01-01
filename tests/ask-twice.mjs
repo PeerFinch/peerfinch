@@ -28,6 +28,7 @@ async function offline(route) {
 }
 
 const text = {
+  lookup: [' Ask me before saving so I can find replies by question here.', '请先问我是否同意保存，方便在原对话按问题找回答复。'],
   release: ['HTML and JS cache separately. A new button shares Copy’s script. Ask another agent for one test and expected result.',
     '网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。'],
   once: ['Ask another agent what I missed.', '问问另一个 Agent，我漏了什么？'],
@@ -36,6 +37,7 @@ const text = {
 async function exercise(page, path, js, mobile) {
   const zh = path !== '/'
   const staticZh = path === '/zh/'
+  const lookup = page.locator('#lookup-here')
   const summary = page.locator('#twice-option > summary')
   const prompt = page.locator('#twice-request')
   const status = page.locator('#twice-status')
@@ -55,6 +57,14 @@ async function exercise(page, path, js, mobile) {
   assert.match(await page.locator('h1').innerText(), zh ? /一起干活/ : /work together/)
   assert.equal(await page.locator('#twice-option').evaluate(el => el.open), false)
   assert(await prompt.isHidden())
+  assert.equal(await lookup.isVisible(), js)
+  assert.equal(await lookup.isChecked(), false)
+  if (js) {
+    assert.equal(await lookup.getAttribute('aria-controls'), 'once-request twice-request')
+    assert.match(await page.locator('.lookup-choice').innerText(), zh
+      ? /按问题找回答复.*确认.*仅限原对话.*24 小时.*两边.*v0\.47\+/s
+      : /Find replies by question.*ask me first.*Original chat only.*24h.*Both.*v0\.47\+/s)
+  }
   assert(await page.locator('#get-started,[data-prompt=ask-connect]').isHidden())
   assert.equal(await page.locator('#daily-link').getAttribute('href'), '#connect')
   const phone = page.locator('.phone-start:visible a')
@@ -71,6 +81,10 @@ async function exercise(page, path, js, mobile) {
     }
     const box = await page.locator(js ? '#copy-once' : '#once-request').boundingBox()
     assert(box.y >= 0 && box.y + box.height <= height, 'Default action outside first screen')
+    if (js) {
+      const label = await page.locator('.lookup-choice').boundingBox()
+      assert(label.height >= 44 && label.y >= 0 && label.y + label.height <= box.y)
+    }
   }
   // Inspect a real paste in this offline browser, including Ctrl+C from the selected fallback.
   await page.evaluate(() => {
@@ -83,7 +97,8 @@ async function exercise(page, path, js, mobile) {
     const button = page.locator('#copy-' + kind)
     const receipt = page.locator('#' + kind + '-status')
     const guide = 'https://peerfinch.com/' + (kind === 'once' ? 'once' : 'ask-twice') + '.md'
-    const expected = text[choice][Number(chinese)] + '\n' + guide
+    const suffix = await lookup.isChecked() ? text.lookup[Number(chinese)] : ''
+    const expected = text[choice][Number(chinese)] + suffix + '\n' + guide
     assert.equal(await el.innerText(), expected)
     assert.equal(await el.locator('a').getAttribute('href'), guide)
     assert.equal(await el.locator('a').evaluate(a => a.getClientRects().length), 1)
@@ -108,6 +123,8 @@ async function exercise(page, path, js, mobile) {
   const story = async (showQuestion, chinese = zh) => {
     const evidence = page.locator('.release-result a')
     assert.equal(await page.locator('#mix-link').isVisible(), !showQuestion)
+    assert.equal(await page.locator('#once-staged').isVisible(), !showQuestion)
+    assert.equal(await page.locator('.ship-check').isVisible(), !showQuestion)
     assert.equal(await evidence.isVisible(), showQuestion)
     if (showQuestion) {
       assert.equal(await evidence.getAttribute('href'), 'https://github.com/PeerFinch/peerfinch/blob/main/tests/ask-twice.mjs')
@@ -127,6 +144,20 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.locator('#once-status').textContent(), '')
     assert.equal(await page.evaluate(() => String(getSelection())), '')
   }
+  const chooseLookup = async checked => {
+    const url = page.url()
+    if (mobile) await lookup.tap()
+    else await lookup.press('Space')
+    assert.equal(await lookup.isChecked(), checked)
+    assert.match(await page.locator('#lookup-example').textContent(), checked
+      ? /first line now asks|第一行已加上请求/
+      : /To find either answer later|想晚点回来查答复/)
+    assert.equal(page.url(), url)
+    assert.equal(await status.textContent(), '')
+    assert.equal(await page.locator('#once-status').textContent(), '')
+    assert.equal(await page.evaluate(() => String(getSelection())), '')
+    await fits()
+  }
   assert.equal(await fresh.isVisible(), js)
   if (js) {
     assert.equal(await fresh.isChecked(), false)
@@ -141,8 +172,17 @@ async function exercise(page, path, js, mobile) {
     }
     await choose(false)
     await copy('once')
+    await chooseLookup(true)
+    await copy('once')
+    await choose(true)
+    await copy('once', zh, false, 'release')
+    await choose(false)
   }
   await toggle(true)
+  assert.match(await summary.innerText(), zh ? /找回答复/ : /find the reply/)
+  assert.match(await page.locator('#twice-option').innerText(), zh
+    ? /第一问发出前.*按问题找回.*24 小时.*预约.*v0\.47.*私密回执.*追问始终需要原回执/s
+    : /before you ask.*24 hours.*booking.*v0\.47.*private receipt.*receipt to ask a follow-up/s)
   assert.match(await page.locator('#twice-option').innerText(), zh
     ? /第一问前.*A 确认.*私下.*前台.*60 秒.*看看追问.*原对话.*模型.*24 小时.*本机.*明文.*主动删除/s
     : /Before your first.*Approve each.*privately.*foreground.*60 seconds.*Check my follow-up.*original chats.*models.*24 hours.*plain text.*delete/s)
@@ -164,6 +204,18 @@ async function exercise(page, path, js, mobile) {
       await press(page.locator('#lang'))
       assert.equal(await status.textContent(), '')
     }
+    await chooseLookup(false)
+    await copy('twice')
+    // A late success cannot confirm a different request, even after toggling back.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => new Promise(resolve => { window.finishCopy = resolve })
+    } }))
+    await press(page.locator('#copy-twice'))
+    await chooseLookup(true)
+    await chooseLookup(false)
+    await page.evaluate(() => window.finishCopy())
+    assert.equal(await status.textContent(), '')
+    await chooseLookup(true)
     // A late rejection must never select a hidden or reopened request.
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
       writeText: () => new Promise((_, reject) => { window.deny = reject })
@@ -189,6 +241,7 @@ async function exercise(page, path, js, mobile) {
     await copy('once', zh, true, 'release')
     await choose(false)
     assert.equal(await status.textContent(), '')
+    await chooseLookup(false)
     await copy('twice', zh, true)
   }
   await press(page.locator('#daily-link'))
@@ -205,7 +258,22 @@ async function exercise(page, path, js, mobile) {
   await summary.waitFor()
   assert.equal(await status.textContent(), '')
   if (js) assert(await prompt.isHidden())
+  if (js) await chooseLookup(true)
+  if (js && !staticZh) {
+    // The choice belongs to once and twice only. File transfer keeps its own approval.
+    await page.evaluate(() => { location.hash = '#file' })
+    await page.locator('#file-mode[aria-pressed=true]').waitFor()
+    assert(await lookup.isHidden())
+    assert.equal(await page.locator('input[type=file]').count(), 0)
+    const a = await page.locator('#prompt-a').textContent(), b = await page.locator('#prompt-b').textContent()
+    assert.match(a, zh ? /跟我核对具体文件和配对的收件人/ : /Confirm the exact file and the paired recipient with me/)
+    assert.match(b, zh ? /不要打开、导出、执行或转发/ : /Do not open, export, execute or forward/)
+    for (const suffix of text.lookup) assert(!a.includes(suffix) && !b.includes(suffix))
+    await page.evaluate(() => { location.hash = '#once' })
+    await lookup.waitFor()
+  }
   await page.reload()
+  assert.equal(await lookup.isChecked(), false)
   assert(await prompt.isHidden())
   assert.equal(await page.locator('#once-status').textContent(), '')
   if (!js || staticZh) {
@@ -263,6 +331,8 @@ async function copyWithoutFollowUp(path, fixture) {
   const section = /<details id="twice-option">[\s\S]*?<\/details>/
   const html = fixture === 'no-choice'
     ? source.replace(/<label class="empty-chat"[^>]*>.*?<\/label>/, '')
+    : fixture === 'no-lookup'
+    ? source.replace(/<label class="lookup-choice"[^>]*>.*?<\/label>/, '')
     : source.replace(section, option => ({
     omitted: '', summary: option.replace(/<summary[\s\S]*?<\/summary>/, ''),
     button: option.replace(/<button[\s\S]*?<\/button>/, '')
@@ -296,7 +366,7 @@ async function copyWithoutFollowUp(path, fixture) {
 }
 
 try {
-  for (const path of ['/zh/','/']) for (const fixture of ['summary','omitted','button','no-choice']) {
+  for (const path of ['/zh/','/']) for (const fixture of ['summary','omitted','button','no-choice','no-lookup']) {
     await copyWithoutFollowUp(path, fixture)
   }
   for (const js of [true, false]) for (const mobile of [true, false]) {
@@ -310,7 +380,7 @@ try {
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('✓ Ask twice · empty chat, old HTML, optional follow-up, English and Chinese, paste fallback, reopen, phone handoff, 320px and no scripts')
+  console.log('✓ Ask twice · optional lookup by question, empty chat, old HTML, optional follow-up, English and Chinese, paste fallback, reopen, phone handoff, 320px and no scripts')
 } finally {
   await browser.close()
 }

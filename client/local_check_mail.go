@@ -223,6 +223,9 @@ func (p *Profile) checkPage(ctx context.Context, pair checkPair, before string) 
 	view := checkList{Source: Notice, Checks: []checkItem{}, NextBefore: next}
 	for _, q := range questions {
 		item := checkItem{ID: q.Message.ID, Created: q.Message.Created, Role: "reviewer", Text: q.Message.Text, State: "pending", Previous: q.Message.Check.Previous}
+		if q.Route == "" || q.Route == "local" {
+			item.Staged = p.isStagedQuestion(q.Message, pair.pin)
+		}
 		asking := q.Message.From == p.self.Name
 		if asking {
 			item.Role = "asker"

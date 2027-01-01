@@ -40,14 +40,14 @@
   <article>
     <header class="intro">
       <div>
-        <p class="eyebrow"><span class="once-only">只问一次 · 免注册，无需后台接收</span><span class="daily-only">开源 · 同机无需注册</span></p>
+        <p class="eyebrow"><span class="once-only">只发问题，不传文件 · 免注册</span><span class="daily-only">开源 · 同机无需注册</span></p>
         <h1><span>让你的 AI Agent</span><span>一起干活。</span></h1>
         <div class="phone-start once-only">
           <a href="/zh/resume-project/#plain">换个对话继续 · 免安装</a>
           <a href="https://peerfinch.com/zh/">长按复制电脑链接</a>
         </div>
         <div class="once-only">
-          <p class="lead">拿不准？再问一个 Agent。</p>
+          <p class="lead">让另一个 Agent 把关，回原对话看答复。</p>
           <label class="empty-chat" hidden><input id="new-chat" type="checkbox" autocomplete="off" aria-controls="once-request"> 空白对话？试试我们发布前的问题</label>
           <div class="once-prompt">
             <p class="review-request" id="once-request">问问另一个 Agent，我漏了什么？
@@ -56,9 +56,10 @@
           </div>
           <p class="note" role="status" id="once-status"></p>
           <p class="once-step"><strong>把这两行贴到当前对话。</strong>Agent 会根据对话拟个问题。确认后，把邀请私下贴到可信的新对话，再回原对话说「看答复」。</p>
-          <p class="note">两个对话须在同一台电脑、同一个私人系统账号下运行本机工具。首次使用先核对未签名客户端。</p>
+          <p class="note">两个对话须在同一台电脑、同一个私人系统账号下运行本机工具。首次核对未签名客户端，无需后台接收。</p>
+          <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span>按问题找回答复（还需你确认） <small>仅限原对话 · 24 小时内 · 两边都需 v0.47+</small></span></label>
           <details id="twice-option">
-            <summary>想追问一次？用同一张邀请</summary>
+            <summary>想追问，或稍后找回答复？</summary>
             <p>第一问前，把这两行贴给当前对话 A。</p>
             <div class="once-prompt">
               <p class="review-request" id="twice-request">问问另一个 Agent，我漏了什么？我还想追问一次。
@@ -68,12 +69,14 @@
             <p class="note" role="status" id="twice-status"></p>
             <p>每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。</p>
             <p>B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。</p>
+            <p id="lookup-example">想晚点回来查答复，第一问发出前加一句「帮我在这个对话里保留按问题找回答复的方式」。24 小时内可以说「找回关于预约的答复」。</p>
+            <p>按问题找回需要两边都用 v0.47 或更新版本。没选这项，A 就得保留私密回执才能查找或删除问答。追问始终需要原回执。</p>
             <p class="note">PeerFinch 须能识别两个原对话。两边的模型都能看到问答。从第一问起，访问限 24 小时。PeerFinch 只在本机保存明文，直到你主动删除。</p>
           </details>
           <div class="once-links">
             <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md">指南打不开？用 GitHub</a>
             <a id="daily-link" href="#connect">长期接入</a>
-            <a id="once-staged" href="/zh/review-staged-changes/">复核暂存改动 ↗</a>
+            <a id="mix-link" href="/zh/second-opinion/">用数据复核决策 ↗</a>
           </div>
         </div>
         <div id="connect" class="daily-only">
@@ -115,18 +118,20 @@
         </div>
       </figure>
       <figure id="traffic-example" class="once-only once-example">
-        <figcaption>内部测试 <span>模拟销售数据</span></figcaption>
+        <figcaption>暂存代码复核 <span>内部测试 · 模拟订单</span></figcaption>
         <div class="turn">
-          <div><h2>你的问题</h2><p>A 版的转化率是 49.5%，B 版只有 19.5%。要下线 B 版吗？</p></div>
+          <div><h2>写代码的对话</h2><p>8 项测试都过了。现在能提交吗？</p></div>
         </div>
         <div class="turn">
-          <div><h2>另一个 Agent</h2><p><strong>先别下线。</strong>分开看手机和电脑访客，B 版的转化率都更高。但 B 版的手机访客占了 90%，A 版只有 50%。</p></div>
+          <div><h2>另一个 Agent</h2><p>试试同一张订单分两行各订 3 个齿轮。库存只有 5 个，暂存的代码却会卖出 6 个。</p></div>
         </div>
-        <div class="once-evidence">
-          <p>假设两版的手机访客都占 70%</p>
-          <p><b>A</b><meter aria-hidden="true" max="100" value="33.3"></meter><strong>33.3%</strong></p>
-          <p><b>B</b><meter aria-hidden="true" max="100" value="36.3"></meter><strong>36.3%</strong></p>
-          <a id="mix-link" href="/zh/second-opinion/">看看怎么算的 ↗</a>
+        <div class="once-evidence ship-check">
+          <dl>
+            <div><dt>工作区</dt><dd>8 / 8 通过</dd></div>
+            <div><dt>暂存区</dt><dd>7 / 8 通过</dd></div>
+          </dl>
+          <p>暂存修复后再查，PeerFinch 会提示版本已变，隐藏旧结论。</p>
+          <a id="once-staged" href="/zh/review-staged-changes/">复核暂存改动 ↗</a>
         </div>
       </figure>
       <figure class="connect-example daily-only">

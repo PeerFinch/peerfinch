@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Review staged Git changes with another AI agent · PeerFinch</title>
-<meta name="description" content="You fixed the code. Did you stage the fix? Ask a second agent to review the exact patch you selected. Check the version again when the answer arrives.">
+<meta name="description" content="Ask another AI to review selected staged changes. When you get the result in your original chat, PeerFinch checks that the same changes are still staged.">
 <link rel="canonical" href="https://peerfinch.com/guide/review-staged-changes/">
 <link rel="alternate" hreflang="en" href="https://peerfinch.com/guide/review-staged-changes/">
 <link rel="alternate" hreflang="zh-Hans" href="https://peerfinch.com/zh/review-staged-changes/">
@@ -12,13 +12,14 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://peerfinch.com/guide/review-staged-changes/">
 <meta property="og:title" content="Review staged Git changes with another AI agent">
-<meta property="og:description" content="You fixed the code. Did you stage the fix? Ask a second agent to review the exact patch you selected. Check the version again when the answer arrives.">
+<meta property="og:description" content="Ask another AI to review selected staged changes. When you get the result in your original chat, PeerFinch checks that the same changes are still staged.">
 <meta property="og:image" content="https://peerfinch.com/social.png">
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/guide/guide.css">
 <link rel="stylesheet" href="/guide/staged.css">
+<link rel="stylesheet" href="/guide/review-staged-changes/packing.css">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -33,15 +34,18 @@
   <article class="staged">
     <header class="intro" id="patch">
       <div>
-        <p class="eyebrow">GIT · BEFORE YOU COMMIT</p>
-        <h1><span>Tests pass.</span> <span>Did you stage the fix?</span></h1>
-        <p class="lead">Get a second agent to review just the staged changes you choose. Stage a different fix and the old answer stays hidden.</p>
-        <p id="packing" class="note">Only 5 left. Two lines of 3 caused an oversell. The working copy passed 8 tests, the staged version just 7. <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/packing-review.md">Reproduce this internal test</a></p>
+        <p class="eyebrow">GIT · STAGED REVIEW <a href="#packing">Try the example ↓</a></p>
+        <h1><span>Which version</span> <span>passed review?</span></h1>
+        <p class="lead">Ask a second AI to review selected staged changes. When you get the result in your first chat, PeerFinch returns the verdict only if those changes still match.</p>
+        <a class="connected-link" href="#connected-review">Already connected? Get a review without an invite</a>
         <p class="prompt" id="ask-patch">Ask another agent what could break in my staged changes. Let me choose the files. Wait for the answer and verify it here.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>Copy for my coding chat</button>
+        <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>Copy for my chat to create an invite</button>
         <span id="copied-patch" role="status"></span>
-        <p class="note">Two trusted chats in one local checkout. No account or background receiver. The first run needs approval for an unsigned tool. <a href="#reviewer">How to get the answer</a></p>
+        <p class="manual-copy">Copy both lines into your coding chat.</p>
+        <p class="note" data-stage-help>Only saved your file? In your editor’s Source Control view, stage just the changes you want reviewed. Check any changes already staged in the same file.</p>
+        <p class="start-steps">Approve 1–4 staged text files, your question and the result check. Paste only the invitation in a trusted second chat. Confirm the files and approve the reply there.</p>
+        <p class="note">Use one trusted Git checkout and private login. Verify the unsigned tool first. The second model sees selected changes. Access ends after 24 hours. Local plain text stays until erased. <a href="#reviewer">How to get the answer</a></p>
       </div>
       <figure class="sample" id="autosave">
         <figcaption>Autosave <span>Internal test · Synthetic patch</span></figcaption>
@@ -58,6 +62,44 @@
           <div><p class="signal">Before the fix</p><strong class="lost">Only B1 saved</strong></div>
           <div><p class="signal">After the fix</p><strong class="fixed">A2 and B1 saved</strong></div>
         </div>
+        <p class="note"><a href="#packing">Compare staged versions</a></p>
+      </figure>
+      <figure id="packing">
+        <figcaption>Scripted tests <span>Preset verdict</span></figcaption>
+        <h2>Five gears left. Two lines of three.</h2>
+        <p>The fix prevents an oversell. After it passes review, you undo it in <code>packing.py</code>.</p>
+        <fieldset>
+          <legend>What do you do after the review?</legend>
+          <input type="radio" name="revision" id="work-only" aria-controls="packing-result" aria-describedby="explain-work">
+          <label for="work-only">Edit only</label>
+          <input type="radio" name="revision" id="stage-too" aria-controls="packing-result" aria-describedby="explain-stage" checked>
+          <label for="stage-too">Also stage it</label>
+          <div id="packing-result" aria-live="polite" aria-atomic="true">
+            <div class="check-row"><strong>Working file</strong><span>Accepts 6</span><span>7/11 passed</span></div>
+            <div class="check-row if-work"><strong>Staged file</strong><span>Rejects 6</span><span>11/11 passed</span></div>
+            <div class="check-row if-stage"><strong>Staged file</strong><span>Accepts 6</span><span>7/11 passed</span></div>
+            <div class="old-reply"><strong>Paste the old reply</strong><span>Pass</span></div>
+            <div class="retrieval">
+              <p>Fetch in the original chat <code class="if-stage">changed</code><code class="if-work">pass</code></p>
+              <div id="explain-stage" class="if-stage">
+                <strong>Staged patch changed</strong>
+                <p>PeerFinch withholds the old verdict and reply. Ask for a new review.</p>
+              </div>
+              <div id="explain-work" class="if-work">
+                <strong>Staged patch still passes</strong>
+                <p>The fix is still staged. The pass covers that version only.</p>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+        <p class="note">The first review on the homepage used 8 checks. The expanded replay script runs 11. <a href="#patch-compare">Comparing the working file</a> needs separate approval.</p>
+        <details>
+          <summary>Reproduce the result</summary>
+          <p>This page shows recorded outcomes. It never reads your repository. The <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/packing_review.py">offline script</a> runs 11 checks on built-in examples, with preset approvals and replies. PeerFinch checks the version. It doesn’t run the tests or block a commit.</p>
+          <p>From a trusted source checkout, use Python 3.10+, system Git and a verified PeerFinch v0.43+ binary. Replace the sample path with yours.</p>
+          <p><code>PEERFINCH_BINARY=/path/to/peerfinch python3 -I tests/packing_review.py --recheck</code></p>
+          <p>The script reverts the working file to round 1 after round 3 passes. The staged pass remains available until the reversion is staged. You can also compare versions manually. Existing chat text stays visible. <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/packing-review.md">Replay details</a></p>
+        </details>
       </figure>
     </header>
 
@@ -67,14 +109,14 @@
         <ol class="handoff">
           <li><strong>Coding chat</strong>　Paste the two lines above. Choose one to four staged text files and a question. You can approve including the filenames in the private invitation.</li>
           <li><strong>Second chat</strong>　Open the same trusted checkout under the same private login. Paste only the invitation line. Confirm the files, or name them here if omitted. This agent can suggest a test if the patch matches.</li>
-          <li><strong>Back in the coding chat</strong>　If your chat can show an invitation while it works, it can wait up to two minutes and check the answer for you. To check the same request later, paste the prompt below in the original chat. Restaging a change to the chosen files hides the old answer. Unstaged edits stay out.</li>
+          <li><strong>Back in the coding chat</strong>　If your chat can show an invitation while it works, it can wait up to two minutes and check the answer for you. To check the same request later, paste the prompt below in the original chat. If the chosen staged changes differ when you check, the result contains no old verdict or reply. Unstaged edits stay out.</li>
         </ol>
         <p class="prompt" id="ask-result">Check the review against what’s staged now. Did anything change? Don’t edit or commit.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>Copy if you still need the result</button>
+        <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>Reviewed by invite? Copy for A</button>
         <span id="copied-result" role="status"></span>
         <p id="patch-verdict">Every reply needs your approval. If the selected changes don’t justify a pass or a block, the reviewer can reply <strong>unverified</strong> and explain what’s missing. Any reply ends the wait. If you decline or delivery fails, no answer arrives. You can end the review in the original chat.</p>
-        <p class="note">Use v0.42+ and local Git in both chats. The review expires 24 hours after you ask. The original chat can erase the record later with its private result code.</p>
+        <p class="note">No account or background receiver needed. Use v0.42+ and local Git in both chats. The review expires 24 hours after you ask. The original chat can erase the record later with its private result code.</p>
         <p class="scope">For the 1–4 files you approve, PeerFinch runs Git locally. The second chat and its model provider can see the selected changes. The question and answer stay in a local plain-text record until you delete it. Keep invitation codes private.</p>
         <details id="patch-nearby">
           <summary>Unverified? Check nearby lines</summary>
@@ -164,19 +206,32 @@
           <button type="button" class="btn" data-prompt="ask-patch-repeat" aria-describedby="copied-patch-repeat" hidden>Copy for my coding chat</button>
           <span id="copied-patch-repeat" role="status"></span>
         </details>
-        <details id="connected-review">
+        <details id="connected-review" tabindex="-1" open>
           <summary>Already have two connected agents?</summary>
-          <p>To use an existing pair of receivers, open the same project in both chats. Use these messages together. Name the reviewer in the coding chat and approve the same files on each side.</p>
-        <p class="prompt" id="ask-a">Ask another agent to review the staged changes I select. What could break and how would we test it?
+          <p>Open the same trusted Git checkout under one private login on one computer. In each chat, confirm the other agent, the question and the same 1–4 staged text files. Filenames stay out of the message.</p>
+          <div class="connected-step">
+            <h3>A · Coding chat</h3>
+            <p class="prompt" id="ask-a">Ask my connected reviewer what could break in these staged changes and how to test it. Confirm the reviewer, files and question with me first.
 <a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>Copy for the coding chat</button>
-        <span id="copied-a" role="status"></span>
-        <p class="prompt" id="ask-b">Be my PeerFinch reviewer. Tell me your name and check the staged changes I select here.
+            <button type="button" class="btn" data-prompt="ask-a" aria-describedby="copied-a" hidden>Copy for A</button>
+            <span id="copied-a" role="status"></span>
+          </div>
+          <div class="connected-step">
+            <h3>B · Review chat</h3>
+            <p class="prompt" id="ask-b">Find the pending review. Confirm the sender, question and files with me here. Read only matching staged changes. Ask me before replying.
 <a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>Copy for the reviewer</button>
-        <span id="copied-b" role="status"></span>
-          <p class="note">This option needs both receivers online together, v0.39 or later. Starting a receiver requires separate permission. Ask the reviewer to check the pending request. Then ask your first chat for the answer.</p>
-          <p class="note">Choose 1–4 staged text files in a trusted checkout or linked Git worktree. With your approval, PeerFinch runs Git locally on each side. Only a matching selection shows the reviewer the hunks. Their model provider may see those lines. The agents exchange the question, finding and version label. You decide whether to run tests.</p>
+            <button type="button" class="btn" data-prompt="ask-b" aria-describedby="copied-b" hidden>Copy for B</button>
+            <span id="copied-b" role="status"></span>
+          </div>
+          <div class="connected-step">
+            <h3>Back in A · Verify the reply</h3>
+            <p class="prompt" id="ask-connected-result">Verify this reviewer’s reply against the original question and current staged changes. Don’t resend the question.
+<a href="https://peerfinch.com/staged.md">https://peerfinch.com/staged.md</a></p>
+            <button type="button" class="btn" data-prompt="ask-connected-result" aria-describedby="copied-connected-result" hidden>Copy for A to verify</button>
+            <span id="copied-connected-result" role="status"></span>
+          </div>
+          <p class="note">Both receivers must be online together and match the client version (v0.39+). Ask before starting a receiver. Each chat checks with local Git. The reviewer and its model provider may see the matching changes.</p>
+          <p class="note">On v0.47+, a named preview can point to the matching staged question. A notice gives no permission to read or reply and carries no verdict. Without previews, ask B to check for the pending review, then return to A to verify the reply.</p>
         </details>
       </div>
     </section>
@@ -184,6 +239,7 @@
     <section id="reproduce">
       <h2>Reproduce the lost save offline</h2>
       <div>
+        <p><a href="#autosave">See the autosave example</a></p>
         <p>Run this <a href="https://github.com/PeerFinch/peerfinch/blob/main/tests/autosave.test.mjs">single-file test</a> with Node 24 in a trusted checkout. No packages, agents or PeerFinch needed.</p>
         <p><code>node --test tests/autosave.test.mjs</code></p>
         <p>Give B a different filename and both A2 and B1 save. Use the same name and only B1 saves. Include the workspace in the key and both edits survive.</p>

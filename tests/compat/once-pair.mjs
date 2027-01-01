@@ -1,4 +1,6 @@
-// node tests/compat/once-pair.mjs (optional PEERFINCH_BINARY and PEERFINCH_OLD_BINARY).
+// node tests/compat/once-pair.mjs. PEERFINCH_BINARY runs the current client.
+// Optional interoperability clients: PEERFINCH_OLD_BINARY (v0.44) and
+// PEERFINCH_ONCE_PREVIOUS (v0.45 or v0.46 with follow-up support).
 // Every command is a new process. Only the synthetic chat IDs and private
 // login survive. No installed hosts, workspace contents or accounts required.
 import assert from 'node:assert/strict';
@@ -24,6 +26,7 @@ const config=join(home,process.platform==='darwin'?'Library/Application Support'
 const bin=process.env.PEERFINCH_BINARY?resolve(process.env.PEERFINCH_BINARY):
   join(root,process.platform==='win32'?'client.exe':'client');
 const legacy=process.env.PEERFINCH_OLD_BINARY?resolve(process.env.PEERFINCH_OLD_BINARY):bin;
+const earlierPair=process.env.PEERFINCH_ONCE_PREVIOUS?resolve(process.env.PEERFINCH_ONCE_PREVIOUS):bin;
 const isolated=dir=>({HOME:dir,USERPROFILE:dir,APPDATA:dir,LOCALAPPDATA:dir,CODEX_HOME:dir,
   XDG_CONFIG_HOME:dir,XDG_DATA_HOME:dir,XDG_CACHE_HOME:dir,XDG_STATE_HOME:dir,TMPDIR:temp,TEMP:temp,TMP:temp,
   SYSTEMROOT:process.env.SYSTEMROOT,WINDIR:process.env.WINDIR,PATH:empty});
@@ -61,9 +64,9 @@ function fresh(code,prefix){
     &&!codes.has(code),'Expected a fresh '+prefix+' role code');
   codes.add(code);
 }
-async function cli(actor,op,input,{lang,follow=false,withQuestion=false,wait,approve=true,fail=false,race=false,binary=bin}={}){
+async function cli(actor,op,input,{lang,follow=false,withQuestion=false,keep=false,here=false,wait,approve=true,fail=false,race=false,binary=bin}={}){
   const args=['once',op,...lang?['--lang',lang]:[],...follow?['--follow-up']:[],
-    ...withQuestion?['--with-question']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
+    ...keep?['--keep-here']:[],...here?['--here']:[],...withQuestion?['--with-question']:[],...wait===undefined?[]:['--wait',String(wait)],...approve?['--approved']:[]];
   const call=exec(binary,args,{...actor,encoding:'utf8',timeout:20000,windowsHide:true});
   let inputError;
   call.child.stdin.on('error',err=>{inputError=err});
@@ -88,10 +91,10 @@ const finding='先要求结束时间晚于开始。拒绝零时长和倒序预�
 const waiting={state:'waiting'},opened={state:'opened'},answered={state:'answered'},forgotten={state:'forgotten'};
 const firstResult={...answered,text:answer},secondResult={round:2,...answered,text:finding};
 
-async function invite(a,lang='zh',follow=true){
+async function invite(a,lang='zh',follow=true,keep=false){
   const start=Date.now(),day=86400000;
   const {invitation,result_code,expires_at,...receipt}=await cli(a,'ask',{text:question},
-    {lang,follow,binary:follow?bin:legacy});
+    {lang,follow,keep,binary:follow||keep?bin:legacy});
   same(receipt,waiting,'Unexpected fields in the private receipt');
   assert(Number.isSafeInteger(expires_at)&&expires_at>=start+day-100&&expires_at<=Date.now()+day+100,
     'Expected the original 24-hour deadline');
@@ -101,6 +104,7 @@ async function invite(a,lang='zh',follow=true){
   assert(/^.+$/.test(invitation)&&invitation.includes('https://peerfinch.com/'+guide+'.md')&&
     !extra.length&&!privateText.test(invitation)&&!/[a-f0-9]{32}/i.test(invitation.replace(review_code,'')),
     'Only the local review code may leave the asking chat');
+  assert.equal(invitation.includes('once here'),keep,'The invitation must disclose optional lookup');
   if(follow)assert(invitation.includes('60')&&(lang==='zh'?/追问/:/follow-up/i).test(invitation),
     'Missing localized follow-up scope or wait limit');
   fresh(review_code,follow?'PFO2-':'PFOQ-');
@@ -150,6 +154,73 @@ async function follow(a,pair){
 }
 async function forget(a,pair){
   same(await cli(a,'forget',pair.result),forgotten,'Could not remove both rounds');
+}
+
+// Discard the model's context between invocations. Only the original
+// chat, OS login and a phrase from the approved question remain known.
+async function recall(a,b,c,unbound,ambiguous,wrongLogin){
+  const key={keyword:'会议室'}, secondKey={keyword:'零时长'};
+  const ordinary=await invite(a,'zh',false);
+  await cli(a,'here',key,denied);
+  for(const actor of [unbound,ambiguous])await cli(actor,'ask',{text:question},{lang:'zh',keep:true,...denied});
+  const pair=await invite(a,'zh',true,true), created_at=pair.expires_at-86400000;
+  const selected={...key,created_at}, q={round:1,created_at};
+  for(const binary of new Set([earlierPair,legacy]))if(binary!==bin){
+    await cli(b,'read',pair.review,{...denied,binary});
+    await cli(a,'forget',pair.result,{...denied,binary});
+  }
+  if(earlierPair!==bin){
+    const shared=await invite(a,'en');
+    const read=await cli(b,'read',shared.review,{binary:earlierPair});
+    same(await cli(b,'reply',claim(read,shared),{binary:earlierPair}),answered,'An older paired reviewer failed');
+    same(await cli(a,'result',shared.result),{round:1,...firstResult},'Missing cross-version answer');
+    await forget(a,shared);
+    console.log('PASS Previous paired client answered an ordinary question and declined private lookup mode.');
+  }
+  for(const actor of [b,c,unbound,ambiguous,wrongLogin])await cli(actor,'here',selected,denied);
+  await cli(a,'here',key,unapproved);
+  await cli(a,'here',{},denied);
+  await cli(a,'here',pair.result,denied);
+  same(await cli(a,'here',key),{...q,...waiting},'Waiting lookup opened the question');
+  same(await cli(a,'here',selected,{withQuestion:true}),{...q,...waiting,question},'Explicit question lookup failed');
+  const preview=async()=>{
+    const {state,choices,...extra}=await cli(a,'cleanup');
+    assert(state==='cleanup'&&choices?.length===1&&!Object.keys(extra).length,'Cleanup returned additional records');
+    const {selection,...fields}=choices[0];
+    assert(typeof selection==='string'&&selection&&!roleCode.test(selection),'Missing a private cleanup choice');
+    same(fields,{created_at,expired:false},'Unexpected cleanup fields');
+    return choices[0];
+  };
+  const pending=await preview();
+  await firstRound(a,b,pair);
+  same(await cli(a,'here',key),{...q,...firstResult},'Answer missing or question exposed');
+  await cli(a,'here',{keyword:'接档'},denied);
+  await cli(a,'forget',pending,{here:true,...denied});
+  await follow(a,pair);
+  await cli(a,'here',secondKey,denied);
+  await cli(a,'here',key,{...second,...denied});
+  const reply=claim(await cli(b,'next',pair.review),pair,true);
+  same(await cli(a,'here',secondKey,second),{round:2,created_at,...opened},'Wrong follow-up state');
+  same(await cli(b,'reply',reply),answered,'New reply leaked fields');
+  same(await cli(a,'here',secondKey,{...second,withQuestion:true}),{...secondResult,created_at,question:followUp},'Lost the second question');
+  same(await cli(a,'here',key),{...q,...firstResult,follow_up_state:'answered'},'Lost the original answer');
+  const another=await invite(a,'en',false,true);
+  const tied=await cli(a,'here',key,{withQuestion:true});
+  assert(tied.state==='ambiguous'&&tied.choices?.length===2&&tied.choices.every(r=>Object.keys(r).join()==='created_at')&&
+    Object.keys(tied).length===2,'A shared keyword exposed the wrong answer');
+  await forget(a,another);
+  const item=await preview(), confirm={here:true};
+  await cli(c,'forget',item,{...confirm,...denied});
+  await cli(a,'forget',item,{...confirm,...unapproved});
+  same(await cli(a,'forget',item,confirm),forgotten,'Could not remove the exact pair');
+  await cli(a,'forget',item,{...confirm,...denied});
+  await cli(a,'result',pair.result,denied);
+  await cli(a,'here',key,denied);
+  await cli(a,'here',secondKey,{...second,...denied});
+  same(await cli(a,'result',ordinary.result),waiting,'Cleanup crossed into the ordinary question');
+  await forget(a,ordinary);
+  records(0);
+  console.log('PASS Original chat found two answers without codes, refused ambiguous matches and removed one chosen exchange.');
 }
 
 async function run(){
@@ -277,6 +348,7 @@ async function run(){
   await cli(a,'next',right.review,denied);
   await cli(a,'follow',left.follow,denied);
   records(0);
+  await recall(a,b,c,unbound,ambiguous,wrongLogin);
   for(const dir of [...folders,other,empty])same(readdirSync(dir),[],'Created unrelated chat or project state');
 }
 

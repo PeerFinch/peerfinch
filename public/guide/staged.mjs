@@ -5,14 +5,31 @@ let lastCopy;
 const twiceOption = document.getElementById('twice-option');
 const panels = [twiceOption, document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details')].filter(Boolean);
 const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
-const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat'].includes(panel.id));
+// Leave the two-line requests readable without JS or behind a cached script.
+const connected = document.getElementById('connected-review');
+if (connected) {
+  if (!connected.contains(document.querySelector(':target'))) connected.open = false;
+  // Following the same fragment twice does not dispatch hashchange.
+  document.querySelector('a[href="#connected-review"]')?.addEventListener('click', () => {
+    clearCopy();
+    connected.open = true;
+  });
+  connected.querySelector('summary')?.addEventListener('click', clearCopy);
+}
+const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat','connected-review'].includes(panel.id));
 if (linkedPanels.length) {
   const showPanel = () => {
     const panel = linkedPanels.find(item => location.hash === '#' + item.id);
     if (panel) panel.open = true;
   };
   showPanel();
-  window.addEventListener('hashchange', showPanel);
+  window.addEventListener('hashchange', event => {
+    clearCopy();
+    if (connected && event.oldURL?.endsWith('#connected-review') && !connected.contains(document.querySelector(':target'))) {
+      connected.open = false;
+    }
+    showPanel();
+  });
 }
 function clearCopy() {
   if (!lastCopy) return;
@@ -23,12 +40,28 @@ function clearCopy() {
 }
 const newChat = document.getElementById('new-chat');
 const onceLine = document.getElementById('once-request')?.firstChild;
-if (newChat && onceLine) {
-  const original = onceLine.textContent;
-  newChat.parentElement.hidden = false;
-  newChat.addEventListener('change', () => {
-    clearCopy();
-    onceLine.textContent = newChat.checked ? '网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。\n' : original;
+const lookupHere = document.getElementById('lookup-here');
+if (onceLine && (newChat || lookupHere)) {
+  const twiceLine = document.getElementById('twice-request')?.firstChild;
+  const first = onceLine.textContent.trimEnd(), second = twiceLine?.textContent.trimEnd();
+  const example = document.getElementById('lookup-example'), manual = example?.textContent;
+  if (lookupHere) {
+    // Keep the unsigned app warning in the first 4 KiB of the static page.
+    onceLine.parentElement.closest('.once-prompt')?.before(lookupHere.parentElement);
+    lookupHere.checked = false;
+  }
+  for (const option of [newChat, lookupHere].filter(Boolean)) {
+    option.parentElement.hidden = false;
+    option.addEventListener('change', () => {
+      clearCopy();
+      const question = newChat?.checked ? '网页和脚本分开缓存。新按钮和复制共用脚本。问另一个 Agent 要一条测试和预期。' : first;
+      const ask = lookupHere?.checked ? '请先问我是否同意保存，方便在原对话按问题找回答复。' : '';
+      onceLine.textContent = question + ask + '\n';
+      if (twiceLine) twiceLine.textContent = second + ask + '\n';
+      if (example) example.textContent = ask ? '第一行已加上请求。第一问发出前，在 A 确认按问题找回。24 小时内可以说「找回关于预约的答复」。' : manual;
+    });
+  }
+  newChat?.addEventListener('change', () => {
     const release = document.getElementById('release-example');
     const traffic = document.getElementById('traffic-example');
     if (release && traffic) {
@@ -55,7 +88,9 @@ if (document.getElementById('copy-once')) window.addEventListener('hashchange', 
 for (const button of document.querySelectorAll('button[data-prompt]')) {
   const prompt = document.getElementById(button.dataset.prompt);
   const status = document.getElementById(button.getAttribute('aria-describedby'));
+  if (!prompt || !status) continue;
   const zh = document.documentElement.lang.startsWith('zh');
+  const chat = connected?.contains(prompt) ? (prompt.id === 'ask-b' ? 'B' : 'A') : null;
   button.hidden = false;
   button.addEventListener('click', async () => {
     const text = prompt.textContent;
@@ -66,7 +101,9 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
     try {
       await navigator.clipboard.writeText(text);
       if (!current()) return;
-      status.textContent = prompt.id === 'ask-patch'
+      status.textContent = chat
+        ? (zh ? '已复制。把两行贴到对话 ' + chat + '。' : 'Copied. Paste both lines into chat ' + chat + '.')
+        : prompt.id === 'ask-patch'
         ? (zh?'已复制。贴到写代码的对话，再把它给你的邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, then take its invitation to the second chat.')
         : prompt.id === 'ask-recheck' ? (zh?'已复制。先贴到原对话 A。等 A 确认已发起复查后，再到 B。':'Copied. Send to the original chat A. Wait for A to confirm the new round before going to B.')
         : prompt.id === 'ask-recheck-review' ? (zh?'已复制。贴到原复核对话 B，核对范围。':'Copied. Paste in the original review chat B and check the scope.')
@@ -92,7 +129,9 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       const selection = getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
+      status.textContent = chat
+        ? (zh ? '手动复制选中的两行，贴到对话 ' + chat + '。' : 'Copy both selected lines manually for chat ' + chat + '.')
+        : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '手动复制这两行到当前对话，再把邀请贴到新对话。'
         : zh && prompt.id === 'twice-request' ? '手动复制选中的两行，第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，整段发给 A 和 B。接入后回 A，请它就手头的任务问问 B。'
