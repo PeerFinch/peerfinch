@@ -22,6 +22,7 @@ test('one OS entry and at most one older table pin each executable exactly once'
  assert(supported.includes('0.58.0'));
  assert(supported.includes('0.59.0'));
  assert(supported.includes('0.60.0'));
+ assert(supported.includes('0.61.0'));
  assert.equal(supported.at(-1),'0.44.0');
  for(const os of platforms){
   const rows=rowsFor(os);

@@ -1,15 +1,15 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">让你的 AI Agent 一起干活。</h2>
 
-<a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices) · [一个对话问两位子 Agent，留到明天](https://peerfinch.com/zh/two-reviewers/)
+<a href="README.md">English</a> · [长期接入][setup] · [一个对话问两位子 Agent，留到明天](https://peerfinch.com/zh/two-reviewers/)
 
 [没暂存？描述问题，先问测什么](#ask)
 
 ### 提交前，还应该测什么？
 
-独立子 Agent 找漏测。取答复时，暂存改动变了就隐藏旧结论。
+请子 Agent 找漏测。暂存改动变了就隐藏旧结论。
 
-贴到当前对话，选 1–4 个暂存文本文件。
+贴到支持私密子 Agent 的对话，选 1–4 个暂存文本文件。
 
 ```text
 先让我确认文件，
@@ -19,9 +19,9 @@
 https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md
 ```
 
-需本机 Git。两边模型可见改动。
+需本机 Git。子 Agent 用独立对话 ID，不继承历史。双方可见路径和改动。安装未签名版需确认。
 
-[复核过程](docs/github-staged.md#中文) · [已提交？](docs/branch.md#中文) · [用本机两个对话](https://peerfinch.com/zh/review-staged-changes/#patch)
+[复核过程](docs/github-staged.md#中文) · [已提交？](docs/branch.md#中文) · 不支持子 Agent？[用本机两个对话](https://peerfinch.com/zh/review-staged-changes/#patch)
 
 ---
 
@@ -55,6 +55,10 @@ https://peerfinch.com/once.md
 ```
 
 [GitHub 备用指南](docs/github-once.md)
+
+[setup]: https://peerfinch.com/zh/#connect
+
+[同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices)
 
 [用同一张邀请追问](#ask-one-more)
 
@@ -146,7 +150,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=61#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=62#two-opinions)
 
 </details>
 
@@ -307,7 +311,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.61.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.62.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

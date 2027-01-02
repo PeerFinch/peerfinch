@@ -279,6 +279,7 @@ try {
     writeText:async value=>{window.copied=value}
   }}));
   const html=readFileSync('public/index.html','utf8')
+    .replace(/(<button id="pick-review"[^>]*>)[^<]*/, '$1Ask once')
     .replace(/<div class="once-only once-start">[\s\S]*?(?=<div class="quick-start">)/,'')
     .replace(/<a id="(?:mix-link|chats-guide)"[^>]*>[\s\S]*?<\/a>/g,'')
     .replace(/(<p id="account-prompt"[^>]*>)[\s\S]*?<\/p>/,'$1</p>');
@@ -288,6 +289,7 @@ try {
   assert.deepEqual(failures,[]);
   for(const zh of [false,true]){
     if(zh)await old.click('#lang');
+    assert.equal(await old.locator('#pick-review').innerText(),zh?'复核改动':'Review a change');
     await old.click('#get-started');
     assert.equal(await old.evaluate(()=>window.copied),await old.textContent('#first-request'));
     assert.equal(await old.textContent('#account-prompt'),connectPrompt(zh));
@@ -584,6 +586,27 @@ try {
        await visible('#once-status');
        assert.equal(await first.evaluate(()=>navigator.clipboard.readText()),oncePrompt(zh));
        assert(await first.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+       // Comparing setup and change review must leave a clear way back to the original question.
+       await first.click('#daily-link');
+       await first.locator('#back-once').waitFor();
+       await visible('#back-once');
+       const returnLink=first.getByRole('link',{name:zh?'只问一次 · 无需创建身份':'Ask once · No profile',exact:true});
+       assert.equal(await returnLink.getAttribute('href'),'#once');
+       if(path!=='/zh/'){
+         await first.click('#pick-review');
+         assert.equal(new URL(first.url()).hash,'#review');
+         await first.click('#start-review');
+         await first.locator('#start-review.done').waitFor();
+         assert.equal(await first.evaluate(()=>navigator.clipboard.readText()),await first.locator('#invite-request').textContent());
+         await first.click('#pick-connect');
+       }
+       await returnLink.click();
+       await first.locator('#copy-once').waitFor();
+       assert.equal(new URL(first.url()).hash,'#once');
+       assert.equal(await first.locator('#once-status').textContent(),'');
+       await first.click('#copy-once');
+       await first.locator('#once-status:not(:empty)').waitFor();
+       assert.equal(await first.evaluate(()=>navigator.clipboard.readText()),oncePrompt(zh));
        await first.goto(url+path+'#connect');
        await first.evaluate(()=>document.fonts.ready);
        const setup=first.locator('#get-started,[data-prompt=ask-connect]');
@@ -837,8 +860,8 @@ try {
    await p.goto(connectLink.replace('https://peerfinch.com',url));
    await copyConnect();
    const remoteLink='https://peerfinch.com'+(zh?'/?lang=zh':'/')+'#devices';
-   assert(readme.split('```')[0].includes(remoteLink));
-   assert(readme.split('```')[0].includes(remoteLink.replace('#devices','#next')));
+   assert(readme.split('<details>')[0].includes(remoteLink));
+   assert(readme.split('<details>')[0].includes(remoteLink.replace('#devices','#next')));
    const oneReview=p.locator('#review-once');
    assert.equal(await oneReview.innerText(),zh?'临时连接，保留问答记录':'Temporary review · Keep the conversation');
    assert(readme.includes(remoteLink.replace('#devices','#review')));
@@ -1441,7 +1464,7 @@ try {
    assert.equal(await p.locator('#invite-request').textContent(),quickRequest);
    assert.equal(await p.locator('.start-picker button').count(),4);
    assert.equal(await p.locator('#pick-connect').innerText(),zh?'长期接入':'Stay connected');
-   assert.equal(await p.locator('#pick-review').innerText(),zh?'只问一次':'Ask once');
+   assert.equal(await p.locator('#pick-review').innerText(),zh?'复核改动':'Review a change');
    assert.match(await p.locator('#quick-review .review-requirements').textContent(),zh?/临时连接结束.*未签名客户端、身份和消息.*本机/:/unsigned app, identities and messages stay on this computer/);
  assert.equal(await p.locator('#pick-connect').getAttribute('aria-pressed'),'true');
  assert(await p.locator('#first-request').isVisible());

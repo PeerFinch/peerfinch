@@ -18,31 +18,44 @@ var errReadyForPair = errors.New("cannot verify the original pair of local agent
 // A snapshot for one new, ordinary text question. Pair binds the two public
 // identities and the selected chat on each side, in order. It carries no permission, host identifier or mail ID.
 type questionReadiness struct {
-	Self    string `json:"self"`
-	Peer    string `json:"peer"`
-	To      string `json:"to"`
-	SelfPin string `json:"self_pin,omitempty"`
-	PeerPin string `json:"peer_pin,omitempty"`
-	Pair    string `json:"pair,omitempty"`
-	State   string `json:"state"`
-	Reason  string `json:"reason"`
-	Next    string `json:"next_action"`
-	Notice  string `json:"notice"`
+	Self      string `json:"self"`
+	Peer      string `json:"peer"`
+	To        string `json:"to"`
+	SelfPin   string `json:"self_pin,omitempty"`
+	PeerPin   string `json:"peer_pin,omitempty"`
+	Pair      string `json:"pair,omitempty"`
+	InboxPair string `json:"inbox_pair,omitempty"`
+	State     string `json:"state"`
+	Reason    string `json:"reason"`
+	Next      string `json:"next_action"`
+	Notice    string `json:"notice"`
 }
 
 func readyCommand(ctx context.Context, p *Profile, args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return chatReady(ctx, p, out)
 	}
-	if args[0] != "--for" {
+	inbox := args[0] == "--inbox-for"
+	if !inbox && args[0] != "--for" {
 		return errReadyUsage
 	}
-	if len(args) != 2 || !strings.HasPrefix(args[1], "@") {
+	if len(args) != 2 || !strings.HasPrefix(args[1], "@") || !handle.MatchString(args[1][1:]) || args[1] == "@me" {
+		if inbox {
+			return errReadyInboxUsage
+		}
 		return errReadyForUsage
 	}
-	r, err := p.questionReady(ctx, args[1][1:])
+	r, err := p.probeQuestion(ctx, args[1][1:], "", inbox)
 	if err != nil {
 		return err
+	}
+	if inbox {
+		// This request never offers an automatic pair as an alternative.
+		r.SelfPin, r.PeerPin, r.Pair = "", "", ""
+		if r.State != "inbox" {
+			r.Next = "stop"
+			r.Notice = "Nothing sent. Cannot confirm inbox delivery with text previews off. Stop here. Do not switch routes or change settings."
+		}
 	}
 	return json.NewEncoder(out).Encode(r)
 }
@@ -67,37 +80,38 @@ func (p *Profile) boundQuestionChat() (*Profile, error) {
 	return bound, nil
 }
 
-// Consult the existing lease only. A contacts refresh could contact the
-// service, enroll profiles or write a new directory during a read-only check.
-func (p *Profile) questionDirectory(a ownerAccount, peer Card) bool {
+// Consult the existing lease only. Return a stable account and device scope
+// for matching inbox selections, or empty if it cannot be verified. A lease
+// refresh alone must not invalidate a selection in the same account.
+func (p *Profile) questionDirectory(a ownerAccount, peer Card) string {
 	if self, local := a.find(p.self.Name); !local || !self.Key.Equal(p.card().Key) {
-		return false
+		return ""
 	}
 	s, err := readSession(p.owner)
 	path := filepath.Join(p.owner, directoryPath)
 	st, statErr := os.Lstat(path)
-	if os.IsNotExist(err) {
-		return os.IsNotExist(statErr)
+	if os.IsNotExist(err) && os.IsNotExist(statErr) {
+		return a.ID
 	}
 	if err != nil || s.Local != a.ID || s.UID == "" || statErr != nil || !st.Mode().IsRegular() || !privateAccountDir(st) {
-		return false
+		return ""
 	}
 	d := cachedDirectory(p.owner, a.ID)
 	if d.Roster == nil || d.UID != s.UID || d.Device != s.Device || d.LocalDigest != localDigest(a) ||
 		slices.Contains(d.Conflicts, p.self.Name) || slices.Contains(d.Conflicts, peer.Name) {
-		return false
+		return ""
 	}
 	// Check uniqueness across active, paused and friend rows, including a
 	// reused key under a different name. No labels become routing evidence.
 	check := directoryCardCheck()
 	for _, m := range d.members() {
 		if !check(m.Card) {
-			return false
+			return ""
 		}
 	}
 	for _, f := range d.Friends {
 		if !check(f) {
-			return false
+			return ""
 		}
 	}
 	// The effective directory must not also classify a local enrollment
@@ -106,17 +120,17 @@ func (p *Profile) questionDirectory(a ownerAccount, peer Card) bool {
 	for _, group := range [][]Card{d.Enrolled, d.remotes()} {
 		for _, c := range group {
 			if !check(c) {
-				return false
+				return ""
 			}
 		}
 	}
 	for _, card := range []Card{p.card(), peer} {
 		m, _ := d.card(card)
 		if !d.includes(card) || !m.Enabled || m.Device != d.Device {
-			return false
+			return ""
 		}
 	}
-	return true
+	return a.ID + "/" + s.UID + "/" + s.Device
 }
 
 func (r questionReadiness) result(state, reason, next, notice string) questionReadiness {
@@ -131,6 +145,10 @@ func (p *Profile) questionReady(ctx context.Context, peer string) (questionReadi
 }
 
 func (p *Profile) questionReadyIn(ctx context.Context, peer, reviewer string) (questionReadiness, error) {
+	return p.probeQuestion(ctx, peer, reviewer, false)
+}
+
+func (p *Profile) probeQuestion(ctx context.Context, peer, reviewer string, inbox bool) (questionReadiness, error) {
 	var empty questionReadiness
 	if !handle.MatchString(peer) || peer == "me" {
 		return empty, errReadyForUsage
@@ -150,7 +168,8 @@ func (p *Profile) questionReadyIn(ctx context.Context, peer, reviewer string) (q
 	r := questionReadiness{Self: p.self.Name, Peer: peer, To: "@" + peer}
 	contact := localActor(card)
 	free := [2]string{Free, Free}
-	if !p.questionDirectory(a, card) {
+	account := p.questionDirectory(a, card)
+	if account == "" {
 		return r.result("blocked", "account_unverified", "check_account",
 			"Check this device's account status and original agents before sending. Do not substitute another contact."), nil
 	}
@@ -167,7 +186,7 @@ func (p *Profile) questionReadyIn(ctx context.Context, peer, reviewer string) (q
 		r = r.result("restore", "peer_receiver", "check_peer_receiver",
 			"Check receiving and the client version in the original receiving chat. Ask there before restarting or updating, then recheck here.")
 	default:
-		r = b.questionListener(r, localActor(p.card()), contact, reviewer)
+		r = b.questionListener(r, localActor(p.card()), contact, reviewer, account)
 	}
 	// Recheck bindings, keys and permissions after crossing the profile
 	// boundary. The send path also calls this under its existing locks.
@@ -175,16 +194,28 @@ func (p *Profile) questionReadyIn(ctx context.Context, peer, reviewer string) (q
 		return empty, err
 	}
 	fresh, err := loadOwner(p.owner)
-	if err != nil || fresh.ID != a.ID || !p.questionDirectory(fresh, card) ||
-		p.followReviewPolicies(fresh, contact) != free {
+	if err != nil || fresh.ID != a.ID {
+		return empty, errReadyForPair
+	}
+	current := p.questionDirectory(fresh, card)
+	if current == "" || r.InboxPair != "" && account != current || p.followReviewPolicies(fresh, contact) != free {
 		return empty, errReadyForPair
 	}
 	if err := ctx.Err(); err != nil {
 		return empty, err
 	}
-	if r.State == "ready" {
+	if r.State == "ready" || r.InboxPair != "" {
 		if checkReceiver(p) != "ready" || checkReceiver(b) != "ready" {
 			return empty, errReadyForPair
+		}
+		if r.InboxPair != "" {
+			if !inbox {
+				r.InboxPair = ""
+				r.Notice += " If the owner prefers this local agent's inbox, check peerfinch ready --inbox-for " + r.To + " first. Confirm the recipient and exact text before sending."
+				return r, nil
+			}
+			r = r.result("inbox", "manual_pickup", "confirm_inbox_question",
+				"Nothing sent. Confirm the exact question and recipient for this local agent's inbox only. Any chat authorized to use this identity can read it. A delivery receipt confirms storage only. No text preview, specific chat or reply is guaranteed. The owner can remind the recipient to check.")
 		}
 		r.SelfPin, r.PeerPin = hash(p.card().Key), contact.Pin
 	}
@@ -208,7 +239,7 @@ func (b *Profile) questionBinding(s alertState, contact chatOwner) bool {
 
 // Never run a host adapter or inspect the other inbox. The listener can
 // advertise a viable route even while its host is busy or waiting on tools.
-func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner, reviewer string) questionReadiness {
+func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner, reviewer, inboxOwner string) questionReadiness {
 	manual := r.result("manual", "manual_pickup", "ask_in_peer_chat",
 		"Nothing sent. This pair cannot reply automatically. Offer the owner a question to paste privately in the original receiving chat. Keep both chats' settings unchanged.")
 	restore := r.result("restore", "peer_alerts", "check_peer_alerts",
@@ -217,7 +248,7 @@ func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner,
 		"Cannot verify the receiving chat and sender. Check the original bindings and permissions. Do not send or rebind.")
 	info, err := os.Lstat(filepath.Join(b.path, alertRequestFile))
 	if os.IsNotExist(err) {
-		return manual
+		return b.manualInbox(manual, self, contact, inboxOwner, alertState{})
 	}
 	if err != nil || !info.Mode().IsRegular() || !privateAccountDir(info) {
 		return blocked
@@ -243,12 +274,16 @@ func (b *Profile) questionListener(r questionReadiness, self, contact chatOwner,
 		s.From == self.Name && s.Pin != self.Pin {
 		return blocked
 	}
-	if s.Names != "on" || s.Preview != "text" || s.From != "" && s.From != self.Name {
+	if s.Names != "on" || s.From != "" && s.From != self.Name {
 		return manual
 	}
-	now := time.Now().UnixMilli()
-	if s.Started <= 0 || s.Started > now || s.RetryAt != 0 || s.RateLimitedUntil > now ||
-		!(s.Result == "ready" || s.Host == "codex" && s.Result == "queued" || s.Host == "claude" && s.Result == "posted") {
+	if s.Preview != "text" {
+		if s.Preview == "off" {
+			return b.manualInbox(manual, self, contact, inboxOwner, s)
+		}
+		return manual
+	}
+	if !s.questionListenerHealthy() {
 		return restore
 	}
 	// The cursor and page files contain only positions and opaque IDs.

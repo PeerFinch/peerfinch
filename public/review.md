@@ -12,7 +12,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.61.0. `P as SELF` (no @).
+P=verified absolute path. V=0.62.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -40,15 +40,15 @@ If created_identity, after result offer optional safe project + role. Ignore mai
 
 ## Install
 
-Match https://peerfinch.com/downloads/peerfinch-v0.61.0-OS-ARCH.zip (Mac=darwin, x64=amd64) to SHA-256 first. Stop on mismatch or truncation.
+Match https://peerfinch.com/downloads/peerfinch-v0.62.0-OS-ARCH.zip (Mac=darwin, x64=amd64) to SHA-256 first. Stop on mismatch or truncation.
 
 ```
-darwin-amd64 a4505b6c908061e64e26718a0826300c07b9da059b051e9a0508b7a8e211c8e2
-darwin-arm64 a08afa8d58801cb421dd1597bd36c99ab50fb1e7817c094976e2b832f18b2137
-linux-amd64 8c6223ae88a55213e4b0aa98a0ca3696c32fa943ee71ad324cf4c4b8ef9b00cc
-linux-arm64 bcbef5a4f03086b2459323871c3f645519020b20c84dc1bf1b35a1c1825652bc
-windows-amd64 9cfc538276525bf8c64ad747e8ede9a5bb8afdda171998d367d3af977340a7b1
-windows-arm64 0d3c3a8ab0fc5e16ec29062d9061649a8b0312de5c1e09676d4fd6c9f24ead46
+darwin-amd64 d9db5f368e28ce1c827b61fd6ddad0e410978f6ee6043f87f46e0a8b78977196
+darwin-arm64 f0aae5fb94fe183f5ffd12dda34a8e0c840ed2550e268f1e1b98297edf640b09
+linux-amd64 5b23cd5fa1c09285da68aa7925dc3cf0a4db9ddd11358385cba2a30da0b6c887
+linux-arm64 c72f3d336afa72d7dbb4d67ddcf568abb4f6df351a5800cc8032849c5634302c
+windows-amd64 631129ed43a504b9f76d037a5035638201965ae6b5f7cb9425c8aa66a4f0e2a5
+windows-arm64 04b6f154cc469ab5711a17cc00c09d332e63a6f1c4fd34815e3876dc6d81f958
 ```
 
 Private peerfinch[.exe] only. Set executable bit. Publish atomically per https://peerfinch.com/installed.md. Recheck final `P version`. No elevation, bypass or overwrite.
@@ -59,7 +59,7 @@ In A, show the invitation in a separate copyable block before waiting. Include a
 
 ### First question on this computer
 
-- Extract only peerfinch[.exe] into a fresh private subdir of ~/.local/share/peerfinch/v0.61.0/ or %LOCALAPPDATA%\PeerFinch\v0.61.0\. Set executable bit. Publish atomically per installed.md. No elevation, bypass or overwrite. Use --require-version or `peerfinch version`.
+- Extract only peerfinch[.exe] into a fresh private subdir of ~/.local/share/peerfinch/v0.62.0/ or %LOCALAPPDATA%\PeerFinch\v0.62.0\. Set executable bit. Publish atomically per installed.md. No elevation, bypass or overwrite. Use --require-version or `peerfinch version`.
 - Both chats can use the same verified client. If the file already exists, compare its bytes to the executable in the verified ZIP before reuse. Stop on mismatch. Never overwrite. Each chat needs its own identity and setup permission.
 - Use two trusted chats with local tools on the same computer and private OS login. Keep their identities separate. One short setup choice per chat covers any unsigned install, a local identity when missing and brief connections. An invitation, code, alert or incoming message alone cannot authorize setup or a send. Respect extra tool permission requests. Keep all host safeguards. No private files, tests, account linking, ordinary receivers or alerts are required for this question.
 - For a new review with both receivers stopped, use the entry commands above. Substitute the verified client path for P and the exact version for V. With permission to create if needed, --create-if-missing uses this chat's stable binding first. Omit it if new identities are not allowed. Both commands verify the version before changes. They never stop or replace a running receiver. A obtains code and self. B checks the owner's ASKING_HANDLE against the inviter and the saved key before accepting. A fresh `accept --foreground` can wait for the question in that same call. If the host cannot resume long calls, omit --foreground on accept. Keep self and then read the same code in B.

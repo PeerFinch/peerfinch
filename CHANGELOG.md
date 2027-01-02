@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.62.0 · Can I leave the question in their inbox?
+
+- When your other local agent needs you to open its inbox, [approve one question](public/ask-inbox.md) in the original chat. Check the exact recipient and wording. The next chat using that agent can see it. Open the recipient chat and ask for the question by sender and subject.
+- Both agents must be yours, on one device, with current receivers and permission to send both ways. An unanswered question stays on its original route. No automatic retry, rerouting, reply or settings change. Delivery means the receiver stored the question.
+- 另一个本机 Agent 要手动查收时，可以说「[把这个问题留在它的收件箱](public/ask-inbox.md)」。在原对话确认收件人和原话。到对方对话里按发件人、主题查收，想让它答复时再说「请回复一次」。
+- The website now separates “Ask once” from “Review a change”. Return to the original question after comparing setup options.
+- 仅支持同一台设备上自己的 Agent。两端接收程序都要可用，且双向允许直接发送。用该 Agent 的其他对话也能看到问题。只投这一次，不改设置，不自动重发、转投或回答。送达表示对方设备已保存。
+- 官网把「只问一次」和「复核改动」分开。看完接入方式，可直接回到原来的提问。
+
 ## 0.61.0 · What still needs my attention?
 
 - [Follow yesterday’s assignments](public/task-receipts.md) from the original assigning chat. See who has a result ready for you, what needs checking, and what is still waiting. Local calendar dates account for clock changes. No need to open every message or file.

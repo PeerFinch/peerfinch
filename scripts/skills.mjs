@@ -16,7 +16,7 @@ const files = { 'public/connect.md': connect };
 // Never embed setup manifests or hashes of the program that contains them.
 const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
 const mirrored = [
-  'again', 'answer', 'ask', 'decision', 'draft-comments', 'draft-continue', 'draft-delivery', 'draft-resume', 'task-draft', 'exchange', 'file-question', 'file-review', 'friend-question',
+  'again', 'answer', 'ask', 'ask-inbox', 'decision', 'draft-comments', 'draft-continue', 'draft-delivery', 'draft-resume', 'task-draft', 'exchange', 'file-question', 'file-review', 'friend-question',
   'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'manual', 'merge', 'once', 'once-review', 'once-here', 'same-chat', 'reviewer', 'ask-twice', 'once-pair', 'once-two', 'once-opinion', 'helpers', 'helper', 'keep-check', 'check-fix', 'two-here', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-helper', 'patch-worker', 'patch-revisit', 'branch', 'branch-worker', 'patch-review',
   'patch-tomorrow', 'private-tasks', 'private-draft', 'task-receipt', 'task-receipts', 'recheck', 'recheck-review', 'reconnect', 'send-approval', 'staged',
 ];

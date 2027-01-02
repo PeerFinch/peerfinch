@@ -428,6 +428,10 @@ func (p *Profile) liveProfileCommand(ctx context.Context, args []string, in io.R
 func (p *Profile) writeSendResult(ctx context.Context, r routeConfig, entry Entry, before alertState, seconds waitSeconds, follow messageRef, out io.Writer) error {
 	result := p.cliSendResult(ctx, r, entry, seconds)
 	result.FollowUpTo = string(follow)
+	return p.writeQuestionResult(ctx, entry, before, result, out)
+}
+
+func (p *Profile) writeQuestionResult(ctx context.Context, entry Entry, before alertState, result SendOutput, out io.Writer) error {
 	if before.ID != "" && result.ReplyWait != nil && result.ReplyWait.State == "received" {
 		return p.writeWaitReply(ctx, out, before, entry.PeerFingerprint, result)
 	}

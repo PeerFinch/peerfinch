@@ -132,6 +132,11 @@ jobs:
         run: go test -mod=readonly -count=3 -v -run '^TestWaitPreviewWindowsCheckpoint$' .
       - name: Ask a ready chat twice and recover the first answer
         run: node --test tests/compat/ask-here.mjs
+      - name: Confirm a new local question for manual pickup without changing alerts
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^TestInboxQuestion' .
+      - name: Deliver to the approved local inbox and pick up the original answer
+        run: node --test tests/compat/ask-inbox.mjs
       - name: Verify two isolated chats, reply matching, file bytes and name collisions
         run: node tests/compat/first-handoff.mjs
       - name: Verify one manual answer without automatic previews

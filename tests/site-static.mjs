@@ -17,7 +17,7 @@ const page=await browser.newPage({offline:true,serviceWorkers:'block',viewport:{
   isMobile:true,hasTouch:true,permissions:['clipboard-write'],reducedMotion:'reduce'});
 page.setDefaultTimeout(5000);
 page.on('pageerror',error=>errors.push(String(error)));
-let blocked,release,gate,seen;
+let blocked,release,gate,seen,freshLabel=false;
 await page.route('**/*',async route=>{
   const request=route.request(),u=new URL(request.url());
   if (request.method()==='GET'&&u.origin===origin) {
@@ -28,6 +28,10 @@ await page.route('**/*',async route=>{
         seen++;
         if(gate)await gate;
         else return route.abort('internetdisconnected');
+      }
+      if (freshLabel && u.pathname==='/') {
+        const body=readFileSync('public/index.html','utf8').replace('Who replied since yesterday?', 'Newer prompt: who replied?');
+        return route.fulfill({body,contentType:'text/html',headers:{'Content-Security-Policy':policy}});
       }
       return route.fulfill({path:'public'+u.pathname+(u.pathname.endsWith('/')?'index.html':''),
         headers:{'Content-Security-Policy':policy,'Referrer-Policy':'no-referrer'}});
@@ -182,6 +186,25 @@ try{
     }
   }
   console.log('✓ '+count+' offline cases with zero or one interrupted resource, real paste and denied clipboard at 320×568');
+  await visit('/?lang=zh#catch-up','/site.mjs');
+  const morning=page.locator('#catch-up');
+  await morning.locator('summary').tap();
+  assert(await morning.locator('#catch-request').isVisible());
+  assert(await morning.locator('#copy-catch-up').isHidden());
+  await morning.locator('a[href="/zh/#catch-up"]').tap();
+  await page.waitForURL(origin+'/zh/#catch-up');
+  assert(await page.locator('#ask-catch-up').isVisible());
+  freshLabel=true;
+  await visit('/?lang=zh#catch-up',null);
+  const backup=morning.locator('a[href="/zh/#catch-up"]');
+  assert(await backup.isVisible());
+  assert(await morning.locator('#copy-catch-up').isHidden());
+  await page.locator('#lang').tap();
+  assert(await backup.isHidden());
+  assert(await morning.locator('#copy-catch-up').isVisible());
+  assert.match(await morning.locator('#catch-request').innerText(),/Newer prompt/);
+  freshLabel=false;
+  console.log('✓ Morning links work without scripts and new prompts offer a Chinese fallback with an older script.');
   // Keep the fixed device request identical to the account page, without a
   // network dependency on agent-prompt.mjs, even if one stylesheet is missing.
   for(const file of [null,'/site.css','/base.css']){

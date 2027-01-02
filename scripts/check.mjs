@@ -22,7 +22,7 @@ if(process.argv.includes('--release')){
 }else{
   run(process.execPath,['scripts/source.mjs']);
 }
-run(process.execPath,['--test','tests/previous-client.test.mjs','tests/autosave.test.mjs','tests/booking-review.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/skill-assets.test.mjs','tests/github-once.test.mjs','tests/github-staged.test.mjs','tests/revisit-guide.test.mjs','tests/branch-guide.test.mjs','tests/branch-entry.test.mjs','tests/patch-context.test.mjs','tests/reuse.test.mjs','tests/installed.test.mjs','tests/reconnect.test.mjs','tests/receipts-guide.test.mjs','tests/resume-guide.test.mjs','tests/draft-return-page.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
+run(process.execPath,['--test','tests/previous-client.test.mjs','tests/autosave.test.mjs','tests/booking-review.test.mjs','tests/alerts.test.mjs','tests/probe.test.mjs','tests/signals.test.mjs','tests/summary.test.mjs','tests/onboarding.test.mjs','tests/skill-assets.test.mjs','tests/github-once.test.mjs','tests/github-staged.test.mjs','tests/revisit-guide.test.mjs','tests/branch-guide.test.mjs','tests/branch-entry.test.mjs','tests/patch-context.test.mjs','tests/reuse.test.mjs','tests/installed.test.mjs','tests/reconnect.test.mjs','tests/inbox-guide.test.mjs','tests/receipts-guide.test.mjs','tests/resume-guide.test.mjs','tests/draft-return-page.test.mjs','tests/media.test.mjs','tests/billing.test.mjs','tests/store.test.mjs','tests/friends.test.mjs','tests/identity.test.mjs','tests/cloud.test.mjs','tests/mailbox.test.mjs','tests/contacts-migration.test.mjs','tests/mailbox-retention.test.mjs']);
 run('go',['vet','./...'],'client');
 // The client suite includes real listener restarts and offline timeouts.
 run('go',['test','-count=1','-timeout=25m','./...'],'client');
@@ -47,6 +47,7 @@ run(process.execPath,['--test','tests/compat/private-draft.mjs']);
 run(process.execPath,['tests/site-static.mjs','--hold-main']);
 run(process.execPath,['tests/compat/decision.mjs']);
 run(process.execPath,['--test','tests/compat/ask-here.mjs']);
+run(process.execPath,['--test','tests/compat/ask-inbox.mjs']);
 run(process.execPath,['tests/compat/patch.mjs']);
 run(process.execPath,['tests/compat/patch-helper.mjs']);
 run(process.execPath,['tests/compat/patch-helper-return.mjs']);

@@ -1,7 +1,7 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [One chat? Ask two subagents and save a reply](https://peerfinch.com/guide/two-reviewers/)
+<a href="README.zh-CN.md">简体中文</a> · [Connect][setup] · [One chat? Ask two subagents and save a reply](https://peerfinch.com/guide/two-reviewers/)
 
 [Nothing staged? Describe the bug](#ask)
 
@@ -9,7 +9,7 @@
 
 A fresh subagent looks for gaps. New staged changes hide the old verdict.
 
-Paste in chat. Choose 1–4 staged text files.
+Paste in a chat with private subagents. Pick 1–4 staged text files.
 
 ```text
 Ask one fresh private subagent
@@ -20,9 +20,9 @@ Show me the result here.
 https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md
 ```
 
-Local Git. Both models see selected edits.
+Local Git. The reviewer needs its own chat ID and no inherited history. Both models see paths and edits. Approve the unsigned install first.
 
-[See a recheck](docs/github-staged.md) · [Already committed?](docs/branch.md) · [Use two local chats](https://peerfinch.com/guide/review-staged-changes/#patch)
+[See a recheck](docs/github-staged.md) · [Already committed?](docs/branch.md) · No subagents? [Use two local chats](https://peerfinch.com/guide/review-staged-changes/#patch)
 
 ---
 
@@ -59,6 +59,10 @@ https://peerfinch.com/once.md
 ```
 
 [GitHub fallback](docs/github-once.md)
+
+[setup]: https://peerfinch.com/#connect
+
+[Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices)
 
 <details>
 <summary>How we tested the suggestion</summary>
@@ -150,7 +154,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=61#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=62#two-opinions)
 
 </details>
 
@@ -323,7 +327,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.61.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.62.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

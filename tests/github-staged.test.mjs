@@ -105,6 +105,8 @@ test('The clean install verifies the host ZIP, then the executable, before first
 
 test('The first 2 KiB lead to a scoped local review and a result checked by the asking chat', () => {
   assert.equal(start,steps);
+  assert.match(start,/Check first.*Unsupported.*Stop and offer two chats[\s\S]*main only for discovery/);
+  assert.match(read('public/patch-helper.md'),/offer .*seven days.*before restaging/);
   assert.match(start, /owner must request one fresh private subagent.*native task without chat history.*distinct stable chat IDs.*trusted Git root and private OS login/);
   assert.match(start, /No scans or access to other project paths.*No codes, secrets or project data in URLs or GitHub requests/);
   assert.match(start, /P guide patch-helper.*Confirm root, 1–4 exact staged text paths.*question.*sharing hunks.*one reply here before project access/);
@@ -123,6 +125,7 @@ test('The first GitHub review link leads to a copyable task in each language bef
     const front = read(zh ? 'README.zh-CN.md' : 'README.md').split('---')[0];
     const anchor = '](docs/github-staged.md' + (zh ? '#中文' : '') + ')';
     assert(front.includes(anchor));
+    assert.match(front, zh ? /私密子 Agent.*1–4[\s\S]*独立对话 ID.*不继承.*路径和改动.*未签名[\s\S]*不支持子 Agent/ : /private subagents.*1–4[\s\S]*own chat ID.*no inherited history.*paths and edits.*unsigned[\s\S]*No subagents/);
     const other = '](https://peerfinch.com/' + (zh ? 'zh' : 'guide') + '/review-staged-changes/#patch)';
     assert(front.includes(other) && front.indexOf(anchor) < front.indexOf(other));
     assert.match(front, zh ? /子 Agent.*暂存.*旧结论/ : /subagent.*staged changes.*old verdict/);

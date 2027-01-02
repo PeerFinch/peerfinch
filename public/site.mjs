@@ -80,7 +80,7 @@ const zh={
   "Wait. B did better on both devices. Mobile visitors made up 90% of B and only 50% of A. Check the traffic split first.": "先别停。分开看，B 在电脑和手机上都更高。B 的用户有 90% 来自手机，A 只有 50%。先查流量分配。",
   "At 70% mobile for both versions": "都按 70% 的手机用户重算",
   "Check the numbers": "看看怎么算的",
-  "Ask once · No profile": "直接提问，无需创建身份",
+  "Ask once · No profile": "只问一次 · 无需创建身份",
 
   "I fixed it. Ask the same reviewer to check again. Let me confirm the recipient and question first.": "我改好了。请上次复核的 Agent 再看一次，先让我确认对象和问题。",
   "After the first answer, tell A what changed. Both chats can reconnect just for this check.": "收到第一次答复后，告诉 A 你改了什么。两个对话可以再临时连接一次。",
@@ -291,6 +291,7 @@ const zh={
   "Back in the first chat": "回到第一个对话",
   "Confirm the recipient and question in A. Read B’s reply there. If A has paused, say “Continue this review.”": "回 A 确认收件人和问题，在这里看 B 的回复。只有 A 已暂停时，才说「继续这次复核」。",
   "Paste once in each chat": "在两个对话里各粘贴一次",
+  "Review a change": "复核改动",
   "Ask once": "只问一次",
   "Check a local file and cite lines": "核对本地文件，指出问题在哪一行",
   "Look for B’s reply in A. For example, “Line 5 creates a new order ID on retry. That could cause a second charge.”": "回到 A 看 B 的回复。比如「第 5 行重试时换了订单号，可能重复扣款。」",
@@ -418,6 +419,9 @@ const $$=selector=>[...document.querySelectorAll(selector)];
 // Keep static text recognizable to a cached bilingual module. The current
 // module can use a shorter label while preserving the same action.
 const labels=new Map($$('[data-translate]').map(el=>[el,el.dataset.translate||el.textContent]));
+// Older modules already translate “Review”. Older pages still label this tab “Ask once”.
+const reviewPicker=$('#pick-review');
+if(reviewPicker)labels.set(reviewPicker,'Review a change');
 const question=$('#question');
 const englishDescription=$('meta[name=description]').content;
 const guide='https://peerfinch.com/start.md';
@@ -844,7 +848,7 @@ function language(){
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
   if($('#commit-check'))$('#commit-check').href=t('/guide/check-before-commit/','/zh/check-before-commit/');
   if($('#helpers-link'))$('#helpers-link').href=t('/guide/two-reviewers/','/zh/two-reviewers/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=61#two-opinions','/zh/chat-to-chat/?v=61#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=62#two-opinions','/zh/chat-to-chat/?v=62#two-opinions');
   for(const link of $$('#job-link,#job-devices'))link.href=t('/guide/delegate/','/zh/delegate/');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+(link.hasAttribute('data-one-chat')?'#one-chat':'');
@@ -854,7 +858,7 @@ function language(){
   if($('#note-link'))$('#note-link').href=t('/guide/resume-project/#local','/zh/resume-project/#local');
   if($('#keep-one-link'))$('#keep-one-link').href=t('/guide/resume-project/#keep-one','/zh/resume-project/#keep-one');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=61#by-hand','/zh/chat-to-chat/?v=61#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=62#by-hand','/zh/chat-to-chat/?v=62#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');
@@ -863,8 +867,12 @@ function language(){
   for(const link of $$('#review-guide,#plan-guide'))link.href=t('/guide/agent-code-review/','/zh/agent-code-review/');
   labels.forEach((text,el)=>{
     const next=en?text:(zh[text]??text);
+    // A cached module may not know a new prompt. Keep a route to the static Chinese instructions.
+    if(el.closest('#catch-up'))el.toggleAttribute('data-needs-zh',!en && zh[text]===undefined);
     if(el.textContent!==next)el.textContent=next;
   });
+  const chineseMorning=$('#catch-up a.manual-switch[href="/zh/#catch-up"]');
+  if(chineseMorning)chineseMorning.textContent=t('ZH · Chinese','在中文版查看最新提示');
   opinionLines();
   for(const btn of $$('.done'))mark(btn,false);
   question.placeholder=t('Write a question your other agent can answer without your chat history.','写一个对方不用看你的聊天记录就能回答的问题。');

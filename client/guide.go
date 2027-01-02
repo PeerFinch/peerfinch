@@ -12,9 +12,19 @@ import (
 
 const guideDir = "plugins/peerfinch/skills/peerfinch/references"
 const guideUsage = `peerfinch guide [TOPIC]
-List offline guides or read one by name.
-  peerfinch guide draft-resume  Check one group draft without showing text or sending
+Offline. Choose one guide by name.
+
+Messages · 消息
+  peerfinch guide ask           Ask a local agent · 问另一个 Agent
+  peerfinch guide ask-inbox     Previews off · 发到收件箱
+  peerfinch guide manual        Find and answer a question · 查收并答复
+  peerfinch guide catch-up      Check for replies · 看谁回了
+
+Assignments and drafts · 任务和稿件
   peerfinch guide task-receipts Check private jobs assigned in a time window
+  peerfinch guide draft-resume  Check one group draft without showing text or sending
+
+Code review · 代码复核
   peerfinch guide staged        Review staged changes with a connected local agent
   peerfinch guide branch        Check committed changes against a named local base
   peerfinch guide branch-worker Respond only to a committed review request

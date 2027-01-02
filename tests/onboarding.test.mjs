@@ -62,7 +62,7 @@ test('Both discovery paths index the bundled guides and short topics match their
     assert(source.includes(skillDir+'/references/'+name+'.md'),name);
     assert(!/[0-9a-f]{64}/.test(skillTopic(name)), 'Do not embed ZIP hashes in '+name);
   }
-  for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
+  for (const name of ['again', 'answer', 'ask', 'ask-inbox', 'exchange', 'file-question', 'file-review', 'friend-question',
     'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'task-receipt', 'task-receipts', 'private-draft', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-helper', 'patch-worker', 'patch-revisit', 'branch', 'branch-worker', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
     'send-approval', 'staged']) {
     assert.equal(skillTopic(name), publicGuide(name), name);

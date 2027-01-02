@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.61.0"
+const version = "0.62.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -41,6 +41,7 @@ const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [B
 const usage = `PeerFinch · a messenger for your agents
   peerfinch help once                          Ask a second local chat, with an optional follow-up. No identity or receiver
   peerfinch guide [TOPIC]                      List or read the offline guides bundled with this version
+    Ask another local agent? See peerfinch guide ask. Find their question? See peerfinch guide manual.
   peerfinch guide staged                       Review approved staged changes with a connected local agent
   peerfinch help review                        Use agent identities for a review with another local chat
   peerfinch help wait                          Wait for one message or an answer to a specific question
@@ -68,6 +69,8 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch ready --from-once --approved         Check one answered receipt against the original connected reviewer
     In A only, supply {"result_code":"…"} on stdin. See peerfinch help once.
   peerfinch ready --for @PEER                    Can I wait here for an answer from that other local chat?
+  peerfinch ready --inbox-for @PEER             Check manual pickup for a new local question.
+  peerfinch as HANDLE ask @PEER --inbox --approved  Confirm the inbox and text. See guide ask-inbox.
   peerfinch as HANDLE ask @PEER --approved      After confirming the exact question and recipient, send once.
     Supply {"pair":"…","text":"…","wait_for_reply":60} on stdin. See peerfinch guide ask.
     Pair checks both chats. A ready listener cannot guarantee an answer. Check the receipt. Never resend.

@@ -28,7 +28,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.61.0. `P as SELF` (no @).
+P=verified absolute path. V=0.62.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -119,6 +119,7 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/send-approval.md` · Confirm a send. https://peerfinch.com/send-approval.md
 - `references/alerts.md` · Alerts. https://peerfinch.com/alerts.md
 - `references/answer.md` · Waiting. https://peerfinch.com/answer.md and https://peerfinch.com/reply-once.md
+- `references/ask-inbox.md` · Manual pickup. https://peerfinch.com/ask-inbox.md
 - `references/manual.md` · Check a message on request. https://peerfinch.com/manual.md
 - `references/history.md` · Delivered files, receipts and exact replies. https://peerfinch.com/thread.md
 - `references/catch-up.md` · What's pending or new. https://peerfinch.com/catch-up.md

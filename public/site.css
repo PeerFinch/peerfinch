@@ -18,6 +18,11 @@ body:not([data-static]) .manual-switch,
 body[data-static] .hero :is(#quick-again,#quick-assign,#watch-now,#alerts),
 body[data-static] #review:not(:target) + .hero :is(#quick-review,[data-sample=review],[href="#connect"]:not(#daily-link)),
 body[data-static] #review:target + .hero :is(#quick-connect,[data-sample=connect],[href="#review"]){display:none}
+/* Keep the morning review reachable when the navigation script is unavailable. */
+body[data-static] .hero #quick-again:has(> #catch-up:target){display:block}
+body[data-static] .hero:has(#catch-up:target) :is(#quick-connect,#quick-again > :not(#catch-up)){display:none}
+#catch-up:has([data-needs-zh]) a.manual-switch{display:inline-block}
+#catch-up :is(.say:has([data-needs-zh]),[data-needs-zh]:not(summary)){display:none}
 .manual-switch{display:inline-block;padding:10px 0}
 .sprites{position:absolute;width:0;height:0;overflow:hidden}
 .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
