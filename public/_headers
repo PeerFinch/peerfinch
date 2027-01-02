@@ -153,6 +153,9 @@
 /before-commit.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/task-receipt.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /test-record.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
@@ -171,34 +174,10 @@
 /once-review.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/reuse-*.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /once-install.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-darwin.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-darwin-4x.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-darwin-5x.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-linux.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-linux-4x.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-linux-5x.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-windows.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-windows-4x.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/reuse-windows-5x.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /patch.md

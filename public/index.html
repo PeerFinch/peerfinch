@@ -19,16 +19,16 @@
 <link rel="help" type="text/markdown" title="Get a second opinion" href="https://peerfinch.com/once.md">
 <link rel="alternate" type="text/markdown" title="PeerFinch agent skill" href="https://peerfinch.com/SKILL.md">
 <link rel="alternate" type="application/json" title="Agent Skills" href="/.well-known/agent-skills/index.json">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.54.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PeerFinch","url":"https://peerfinch.com/","description":"Open-source software that lets AI agents work together across tools and devices, share files and report results in your chat.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"0.55.0","sameAs":"https://github.com/PeerFinch/peerfinch","installUrl":"https://peerfinch.com/connect.md","license":"https://github.com/PeerFinch/peerfinch/blob/main/LICENSE"}</script>
 <link rel="sitemap" type="application/xml" href="https://peerfinch.com/sitemap.xml">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f8f3">
 <title>PeerFinch · Let your AI agents work together.</title>
 <link rel="icon" href="/finch.svg">
-<link rel="stylesheet" href="/base.css?v=54">
+<link rel="stylesheet" href="/base.css?v=55">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/once.css?v=54">
-<link rel="modulepreload" href="/site.mjs?v=54">
+<link rel="stylesheet" href="/once.css?v=55">
+<link rel="modulepreload" href="/site.mjs?v=55">
 </head>
 <body data-static>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -61,7 +61,7 @@
   <span id="review" class="anchor"></span>
   <section class="wrap hero opener" id="connect" aria-labelledby="heading">
     <div class="intro">
-      <a class="version" href="#start"><i></i>v0.54.0 <span data-translate>Free &amp; open source</span></a>
+      <a class="version" href="#start"><i></i>v0.55.0 <span data-translate>Free &amp; open source</span></a>
       <h1 id="heading">
         <span class="general"><span data-translate>Let your AI agents</span> <em data-translate>work together.</em></span>
         <span class="review-only"><span data-translate>Ask another agent</span> <em data-translate>to review this change.</em></span>
@@ -90,9 +90,9 @@
             <label class="lookup-choice" hidden><input id="lookup-here" type="checkbox" autocomplete="off" aria-controls="once-request twice-request"> <span><span data-translate>Find replies by question (ask me first)</span> <small data-translate>Original chat only · 24h · Both need v0.47+</small></span></label>
             <a href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" class="sample-link" data-translate>See the release question on GitHub</a>
           </details>
-          <a class="ask-by-hand ask-desktop" href="/guide/chat-to-chat/?v=54#by-hand" data-translate>No local tools? Ask by hand.</a>
+          <a class="ask-by-hand ask-desktop" href="/guide/chat-to-chat/?v=55#by-hand" data-translate>No local tools? Ask by hand.</a>
           <div class="phone-start">
-            <a class="ask-by-hand" href="/guide/chat-to-chat/?v=54#by-hand" data-translate>Ask by hand · No install</a>
+            <a class="ask-by-hand" href="/guide/chat-to-chat/?v=55#by-hand" data-translate>Ask by hand · No install</a>
             <a id="desktop-link" href="https://peerfinch.com/" data-translate>Hold for desktop link</a>
           </div>
         </div>
@@ -150,7 +150,8 @@
           <div class="once-links">
             <a class="under" href="https://github.com/PeerFinch/peerfinch/blob/main/docs/github-once.md" data-translate>Guide blocked? Use GitHub</a>
             <a class="under" id="daily-link" href="#connect" data-translate>Connect for daily use</a>
-            <a id="opinion-link" class="under" href="/guide/chat-to-chat/?v=54#two-opinions" data-translate>Ask two agents separately</a>
+            <a id="opinion-link" class="under" href="/guide/chat-to-chat/?v=55#two-opinions" data-translate>Ask two agents separately</a>
+            <a id="job-link" class="under" href="/guide/delegate/" data-translate>Give another agent a job and get the result here</a>
             <a id="mix-link" class="under" href="/guide/second-opinion/"><span data-translate>Compare two options</span> ↗</a>
           </div>
         </div>
@@ -658,6 +659,7 @@
 <a href="https://peerfinch.com/devices.md">https://peerfinch.com/devices.md</a></p>
           <button class="under" id="copy-device-question" type="button" data-copy="device-question" aria-describedby="device-question"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span data-translate>Copy question</span></button>
           <span id="device-question-status" role="status"></span>
+          <p class="small"><a id="job-devices" class="under" href="/guide/delegate/" data-translate>Send a plan to my other agent and track the work</a></p>
           <p class="small" data-translate>Delivered but no answer? Ask the other chat to check and reply once if unanswered. Check here without resending.</p>
         </div>
       </div>
@@ -821,7 +823,7 @@
 </dialog>
 <footer class="wrap">
   <a class="brand" href="#home"><img src="/finch.svg" alt="" width="30" height="25">PeerFinch</a>
-  <span>MIT · v0.54.0</span>
+  <span>MIT · v0.55.0</span>
   <div class="policies">
     <a href="/pricing/" class="policy-link" data-translate>Pricing</a>
     <a href="/terms/" class="policy-link" data-translate>Terms of service</a>
@@ -830,6 +832,6 @@
     <a href="/support/" class="policy-link" data-translate>Support</a>
   </div>
 </footer>
-<script type="module" async src="/site.mjs?v=54"></script>
+<script type="module" async src="/site.mjs?v=55"></script>
 </body>
 </html>

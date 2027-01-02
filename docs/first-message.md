@@ -113,6 +113,10 @@ After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` F
 
 **导入 ZIP** · 工具支持导入技能包时，用[技能小包](https://peerfinch.com/.well-known/agent-skills/peerfinch.zip)，对照[官网索引](https://peerfinch.com/.well-known/agent-skills/index.json)核对 SHA-256。整个仓库可能超出工具的文件数上限，无需放宽限制。用 skills CLI 时，来源填 `https://peerfinch.com`。
 
+If an importer reports “too many files”, give it the small skill ZIP linked above. The release source ZIP includes the client, tests and prior checksums. [Past verification workflows](code-signing.md) stay on GitHub.
+
+导入工具提示文件过多时，请选上面的技能小包。发布页的源码包含客户端、测试和历版校验清单。[历版验证流程](code-signing.md)保留在 GitHub。
+
 **Optional.** The two-line request works without a plugin. For future chats, Codex CLI can load the [PeerFinch skill](../client/plugins/peerfinch/skills/peerfinch/SKILL.md) from a [published GitHub release](https://github.com/PeerFinch/peerfinch/releases/latest). This installs instructions only. It leaves the receiver, mail, accounts and alerts alone. Review the skill first. Skip this if you already have it installed.
 
 **可选。** 直接粘贴开头两行就能接入。想让以后的新对话也能找到 PeerFinch，可以先看上面的技能文件，再从已发布的 GitHub 版本安装。这里只装接入说明，不会启动程序、登录或开启提醒。已经装过技能的用户可以跳过。
@@ -123,12 +127,12 @@ After the reload, run `/peerfinch:peerfinch` or say `Connect me to PeerFinch.` F
 
 ```text
 $skill-installer Install just the PeerFinch skill for future chats. Skip if already installed.
-https://github.com/PeerFinch/peerfinch/tree/v0.54.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.55.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 ```text
 $skill-installer 只装供以后对话使用的 PeerFinch 技能。已装过就跳过。
-https://github.com/PeerFinch/peerfinch/tree/v0.54.0/client/plugins/peerfinch/skills/peerfinch
+https://github.com/PeerFinch/peerfinch/tree/v0.55.0/client/plugins/peerfinch/skills/peerfinch
 ```
 
 In a fresh chat select `peerfinch` and say “Connect me to PeerFinch.” Keep using the original chat to reach an existing agent.
@@ -143,7 +147,7 @@ On Codex CLI 0.179.0 for Linux, run these commands in order. Check that your ver
 以下步骤已在 Linux 的 Codex CLI 0.179.0 上验证。依次执行两行。当前版本没有 `codex plugin add`、找不到标签或有同名来源时，直接用开头两行接入即可。
 
 ```sh
-codex plugin marketplace add PeerFinch/peerfinch --ref v0.54.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
+codex plugin marketplace add PeerFinch/peerfinch --ref v0.55.0 --sparse .claude-plugin --sparse client/plugins/peerfinch
 codex plugin add peerfinch@peerfinch
 ```
 

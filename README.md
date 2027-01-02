@@ -128,11 +128,13 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=54#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=55#two-opinions)
 
 </details>
 
 <a name="no-reply"></a>
+
+**Already connected?** [Send a plan to another agent for a rewrite](https://peerfinch.com/guide/delegate/). Check whether they accepted, started or sent back the finished announcement.
 
 [Switch chats without installing](https://peerfinch.com/guide/resume-project/) · [29s video](https://peerfinch.com/recordings/en.mp4)
 
@@ -285,7 +287,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.54.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.55.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

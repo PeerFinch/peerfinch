@@ -174,7 +174,11 @@ async function exercise(page, zh, js, mobile) {
     const guide = { 'keep-two': 'decision', 'ask-two': 'once-two', ask: 'ask', follow: 'ask', connect: 'connect', check: 'answer' }[id]
     const url = 'https://peerfinch.com/' + guide + '.md'
     const text = await prompt.innerText()
-    if (id === 'by-hand-ask') {
+    if (id === 'by-hand-notice') {
+      assert.equal(text.split('\n').length, 2)
+      assert.doesNotMatch(text, /https?:|PeerFinch|\.md\b/i)
+      assert.match(text, zh ? /分歧.*隐私.*\n.*冲突.*报名.*逐项.*齐全.*别代发/ : /conflicts.*private.*\n.*register.*one per issue.*settled.*posting/i)
+    } else if (id === 'by-hand-ask') {
       assert.equal(text.split('\n').length, 2)
       assert.match(text, zh ? /这次对话.*限制.*隐私.*\n.*反例.*预期.*不用工具/ : /this chat.*constraint.*private.*\n.*counterexample.*expected.*no tools/i)
       assert.doesNotMatch(text, /https?:|PeerFinch|\.md\b/i)
@@ -228,13 +232,19 @@ async function exercise(page, zh, js, mobile) {
     }
     await page.locator('.routes a[href="#by-hand"]').click()
     await page.waitForURL(origin + path + manual)
-    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=54' + manual)
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=55' + manual)
     const section = page.locator(manual)
     assert.match(await section.innerText(), zh ? /手动转发.*敏感信息.*新开一个对话.*贴回原对话/s : /Copy the question.*private details.*fresh chat.*original chat/s)
-    const manualButton = section.locator(js ? 'button' : '#by-hand-ask')
+    const manualButton = section.locator(js ? '[data-prompt=by-hand-ask]' : '#by-hand-ask')
     await page.waitForFunction(el => el.getBoundingClientRect().bottom <= innerHeight, await manualButton.elementHandle())
     await copy('by-hand-ask', denied)
-    const pick = path + '?v=54#two-opinions'
+    await page.evaluate(() => { location.hash = '#notice' })
+    await page.waitForURL(origin + path + '#notice')
+    const notice = page.locator(js ? '[data-prompt=by-hand-notice]' : '#by-hand-notice')
+    await page.waitForFunction(el => el.getBoundingClientRect().top > 0 && el.getBoundingClientRect().bottom <= innerHeight, await notice.elementHandle())
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=55#notice')
+    await copy('by-hand-notice', denied)
+    const pick = path + '?v=55#two-opinions'
     const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
     assert(readme.includes('https://peerfinch.com' + pick))
     assert(readme.includes(await page.locator('#ask-two').innerText()))
@@ -246,7 +256,7 @@ async function exercise(page, zh, js, mobile) {
     assert.match(await panel.innerText(), zh
       ? /确认同一道题.*B 和 C.*对比两份答复.*稳定.*v0\.50.*24 小时.*明文.*删除/s
       : /Approve one question.*B.*C.*Compare both answers.*stable.*v0\.50.*24 hours.*plain text.*delete/s)
-    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=54#two-opinions')
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=55#two-opinions')
     await copy('ask-two', denied)
     assert.match(await panel.innerText(), zh ? /提问前.*默认关闭.*7 天.*分别删除/s : /before asking.*off by default.*seven days.*deleted separately/s)
     await copy('keep-two', denied)
@@ -274,7 +284,7 @@ try {
     await page.route('**/*', route => {
       const req = route.request()
       const path = new URL(req.url()).pathname
-      const version = ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path) ? '?v=54' : ''
+      const version = ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path) ? '?v=55' : ''
       if (req.method() !== 'GET' || req.url() !== origin + path + version || !files.includes(path)) {
         errors.push('Unexpected request ' + req.url())
         return route.abort()

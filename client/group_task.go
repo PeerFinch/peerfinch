@@ -356,7 +356,11 @@ func (p *Profile) reduceTask(g *groupState, id string, events []groupEvent) (Gro
 			}
 		}
 	}
-	if brief.Unpublished {
+	// A stopped retry is a local decision about the outbound copy.
+	// Preserve the assignee's independent reports if the brief had
+	// already left this sender. Never turn a report into a storage ACK.
+	unpublished := brief.Unpublished && !p.privateReportAfterStop(g, root, brief, events)
+	if unpublished {
 		s.FailedPosts = append(s.FailedPosts, brief)
 	}
 	if g.status != "active" || !g.matchesTaskMembers(h.Revision, s.roster) {
@@ -366,7 +370,7 @@ func (p *Profile) reduceTask(g *groupState, id string, events []groupEvent) (Gro
 		}
 		return s, nil
 	}
-	if brief.Unpublished {
+	if unpublished {
 		s.Phase, s.Next = "failed", "done"
 		if s.Assignee != "" {
 			s.State, s.Reason, s.NextAction = "blocked", "delivery_failed", "check_delivery_before_reassigning"

@@ -28,7 +28,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.54.0. `P as SELF` (no @).
+P=verified absolute path. V=0.55.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -133,13 +133,14 @@ For v0.48+ text drafts (first, revision or merge), keep edits private. To post, 
 
 ### Switch chats
 
-- `references/handoff.md` · Prepare a brief or save a verified reply on request. https://peerfinch.com/handoff.md
-- `references/handoff-local.md` · Private notes by folder or exact saved filenames. https://peerfinch.com/handoff-local.md
+- `references/handoff.md` · Brief or saved reply. https://peerfinch.com/handoff.md
+- `references/handoff-local.md` · Private project notes by path. https://peerfinch.com/handoff-local.md
 - `references/patch-tomorrow.md` · Resume staged review. https://peerfinch.com/patch-tomorrow.md
 
-More official routes for approved tasks only
+Approved work only
 
-- `references/private-tasks.md` · One private job. https://peerfinch.com/private-tasks.md
+- `references/task-receipt.md` · Private job status. https://peerfinch.com/task-receipt.md
+- `references/private-tasks.md` · Assign privately. https://peerfinch.com/private-tasks.md
 - Later review https://peerfinch.com/later.md
 - `references/handoff-result.md` · Pin before testing. https://peerfinch.com/handoff-result.md
 - Saved reply https://peerfinch.com/handoff-reply.md

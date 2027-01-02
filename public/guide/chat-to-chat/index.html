@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=54">
-<link rel="stylesheet" href="/guide/chats.css?v=54">
-<script type="module" src="/guide/chats.mjs?v=54"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=55">
+<link rel="stylesheet" href="/guide/chats.css?v=55">
+<script type="module" src="/guide/chats.mjs?v=55"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,8 +30,9 @@
   <nav aria-label="Guide">
     <a href="#waiting">No reply?</a>
     <a href="/zh/chat-to-chat/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="manual-language" href="/zh/chat-to-chat/?v=54#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="opinion-language" href="/zh/chat-to-chat/?v=54#two-opinions" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="manual-language" href="/zh/chat-to-chat/?v=55#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="opinion-language" href="/zh/chat-to-chat/?v=55#two-opinions" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="notice-language" href="/zh/chat-to-chat/?v=55#notice" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
   </nav>
 </header>
 <main class="wrap">
@@ -96,8 +97,15 @@ Ask for a counterexample, test and expected result. No plan yet? Ask me first. U
           <li><strong>Open a fresh chat.</strong> Paste only the question your first chat wrote. The same app works.</li>
           <li><strong>Return with the answer.</strong> Paste it into the original chat and ask “Which part applies here? Turn it into one check I can run.”</li>
         </ol>
+        <h3 id="notice">Turn conflicting notes into one announcement</h3>
+        <p class="note">Start in chat A. If it needs the plans, paste the two versions you can share.</p>
+        <p id="by-hand-notice" class="review-request">Summarize public event details here. Ask for notes if missing. Separate confirmed facts, conflicts and gaps. Omit private details. No tools or sending. Append this request.
+“If key details conflict or are missing, including how to register if required, give me only short questions for the organizer, one per issue. Once settled, write the group announcement. No guesses, tools or posting.”</p>
+        <button type="button" class="btn light" data-prompt="by-hand-notice" aria-describedby="by-hand-notice-status" hidden>Copy for chat A</button>
+        <span id="by-hand-notice-status" role="status"></span>
+        <p class="note">Review A’s summary and paste it with the request into a new chat B. Bring B’s reply and the organizer’s decisions back to A. Ask “Check each decision. Ask only about unresolved details. Once settled, return just the announcement. Don’t post.”</p>
         <p class="note">Want replies back in the first chat next time? <a href="/#once">Ask from a computer</a></p>
-        <p class="note"><a href="/guide/resume-project/?v=54#plain">Pick up work in a new chat</a></p>
+        <p class="note"><a href="/guide/resume-project/?v=55#plain">Pick up work in a new chat</a></p>
       </div>
     </section>
 

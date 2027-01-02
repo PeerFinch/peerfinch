@@ -56,6 +56,11 @@ jobs:
         run: go test -v -mod=readonly -count=1 -run '^Test(OnceHelpers|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
       - name: Compare the fix on disk with the next Git commit before and after staging
         run: node tests/compat/ticket-preview.mjs
+      - name: Read a private assignment receipt without consuming alerts
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^TestPrivateReceipt' .
+      - name: Follow one private editorial assignment across an offline handover
+        run: node --test tests/compat/private-receipt.mjs
       - name: Return to the chosen check after starting a fresh chat
         run: node tests/compat/selected-check.mjs
       - name: Keep separate opinions and file-only draft replies with their original question

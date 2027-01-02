@@ -60,6 +60,7 @@ button {
   border: 0; border-radius: .75rem; min-height: 48px; padding: .75rem 1.2rem; cursor: pointer;
 }
 .sheet button { width: 100% }
+.sheet .plan-tip { margin-top: .85rem; font-size: .925rem; color: var(--muted) }
 button:hover { background: #005647 }
 button:active { background: var(--ink) }
 button[hidden] { display: none }

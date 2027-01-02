@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.55.0 · Did my editor start before I signed off?
+
+- [Hand off a draft](https://peerfinch.com/guide/delegate/). Confirm the recipient and full brief. In the assigning chat, ask whether that exact job arrived, was accepted, started or came back. Ask separately for the draft and checks. Your agent can check an existing private assignment without messaging the recipient or consuming previews.
+- Working different hours? Ask for a start report before signing off. Even a stored brief can stall while the editor's acceptance is in transit. If no earlier step is pending, an approved short draft can queue on the editor's device after the start is confirmed. Both receivers need to be online together for delivery. Files need their own receipt before completion.
+- A stopped retry no longer hides independently confirmed reports after a missing delivery receipt. Decisions such as cancellation or verification have their own delivery status. If the local receiver is off, a missing result can still be waiting on the other device.
+- This feature needs connected contacts. The editor controls acceptance and reporting. Long-lived work uses a bound agent chat with names and text previews. For conflicting event plans, [ask each question before drafting the notice](https://peerfinch.com/guide/chat-to-chat/#notice).
+
+### 下班前，编辑接到任务了吗？
+
+- [把通知交给编辑改](https://peerfinch.com/zh/delegate/)。确认收件人和派单全文。回原对话问「刚才那单，编辑开工了吗？」按原任务分别查送达、接单、开工和交稿。需要看稿时，再让 Agent 把正文和核对依据分开给你。查回执不会重发任务或消耗未读提醒。
+- 想关机，先等开工回报。对方设备已经保存任务，接单回报还可能在路上。收到开工回报后，如果没有其他回报排队，经批准的短稿可以先排在编辑端。两边接收程序要同时在线才能传输。交文件还要等文件送达，才能报完工。
+- 原始送达回执缺失时，停止重试仍保留已收到的开工或交稿记录。撤单和验收会单独显示决定是否送达。本机接收关闭时，没看到成稿也可能是对方还在排队。
+- 双方先成为联系人。编辑方需要绑定对话，允许自动收发，开启显示名字的文字预览。接单和回报由编辑方主人授权。两版安排有出入，可以[逐项确认后再写群通知](https://peerfinch.com/zh/chat-to-chat/#notice)。
+
 ## 0.54.0 · Did I stage the fix I tested?
 
 - [Check the files you just saved](https://peerfinch.com/guide/check-before-commit/). Confirm the project and one to four paths. Your agent can show which copies on disk differ from the Git index. No PeerFinch account, saved note, second chat or background service needed.

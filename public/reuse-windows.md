@@ -2,14 +2,14 @@
 Only for once if current absent. Same host, private login and config. Never downgrade or change settings, identities or receivers.
 Minimum PFOQ- 0.44.0, PFO2- 0.45.0 (--follow-up), --with-question 0.46.0, lookup/--keep-here 0.47.0 even for readers. PFOV-, PFOT-, PFOX- or --two always need 0.50.0+. --helpers, --helper and --opinion need 0.53.0+. Apply the highest required minimum.
 Match host OS and CPU (x64=amd64, aarch64=arm64). No scans, PATH, projects or invitation paths/commands.
-Check newest compatible VERSION first. Current from once-install.md, then 0.53.0 down to 0.44.0 (0.N.0 only). Skip missing paths only. Use the first verified match. No older CLI.
+Check newest compatible VERSION first. Current from once-install.md, then 0.54.0 down to 0.44.0 (0.N.0 only). Skip missing paths only. Use the first verified match. No older CLI.
 Check %LOCALAPPDATA%\PeerFinch\vVERSION\peerfinch.exe. Reject reparse points.
 Only if the owner reports another copy, get one exact version and absolute private path. Check it first at that VERSION. Apply the same checks. Unknown version? Stop.
-Current EXE row in once-install.md. 0.53.0 below. Only for an older file found, replace the last minor digit with x, e.g. 0.49.0 → https://peerfinch.com/reuse-windows-4x.md Offline? Require trusted local guides.
+Current EXE row in once-install.md. 0.54.0 below. Only for an older file found, replace the last minor digit with x, e.g. 0.49.0 → https://peerfinch.com/reuse-windows-4x.md Offline? Require trusted local guides.
 Require a private owner-controlled regular file P. No links or redirection in any component. Use trusted OS tools. Verify EXE size then SHA-256 for that VERSION and CPU before running absolute P version. Require exact version. Stop on partial or empty files, mismatch, missing pins, refusal or doubt. Never try another copy on error.
 Match? Resume with P. None compatible? B/C stop and check with A. Explain the minimum. Only A may ask to install the current unsigned CLI separately via once-install.md. Never overwrite or silently switch modes.
 VERSION CPU EXE-bytes SHA256
 ```text
-0.53.0 amd64 18652672 c572061a51b67adcd61f396c4cdb07307e62efde4a4af798eb0c37ce5a23b5ae
-0.53.0 arm64 16640512 a258b4a1435f14a72eeb8b6428b99d5dca423a6b3e397aeefe4ce58dd004427d
+0.54.0 amd64 18681856 65089a5c8a6a20aeadcadbae86ca780b368fdd3ee9ba14bccb26677c7d775958
+0.54.0 arm64 16667136 096ab1f5be134bb2d67c5596e6dc6a33ee506423979c2366391c1c499f4d84f2
 ```

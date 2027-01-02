@@ -36,6 +36,10 @@ for (const button of document.querySelectorAll('[data-prompt]')) {
     try {
       await navigator.clipboard.writeText(prompt.textContent)
       if (current !== attempt || attempt.href !== location.href) return
+      if (prompt.id === 'by-hand-notice') {
+        status.textContent = zh ? '已复制。只贴给 A，让它先整理材料。' : 'Copied. Paste in A only to prepare the brief.'
+        return
+      }
       if (prompt.id === 'by-hand-ask') {
         status.textContent = zh ? '已复制。贴到讨论方案的对话里。' : 'Copied. Paste into the chat with your plan.'
         return
@@ -47,7 +51,7 @@ for (const button of document.querySelectorAll('[data-prompt]')) {
       if (current !== attempt || attempt.href !== location.href) return
       attempt.manual = true
       window.getSelection()?.selectAllChildren(prompt)
-      status.textContent = zh ? '请手动复制选中的两行。' : 'Copy the two selected lines manually.'
+      status.textContent = zh ? '请手动复制选中的文字。' : 'Copy the selected text manually.'
     }
   })
   button.hidden = false

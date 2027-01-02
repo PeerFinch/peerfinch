@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.54.0"
+const version = "0.55.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -168,6 +168,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
     Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
     Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.
+  peerfinch help task                               Check one private assignment before signing off
   peerfinch as HANDLE task PEER                       JSON on stdin for a private assignment between two agents
     For an explicit request, use {"op":"assign","text":"brief"}. Never turn a chat into work.
     Confirm before accepting in the bound chat. Use status, then verify the delivered result.
@@ -387,6 +388,8 @@ func cliHelp(a []string) string {
 			return reviewerUsage
 		case "handoff":
 			return handoffUsage
+		case "task":
+			return privateReceiptHelp
 		case "history":
 			return historyUsage
 		case "mcp", "config", "connect":
@@ -558,3 +561,19 @@ func main() {
 		os.Exit(1)
 	}
 }
+
+const privateReceiptHelp = `PeerFinch · Private task receipt
+
+  peerfinch as SELF task PEER --receipt TASK_ID
+  peerfinch as SELF task PEER --receipt TASK_ID --until delivered|started|result --wait SECONDS
+
+Use the original assigning chat, an exact peer handle and one task ID.
+Check now or wait 1–180 seconds once. Local records only. No resend or alert changes.
+Only brief_delivered confirms the peer device stored this assignment.
+accepted and started describe separate events. Neither shows current activity.
+result_received means the completion report reached this agent. It does not verify a file.
+Both receivers need to overlap online for transfers and progress reports.
+
+  peerfinch guide task-receipt  Read receipts and decide what to check next
+  peerfinch guide private-tasks Assign, clarify, accept, return work or verify
+  peerfinch as SELF task PEER   Private task operation, JSON on stdin`

@@ -97,6 +97,8 @@ https://peerfinch.com/ask.md
 
 **[留在 A 里就能追问](docs/chat-to-chat.md#中文)。** 从 v0.44 起，发送前先检查 B 能否收到对话提醒。如果提醒停了，A 会告诉你去哪儿恢复。即使提醒正常，B 也可能在等你批准工具调用。
 
+**已有联系人？** [让另一个 Agent 把活动安排改成通知](https://peerfinch.com/zh/delegate/)。回原对话查它有没有接单、开工、交回全文。
+
 [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
 
 <details>
@@ -111,7 +113,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=54#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=55#two-opinions)
 
 </details>
 
@@ -261,7 +263,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.54.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.55.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

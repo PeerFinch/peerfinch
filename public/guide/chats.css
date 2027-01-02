@@ -112,3 +112,7 @@ details .review-request{max-width:35em;margin-top:6px}
 .top nav .opinion-language{display:none}
 body:has(#two-opinions:target) .top nav a:has(+.manual-language){display:none}
 body:has(#two-opinions:target) .top nav .opinion-language{display:inline-flex}
+#by-hand #notice{border-top:1px solid var(--line);margin-top:1.3rem;padding-top:1.3rem;scroll-margin-top:1rem}
+.top nav .notice-language{display:none}
+body:has(#notice:target) .top nav a:has(+.manual-language){display:none}
+body:has(#notice:target) .top nav .notice-language{display:inline-flex}

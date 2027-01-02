@@ -159,6 +159,9 @@ func (p *Profile) dispatchStatus(g *groupState, s GroupTaskStatus, root groupEve
 			s.Actions = []string{"verify"}
 		} else {
 			s.NextAction = "wait_for_verification"
+			if s.Summary == nil || len(s.Summary.Deliveries) != 1 || s.Summary.Deliveries[0].State != "delivered" {
+				s.NextAction = "check_result_delivery"
+			}
 		}
 	}
 	if s.Next == "done" || s.ManualRetry != "cancel" && failedSeq <= s.Seq {

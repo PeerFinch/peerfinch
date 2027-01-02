@@ -19,8 +19,8 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=54">
-<link rel="stylesheet" href="/guide/resume.css">
+<link rel="stylesheet" href="/guide/guide.css?v=55">
+<link rel="stylesheet" href="/guide/resume.css?v=55">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
   <nav aria-label="更多">
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/guide/resume-project/" lang="en" hreflang="en">English</a>
-    <a class="manual-language" href="/guide/resume-project/?v=54#plain" lang="en" hreflang="en">English</a>
+    <a class="manual-language" href="/guide/resume-project/?v=55#plain" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap">
@@ -39,7 +39,7 @@
       <h1><span>换个对话，</span><span>接着做。</span></h1>
       <p class="lead">复制简报无需安装。也可以把进度留在本机，明天在原文件夹里接着做。</p>
       <nav class="routes" aria-label="选一种交接方式">
-        <a href="#brief">复制简报</a>
+        <a href="#plain">纯文字简报</a>
         <a href="#local">保存进度</a>
         <a href="#reply">连同回复一起查</a>
         <a href="#teammate">带回指定的同事答复</a>
@@ -51,13 +51,15 @@
         <div id="plain">
           <p id="ask-plain" class="review-request">只用这段对话写一份纯文字交接简报。隐去私密信息，不调用工具。
 写清目标、已确认的事实和依据、疑点、下一步和预期结果。</p>
-          <button type="button" class="btn" data-prompt="ask-plain" aria-describedby="status-plain" hidden>复制这两行</button>
+          <button type="button" class="btn" data-prompt="ask-plain" aria-describedby="status-plain" hidden>复制纯文字</button>
           <span id="status-plain" role="status"></span>
           <p class="note">手动复制上面的文字，贴到当前对话。</p>
+          <a class="brief-mode" href="#brief">改用带指南链接的版本</a>
         </div>
+        <a class="brief-mode" href="#plain">对话打不开链接？用纯文字</a>
         <p id="ask-brief" class="review-request">用 PeerFinch 写份交接简报，保留目标、证据、疑点和下一步，去掉隐私。
 <a href="https://peerfinch.com/handoff.md">https://peerfinch.com/handoff.md</a></p>
-        <button type="button" class="btn" data-prompt="ask-brief" aria-describedby="status-brief" hidden>复制这两行</button>
+        <button type="button" class="btn" data-prompt="ask-brief" aria-describedby="status-brief" hidden>连同指南链接复制</button>
         <span id="status-brief" role="status"></span>
         <p class="note">PeerFinch 不保存这份简报。核对后去掉敏感信息。把简报粘贴给新对话，问它“接下来该验证什么？”</p>
       </div>

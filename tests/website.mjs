@@ -9,6 +9,21 @@ import {unzipSync} from 'fflate';
 const {url,close}=await pilot({relay:false,locked:false});
 const browser=await chromium.launch({executablePath:chrome(),headless:true});
 const errors=[];
+async function guideHeaders(){
+ const headerLines=readFileSync('public/_headers','utf8').split(/\r?\n/);
+ assert(headerLines.filter(s=>s.startsWith('/')).length<=100,'Too many rules in _headers');
+ assert(headerLines.every(s=>Buffer.byteLength(s)<=2000),'Long line in _headers');
+ const files=readdirSync('public').filter(s=>s.startsWith('reuse-')&&s.endsWith('.md'));
+ assert(files.length>=9);
+ for(const name of [...files,'task-receipt.md']){
+   const res=await fetch(new URL('/'+name,url));
+   assert.equal(res.status,200,name);
+   assert.match(res.headers.get('content-type'),/^text\/markdown; charset=utf-8$/i,name);
+   assert.equal(res.headers.get('cache-control'),'public, max-age=0, must-revalidate, no-transform',name);
+   assert.equal(await res.text(),readFileSync('public/'+name,'utf8'),name);
+ }
+}
+
 function oncePrompt(zh){
  return (zh?'问问另一个 Agent，我漏了什么？':'Ask another agent what I missed.')+'\nhttps://peerfinch.com/once.md';
 }
@@ -34,6 +49,7 @@ async function play(page,lang,vertical,button='#watch'){
 }
 for(const name of ['public/index.html','public/lab/index.html','public/add/index.html','public/account/index.html'])assert.doesNotMatch(readFileSync(name,'utf8'),/\p{Script=Han}/u);
 try {
+ await guideHeaders();
  // Route every resource to the local fixture. No network or real config on the official origin.
  const origin='https://peerfinch.com',repoURL='https://github.com/PeerFinch/peerfinch';
  const home=await browser.newPage({locale:'en-US',viewport:{width:335,height:728},serviceWorkers:'block'});
@@ -120,7 +136,7 @@ try {
      await p.setViewportSize({width,height:812});
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
      const routes=p.locator('.lead-in .routes a');
-     assert.deepEqual(await routes.evaluateAll(nodes=>nodes.map(a=>a.hash)),['#brief','#local','#reply','#teammate']);
+     assert.deepEqual(await routes.evaluateAll(nodes=>nodes.map(a=>a.hash)),['#plain','#local','#reply','#teammate']);
      assert(await routes.evaluateAll(nodes=>nodes.every(link=>{
        const rect=link.getBoundingClientRect();
        return rect.height>=36 && rect.width>0 && rect.bottom+scrollY<=innerHeight;

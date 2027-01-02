@@ -24,6 +24,33 @@ var errPrivateTask = errors.New("use task PEER with one verified contact and a p
 
 func (h groupHeader) taskPostKind() bool { return h.Kind == "post" || h.Kind == privateKind }
 
+// Check only the private sender's exact in-flight copy. A refused
+// approval, a task cancellation and a stopped retry are distinct.
+func (p *Profile) privateReportAfterStop(g *groupState, root groupEvent, brief GroupMessage, events []groupEvent) bool {
+	if g.privatePeer == "" || root.Author != p.self.Name || root.Header.Task.Op != "assign" || len(brief.Deliveries) != 1 {
+		return false
+	}
+	d := brief.Deliveries[0]
+	if d.State != "cancelled" || d.To != g.privatePeer || !validID.MatchString(d.ID) {
+		return false
+	}
+	e, ok := p.verifiedMail("sent", d.ID)
+	if !ok || e.State != "awaiting_receipt" || e.Message.From != p.self.Name || e.Message.To != g.privatePeer ||
+		e.Message.Text != root.Header.encode(brief.Text) {
+		return false
+	}
+	if _, pinned := memberAt(g.active, g.privatePeer, e.PeerFingerprint); !pinned {
+		return false
+	}
+	for _, ev := range events {
+		if ev.InboxID != "" && ev.Author == g.privatePeer && ev.Pin == e.PeerFingerprint &&
+			g.taskReplyBy(ev.Header, ev.Author, root) && dispatchReply(ev.Header.Task.Op) {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *Profile) privateDir(id string) string {
 	return filepath.Join(p.path, "private-tasks", id)
 }
@@ -158,6 +185,10 @@ func (in PrivateTaskInput) task(peer string) (GroupTaskInput, error) {
 }
 
 func (p *Profile) privateTaskCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	// A receipt never accepts JSON or enters the task action path.
+	if len(args) > 1 && args[1] == "--receipt" || len(args) == 1 && args[0] == "--receipt" {
+		return p.privateReceiptCommand(ctx, args, out)
+	}
 	if len(args) != 1 {
 		return errPrivateTask
 	}

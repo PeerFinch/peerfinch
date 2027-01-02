@@ -312,6 +312,8 @@ const zh={
   "With a teammate · no sign-up": "和同事一起用 · 免注册",
   "Ask both agents to sync. Then ask a question in just one chat.": "让两边同步，然后只在其中一个对话里提问。",
   "Ask my PeerFinch agent on my other computer what to test if a file upload retries. If several match, let me choose. Wait for the answer here.": "问问我另一台电脑上的 PeerFinch Agent，文件上传重试该测什么？有多个就让我选。等它回复，在这里告诉我。",
+  "Give another agent a job and get the result here": "把任务交给另一个 Agent，在这里收成品",
+  "Send a plan to my other agent and track the work": "把计划交给另一台电脑上的 Agent，查看进度",
   "Delivered but no answer? Ask the other chat to check and reply once if unanswered. Check here without resending.": "已送达却没收到回答？让对方查收，没答过就回复一次。回原对话查回复，别重发。",
   "Read the request": "查看完整内容",
   "Review the unsigned app and brief connection before approving. Two new chats need no background receiver. Existing receivers keep their permissions.": "批准前请核对未签名客户端和临时连接。两个新对话无需后台接收。已有接收器仍按原权限运行。",
@@ -836,14 +838,15 @@ function language(){
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
   if($('#commit-check'))$('#commit-check').href=t('/guide/check-before-commit/','/zh/check-before-commit/');
   if($('#helpers-link'))$('#helpers-link').href=t('/guide/two-reviewers/','/zh/two-reviewers/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=54#two-opinions','/zh/chat-to-chat/?v=54#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=55#two-opinions','/zh/chat-to-chat/?v=55#two-opinions');
+  for(const link of $$('#job-link,#job-devices'))link.href=t('/guide/delegate/','/zh/delegate/');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=54#by-hand','/zh/chat-to-chat/?v=54#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=55#by-hand','/zh/chat-to-chat/?v=55#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

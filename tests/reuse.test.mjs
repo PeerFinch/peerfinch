@@ -15,6 +15,7 @@ test('one OS entry and at most one older table pin each executable exactly once'
  assert(supported.includes('0.51.0'));
  assert(supported.includes('0.52.0'));
  assert(supported.includes('0.53.0'));
+ assert(supported.includes('0.54.0'));
  assert.equal(supported.at(-1),'0.44.0');
  for(const os of platforms){
   const rows=rowsFor(os);
@@ -22,7 +23,8 @@ test('one OS entry and at most one older table pin each executable exactly once'
   for(const [path,body] of previousPages(os,rows)){
    short(body);
    assert.equal(text(path),body);
-   assert(text('public/_headers').includes(path.slice(6)+'\n  Content-Type: text/markdown; charset=utf-8\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n'));
+   assert.match(path,/^public\/reuse-[a-z0-9-]+\.md$/);
+   assert(text('public/_headers').includes('/reuse-*.md'+'\n  Content-Type: text/markdown; charset=utf-8\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n'));
    assert(text('scripts/source.mjs').includes("'"+path+"'"));
    for(const [v,arch,size,hash] of entries(body)){
     assert.equal(path,table(os,v));

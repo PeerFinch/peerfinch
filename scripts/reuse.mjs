@@ -8,7 +8,7 @@ import {programs} from './installed.mjs';
 export const platforms=['darwin','linux','windows'];
 // Extend only after checking that all existing once formats still interoperate.
 // No implicit opt-in based on files found in the archive directory.
-export const supported=['0.53.0','0.52.0','0.51.0','0.50.0','0.49.0','0.48.0','0.47.0','0.46.0','0.45.0','0.44.0'];
+export const supported=['0.54.0','0.53.0','0.52.0','0.51.0','0.50.0','0.49.0','0.48.0','0.47.0','0.46.0','0.45.0','0.44.0'];
 
 const decade=v=>Math.floor(Number(v.split('.')[1])/10)+'x';
 const page=(os,key='')=>'public/reuse-'+os+(key?'-'+key:'')+'.md';
