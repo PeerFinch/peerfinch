@@ -15,7 +15,7 @@ async function guideHeaders(){
  assert(headerLines.every(s=>Buffer.byteLength(s)<=2000),'Long line in _headers');
  const files=readdirSync('public').filter(s=>s.startsWith('reuse-')&&s.endsWith('.md'));
  assert(files.length>=9);
- for(const name of [...files,'task-receipt.md']){
+ for(const name of [...files,'task-receipt.md','private-draft.md']){
    const res=await fetch(new URL('/'+name,url));
    assert.equal(res.status,200,name);
    assert.match(res.headers.get('content-type'),/^text\/markdown; charset=utf-8$/i,name);

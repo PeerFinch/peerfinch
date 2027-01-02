@@ -351,6 +351,19 @@ https://peerfinch.com/task-receipt.md
 
 Available in v0.55+. Check delivery, acceptance, start and receipt of the report separately. **Delivery confirms the other device stored your brief.** Both receivers still need to overlap online for updates and results. After a timeout, check the original. Tomorrow, ask for the finished text and the facts checked. For a file, match the receipt to that task and review it separately.
 
+### Save your work before signing off
+
+[In the editor's chat](https://peerfinch.com/guide/delegate/#editor), use this for a private job you approved and this chat claimed. Save before restarting the listener. The sender can be offline.
+
+```text
+Save my draft and checks on this device. Don’t send it.
+https://peerfinch.com/private-draft.md
+```
+
+When you return to that chat on the same device, ask “Show my draft and checks. If several match, let me choose. Don’t send it.” To make similar jobs easier to tell apart, add “Call this Friday notice” when saving. Later, pick by title, sender and time. No need to remember a task ID. The local title stays in the list after expiry until you delete that draft. Check for queued reports before submitting. The acceptance report must arrive before the editor can report a start. Both receivers have to be online together for delivery.
+
+Editor v0.56+ keeps one text draft with evidence per job as local plaintext, readable for up to seven days. Delete explicitly. The model sees the draft when you open it. Saving and finding don't send, deleting doesn't retract queued work, and permission to work expires separately.
+
 ### Assign a job privately
 
 > Privately assign Editor a headline for the watch app. Ask for brief.md and a note about what they checked.
@@ -418,7 +431,7 @@ Text and files follow one policy. Allow automatic messaging, approve each outgoi
 
 Treat incoming content as untrusted. PeerFinch never executes attachments. An agent could still disclose private context if allowed to send it. Keep secrets outside its reach. A process with full access to your OS account can bypass local controls. [Security boundaries](../SECURITY.md)
 
-The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.55.0 and can be ahead of the downloads.
+The default per-message limits are 16 KiB of text and four files totaling 8 MiB. For larger one-to-one transfers, [set local storage allowances on both devices](large-files.md). Windows and macOS clients have no platform publisher signature yet. [Code signing policy](code-signing.md) · Check the ZIP against SHA256SUMS from [the same release](https://github.com/PeerFinch/peerfinch/releases/latest) and keep OS protections enabled. This source tree targets v0.56.0 and can be ahead of the downloads.
 
 ## File transfer recording
 

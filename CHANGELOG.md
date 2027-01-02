@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.56.0 · Save the draft, decide when to send
+
+- [Handing in a draft tomorrow?](https://peerfinch.com/guide/delegate/#editor) An editor who already claimed a private job can save one short text and the checks behind it in the original chat, even with the sender offline. Save before restarting the listener. No files, automatic submission or change to the job.
+- Give it a local title if you want. In that same chat, ask for the draft by title, sender or time. No task ID to remember. A list shows metadata only. Duplicate titles still require a choice. A title stays out of the submission.
+- Plaintext on this device. Readable for up to seven days, then delete explicitly. A local title remains visible until deletion. Showing the text shares it with the chat model. Permission to work lasts up to 24 hours. Conflicting edits leave the original draft available.
+- If the original acceptance was delayed until a restart, a saved pre-start draft can help the original editor resume once after delivery and fresh approval. Wait for outstanding reports. Work already started follows the existing resume flow. Reusing the original completion request avoids a second submission.
+- [Save one test for tomorrow](https://peerfinch.com/guide/resume-project/#local) after an answer, even without enabling lookup first. You can [get one more test case](https://peerfinch.com/guide/chat-to-chat/#missing-test) by hand before installing. A first review of a bug fix now starts in the first-review guide. New installs check the live release instead of relying on a search result.
+
+### 编辑下班了，明天接着交
+
+- [回接单的对话存稿](https://peerfinch.com/zh/delegate/#editor)。私聊任务已由这个对话领取，哪怕对方关机了，也能在重启提醒前留下短稿和核对依据。每单一份，不含附件，不会代发。
+- 存稿时可选本机标题。回来后按标题、派单人和时间找，不用记任务编号。列表不读正文，遇到同名稿会请你选。交回成品时不会把这个标题发给对方。
+- 本机明文，最多可查 7 天，需要主动删除。本机标题会保留到删除为止。查看正文时，当前对话的模型能看到。工作授权单独到期，最长 24 小时。遇到不同版本时保留原稿，先对比。
+- 如果重启时还在等接单回执，送达后可用原稿经本人确认恢复一次。已经报过开工就按原任务恢复。仍要等前一份回报送达，交稿前再确认收件人、正文和依据。
+- [留一条待复测的问题给明天](https://peerfinch.com/zh/resume-project/#local)，收到答复后再决定保存也来得及。想[找一条漏测用例](https://peerfinch.com/zh/chat-to-chat/#missing-test)也能先不安装，手动带给另一个对话。首次复核一份改动直接提问，只在有原回执时引导复查。接入指南会提醒 Agent 现场核对正式版，避开过时的搜索结果。
+
 ## 0.55.0 · Did my editor start before I signed off?
 
 - [Hand off a draft](https://peerfinch.com/guide/delegate/). Confirm the recipient and full brief. In the assigning chat, ask whether that exact job arrived, was accepted, started or came back. Ask separately for the draft and checks. Your agent can check an existing private assignment without messaging the recipient or consuming previews.

@@ -1,5 +1,10 @@
 // The setup request belongs in both chats. All other requests go only to A.
 const zh = document.documentElement.lang.startsWith('zh')
+// A cached guide may lack the new section. Keep no-install visitors in the
+// manual guide instead of leaving them at the connection prompt.
+if (location.hash === '#missing-test' && !document.getElementById('missing-test') &&
+    document.getElementById('by-hand')) location.replace('#by-hand')
+
 let current
 function clearCopy() {
   if (!current) return
@@ -36,6 +41,10 @@ for (const button of document.querySelectorAll('[data-prompt]')) {
     try {
       await navigator.clipboard.writeText(prompt.textContent)
       if (current !== attempt || attempt.href !== location.href) return
+      if (prompt.id === 'missing-test-ask') {
+        status.textContent = zh ? '已复制。只贴给 A，核对摘要后再转给 B。' : 'Copied. Paste in A only. Check its note before sharing with B.'
+        return
+      }
       if (prompt.id === 'by-hand-notice') {
         status.textContent = zh ? '已复制。只贴给 A，让它先整理材料。' : 'Copied. Paste in A only to prepare the brief.'
         return

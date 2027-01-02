@@ -19,8 +19,8 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=55">
-<link rel="stylesheet" href="/guide/resume.css?v=55">
+<link rel="stylesheet" href="/guide/guide.css?v=56">
+<link rel="stylesheet" href="/guide/resume.css?v=56">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
   <nav aria-label="More">
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/zh/resume-project/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="manual-language" href="/zh/resume-project/?v=55#plain" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="manual-language" href="/zh/resume-project/?v=56#plain" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
   </nav>
 </header>
 <main class="wrap">
@@ -70,29 +70,29 @@ Write a plain-text brief with the goal, facts and evidence, unknowns, next check
       </figure>
     </div>
     <section id="local">
-      <h2>Find your place by project</h2>
+      <h2>A note for tomorrow</h2>
       <div>
-        <p>Open the same project folder under the same private login on this computer. Both chats need local tools. Once saved, you can shut down and return to this folder in a new chat within seven days.</p>
-        <p class="note">Requires PeerFinch v0.35+. Installing the unsigned client needs your approval. No account or background service required.</p>
+        <p>Notes don’t save automatically. You approve a short summary. The original reply stays in its chat.</p>
+        <p class="note">Both chats need local tools in the same folder on this computer under one private login. Return within seven days. Approve the unsigned install first (PeerFinch v0.35+).</p>
       </div>
     </section>
     <div class="prompts saved">
       <div class="step" id="save">
-        <h2><span>1</span>Before you stop</h2>
-        <p class="terms">Waiting for an answer? <a class="under" href="#reply">Link the question instead</a> before saving. A plain note leaves out replies.</p>
-        <p id="ask-save" class="review-request">Save my progress locally for this project folder with PeerFinch.
+        <h2><span>1</span>Tonight in this chat</h2>
+        <p id="ask-save" class="review-request">Save one local PeerFinch note with the issue, evidence, retest and expected result. Ask me to approve the note and folder first. No tests or edits.
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>Copy for this chat</button>
         <span id="status-save" role="status"></span>
-        <p class="note">Approve the note and folder. You can also pick files to find the note later or compare versions.</p>
+        <p class="note"><strong>Example</strong> · Leave the second email blank. The third person sees <code>T-02</code>. Retest after the fix and look for <code>T-03</code>.</p>
+        <p class="terms">Waiting for a connected agent? <a class="under" href="#reply">Link the question</a> before saving.</p>
       </div>
       <div class="step" id="resume">
-        <h2><span>2</span>In the next chat</h2>
-        <p id="ask-resume" class="review-request">Resume this project from my local PeerFinch note. Where did we leave off?
+        <h2><span>2</span>Tomorrow in a new chat</h2>
+        <p id="ask-resume" class="review-request">Resume from my local PeerFinch note. Ask me before listing this folder’s notes and before opening my choice. Show what to retest and expect. No tests or edits.
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>Copy for the next chat</button>
         <span id="status-resume" role="status"></span>
-        <p class="note">Choose by title if several tasks match. Or paste the private line from the first chat for one exact task.</p>
+        <p class="note">Choose by title and date. Or paste the private code from the first chat to look up just that note.</p>
         <details id="find-file">
           <summary>Same title? Find by file</summary>
           <p class="note">Two notes called “Weekly report”? Give your chat one path you chose when saving, like <code>client/weekly.md</code> for the client copy. Use the original path even if the file moved.</p>

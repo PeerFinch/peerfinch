@@ -41,6 +41,8 @@ async function exercise(page, path, js, mobile) {
   const options = page.locator('#question-options > summary')
   const lookup = page.locator('#lookup-here')
   const summary = page.locator('#twice-option > summary')
+  const note = page.locator('#twice-option #note-link')
+  const notePath = chinese => (chinese ? '/zh/' : '/guide/') + 'resume-project/#local'
   const prompt = page.locator('#twice-request')
   const status = page.locator('#twice-status')
   const press = el => mobile ? el.tap() : el.press('Enter')
@@ -129,7 +131,7 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await phone.count(), mobile ? 2 : 0)
     const manual = page.locator('.ask-by-hand:visible')
     assert.equal(await manual.count(), 1)
-    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=55#by-hand')
+    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#by-hand')
     for (const link of await phone.all()) {
       assert(await link.evaluate(el => {
         const { top, bottom, left, width, height } = el.getBoundingClientRect()
@@ -176,6 +178,7 @@ async function exercise(page, path, js, mobile) {
     const follow = kind === 'twice' && choice === 'release'
       ? (chinese ? '我还想追问一次。' : ' Leave room for one follow-up.') : ''
     const expected = text[choice][Number(chinese)] + follow + suffix + '\n' + guide
+    if (kind === 'twice') assert.equal(await note.getAttribute('href'), notePath(chinese))
     assert.equal(await el.innerText(), expected)
     assert.equal(await el.locator('a').getAttribute('href'), guide)
     assert.equal(await el.locator('a').evaluate(a => a.getClientRects().length), 1)
@@ -202,7 +205,7 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.locator('#mix-link').isVisible(), !showQuestion)
     const opinions = page.locator('#opinion-link')
     assert.equal(await opinions.isVisible(), !showQuestion)
-    assert.equal(await opinions.getAttribute('href'), (chinese ? '/zh/' : '/guide/') + 'chat-to-chat/?v=55#two-opinions')
+    assert.equal(await opinions.getAttribute('href'), (chinese ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#two-opinions')
     assert.match(await opinions.textContent(), chinese ? /两个 Agent.*分别/ : /two agents separately/)
     assert.equal(await page.locator('#once-staged').isVisible(), !showQuestion)
     assert.equal(await page.locator('.ship-check').isVisible(), !showQuestion)
@@ -393,10 +396,55 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.locator('html').getAttribute('lang'), zh ? 'en' : 'zh-Hans')
     assert(await prompt.isHidden())
   }
+  // An answer already on screen can become a note without opting into lookup first.
+  await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
+  await toggle(true)
+  assert.equal(await lookup.isChecked(), false)
+  assert.match(await note.innerText(), zh ? /已收到答复.*笔记.*明天.*对话/ : /Already have a reply.*note.*tomorrow.*chat/)
+  const linkBox = await note.boundingBox()
+  assert(linkBox.height >= 44 && linkBox.y + linkBox.height <= (await prompt.boundingBox()).y)
+  await press(note)
+  await page.waitForURL(origin + notePath(zh))
+  await fits()
+  assert.match(await page.locator('#local').innerText(), zh
+    ? /不会自动保存.*确认.*不附答复原文.*七天.*同一台电脑.*私人系统账号.*原项目文件夹/s
+    : /don’t save automatically.*approve.*original reply stays.*same folder.*this computer.*private login.*seven days/s)
+  assert.match(await page.locator('#save .note').innerText(), /T-02.*T-03/s)
+  const action = await page.locator(js ? '[data-prompt=ask-save]' : '#ask-save').boundingBox()
+  assert(action.y >= 0 && action.y + action.height <= page.viewportSize().height, 'First note action outside the landing screen')
+  if (js) await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async value => {
+      if (window.deny) throw Error('blocked')
+      window.copied = value
+    } }
+  }))
+  for (const kind of ['save', 'resume']) {
+    const el = page.locator('#ask-' + kind)
+    const button = page.locator('[data-prompt=ask-' + kind + ']')
+    const request = await el.innerText()
+    const [line, ...guides] = request.split('\n')
+    assert.deepEqual(guides, ['https://peerfinch.com/handoff-local.md'])
+    assert.doesNotMatch(line, /example=|T-0[23]|--approved|https?:|PFH-/)
+    assert.match(line, zh ? /复测步骤.*预期结果.*别跑测试或改文件/ : /retest.*expect.*No tests or edits/)
+    if (kind === 'save') assert.match(line, zh ? /本机.*一条笔记.*问题.*证据.*确认笔记和文件夹再保存/ : /one local.*issue.*evidence.*approve the note and folder first/)
+    else assert.match(line, zh ? /先问我.*列出.*文件夹.*选定并确认后再打开/ : /Ask me before listing.*folder.*before opening my choice/)
+    assert.equal(await button.isVisible(), js)
+    assert.equal(await el.evaluate(node => getComputedStyle(node).userSelect), 'all')
+    if (js) {
+      await page.evaluate(() => { window.deny = false })
+      await press(button)
+      assert.equal(await page.evaluate(() => window.copied), request)
+      await page.evaluate(() => { window.deny = true })
+      await press(button)
+      assert.match(await page.locator('#status-' + kind).innerText(), /manually|手动复制/)
+    } else await el.selectText()
+    assert.equal(await page.evaluate(() => String(getSelection())), request)
+    await fits()
+  }
   // Don't forward the old query string when opening the three-chat guide.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
   await press(page.locator('#opinion-link'))
-  await page.waitForURL(origin + (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=55#two-opinions')
+  await page.waitForURL(origin + (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#two-opinions')
   const two = page.locator('#ask-two')
   assert.equal((await two.innerText()).split('\n')[1], 'https://peerfinch.com/once-two.md')
   await fits()
@@ -405,9 +453,9 @@ async function exercise(page, path, js, mobile) {
   // A long press shares the public home URL only. The other link opens the
   // existing manual handoff, even in a chat that cannot follow a guide URL.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
-  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=55'
+  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=56'
   assert.equal(await phone.last().getAttribute('href'), 'https://peerfinch.com/' + (zh ? 'zh/' : ''))
-  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=55#by-hand'
+  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#by-hand'
   assert.equal(await phone.first().getAttribute('href'), question)
   assert.match(await phone.first().innerText(), zh ? /免安装/ : /No install/)
   await press(phone.first())

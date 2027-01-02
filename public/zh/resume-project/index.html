@@ -19,8 +19,8 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=55">
-<link rel="stylesheet" href="/guide/resume.css?v=55">
+<link rel="stylesheet" href="/guide/guide.css?v=56">
+<link rel="stylesheet" href="/guide/resume.css?v=56">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
   <nav aria-label="更多">
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/guide/resume-project/" lang="en" hreflang="en">English</a>
-    <a class="manual-language" href="/guide/resume-project/?v=55#plain" lang="en" hreflang="en">English</a>
+    <a class="manual-language" href="/guide/resume-project/?v=56#plain" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap">
@@ -70,29 +70,29 @@
       </figure>
     </div>
     <section id="local">
-      <h2>按项目找回进度</h2>
+      <h2>给明天的对话留条笔记</h2>
       <div>
-        <p>在同一台电脑、同一个私人系统账号下打开原项目文件夹。两个对话都要能运行本机工具。确认保存后可以关机，七天内在原文件夹打开新对话。</p>
-        <p class="note">需 PeerFinch v0.35 或更新版本。首次安装未签名客户端需要你同意，无需注册账号或后台运行。</p>
+        <p>笔记不会自动保存。你确认后才在本机记下一个要复测的问题，不附答复原文。</p>
+        <p class="note">两个对话都要能用本机工具。七天内，用同一台电脑、同一个私人系统账号打开原项目文件夹。需 PeerFinch v0.35+，首次安装未签名客户端须经你同意。</p>
       </div>
     </section>
     <div class="prompts saved">
       <div class="step" id="save">
-        <h2><span>1</span>今天收工前</h2>
-        <p class="terms">还在等回答？保存前改选<a class="under" href="#reply">关联问题</a>。只保存进度不会查回复。</p>
-        <p id="ask-save" class="review-request">用 PeerFinch 在本机为这个项目文件夹留下进度。
+        <h2><span>1</span>今晚，贴给当前对话</h2>
+        <p id="ask-save" class="review-request">用 PeerFinch 在本机留下一条笔记，写清问题、证据、复测步骤和预期结果。等我确认笔记和文件夹再保存。别跑测试或改文件。
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>复制给当前对话</button>
         <span id="status-save" role="status"></span>
-        <p class="note">确认保存的内容和项目文件夹。还可以选几份文件，方便下次找回进度或核对版本。</p>
+        <p class="note"><strong>示例</strong> · 乙的邮箱留空时，丙看到的是乙的票号 <code>T-02</code>。修好后再试一次，丙应看到自己的 <code>T-03</code>。</p>
+        <p class="terms">还在等已连接的 Agent 回复？保存前可<a class="under" href="#reply">关联问题</a>。</p>
       </div>
       <div class="step" id="resume">
-        <h2><span>2</span>下次打开新对话</h2>
-        <p id="ask-resume" class="review-request">从 PeerFinch 本机记录接着做这个项目。上次做到哪了？
+        <h2><span>2</span>明天，贴给新对话</h2>
+        <p id="ask-resume" class="review-request">从 PeerFinch 本机笔记接着做。先问我能否列出这个文件夹的笔记，等我选定并确认后再打开。只说复测步骤和预期结果，别跑测试或改文件。
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>复制给新对话</button>
         <span id="status-resume" role="status"></span>
-        <p class="note">多条进度按标题选。也可以直接粘贴原对话给的私有码，只找那一条。</p>
+        <p class="note">按标题和日期选。也可以直接粘贴原对话给的私有码，只找那一条。</p>
         <details id="find-file">
           <summary>标题一样？按文件找</summary>
           <p class="note">客户版和内部版都叫“周报”？在对话里说出保存时选过的一个文件路径，比如 <code>客户/周报.md</code>。文件改名或移走了，也用原来的路径。</p>

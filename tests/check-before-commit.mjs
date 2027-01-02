@@ -62,6 +62,12 @@ try {
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), href.replace('.test','.com'))
         assert.equal(await page.locator('nav [hreflang]').getAttribute('href'),files[zh?0:1])
         assert.match(await page.locator('.limits').innerText(), /v0\.54\+/)
+        const note = page.locator('.limits a[href$="#local"]')
+        assert.equal(await note.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'resume-project/#local')
+        assert.match(await note.innerText(), zh ? /明天.*对话.*复测.*一个问题/ : /Retest tomorrow.*one bug.*new chat/)
+        const link = await note.boundingBox()
+        assert.ok(link.height >= 44 && link.x >= 0 && link.x + link.width <= width &&
+          link.y + link.height <= (await page.locator('a[href="#remember"]').boundingBox()).y, info+' handoff link')
         assert.equal(await page.locator('button:visible').count(),javaScriptEnabled?2:0,info)
         const first = await page.locator(javaScriptEnabled?'.plan button':'.plan [role=status]').boundingBox()
         assert.ok(first.y>=0 && first.y+first.height<=height,info+' initial action at '+(first.y+first.height))

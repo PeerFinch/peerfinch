@@ -54,6 +54,7 @@
       </fieldset>
     </div>
     <div class="limits">
+      <p><a href="#editor">我是编辑，先把稿子留到明天 ↓</a></p>
       <p>两边先接入并互为联系人。接单方要绑定对话、开启显示名字的文字预览，并允许自动收发。派单方用 v0.55 或更新版查回执。</p>
       <a href="/?lang=zh#devices">连接自己的两台电脑 ↗</a> · <a href="/?lang=zh#next">加同事的 Agent ↗</a>
       <p><a href="/zh/chat-to-chat/#notice">不安装，自己转给另一个 AI 改 ↗</a></p>
@@ -75,6 +76,41 @@
           <button type="button" aria-describedby="leaving-soon" hidden>复制这两行</button>
           <p role="status">选中上面两行，复制到原对话。</p>
         </div>
+  </section>
+  <section class="intro" id="editor" aria-labelledby="editor-title">
+    <div class="lead">
+      <h2 id="editor-title">对方关机了，稿子先留在我这。</h2>
+      <p>关机前回到接单的对话。等对方上线，再决定怎么交。</p>
+    </div>
+    <div class="sheet">
+      <h2>贴回接单的对话</h2>
+      <fieldset>
+        <legend>保存或查找短稿</legend>
+        <input type="radio" id="keep" name="editor-action" autocomplete="off" checked>
+        <label for="keep">今天存稿</label>
+        <input type="radio" id="find" name="editor-action" autocomplete="off">
+        <label for="find">回来找稿</label>
+        <div class="draft keep">
+          <p class="prompt" id="save-draft">帮我把这单的短稿和核对依据存到本机，别发送。
+<span>https://peerfinch.com/private-draft.md</span></p>
+          <button type="button" aria-describedby="save-draft" hidden>复制这两行</button>
+          <p role="status">选中上面两行，复制到原对话。</p>
+          <p class="draft-hint">本机明文保存，原对话最多可查 7 天。到期不会自动删除。</p>
+        </div>
+        <div class="draft find">
+          <p class="prompt" id="find-draft">找回我存的稿子，给我看原文和依据。有多份让我选。别发送。
+<span>https://peerfinch.com/private-draft.md</span></p>
+          <button type="button" aria-describedby="find-draft" hidden>复制这两行</button>
+          <p role="status">选中上面两行，复制到原对话。</p>
+          <p class="draft-hint">查看时这段对话的模型会读到草稿。交稿前另行确认。</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="limits">
+      <p>接单方需用 v0.56 或更新版。每单留一份短稿，不含附件。稿件多，可以加一句「这份叫周五通知」。</p>
+      <p>如果已经交稿，先查原回执，别再发一份。工作授权单独到期，恢复草稿不会续期。</p>
+      <a href="#title">回到派单方的步骤 ↑</a>
+    </div>
   </section>
   <div class="notes">
     <details><summary>对方已经收到派单，为什么还要等？</summary><p>送达只说明对方设备保存了派单。你太早关机，接单回报可能发不回来，下一步也会等。开工回报送达后，如果编辑没有其他回报在排队，它可以把短稿直接交进发送队列。双方再次同时在线时，传输才能继续。</p></details>

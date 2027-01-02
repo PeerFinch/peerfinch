@@ -54,6 +54,7 @@
       </fieldset>
     </div>
     <div class="limits">
+      <p><a href="#editor">I’m the editor. Save my draft for tomorrow ↓</a></p>
       <p>Connect both chats and add each other first. The editor needs a linked chat with sender names, text previews and automatic exchange. Use v0.55+ in the assigning chat for receipts.</p>
       <a href="/#devices">Connect my computers ↗</a> · <a href="/#next">Add a colleague ↗</a>
       <p><a href="/guide/chat-to-chat/#notice">No install? Pass the draft by hand ↗</a></p>
@@ -75,6 +76,41 @@
           <button type="button" aria-describedby="leaving-soon" hidden>Copy both lines</button>
           <p role="status">Copy both lines into your chat.</p>
         </div>
+  </section>
+  <section class="intro" id="editor" aria-labelledby="editor-title">
+    <div class="lead">
+      <h2 id="editor-title">Other side offline? Save your draft.</h2>
+      <p>Before you shut down, go back to the chat where you claimed the job.</p>
+    </div>
+    <div class="sheet">
+      <h2>Paste in the editor’s chat</h2>
+      <fieldset>
+        <legend>Save or find a draft</legend>
+        <input type="radio" id="keep" name="editor-action" autocomplete="off" checked>
+        <label for="keep">Save draft</label>
+        <input type="radio" id="find" name="editor-action" autocomplete="off">
+        <label for="find">Find draft</label>
+        <div class="draft keep">
+          <p class="prompt" id="save-draft">Save my draft and checks on this device. Don’t send it.
+<span>https://peerfinch.com/private-draft.md</span></p>
+          <button type="button" aria-describedby="save-draft" hidden>Copy both lines</button>
+          <p role="status">Copy both lines above into the original chat.</p>
+          <p class="draft-hint">Plaintext on this device. Readable here for up to 7 days. Delete it explicitly.</p>
+        </div>
+        <div class="draft find">
+          <p class="prompt" id="find-draft">Show my draft and checks. If several match, let me choose. Don’t send it.
+<span>https://peerfinch.com/private-draft.md</span></p>
+          <button type="button" aria-describedby="find-draft" hidden>Copy both lines</button>
+          <p role="status">Copy both lines above into the original chat.</p>
+          <p class="draft-hint">The model in this chat will see the draft you open. Confirm separately before submitting.</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="limits">
+      <p>PeerFinch v0.56+ on the editor’s device. One text draft per job. No attachments. To name it, add “Call this Friday notice.”</p>
+      <p>Already submitted? Check the original receipt before doing anything else. Reopening a draft won’t extend permission to work.</p>
+      <a href="#title">Back to the sender ↑</a>
+    </div>
   </section>
   <div class="notes">
     <details><summary>Why wait once the brief arrives?</summary><p>Delivery only means the editor’s device saved your brief. If you shut down too soon, the acceptance may queue and hold up the next step. Once you have a start report, an approved text result can queue if no other update is pending. Transfer resumes when both receivers are online together.</p></details>

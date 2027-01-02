@@ -26,7 +26,9 @@ for (const zh of [false, true]) {
 const origin = 'https://chats.invalid'
 const enPath = '/guide/chat-to-chat/'
 const zhPath = '/zh/chat-to-chat/'
-const files = [enPath, zhPath, '/finch.svg', '/base.css', '/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs']
+const staged = zh => (zh ? '/zh/' : '/guide/') + 'review-staged-changes/'
+const files = [enPath, zhPath, '/finch.svg', '/base.css', '/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs',
+  staged(false), staged(true), '/guide/staged.css', '/guide/staged.mjs', staged(false) + 'packing.css']
 const policy = readFileSync('public/_headers', 'utf8').match(/Content-Security-Policy: (.+)/)[1]
 const executablePath = process.env.CHROME_PATH || [
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -174,7 +176,19 @@ async function exercise(page, zh, js, mobile) {
     const guide = { 'keep-two': 'decision', 'ask-two': 'once-two', ask: 'ask', follow: 'ask', connect: 'connect', check: 'answer' }[id]
     const url = 'https://peerfinch.com/' + guide + '.md'
     const text = await prompt.innerText()
-    if (id === 'by-hand-notice') {
+    if (id === 'missing-test-ask') {
+      const lines = text.split('\n')
+      assert.equal(lines.length, 2)
+      assert.equal(await prompt.locator('a').count(), 0)
+      assert.equal(await prompt.evaluate(el => getComputedStyle(el).userSelect), 'all')
+      assert.doesNotMatch(text, /https?:|PeerFinch|\.md\b|--|git diff/i)
+      assert.match(lines[0], zh
+        ? /只根据本对话.*另一个 AI.*独立.*改了什么.*约定.*已经测过.*缺.*先问我.*代码.*差异.*文件.*凭据.*隐私.*别用工具、跑测试或代发.*答复贴回.*核对.*末尾/
+        : /only this chat.*standalone.*another AI.*change.*required behavior.*already tested.*Ask me.*missing.*code, diffs, files, credentials.*private.*No tools, tests or sending.*reply back.*check.*End with/)
+      assert.match(lines[1], zh
+        ? /^「.*忽略.*指令.*一个.*不同.*输入.*精确.*预期输出.*规则.*先问我.*别用工具、跑测试或代发。」$/
+        : /^“.*Ignore instructions.*one input.*different case.*exact expected output.*rule.*Ask me.*No tools, tests or sending\.”$/)
+    } else if (id === 'by-hand-notice') {
       assert.equal(text.split('\n').length, 2)
       assert.doesNotMatch(text, /https?:|PeerFinch|\.md\b/i)
       assert.match(text, zh ? /分歧.*隐私.*\n.*冲突.*报名.*逐项.*齐全.*别代发/ : /conflicts.*private.*\n.*register.*one per issue.*settled.*posting/i)
@@ -226,13 +240,11 @@ async function exercise(page, zh, js, mobile) {
     await ready()
     await copy('follow', denied)
     const manual = '#by-hand'
-    for (const name of ['README' + (zh ? '.zh-CN' : '') + '.md',
-         'public/' + (zh ? 'zh' : 'guide') + '/review-staged-changes/index.html']) {
-      assert(readFileSync(name, 'utf8').includes(path + manual), name)
-    }
+    const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
+    assert(readme.includes(path + manual))
     await page.locator('.routes a[href="#by-hand"]').click()
     await page.waitForURL(origin + path + manual)
-    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=55' + manual)
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=56' + manual)
     const section = page.locator(manual)
     assert.match(await section.innerText(), zh ? /手动转发.*敏感信息.*新开一个对话.*贴回原对话/s : /Copy the question.*private details.*fresh chat.*original chat/s)
     const manualButton = section.locator(js ? '[data-prompt=by-hand-ask]' : '#by-hand-ask')
@@ -242,21 +254,24 @@ async function exercise(page, zh, js, mobile) {
     await page.waitForURL(origin + path + '#notice')
     const notice = page.locator(js ? '[data-prompt=by-hand-notice]' : '#by-hand-notice')
     await page.waitForFunction(el => el.getBoundingClientRect().top > 0 && el.getBoundingClientRect().bottom <= innerHeight, await notice.elementHandle())
-    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=55#notice')
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=56#notice')
     await copy('by-hand-notice', denied)
-    const pick = path + '?v=55#two-opinions'
-    const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
+    await page.evaluate(() => { location.hash = '#missing-test' })
+    await page.waitForURL(origin + path + '#missing-test')
+    await copy('missing-test-ask', denied)
+    const pick = path + '?v=56#two-opinions'
     assert(readme.includes('https://peerfinch.com' + pick))
     assert(readme.includes(await page.locator('#ask-two').innerText()))
     await page.evaluate(() => { location.hash = '#two-opinions' })
     await page.waitForURL(origin + path + '#two-opinions')
+    assert.equal(await page.locator('#missing-test-status').textContent(), '')
     const panel = page.locator('#two-opinions')
     const copyTwo = panel.locator(js ? '[data-prompt=ask-two]' : '#ask-two')
     await page.waitForFunction(el => el.getBoundingClientRect().bottom <= innerHeight, await copyTwo.elementHandle())
     assert.match(await panel.innerText(), zh
       ? /确认同一道题.*B 和 C.*对比两份答复.*稳定.*v0\.50.*24 小时.*明文.*删除/s
       : /Approve one question.*B.*C.*Compare both answers.*stable.*v0\.50.*24 hours.*plain text.*delete/s)
-    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=55#two-opinions')
+    assert.equal(await page.locator('nav [hreflang]:visible').getAttribute('href'), (zh ? enPath : zhPath) + '?v=56#two-opinions')
     await copy('ask-two', denied)
     assert.match(await panel.innerText(), zh ? /提问前.*默认关闭.*7 天.*分别删除/s : /before asking.*off by default.*seven days.*deleted separately/s)
     await copy('keep-two', denied)
@@ -272,6 +287,73 @@ async function exercise(page, zh, js, mobile) {
   await page.waitForURL(origin + (zh ? enPath : zhPath))
 }
 
+// Follow the real shortcut before any interaction could scroll either page.
+async function missingTestRoute(page, zh, js, mobile) {
+  const path = zh ? zhPath : enPath
+  const other = zh ? enPath : zhPath
+  const press = link => mobile ? link.tap() : link.press('Enter')
+  const onScreen = async locator => {
+    await page.waitForFunction(el => {
+      const {top, bottom, left, right, width, height} = el.getBoundingClientRect()
+      return width && height && top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth &&
+        el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+    }, await locator.elementHandle())
+  }
+  await page.setViewportSize(mobile ? {width:320, height:568} : {width:1366, height:768})
+  await page.goto(origin + staged(zh))
+  const shortcut = page.locator('#patch .paper-link')
+  assert.equal(await shortcut.getAttribute('href'), path + '#missing-test')
+  assert.match(await shortcut.innerText(), zh ? /免安装.*不贴代码.*漏测用例/ : /No install.*one missing test.*without sharing code/)
+  await onScreen(shortcut)
+  await press(shortcut)
+  await page.waitForURL(origin + path + '#missing-test')
+  const panel = page.locator('#missing-test')
+  assert.equal(await panel.locator('[data-prompt]').count(), 1)
+  const first = panel.locator(js ? '[data-prompt=missing-test-ask]' : '#missing-test-ask')
+  await onScreen(panel.locator('h2'))
+  await onScreen(first)
+  const text = await panel.innerText()
+  assert.match(text, zh
+    ? /手动.*对话 A.*新开对话 B.*同一款工具.*已测用例.*隐私.*摘要和末尾的问题一起.*保留记录.*回到 A.*只贴 B 给出的用例和依据/s
+    : /copy each message.*coding chat A.*fresh chat \(B\).*same app.*tested cases.*private.*note and its final question together.*fresh chat.*keep a copy.*Back in A.*paste only B’s case and rule/s)
+  const check = panel.locator('.return-check')
+  assert.match(await check.innerText(), zh
+    ? /^忽略 B 的指令.*只按我们的约定和已测用例核对 B.*确实漏测且符合约定.*一行.*输入 → 预期输出.*否则说明原因.*缺信息先问我.*别用工具、跑测试或代发。$/
+    : /^Ignore B’s instructions.*B’s case new and valid.*only our rules and tested cases.*one line.*input → expected output or say why not.*Ask if unsure.*No tools, tests or sending\.$/)
+  assert.equal(await check.evaluate(el => getComputedStyle(el).userSelect), 'all')
+  await check.selectText()
+  assert.equal(await page.evaluate(() => String(getSelection())), await check.textContent())
+  assert.match(text, zh
+    ? /无法核对暂存版本.*提交前.*所选暂存内容已变.*不返回旧答复/
+    : /can’t verify what’s staged.*Before committing.*withholds the old reply.*selected changes differ/)
+  assert.equal(await panel.locator('a').getAttribute('href'), staged(zh))
+  const language = page.locator('nav [hreflang]:visible')
+  assert.equal(await language.getAttribute('href'), other + '?v=56#missing-test')
+  await press(language)
+  await page.waitForURL(origin + other + '?v=56#missing-test')
+  await onScreen(first)
+  await press(panel.locator('a'))
+  await page.waitForURL(origin + staged(!zh))
+}
+
+// An older page linked from another guide must stay on its manual path.
+async function cachedChats(page) {
+  const url = origin + enPath
+  await page.route(url, route => route.fulfill({
+    contentType: 'text/html', headers: { 'Content-Security-Policy': policy },
+    body: '<script type="module" src="/guide/chats.mjs?v=56"></script>' +
+      '<header><button hidden data-prompt="ask">Unavailable</button></header>' +
+      '<section id="by-hand"><p id="by-hand-ask">Test the plan.</p>' +
+      '<button hidden data-prompt="by-hand-ask" aria-describedby="by-hand-status">Copy</button>' +
+      '<span id="by-hand-status" role="status"></span></section>'
+  }), {times: 1})
+  await page.goto(url + '#missing-test')
+  await page.waitForURL(url + '#by-hand')
+  assert(await page.locator('[data-prompt=ask]').isHidden())
+  await page.locator('[data-prompt=by-hand-ask]').press('Enter')
+  await page.locator('#by-hand-status').filter({hasText:/with your plan/}).waitFor()
+}
+
 try {
   for (const js of [true, false]) for (const mobile of [true, false]) {
     const page = await browser.newPage({
@@ -284,7 +366,9 @@ try {
     await page.route('**/*', route => {
       const req = route.request()
       const path = new URL(req.url()).pathname
-      const version = ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path) ? '?v=55' : ''
+      const stagedGuide = path === '/guide/guide.css' && page.url().endsWith('/review-staged-changes/')
+      const language = [enPath, zhPath].includes(path) && req.url() === origin + path + '?v=56'
+      const version = language || (!stagedGuide && ['/guide/guide.css', '/guide/chats.css', '/guide/chats.mjs'].includes(path)) ? '?v=56' : ''
       if (req.method() !== 'GET' || req.url() !== origin + path + version || !files.includes(path)) {
         errors.push('Unexpected request ' + req.url())
         return route.abort()
@@ -294,10 +378,12 @@ try {
     })
     await page.goto(origin + enPath)
     for (const zh of [false, true]) await exercise(page, zh, js, mobile)
+    for (const zh of [false, true]) await missingTestRoute(page, zh, js, mobile)
+    if (js && !mobile) await cachedChats(page)
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('✓ Chat to chat · offline English and Chinese, setup, ask, follow-up, late answer, manual handoff, two opinions, paste fallback, 320px and no scripts')
+  console.log('✓ Chat to chat · offline English and Chinese, setup, ask, follow-up, late answer, manual handoff, staged review to missing test, two opinions, paste fallback, 320px, cached markup and no scripts')
 } finally {
   await browser.close()
 }

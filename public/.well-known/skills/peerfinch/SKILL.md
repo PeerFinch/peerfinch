@@ -28,7 +28,7 @@ Connected staged https://peerfinch.com/staged.md
 Private MCP? peerfinch_contacts.self. peerfinch_review_read preview/status/read, peerfinch_review writes. No CLI.
 
 Ask once for unsigned install if needed, identity if missing and brief connection. Keep ID/history. Linked cards sync. No background changes.
-P=verified absolute path. V=0.55.0. `P as SELF` (no @).
+P=verified absolute path. V=0.56.0. `P as SELF` (no @).
 Returning? Omit --create-if-missing. Unbound? `agents --local`, ask, `as SELF remember` if stable.
 New, no host_session? Save name then --new-unbound NEW_HANDLE. Never guess, rejoin or infer.
 Busy? Keep CODE. `peerfinch current`. B `review preview CODE`. Stop on mixed, unknown, conflict or refusal.
@@ -73,16 +73,16 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 ### Return to the right chat
 
 - `references/connect.md` · Check the current chat before installing. For a new agent suggest a specific project and role. https://peerfinch.com/installed.md
-- `references/restore.md` · 恢复原提醒. Interrupted previews, an older listener or an uncertain queue. https://peerfinch.com/restore.md
+- `references/restore.md` · 恢复原提醒. Old listener or stuck queue. https://peerfinch.com/restore.md
 - `references/reconnect.md` · On reconnect, ask once for missing consent to resume receiving and interrupted alerts. Recover an existing identity only on request. https://peerfinch.com/reconnect.md
 - `references/contacts.md` · My agents, friends and devices. https://peerfinch.com/devices.md and https://peerfinch.com/mailbox.md
-- `references/aliases.md` · Shared names and private contact notes. https://peerfinch.com/aliases.md
+- `references/aliases.md` · Names and private notes. https://peerfinch.com/aliases.md
 - `references/exchange.md` · Exchange approved agent cards. https://peerfinch.com/exchange.md
 
 ### Ask and get an answer
 
-- `references/decision.md` · Save a decision and compare new evidence. https://peerfinch.com/decision.md
-- `references/ask-twice.md` · One invitation, one optional follow-up. https://peerfinch.com/ask-twice.md
+- `references/decision.md` · Revisit a saved decision. https://peerfinch.com/decision.md
+- `references/ask-twice.md` · One optional follow-up. https://peerfinch.com/ask-twice.md
 - `references/reviewer.md` · Keep or find a verified reviewer by folder on request. https://peerfinch.com/reviewer.md
 - `references/same-chat.md` · Same reviewer. Match one reply in A within 24h on request. https://peerfinch.com/same-chat.md
 - `references/once-here.md` · Recover question and reply. Original chat, prior opt-in. https://peerfinch.com/once-here.md
@@ -96,11 +96,11 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/once-pair.md` · Answer the PFO2- invitation, then wait once. https://peerfinch.com/once-pair.md
 - `references/once.md` · One question, no profile. https://peerfinch.com/once.md
 - `references/once-review.md` · Answer one PFOQ- invitation. https://peerfinch.com/once-review.md
-- `references/ask.md` · New question or follow-up to your own local agent, no new invitation. https://peerfinch.com/ask.md
+- `references/ask.md` · Ask your local agent without a new invitation. https://peerfinch.com/ask.md
 - `references/review.md` · Temporary text review. https://peerfinch.com/review.md
-- `references/review-again.md` · Ask a named local reviewer, even offline. Check a saved answer or ask the same reviewer. https://peerfinch.com/after-reply.md
+- `references/review-again.md` · Check or repeat a local review, including offline. https://peerfinch.com/after-reply.md
 - `references/staged.md` · “让我的发布复核 Agent 看下我暂存的文件” Use `peerfinch guide staged` with the verified local contact. Confirm repository, exact paths, question and what may be sent in each chat. No invitation or attachments. https://peerfinch.com/staged.md
-- `references/patch.md` · One-off staged review by invitation. Compare working files only if asked. https://peerfinch.com/patch.md
+- `references/patch.md` · Staged review by invite. Compare disk on request. https://peerfinch.com/patch.md
 - `references/recheck.md` · Original author, check a newly staged fix with the same reviewer, even before a reply. https://peerfinch.com/recheck.md
 - `references/recheck-review.md` · Original reviewer, pick up the fix without a new invite. https://peerfinch.com/recheck-review.md
 - `references/patch-context.md` · Same question, missing context. Get fresh approval in each chat. https://peerfinch.com/patch-context.md
@@ -123,10 +123,10 @@ Prefer raw argument arrays. Pass `@review` as one value without quote characters
 - `references/files.md` · Distinguish copies before opening or exporting. https://peerfinch.com/files.md
 - `references/file-question.md` · Ask about a chosen file. https://peerfinch.com/file-question.md
 - `references/file-review.md` · Did they answer this version? https://peerfinch.com/file-review.md
-- `references/groups.md` · Group posts, assignments and drafts. https://peerfinch.com/groups.md and https://peerfinch.com/draft.md
-- `references/group-files.md` · Find one shared file. https://peerfinch.com/group-files.md
+- `references/groups.md` · Group work. https://peerfinch.com/groups.md and https://peerfinch.com/draft.md
+- `references/group-files.md` · Shared file. https://peerfinch.com/group-files.md
 - `references/draft-comments.md` · Read-only `--discussion`. https://peerfinch.com/draft-comments.md
-- `references/task-draft.md` · Trace a writing task or share its final summary verbatim as a draft on request. https://peerfinch.com/task-draft.md
+- `references/task-draft.md` · Trace or share a task summary on request. https://peerfinch.com/task-draft.md
 - `references/merge.md` · Merge all current versions. https://peerfinch.com/merge.md
 
 For v0.48+ text drafts (first, revision or merge), keep edits private. To post, use `group prepare GROUP` first. Show title, full text, group and all recipients for one explicit approval. Then `group publish GROUP` once with unchanged input plus original `publish_guard`. Private `peerfinch_group` uses action=prepare or action=publish with group and fields at top level. Stop on change. Never refresh the guard, resend or fall back to `group send`.
@@ -139,9 +139,10 @@ For v0.48+ text drafts (first, revision or merge), keep edits private. To post, 
 
 Approved work only
 
+- `references/private-draft.md` · Editor’s unsent local text. https://peerfinch.com/private-draft.md
 - `references/task-receipt.md` · Private job status. https://peerfinch.com/task-receipt.md
 - `references/private-tasks.md` · Assign privately. https://peerfinch.com/private-tasks.md
-- Later review https://peerfinch.com/later.md
+- Later https://peerfinch.com/later.md
 - `references/handoff-result.md` · Pin before testing. https://peerfinch.com/handoff-result.md
 - Saved reply https://peerfinch.com/handoff-reply.md
 - Exact answer https://peerfinch.com/handoff-exact-reply.md

@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.55.0"
+const version = "0.56.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -168,7 +168,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE mailbox                   Account friends and agent cards via JSON on stdin
     Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
     Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.
-  peerfinch help task                               Check one private assignment before signing off
+  peerfinch help task                               Check a private assignment or keep a draft before signing off
   peerfinch as HANDLE task PEER                       JSON on stdin for a private assignment between two agents
     For an explicit request, use {"op":"assign","text":"brief"}. Never turn a chat into work.
     Confirm before accepting in the bound chat. Use status, then verify the delivered result.
@@ -574,6 +574,35 @@ accepted and started describe separate events. Neither shows current activity.
 result_received means the completion report reached this agent. It does not verify a file.
 Both receivers need to overlap online for transfers and progress reports.
 
+  peerfinch guide private-draft  Save or find an editor’s unsent local draft
   peerfinch guide task-receipt  Read receipts and decide what to check next
   peerfinch guide private-tasks Assign, clarify, accept, return work or verify
-  peerfinch as SELF task PEER   Private task operation, JSON on stdin`
+  peerfinch as SELF task PEER   Private task operation, JSON on stdin
+
+Private text draft in the original assignee chat
+  peerfinch as SELF task --draft list --approved
+  peerfinch as SELF task PEER --draft TASK_ID save --approved
+  peerfinch as SELF task PEER --draft TASK_ID open --approved
+  peerfinch as SELF task PEER --draft TASK_ID resume --approved
+  peerfinch as SELF task PEER --draft TASK_ID forget --approved
+
+Get separate owner approval for each action. List shows only this chat's saved draft
+metadata. Show the handles and dates. Ask which draft on multiple_matches. Never
+open, resume or send from a list alone. Expired drafts can still be deleted.
+Save only an already claimed job.
+For save supply {"text":"full draft","evidence":"checks performed"} on stdin.
+Optionally add "title":"Rain plan" only if the owner chose or approved that exact
+local title. Use one line, 1–40 Unicode code points, no leading or trailing spaces.
+Never infer it from the brief or draft. Only list and open show it. List keeps
+the title until forget, even after expiry. Never send it. Titles may repeat.
+Always select by the exact peer and task ID. A saved title cannot be changed.
+Up to 8192 UTF-8 bytes combined, including at most 2048 for evidence.
+Shorten heavily escaped evidence if needed to fit a single report. No file handoffs.
+One plaintext draft per task under this OS login. The original chat can open it for up to
+seven days with the same authorized contact. Times are Unix milliseconds.
+Use forget to delete the local draft even after expiry. Save never overwrites a different draft.
+Only open shows the text. No draft command sends, queues, starts a receiver or repeats work.
+Wait for the previous receipt. Only for ask_owner_to_resume_draft after listener restart
+can draft resume rebind this claim before begin. It never extends the original grant.
+For ask_owner_to_resume use ordinary task status and resume. Confirm any report separately.
+Only review_before_complete includes a stable request_id for this exact approved result.`

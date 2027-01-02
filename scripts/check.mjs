@@ -41,6 +41,7 @@ run(process.execPath,['tests/compat/once-pair.mjs']);
 run(process.execPath,['tests/compat/keep-check.mjs']);
 run(process.execPath,['tests/compat/ticket-preview.mjs']);
 run(process.execPath,['--test','tests/compat/private-receipt.mjs']);
+run(process.execPath,['--test','tests/compat/private-draft.mjs']);
 run(process.execPath,['tests/site-static.mjs','--hold-main']);
 run(process.execPath,['tests/compat/decision.mjs']);
 run(process.execPath,['--test','tests/compat/ask-here.mjs']);

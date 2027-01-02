@@ -104,11 +104,21 @@ func (p *Profile) dispatchPath(group, task string) string {
 	return filepath.Join(p.path, "dispatch", group+"-"+task+".json")
 }
 
-func (p *Profile) dispatchBinding(g *groupState, s GroupTaskStatus) (dispatchGrant, alertState, bool) {
+// A stored grant can identify previously claimed work while offline.
+// Only dispatchBinding checks the current listener for task operations.
+func (p *Profile) dispatchRecord(g *groupState, s GroupTaskStatus) (dispatchGrant, bool) {
 	var grant dispatchGrant
 	if s.Assignee != p.self.Name || (s.Next != "begin" && s.Next != "work") || s.ManualRetry != "" ||
 		readJSON(p.dispatchPath(s.GroupID, s.TaskID), &grant) != nil || grant.Task != s.TaskID ||
 		grant.Group != s.GroupID || grant.Peer != g.privatePeer || grant.Roster != s.roster || grant.Brief != hash([]byte(s.Text)) || grant.Expires <= time.Now().Unix() {
+		return grant, false
+	}
+	return grant, true
+}
+
+func (p *Profile) dispatchBinding(g *groupState, s GroupTaskStatus) (dispatchGrant, alertState, bool) {
+	grant, ok := p.dispatchRecord(g, s)
+	if !ok {
 		return grant, alertState{}, false
 	}
 	a, ok := p.taskChat(g, s)

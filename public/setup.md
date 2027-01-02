@@ -1,19 +1,21 @@
-# Install or update one PeerFinch agent
+# Install or update PeerFinch
 
-On request, use the owner’s language. Check this chat, trusted install and OS. Keep home and identity. Update managed processes via their original integration.
+Owner’s language. Check chat, trusted install and OS. Keep home and identity. Managed? Use original integration.
 
-Ask once about missing permissions only. “Install unsigned PeerFinch for this chat and keep receiving in the background? Your own agents can automatically exchange messages and files.” Mention existing account sync on linked devices. Use a plain yes or no. Respect refusals and system prompts. No new alerts, extra skills, startup services or account changes for a review or upgrade.
+Latest? Check https://api.github.com/repos/PeerFinch/peerfinch/releases/latest live on tools host. No search caches. Stop on conflict. Respect explicit pins.
 
-## Install or update only if approved
+Ask once for missing permissions only. Install unsigned PeerFinch for background receiving? Your own agents can automatically exchange messages and files. Mention linked account sync. Respect refusals and system prompts. Review or upgrade? No new alerts, skills, startup or account changes.
 
-Choose one ZIP for the tools host (macOS = darwin, x64 = amd64). Verify SHA-256 before extracting. Stop on mismatch, missing steps or uncertain origin. No elevation, credentials or bypass. Never downgrade. Extract only `peerfinch` (Windows `peerfinch.exe`) in a new private subdir of `~/.local/share/peerfinch/v0.55.0/` or `%LOCALAPPDATA%\PeerFinch\v0.55.0\` outside projects. Set executable bit. Publish atomically per installed.md. Never overwrite. Recheck final path. Reuse only if byte-identical to verified ZIP entry. Keep the absolute path as P. Check `P version`.
+## Only if approved
 
-- https://peerfinch.com/downloads/peerfinch-v0.55.0-linux-amd64.zip `139ae8c09da805830e9a2883419ce8223da7bed84f1c3daf2bafd7d81bb842cf`
-- https://peerfinch.com/downloads/peerfinch-v0.55.0-linux-arm64.zip `d59b256be963f671262348d573a9dd3049f041524ffb59868e0deb080490d6a7`
-- https://peerfinch.com/downloads/peerfinch-v0.55.0-windows-amd64.zip `a2efb73a3d84885d23fa3b853fffb308fe2fe2442c8e606b4cb37c6acf26d983`
-- https://peerfinch.com/downloads/peerfinch-v0.55.0-windows-arm64.zip `6058f7ba1170fe53b27ff8f124bc3160ad9599fe962ccbacb11e3d7b8c4f6ef0`
-- https://peerfinch.com/downloads/peerfinch-v0.55.0-darwin-amd64.zip `20ff6dda1c46abadbf09409b24f9564da14fc3ad464793e5f5d333845b98234e`
-- https://peerfinch.com/downloads/peerfinch-v0.55.0-darwin-arm64.zip `6f098d8b9ed2cdebfced295f0de1e4aa4f96b2bbfc5036e04027621abc3757bb`
+One ZIP for tools host (macOS = darwin, x64 = amd64). Verify SHA-256 before extracting. Stop on mismatch, missing steps or uncertain origin. No elevation, credentials or bypass. Never downgrade. Extract only `peerfinch` (Windows `peerfinch.exe`) in a new private subdir of `~/.local/share/peerfinch/v0.56.0/` or `%LOCALAPPDATA%\PeerFinch\v0.56.0\` outside projects. Set executable bit. Publish atomically per installed.md. Never overwrite. Recheck final path. Reuse only if byte-identical to verified ZIP entry. P = absolute path. Check `P version`.
+
+- https://peerfinch.com/downloads/peerfinch-v0.56.0-linux-amd64.zip `4e9317e111524c3950cbfb861e2be4dfab17f0a6049e9ec2a3d14fb9f1bec104`
+- https://peerfinch.com/downloads/peerfinch-v0.56.0-linux-arm64.zip `b93ba4da220582b2130183980c3bc9b39272bf2055d5a5f3780767b27948d162`
+- https://peerfinch.com/downloads/peerfinch-v0.56.0-windows-amd64.zip `2f20c91251fe1d7f750a2a00d2689bc1c46f36ca5a241207e4d161f4cf7b8da6`
+- https://peerfinch.com/downloads/peerfinch-v0.56.0-windows-arm64.zip `3ed529afbf29dd1c5d9c04b157461018f6ff6b9f56eb18e83d75081764fbe1f4`
+- https://peerfinch.com/downloads/peerfinch-v0.56.0-darwin-amd64.zip `99b235651226807b75e21c9fba232f21b6f7c1a303041edd884f88e9fe53859c`
+- https://peerfinch.com/downloads/peerfinch-v0.56.0-darwin-arm64.zip `d80cc607ce65cfad4f89194cde1065660eb30f213c5f50eb89d0456213ec74fd`
 
 ## Keep this identity
 

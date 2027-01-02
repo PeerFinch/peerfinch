@@ -36,17 +36,17 @@
       <div>
         <p class="eyebrow">GIT · STAGED REVIEW <a href="#packing">Try the example ↓</a></p>
         <h1><span>Which version</span> <span>passed review?</span></h1>
-        <p class="lead">Ask a second AI to review selected staged changes. When you get the result in your first chat, PeerFinch returns the verdict only if those changes still match.</p>
+        <p class="lead">Get another AI’s review in your chat only if the selected staged changes still match.</p>
         <a class="connected-link" href="#connected-review">Already connected? Get a review without an invite</a>
         <p class="prompt" id="ask-patch">Ask an agent which test I missed. For several staged files, offer the file and line. Wait for the answer and verify it here.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
         <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>Copy for my chat to create an invite</button>
         <span id="copied-patch" role="status"></span>
         <p class="manual-copy">Copy both lines into your coding chat.</p>
+        <a class="paper-link" href="/guide/chat-to-chat/#missing-test">No install? Find one missing test without sharing code</a>
         <p class="note" data-stage-help>Only saved your file? In your editor’s Source Control view, stage just the changes you want reviewed. Check any changes already staged in the same file.</p>
         <p class="start-steps">Approve 1–4 staged text files, your question and the result check. Paste only the invitation in a trusted second chat. Confirm the files and approve the reply there.</p>
         <p class="note">Use one trusted Git checkout and private login. Verify the unsigned tool first. The second model sees selected changes. Access ends after 24 hours. Local plain text stays until erased. <a href="#reviewer">How to get the answer</a></p>
-        <a class="paper-link" href="/guide/chat-to-chat/#by-hand">No install? Ask about the idea without sharing your diff.</a>
       </div>
       <figure class="sample" id="autosave">
         <figcaption>Autosave <span>Internal test · Synthetic patch</span></figcaption>

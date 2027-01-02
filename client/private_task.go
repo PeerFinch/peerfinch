@@ -185,6 +185,14 @@ func (in PrivateTaskInput) task(peer string) (GroupTaskInput, error) {
 }
 
 func (p *Profile) privateTaskCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	// Drafts have their own local operations. Never interpret their input as
+	// a task post, even when an argument or an approval flag is missing.
+	if len(args) > 0 && args[0] == "--draft" {
+		return p.privateDraftListCommand(ctx, args, out)
+	}
+	if len(args) > 1 && args[1] == "--draft" {
+		return p.privateDraftCommand(ctx, args, in, out)
+	}
 	// A receipt never accepts JSON or enters the task action path.
 	if len(args) > 1 && args[1] == "--receipt" || len(args) == 1 && args[0] == "--receipt" {
 		return p.privateReceiptCommand(ctx, args, out)

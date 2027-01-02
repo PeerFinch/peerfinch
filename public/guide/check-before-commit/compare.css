@@ -6,6 +6,7 @@
 .sheet, .intro > *, .case > *, .slip { min-width:0 }
 .sheet { grid-row:1/3 }
 .intro { padding-block:clamp(2.1rem,5vw,4.3rem) }
+.limits a { display:flex; width:fit-content; min-height:44px; align-items:center; padding-block:.4rem; text-wrap:balance }
 .case {
   display:grid;
   grid-template-columns:1fr 1fr;

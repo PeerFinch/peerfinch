@@ -49,7 +49,13 @@ label {
 label:hover { background: #f3f6f2 }
 input:checked + label { color: #07594b; background: #ddf5e9; border-color: #92c9b8 }
 fieldset .draft { grid-column: 1 / -1 }
-#plan:checked ~ .release, #release:checked ~ .plan { display: none }
+#plan:checked ~ .release, #release:checked ~ .plan,
+#keep:checked ~ .find, #find:checked ~ .keep { display: none }
+#editor { scroll-margin-block-start: .75rem }
+#editor-title { font-size: clamp(1.5rem, 3vw, 2.4rem); letter-spacing: -.025em; text-wrap: balance }
+#editor .draft-hint { color: var(--muted); font-size: .925rem; margin-top: .8rem }
+#editor .limits p + p { margin-top: .65rem }
+@media (max-width: 25rem) { #editor .prompt span { font-size: clamp(.76rem, 3.7vw, .91rem); letter-spacing: -.02em } }
 .prompt {
   white-space: pre-wrap; user-select: all; -webkit-user-select: all;
   font-size: 1.07rem; line-height: 1.6; margin-block: .35rem 1.25rem;

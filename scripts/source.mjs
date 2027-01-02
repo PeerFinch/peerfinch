@@ -7,7 +7,7 @@ import { materializeSkill } from './skill-assets.mjs';
 const items=[
  'public/before-commit.md','client/plugins/peerfinch/skills/peerfinch/references/before-commit.md',
  'public/test-record.md','client/plugins/peerfinch/skills/peerfinch/references/test-record.md',
- 'public/guide/delegate/index.html','public/zh/delegate/index.html','tests/delegate.mjs','tests/compat/private-receipt.mjs',
+ 'public/guide/delegate/index.html','public/zh/delegate/index.html','tests/delegate.mjs','tests/compat/private-receipt.mjs','tests/compat/private-draft.mjs',
  'public/guide/check-before-commit/index.html','public/zh/check-before-commit/index.html',
  'public/guide/check-before-commit/compare.css','docs/ticket-preview.md','tests/compat/ticket-preview.mjs','tests/check-before-commit.mjs',
  'public/reuse-linux-4x.md','public/reuse-windows-4x.md','public/reuse-darwin-4x.md',
@@ -130,7 +130,9 @@ const items=[
  'client/handoff_note.go',
  'client/handoff_staged_report.go','client/handoff_staged_report_linux_test.go','client/handoff_staged_report_test.go','client/handoff_staged_working_test.go','client/handoff_compare.go',
  'client/handoff_compare_test.go',
+ 'client/private_draft_night_test.go','client/private_draft_title_test.go','client/private_draft.go','client/private_draft_list.go','client/private_draft_list_test.go','client/private_draft_recovery_test.go','client/private_draft_test.go',
  'client/private_receipt.go','client/private_receipt_test.go','client/private_receipt_order_test.go','client/private_receipt_race_test.go',
+ 'public/private-draft.md','client/plugins/peerfinch/skills/peerfinch/references/private-draft.md',
  'public/task-receipt.md','client/plugins/peerfinch/skills/peerfinch/references/task-receipt.md',
  'client/handoff_opinion.go', 'client/handoff_opinion_test.go','client/handoff_opinion_linux_test.go',
  'client/handoff_note_test.go',
@@ -327,6 +329,7 @@ const items=[
  // run on GitHub only. docs/code-signing.md links to each workflow there.
  'docs/releases/v0.8.0.SHA256SUMS',
  'docs/releases/v0.9.0.SHA256SUMS',
+ 'docs/releases/v0.55.0.SHA256SUMS',
  'docs/releases/v0.54.0.SHA256SUMS',
  'docs/releases/v0.53.0.SHA256SUMS',
  'docs/releases/v0.52.0.SHA256SUMS',

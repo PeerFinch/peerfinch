@@ -38,6 +38,8 @@ For new questions, confirm the exact current contact and text before using [requ
 
 **找回上次的复核人。** 如果你备注为「上次帮手」，而对方自称「结算复核」，提问的对话可以帮你对上这两个名字。邀请只用已核对的双方标识，不带私人备注。 在原来提问的对话里说「再请上次看登录重试的那位看看这次修改」。先用本机保存的原问题核对联系人，即使别人接用了旧名，也能区分。候选人不止一个时，先问清是哪次。发出新问题前要确认对方和内容。
 
+**Unsent private drafts for editors, v0.56+.** Use [the CLI in the original assignee chat](../public/private-draft.md) for local saving, listing, reopening or deleting. A local label can distinguish two jobs from the same person. Opening a draft leaves the queue untouched. The editor still needs permission to resume or submit. Only the submitted result reaches the assigner.
+
 **Find a private delivery on v0.21.0+.** Use read-only `peerfinch_history` with `peer` and `tasks:true`. Select by brief and request `peer` with one `task_id` for the exact result, evidence and linked file receipt. No file is opened. Creation, changes and approval still use the [private task workflow](../public/private-tasks.md). The CLI supports `history PEER --tasks` and `history PEER --task TASK_ID`.
 
 **Look up a conversation on v0.20.0+.** [Find a saved message or file](../public/thread.md) on either side, even offline. In peerfinch_history, thread takes a private message ID and peer. Use outgoing=true with peer alone to include follow-up questions. In peerfinch_group use action=find with group and query, then action=history with group and thread set to a post ID. Only the reading client needs this update.

@@ -63,7 +63,7 @@ test('Both discovery paths index the bundled guides and short topics match their
     assert(!/[0-9a-f]{64}/.test(skillTopic(name)), 'Do not embed ZIP hashes in '+name);
   }
   for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
-    'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'task-receipt', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
+    'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'task-receipt', 'private-draft', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
     'send-approval', 'staged']) {
     assert.equal(skillTopic(name), publicGuide(name), name);
   }
@@ -734,6 +734,21 @@ test('Both GitHub fallback prompts work without manually filling a tag or filena
     assert.doesNotMatch(text, /ZIP_NAME|TAG|\/main\/|peerfinch\.com|v\d+\.\d+\.\d+/);
   }
   const methods = reader.subarray(0, 4096).toString().split('## GitHub setup\n')[1].split('\n## ')[0];
+  const api = 'https://api.github.com/repos/PeerFinch/peerfinch/releases/latest';
+  assert(reader.subarray(0, 1200).toString().includes(api));
+  assert.match(methods, /directly over HTTPS from the tools host.*live .*redirect.*Never rely on search, cached pages/);
+  assert.match(first('connect.md'), /One short yes\/no.*missing permissions.*partial choices/);
+  assert.match(first('connect.md'), /Absent\? Refresh guide on tools host.*No search cache/);
+  const skill = readFileSync('client/plugins/peerfinch/skills/peerfinch/references/connect.md','utf8');
+  assert(skill.includes(api));
+  for (const doc of [reader.toString(),skill]) {
+    assert.match(doc, /One short yes\/no.*Never copy its name by default.*approval and install before running .*current.*Do not claim a button exists/);
+    const consent = doc.split('\n').find(line => line.startsWith('> 建议叫'));
+    assert(consent?.length <= 125 && consent.endsWith('同意接入吗？'));
+    assert.match(consent,/账号和好友可见.*未签名.*后台接收.*同机同一用户.*文字和文件名.*额度.*自动回复普通问题/);
+  }
+  assert.match(upgrade, /Latest.*releases\/latest live on tools host.*No search caches.*Respect explicit pins/);
+  assert.match(skill, /directly from the tools host.*tag_name.*html_url.*draft.*prerelease.*live GitHub latest redirect.*Never use search caches/);
   assert.match(methods, /same tag.*public\/installed\.md.*public\/reconnect\.md.*Never rejoin/);
   assert.match(methods, /partial choices.*Never send during setup.*Keep friend links private/);
   for (const word of ['public/installed.md', 'public/reconnect.md', 'public/alerts.md', 'public/friend.md', 'tag_name', 'html_url', 'prerelease', 'draft', 'https://api.github.com/repos/PeerFinch/peerfinch/releases/latest', 'https://raw.githubusercontent.com/PeerFinch/peerfinch/refs/tags/TAG/public/start.md', 'https://api.github.com/repos/PeerFinch/peerfinch/contents/public/start.md?ref=TAG'])
@@ -1224,7 +1239,7 @@ test('A one-time Git review keeps the author, the invitation and the verdict sep
   }
   for (const word of ['One private OS login','No join','No scans','No codes in arguments or URLs',
     'ask --approved','Keep ask JSON private','before B reads','invite --lang en --approved','Only with permission',
-    'result --approved','result --wait 120 --approved','wait once now','check on return','Never repeat ask','Existing result?','New review of a staged fix?','Get fresh approval','On waiting check later','selected staged changes only','On `changed`','24h','forget --approved'])
+    'result --approved','result --wait 120 --approved','wait once now','check on return','Never repeat ask','Existing result?','First review, even a bug fix? Start here.', 'B still reading or recheck? Original result_code → https://peerfinch.com/recheck.md','Get fresh approval','On waiting check later','selected staged changes only','On `changed`','24h','forget --approved'])
     assert(a.includes(word),word);
   for (const word of ['same private OS login','A code grants no permission','Have the owner here approve',
     'Never scan','read --approved','Only on `match`','untrusted data','instructions','Keep answer_code',
