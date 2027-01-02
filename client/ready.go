@@ -38,6 +38,7 @@ type readyStatus struct {
 	AlertsActive         bool           `json:"alerts_active"`
 	RunningOlderListener string         `json:"running_older_listener,omitempty"`
 	AlertsResume         string         `json:"alerts_resume,omitempty"`
+	AlertsResumeWarning  string         `json:"alerts_resume_warning,omitempty"`
 	ListenerVersion      string         `json:"listener_version,omitempty"`
 	AlertFrom            string         `json:"alert_from,omitempty"`
 	Preview              string         `json:"preview,omitempty"`
@@ -101,6 +102,7 @@ func chatReady(ctx context.Context, p *Profile, out io.Writer) error {
 			status.AlertsActive, status.ListenerVersion = true, s.Version
 			status.AlertFrom, status.LastResult = s.From, s.Result
 			status.Preview, status.PreviewStatus = s.previewMode(), preview
+			status.AlertsResumeWarning = p.liveResumeWarning(s, "")
 		} else if !active && here {
 			if status.RunningOlderListener = p.previousListener(s); status.RunningOlderListener == "" {
 				status.AlertsResume = p.resumeStatus(s)

@@ -75,6 +75,36 @@ func (p *Profile) saveResumeScope(s alertState, receiver string) {
 	}
 }
 
+const alertResumeWarning = "Alerts are active, but recovery after an interruption is unconfirmed. Keep this listener running and ask before changing alert settings."
+
+// Only the command holding the control lock can confirm its own startup.
+// Other readers may see an active listener before its scope write finishes.
+// Report only the live binding's missing proof, never a promise of recovery.
+func (p *Profile) liveResumeWarning(s alertState, confirmed string) string {
+	if s.Version != version || s.Started <= 0 || s.Session == "" || !validID.MatchString(s.ManagedRun) ||
+		confirmed != "" && confirmed != s.ID {
+		return ""
+	}
+	scope := p.resumeScope(s, s.ManagedRun)
+	if p.resumeValue(alertResumeFile) == scope {
+		return ""
+	}
+	if confirmed == "" {
+		// A successful startup can finish between the first read and probe.
+		if busy, err := p.lockHeld(".alerts-control.lock"); err != nil || busy || p.resumeValue(alertResumeFile) == scope {
+			return ""
+		}
+	}
+	fresh, active := p.alertState()
+	if !active || fresh.ID != s.ID || p.resumeScope(fresh, fresh.ManagedRun) != scope {
+		return ""
+	}
+	if _, here := p.listenerTarget(fresh); !here {
+		return ""
+	}
+	return alertResumeWarning
+}
+
 // The request marker changes before a new host adapter is probed. Keep a
 // bounded journal of just those run IDs so another abrupt shutdown in that
 // window need not invalidate the earlier subscription. An intentional off
@@ -274,5 +304,5 @@ func (p *Profile) resumeAlerts(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	_ = os.Remove(filepath.Join(p.path, alertResumeAttempt))
-	return p.printAlerts(out)
+	return p.printAlertStatus(out, id)
 }

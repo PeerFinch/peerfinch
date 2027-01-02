@@ -63,6 +63,7 @@ type patchQuestion struct {
 	// pre-context client cannot read, replace or erase an upgraded record.
 	ContextRound   uint32 `json:"context_round,omitempty"`
 	ContextSkipped bool   `json:"context_skipped,omitempty"`
+	Helper         bool   `json:"helper,omitempty"` // Optional so manual reviews keep their original digest.
 }
 
 type patchRecord struct {
@@ -93,18 +94,35 @@ func (r patchRecord) valid(answer string, now int64) bool {
 	if r.Reviewer != "" && (!actor(r.Reviewer) || r.Reviewer == q.Owner && q.Owner != patchUnbound) {
 		return false
 	}
+	if q.Helper && (q.Owner == patchUnbound || r.Reviewer == patchUnbound || q.Nearby || q.Round != 0 || q.ContextRound != 0) {
+		return false
+	}
 	if r.Verdict == "" {
 		return r.Text == ""
 	}
 	return r.Reviewer != "" && validPatchVerdict(r.Verdict) && validPatchText(r.Text, nil)
 }
 
-// Status and follow-up questions require the same two identified chats.
+// A single-use helper is never a continuing pair, including for reviewer lookup.
 func (r patchRecord) paired() bool {
-	return r.Question.Owner != patchUnbound && r.Reviewer != "" && r.Reviewer != patchUnbound
+	return !r.Question.Helper && r.Question.Owner != patchUnbound && r.Reviewer != "" && r.Reviewer != patchUnbound
 }
 
-func (r patchRecord) permits(op, actor string) bool {
+func (r patchRecord) permits(op, actor string, helper bool) bool {
+	// Recheck the mode at every load, including after Git and lock waits.
+	// Only the original asker can use the ordinary receipt operations.
+	if helper || r.Question.Helper {
+		switch op {
+		case "read", "reply":
+			if !helper || !r.Question.Helper || !validHash.MatchString(actor) {
+				return false
+			}
+		case "result", "compare", "forget":
+			return !helper && actor == r.Question.Owner
+		default:
+			return false
+		}
+	}
 	switch op {
 	case "invite":
 		return actor == r.Question.Owner && r.Reviewer == "" && r.Verdict == ""
@@ -253,6 +271,7 @@ type patchScope struct {
 	actor, workspace, dir, answer string
 	created                       *patchQuestion // Only this command's newly saved question, until its receipt is written.
 	nearby                        bool           // Approved in this command, never inferred from a stored record.
+	helper                        bool           // Explicit worker mode, checked against the original question.
 	fileNumbers                   bool           // Local output only. Never persisted or passed to Git.
 	sameQuestion                  bool
 	replacePending                bool // An explicit replacement can never displace an answer.
@@ -295,7 +314,7 @@ func (s patchScope) load(ctx context.Context, op string) (patchRecord, error) {
 		return patchRecord{}, errPatchUnavailable
 	}
 	now := time.Now().UnixMilli()
-	if !r.valid(s.answer, now) || r.Question.Workspace != s.workspace || !r.permits(op, s.actor) ||
+	if !r.valid(s.answer, now) || r.Question.Workspace != s.workspace || !r.permits(op, s.actor, s.helper) ||
 		op != "forget" && now >= r.Question.Expires {
 		return patchRecord{}, errPatchUnavailable
 	}

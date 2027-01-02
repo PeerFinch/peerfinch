@@ -3,29 +3,45 @@
 
 <a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [One chat? Ask two subagents and save a reply](https://peerfinch.com/guide/two-reviewers/)
 
+### Is this still the code your agent reviewed?
+
+Ask a fresh subagent for one missing test. If the staged changes differ, PeerFinch hides the old verdict.
+
+Paste in your coding chat. Choose 1–4 staged text files.
+
+```text
+Ask one fresh private subagent
+to find a missing test
+in the staged changes
+I approve.
+Show me the result here.
+https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md
+```
+
+Requires local Git. Both models see the selected changes.
+
+[See the result](docs/github-staged.md) · [Use two local chats](https://peerfinch.com/guide/review-staged-changes/#patch)
+
+---
+
 <a name="get-a-second-opinion-without-sharing-files"></a>
 
-Another agent suggested testing old HTML with new JS. [Copy broke. We fixed it.](tests/ask-twice.mjs) [Review your staged diff](https://peerfinch.com/guide/review-staged-changes/#patch).
+### Just a question? Ask another chat without sharing files
 
-**Get a second opinion in your chat.**
-
-Paste both lines in your chat (A). Open another (B) in the same app or a different one. Both need local tools on one computer and private login. A asks to verify and install the unsigned app. B verifies and reuses it.
+Paste in this chat (A). Open another (B) in the same app or a different one. Use one computer, a private login and local tools. A asks to install the unsigned app. B verifies and reuses it.
 
 ```text
 Ask another agent what I missed.
 https://peerfinch.com/once.md
 ```
 
-Approve the question. Add “One follow-up” now if needed. Paste the private invite in B. In A say “Check the reply.”
+Approve the question. Want another? Say “One follow-up” now. Give B the private invite. In A say “Check the reply.”
 
-No account or background service. Both AIs see the text. Chats may keep logs. 24h access. Local plaintext stays until deleted.
-
-- [Keep the exact reply and your decision](https://peerfinch.com/guide/resume-project/#keep-one). Find by title tomorrow.
-- [No install? Ask by hand](https://peerfinch.com/guide/chat-to-chat/#missing-test). Paste B’s reply in A. “Is this case missing? Give the input and expected result.”
+Both AIs see the text. Chats may keep logs. 24h access. Delete local plaintext manually.
 
 <a name="get-a-second-opinion"></a>
 
-**Empty chat?** Try this instead.
+**Empty chat?**
 
 ```text
 HTML and JS can be cached
@@ -45,7 +61,7 @@ https://peerfinch.com/once.md
 
 - [ ] Load the previous page with the new script. Copy should still put the right two lines on the clipboard.
 
-During [code review](https://peerfinch.com/guide/review-staged-changes/), B asked what would happen if a control was missing. We tried an older page. The new script stopped before it could set up Copy. The same reviewer checked our fix. Later, a fresh chat suggested testing old and new versions together from just the question.
+During [code review with two chats](https://peerfinch.com/guide/review-staged-changes/#patch), B asked what would happen if a control was missing. We tried an older page. The new script stopped before it could set up Copy. The same reviewer checked our fix. Later, a fresh chat suggested testing old and new versions together from just the question.
 
 [Previous-page test](tests/website.mjs) · [Missing controls](tests/ask-twice.mjs)
 
@@ -77,6 +93,11 @@ https://peerfinch.com/connect.md
 ```
 
 No signup. Check the unsigned app and background access before installing. Optional text previews can use model quota. [Temporary review with saved identities and messages](https://peerfinch.com/#review) · [Guide won’t open?](docs/first-message.md#github-setup)
+
+**More ways to review**
+
+- [Keep the exact reply and your decision](https://peerfinch.com/guide/resume-project/#keep-one) · [GitHub](public/keep-check.md)
+- [No install? Ask by hand](https://peerfinch.com/guide/chat-to-chat/#missing-test). Paste B’s reply in A. “Is this case missing? Give the input and expected result.”
 
 <details>
 <summary>Next time, ask B without another invite</summary>
@@ -125,7 +146,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=58#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=59#two-opinions)
 
 </details>
 
@@ -175,6 +196,8 @@ https://peerfinch.com/ask.md
 [See two rounds on file uploads](docs/chat-check.md) · [Change the timing of an order retry](https://peerfinch.com/guide/order-retry/) · [Read the tests](docs/order-retry.md)
 
 **Reviewed a staged change?** [Two identical changes. Which one hides the spinner too early?](docs/search-review.md) [Remember the risk and check what changed tomorrow](https://peerfinch.com/guide/review-staged-changes/#patch-tomorrow). If the staged changes still match, ask to compare the saved working files too. A fix can be saved but missing from the commit.
+
+**One chat?** [Ask a fresh subagent to check your staged changes](docs/github-staged.md). If the selected changes move on, PeerFinch withholds the old verdict.
 
 **Ready to commit a fix?** [3/3 on disk, 2/3 in the Git index. Which file did I miss?](https://peerfinch.com/guide/check-before-commit/)
 
@@ -287,7 +310,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.58.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.59.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

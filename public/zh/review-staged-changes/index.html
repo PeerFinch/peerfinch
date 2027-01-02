@@ -38,13 +38,14 @@
       <div>
         <p class="eyebrow">GIT · 提交前复核 <a href="#packing">试试两种改法 ↓</a></p>
         <h1><span>另一个 AI 说通过。</span> <span>它看的是哪一版？</span></h1>
-        <p class="lead">让另一个对话复核你选的暂存改动。回原对话取结果时，PeerFinch 会再核对一次。所选暂存内容变了，就不返回旧结论。</p>
-        <a class="connected-link" href="#connected-review">已接入？直接请另一个 Agent 复核，无需粘贴邀请</a>
-        <p class="prompt" id="ask-patch">请另一个 Agent 看我选的暂存改动，漏测了什么？选多份时先问我要不要标出文件和行。等它回复并核对。
+        <p class="lead">取答复时，PeerFinch 会核对暂存改动。内容变了，就不显示旧结论。</p>
+        <a class="connected-link" href="#connected-review">已接入？直接复核，无需粘贴邀请</a>
+        <p class="prompt" id="ask-patch">让另一个 Agent 找一条漏测，先问我是否要标出文件和行。等它回复并核对暂存版本。
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
         <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>复制给写代码的对话，生成邀请</button>
         <span id="copied-patch" role="status"></span>
         <p class="manual-copy">手动复制这两行，贴给写代码的对话。</p>
+        <a class="paper-link" href="#one-chat">只开一个对话？请独立子 Agent 复核</a>
         <a class="paper-link" href="/zh/chat-to-chat/#missing-test">免安装，不贴代码，找一条漏测用例</a>
         <p class="note" data-stage-help>只保存了文件？在编辑器的「源代码管理」里，只暂存要复核的改动。也检查一下同一文件里先前暂存的内容。</p>
         <p class="start-steps">选 1–4 个已暂存的文本文件，确认问题并授权取回结果。私下把邀请贴给另一个对话，再确认文件和答复。</p>
@@ -105,6 +106,24 @@
         </details>
       </figure>
     </header>
+
+    <section id="one-chat" aria-labelledby="helper-title">
+      <h2 id="helper-title">留在这个对话里，让子 Agent 复核</h2>
+      <div>
+        <p>暂存好准备提交的改动，贴给写代码的 Agent。确认一次文件和问题。它会请一个没看过这段对话的子 Agent 复核，再回来核对版本。</p>
+        <p class="prompt" id="ask-patch-helper">请新开一个独立子 Agent，看看我暂存的改动漏测了什么。先跟我确认范围，复核后在这里告诉我结果。
+<a href="https://peerfinch.com/patch-helper.md">https://peerfinch.com/patch-helper.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-patch-helper" aria-describedby="helper-status" hidden>复制给写代码的 Agent</button>
+        <span id="helper-status" role="status"></span>
+        <p class="note">需要 PeerFinch v0.59+ 和支持独立子 Agent 的工具。两边需在同一份可信仓库，有独立的对话标识。<a href="#patch">用两个对话复核</a></p>
+        <div class="helper-example">
+          <h3>同一间会议室订两次，该按几小时收费？</h3>
+          <p>内部复核用例按全天总时长计费，不足 1 小时按 1 小时算。复核方提出，连续订两次，每次 1 分钟。我们实际跑了一遍，暂存版按 2 小时收费，工作区修复版按 1 小时收费。</p>
+          <p>把修复重新暂存后，PeerFinch 检测到版本变动，收起了上一版的结论。想看新版，要单独发起复核。</p>
+        </div>
+        <p class="note">首次核验未签名客户端。复核模型会看到文件名和 1–4 个已选文件的暂存改动，可能消耗模型额度。复核不会运行项目或改文件。问答在本机可查 24 小时，明文需主动删除。聊天工具可能保留记录。</p>
+      </div>
+    </section>
 
     <section id="reviewer">
       <h2>把结论带回原对话</h2>

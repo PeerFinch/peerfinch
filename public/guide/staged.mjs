@@ -27,7 +27,9 @@ if (linkedPanels.length) {
   };
   showPanel();
   window.addEventListener('hashchange', event => {
-    clearCopy();
+    // The URL changes before hashchange runs. A keyboard user may have
+    // already copied the prompt at the destination.
+    if (lastCopy?.href !== location.href) clearCopy();
     if (connected && event.oldURL?.endsWith('#connected-review') && !connected.contains(document.querySelector(':target'))) {
       connected.open = false;
     }
@@ -106,9 +108,9 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
   button.addEventListener('click', async () => {
     const text = prompt.textContent;
     clearCopy();
-    const attempt = {status, prompt, open: panels.map(panel => panel.open)};
+    const attempt = {status, prompt, href: location.href, open: panels.map(panel => panel.open)};
     lastCopy = attempt;
-    const current = () => attempt === lastCopy && unchanged(attempt) && button.getClientRects().length > 0;
+    const current = () => attempt === lastCopy && attempt.href === location.href && unchanged(attempt) && button.getClientRects().length > 0;
     try {
       await navigator.clipboard.writeText(text);
       if (!current()) return;
@@ -125,6 +127,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       }
       status.textContent = chat
         ? (zh ? '已复制。把两行贴到对话 ' + chat + '。' : 'Copied. Paste both lines into chat ' + chat + '.')
+        : prompt.id === 'ask-patch-helper'
+        ? (zh?'已复制。贴给写代码的 Agent，核对文件和问题。':'Copied. Paste into your coding chat to confirm the files and question.')
         : prompt.id === 'ask-patch'
         ? (zh?'已复制。贴到写代码的对话，再把它给你的邀请私下贴到第二个对话。':'Copied. Paste in your coding chat, then take its invitation to the second chat.')
         : prompt.id === 'ask-recheck' ? (zh?'已复制。先贴到原对话 A。等 A 确认已发起复查后，再到 B。':'Copied. Send to the original chat A. Wait for A to confirm the new round before going to B.')

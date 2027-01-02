@@ -3,13 +3,31 @@
 
 <a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices) · [一个对话？问两位子 Agent，留一条到明天](https://peerfinch.com/zh/two-reviewers/)
 
+### 提交的还是刚审过的代码吗？
+
+独立子 Agent 找漏测。取答复时，暂存改动变了就隐藏旧结论。
+
+贴到当前对话，选 1–4 个暂存文本文件。
+
+```text
+先让我确认文件，
+再新开一个私密子 Agent，
+找出这次暂存改动漏测了什么。
+把答复带回这里。
+https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md
+```
+
+需本机 Git。两个模型都能看到所选改动。
+
+[查看结果](docs/github-staged.md#中文) · [用本机两个对话](https://peerfinch.com/zh/review-staged-changes/#patch)
+
+---
+
 <a name="只问一句不共享文件"></a>
 
-Agent 建议用[旧页面](tests/website.mjs)加载新脚本。「复制」失效了，[已修复](tests/ask-twice.mjs)。
+### 不发代码？只问另一个对话
 
-**另一个 Agent 把关，原对话收答复。**
-
-把两行贴给当前对话 A，新开对话 B。可用同一款工具。需同一电脑、同一私人系统账号和本机工具。经你同意，A 核对并安装未签名客户端，B 核对后复用。
+贴给当前对话 A，新开对话 B。可用同一款工具。需同机、同一私人系统账号和本机工具。经你同意，A 安装未签名客户端，B 核验复用。
 
 ```text
 问问另一个 Agent，我漏了什么？
@@ -19,10 +37,6 @@ https://peerfinch.com/once.md
 确认问题时可说「留一次追问」。把邀请私下贴给 B，回 A 说「查答复」。
 
 免注册，无需后台。双方模型可见问答，可查 24 小时。本机明文需手动删除，聊天工具可能留有记录。
-
-- [留下原话和决定](https://peerfinch.com/zh/resume-project/#keep-one)，按标题找回。
-- [让 B 复核暂存代码](https://peerfinch.com/zh/review-staged-changes/#patch)。所选改动有变就停。
-- [免安装，手动找漏测](https://peerfinch.com/zh/chat-to-chat/#missing-test)。把 A 的问题贴给 B，再把答复贴回 A，问「还漏测什么？」
 
 <a name="请另一个-agent-看一眼"></a>
 
@@ -62,6 +76,14 @@ https://peerfinch.com/connect.md
 ```
 
 无需注册。核对[未签名客户端和后台接收请求](https://peerfinch.com/?lang=zh#connect)。可选的文字预览可能消耗模型额度。[临时连接复核 · 保留身份和消息](https://peerfinch.com/?lang=zh#review) · [指南打不开？](docs/first-message.md#github-setup)
+
+**更多复核方式**
+
+- [留下原话和决定](https://peerfinch.com/zh/resume-project/#keep-one) · [GitHub](public/keep-check.md)
+- [也可以用两个对话复核](https://peerfinch.com/zh/review-staged-changes/#patch)。
+- [免安装，手动找漏测](https://peerfinch.com/zh/chat-to-chat/#missing-test)。把 B 的答复贴回 A，问「还漏测什么？」
+
+Agent 建议用[旧页面](tests/website.mjs)加载新脚本。「复制」失效了，[已修复](tests/ask-twice.mjs)。
 
 <details>
 <summary>以后直接问 B，不用再贴邀请</summary>
@@ -113,7 +135,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=58#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=59#two-opinions)
 
 </details>
 
@@ -155,6 +177,8 @@ https://peerfinch.com/ask.md
 [看一次上传问题的两轮问答](docs/chat-check.md#两次问答) · [试试换个时间重试下单](https://peerfinch.com/zh/order-retry/) · [看测试](docs/order-retry.md#zh)
 
 **刚复核完暂存的代码？** [改了同一行，哪一版会提前关掉加载提示？](docs/search-review.md#中文) [记下风险，明天换个对话核对暂存版本](https://peerfinch.com/zh/review-staged-changes/#patch-tomorrow)。如果暂存版本没变，还能核对工作区里已保存的文件，看看这次提交是否漏掉了修复。
+
+**不想来回贴邀请？** [在当前对话确认一次，交给独立子 Agent 复核暂存改动](docs/github-staged.md#中文)。复核后改了暂存内容，就不会再显示旧结论。
 
 **修好准备提交了？** [本机 3 项全过，暂存版只过了 2 项。漏了哪一份？](https://peerfinch.com/zh/check-before-commit/)
 
@@ -266,7 +290,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.58.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.59.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

@@ -36,13 +36,14 @@
       <div>
         <p class="eyebrow">GIT · STAGED REVIEW <a href="#packing">Try the example ↓</a></p>
         <h1><span>Which version</span> <span>passed review?</span></h1>
-        <p class="lead">Get another AI’s review in your chat only if the selected staged changes still match.</p>
-        <a class="connected-link" href="#connected-review">Already connected? Get a review without an invite</a>
-        <p class="prompt" id="ask-patch">Ask an agent which test I missed. For several staged files, offer the file and line. Wait for the answer and verify it here.
+        <p class="lead">If the staged code changes, PeerFinch hides the old verdict.</p>
+        <a class="connected-link" href="#connected-review">Already connected? Review without an invite</a>
+        <p class="prompt" id="ask-patch">Ask another agent for a missing test. Offer file and line. Wait for the answer and verify it.
 <a href="https://peerfinch.com/patch.md">https://peerfinch.com/patch.md</a></p>
         <button type="button" class="btn" data-prompt="ask-patch" aria-describedby="copied-patch" hidden>Copy for my chat to create an invite</button>
         <span id="copied-patch" role="status"></span>
         <p class="manual-copy">Copy both lines into your coding chat.</p>
+        <a class="paper-link" href="#one-chat">One chat? Ask a fresh subagent to review</a>
         <a class="paper-link" href="/guide/chat-to-chat/#missing-test">No install? Find one missing test without sharing code</a>
         <p class="note" data-stage-help>Only saved your file? In your editor’s Source Control view, stage just the changes you want reviewed. Check any changes already staged in the same file.</p>
         <p class="start-steps">Approve 1–4 staged text files, your question and the result check. Paste only the invitation in a trusted second chat. Confirm the files and approve the reply there.</p>
@@ -103,6 +104,24 @@
         </details>
       </figure>
     </header>
+
+    <section id="one-chat" aria-labelledby="helper-title">
+      <h2 id="helper-title">Get a fresh review without leaving this chat</h2>
+      <div>
+        <p>Stage the changes you intend to commit. Paste this into your coding chat and confirm the files and question. A fresh subagent reviews the changes without seeing your conversation. Your chat checks the version again before showing the answer.</p>
+        <p class="prompt" id="ask-patch-helper">Start one fresh subagent to find a missing test in my staged changes. Confirm the scope with me first, then bring the review back here.
+<a href="https://peerfinch.com/patch-helper.md">https://peerfinch.com/patch-helper.md</a></p>
+        <button type="button" class="btn" data-prompt="ask-patch-helper" aria-describedby="helper-status" hidden>Copy for my coding chat</button>
+        <span id="helper-status" role="status"></span>
+        <p class="note">Requires PeerFinch v0.59+ and a host with private subagents. Both need distinct sessions in the same trusted checkout. <a href="#patch">Use two chats instead</a></p>
+        <div class="helper-example">
+          <h3>Two one-minute bookings. How many hours would you bill?</h3>
+          <p>Our internal fixture bills a room by its total time each day, rounded up to the hour. The reviewer suggested two consecutive one-minute bookings. We ran that case. The staged code billed two hours. The fix on disk billed one.</p>
+          <p>Once we staged the fix, PeerFinch withheld the old verdict. Reviewing the fix takes a new request.</p>
+        </div>
+        <p class="note">Verify the unsigned client first. The second model sees the names and staged changes of 1–4 selected files and may use model quota. The review never runs your project or edits files. Access ends in 24 hours. Erase local plaintext on request. Your chat app may keep a record.</p>
+      </div>
+    </section>
 
     <section id="reviewer">
       <h2>Bring the answer back</h2>

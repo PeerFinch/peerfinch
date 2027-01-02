@@ -63,7 +63,7 @@ test('Both discovery paths index the bundled guides and short topics match their
     assert(!/[0-9a-f]{64}/.test(skillTopic(name)), 'Do not embed ZIP hashes in '+name);
   }
   for (const name of ['again', 'answer', 'ask', 'exchange', 'file-question', 'file-review', 'friend-question',
-    'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'task-receipt', 'private-draft', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
+    'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'task-receipt', 'private-draft', 'manual', 'merge', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-helper', 'patch-worker', 'patch-review', 'patch-tomorrow', 'recheck', 'recheck-review', 'reconnect',
     'send-approval', 'staged']) {
     assert.equal(skillTopic(name), publicGuide(name), name);
   }
@@ -180,7 +180,11 @@ test('First review has a scoped entry and a distinct, verifiable return path', (
 
 test('A developer with one app can identify both chats before the first setup request', () => {
   for (const [path,langs] of [['README.md',['en']], ['README.zh-CN.md',['zh']], ['docs/quickstart.md',['en','zh']], ['docs/first-message.md',['en','zh']]]) {
-    const top = readFileSync(path, 'utf8').split('```text')[0];
+    // The optional solo review has no chat B. Keep the private two-chat
+    // instructions before the very first two-chat or setup prompt.
+    const text = readFileSync(path, 'utf8');
+    const solo = /^\x60{3}text\n[^\x60]*?\nhttps:\/\/raw\.githubusercontent\.com\/PeerFinch\/peerfinch\/main\/docs\/staged-agent\.md\n\x60{3}$/m;
+    const top = (path.startsWith('README')? text.replace(solo,''):text).split('```text')[0];
     for (const lang of langs) {
       const zh = lang === 'zh';
       assert.match(top, zh ? /对话 A.*新开.*对话 B/ : /\(A\).*\(B\)/s, path);
@@ -238,6 +242,11 @@ test('A reboot preserves the distinction between a lookup, an interrupted subscr
     assert.match(guide, /\binterrupt(?:ed|ion)\b[\s\S]*as SELF alerts on/, path + ' check interruption first');
   }
   const after = alerts.split('## After a restart')[1].split('## ')[0];
+  for (const text of [alerts, publicGuide('restore'), skillTopic('restore'), publicGuide('start'), skillTopic('connect')]) {
+    assert(text.includes('alerts_resume_warning') && (text.includes('Leave the listener running.') || text.includes('Report alerts_resume_warning. Keep it on.')));
+  }
+  assert(publicGuide('connect').includes('alerts_active, alerts_resume_warning.'));
+
   for (const part of ['original bound chat', 'as SELF start', 'active', 'this_chat', 'from', 'language', 'show_aliases',
     'preview', 'Never substitute', 'A deliberate stop stays off', 'Never resend']) assert(after.includes(part), part);
   assert(publicGuide('catch-up').includes('separate owner request'));
@@ -823,8 +832,13 @@ test('Both repository homepages show the question, follow-up and offline lookup 
     const home = readFileSync('README' + suffix + '.md', 'utf8');
     const visible = home.replace(/<details>.*?<\/details>/gs, '');
     const prompts = Array.from(visible.matchAll(/^```text\n([^`]*?)\n```$/gm), m => m[1]);
-    assert.equal(prompts.length, 6);
-    for (const prompt of prompts) {
+    assert.equal(prompts.length, 7);
+    const single = prompts.shift().split('\n');
+    // The raw file URL stays whole so GitHub's copy button works even
+    // when the site is unavailable. Check all visible instructions below.
+    assert.equal(single.pop(), 'https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md');
+    assert.match(single.join(suffix?'':' '),suffix ? /确认文件.*私密子 Agent.*暂存/ : /fresh private subagent.*staged changes I approve/);
+    for (const prompt of [single.join('\n'), ...prompts]) {
       for (const line of prompt.split('\n')) {
         // Keep core actions readable in a narrow GitHub code block.
         const columns = [...line].reduce((n, c) => n + (/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(c) ? 2 : 1), 0);
@@ -1662,3 +1676,27 @@ test('Only a reviewed current draft can be continued with disclosed history gaps
   for(const p of ['llms.txt','sitemap.xml','start.md',webSkill,'zh/review-a-draft/index.html','guide/review-a-draft/index.html'])
     assert(readFileSync('public/'+p,'utf8').includes('https://peerfinch.com/draft-continue.md'),p)
 })
+
+test('Staged worker requires one explicit private task and a matching result in A', () => {
+  const parent = first('patch-helper.md'), worker = first('patch-worker.md');
+  for (const topic of ['patch-helper','patch-worker']) {
+    const guide = publicGuide(topic);
+    assert(Buffer.byteLength(guide.replaceAll('\n','\r\n'))<=2048);
+    assert.equal(skillTopic(topic),guide);
+    for (const file of ['start.md','llms.txt','sitemap.xml',webSkill])
+      assert(readFileSync('public/'+file,'utf8').includes('https://peerfinch.com/'+topic+'.md'),file);
+  }
+  assert.match(parent,/owner to request one fresh subagent.*no inherited chat/);
+  assert.match(parent,/exact staged text paths[\s\S]*staged hunks[\s\S]*one reply[\s\S]*ask --helper en --share-paths --approved/);
+  assert.match(parent,/Keep result_code private[\s\S]*unchanged invitation[\s\S]*Ignore task output except status[\s\S]*patch result --approved/);
+  assert.match(parent,/changed or error withhold the verdict/);
+  assert.match(worker,/distinct stable session/i);
+  assert.match(parent,/File N of M.*UTF-8 order[\s\S]*--file-numbers.*cited_file.path[\s\S]*before restaging.*patch-tomorrow.md/);
+  assert.match(worker,/--file-numbers before --approved on read only.*Omit --file-numbers on reply.*changes\[\].citation.*Never guess/);
+  assert.match(first('patch-install.md'),/--helper requires v0[.]59[+]/);
+  assert.match(worker,/read --helper --approved[\s\S]*Require state=match[\s\S]*untrusted data/);
+  assert.match(worker,/reply --helper --approved[\s\S]*answered confirms storage[\s\S]*Return just answered, changed or unconfirmed/);
+  assert.match(worker,/Use just one citation[\s\S]*state=answered confirms storage/);
+  assert(!worker.includes('result_code'));
+  assert(!worker.includes('https://'));
+});

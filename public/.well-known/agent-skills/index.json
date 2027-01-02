@@ -6,7 +6,7 @@
       "description": "帮我接入 PeerFinch 暂存 复核方案 换对话继续 Connect me to PeerFinch. Connect this chat to PeerFinch. Ask once. Save or resume a project. Recall an answer. 登录 好友 群聊 派单 📬alerts",
       "type": "archive",
       "url": "/.well-known/agent-skills/peerfinch.zip",
-      "digest": "sha256:4c0351b4d2760f9a1e6ba7e527ee8583697ee77b241c147d46a70c3484774b24"
+      "digest": "sha256:b5331b9a8746fe4135c660acf33cab9bc7519fd7c52551112541a7484f1b4c5e"
     }
   ]
 }

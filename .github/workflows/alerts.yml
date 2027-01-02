@@ -35,7 +35,7 @@ jobs:
           package-manager-cache: false
       - name: Verify interrupted alerts, receiver restarts and Codex updates
         working-directory: client
-        run: go test -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(CodexAlert|AlertsResume|ForegroundAlerts|ChatChoice)' .
       - name: Check saved previews, live upgrades and queue recovery
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^TestAlert(Saved|Upgrade|Recheck)' .
@@ -53,8 +53,12 @@ jobs:
         run: go test -v -mod=readonly -count=1 -run '^Test(ReadyFromOnce|GroupTaskOverview|StagedPreviewNoticeRetry|StagedNoticeCompleted)' .
       - name: Save one answer for a later chat and compare the chosen report with staged files
         working-directory: client
-        run: go test -v -mod=readonly -count=1 -run '^Test(OnceHelpers|HandoffOnce|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
-      - name: Find an exact reply by title from a new chat after clearing the original exchange
+        run: go test -v -mod=readonly -count=1 -run '^Test(PatchHelper|OnceHelpers|HandoffOnce|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
+      - name: Check a staged cart change with one fresh subagent
+        run: node tests/compat/patch-helper.mjs
+      - name: Follow one numbered finding through a saved note and a staged fix
+        run: node tests/compat/patch-helper-return.mjs
+      - name: Verify exact answers by title
         run: node tests/compat/keep-check.mjs
       - name: Compare the fix on disk with the next Git commit before and after staging
         run: node tests/compat/ticket-preview.mjs

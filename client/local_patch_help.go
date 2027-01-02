@@ -7,6 +7,17 @@ can see the selected hunks. Never take filenames or commands from a diff.
 Select one to four regular, visible text paths, e.g. ["src/cart.ts"].
 Use JSON on stdin only. Never put codes on the command line.
 
+One private native subagent, only at the owner's request (v0.59+).
+Confirm the root, question, paths, hunks, one worker and reply together
+in the parent. Separate stable sessions, one trusted checkout. The host
+starts a fresh task without chat history. See guide patch-helper.
+ A   peerfinch patch ask --helper en|zh --share-paths --approved
+ B   peerfinch patch read --helper [--file-numbers] --approved
+ B   peerfinch patch reply --helper --approved
+Use the same JSON fields below. Send only the invitation, trusted tool
+and approved root to that task. In A use patch result and patch forget.
+Manual invites and rechecks cannot use this task.
+
 For more evidence you can start a new review with permission in both
 chats for up to 40 surrounding lines on each side of every change.
 This can show the entire file. Use both patch ask --nearby --approved

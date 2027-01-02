@@ -151,6 +151,10 @@ func (p *Profile) alertState() (alertState, bool) {
 }
 
 func (p *Profile) printAlerts(out io.Writer) error {
+	return p.printAlertStatus(out, "")
+}
+
+func (p *Profile) printAlertStatus(out io.Writer, confirmed string) error {
 	s, active := p.alertState()
 	data := map[string]any{"active": active, "self": p.self.Name}
 	if s.ID != "" {
@@ -170,7 +174,11 @@ func (p *Profile) printAlerts(out io.Writer) error {
 				// conversation's sender filter, queue failures or activity.
 				return json.NewEncoder(out).Encode(data)
 			}
-			if !active {
+			if active {
+				if warning := p.liveResumeWarning(s, confirmed); warning != "" {
+					data["alerts_resume_warning"] = warning
+				}
+			} else {
 				if previous := p.previousListener(s); previous != "" {
 					data["running_older_listener"] = previous
 				} else if state := p.resumeStatus(s); state != "" {
@@ -353,7 +361,7 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 				if s.previewMode() != opt.Preview {
 					return errors.New("use alerts refresh --preview text|off in the bound chat to change message previews")
 				}
-				return p.printAlerts(out)
+				return p.printAlertStatus(out, s.ID)
 			}
 			// Upgrade only this foreground session's own listener. Validate
 			// the host before touching the previous process or its baseline.
@@ -395,7 +403,7 @@ func (p *Profile) alertCommand(ctx context.Context, args []string, in io.Reader,
 		_ = os.Remove(filepath.Join(p.path, alertRequestFile))
 		return e
 	}
-	return p.printAlerts(out)
+	return p.printAlertStatus(out, id)
 }
 
 type alertStartup struct {

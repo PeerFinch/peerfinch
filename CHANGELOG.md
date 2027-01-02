@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.59.0 · Is this still the code your agent reviewed?
+
+- [Ask a fresh subagent](docs/github-staged.md) to find one missing test in 1–4 selected staged text files. Stay in the chat that wrote the change. A local check compares the staged changes again when you retrieve the answer. Different version? PeerFinch withholds the old verdict.
+- The reviewer gets a private task, the approved paths, question and selected changes. No need to copy an invitation, set up an account or start a receiver. Requires local Git, a trusted checkout and a host that can start a separate subagent without sharing the original chat. Both models can see the selection. The task can use model quota.
+- Fixed copying a request while switching review options. A late response to the previous click can no longer clear the current result or select an older prompt.
+- The original chat warns you when alerts are on but recovery after an interruption is uncertain. New alerts can still arrive.
+
+### 刚刚审过的代码，还是你要提交的那版吗？
+
+- 在写代码的对话里[请一个独立子 Agent 找一条漏测](docs/github-staged.md)。你选 1–4 个暂存文本文件。取答复时会再核对，暂存的改动变了，就不显示旧结论。
+- 子 Agent 单独收到问题、获准查看的路径和暂存改动。无需手动转贴邀请、注册或启动后台。需要本机 Git、可信仓库和能新开独立子 Agent 且不继承原对话的工具。两个模型都能看到选中的改动，可能消耗额度。
+- 修复切换复核方式后立即复制的问题。上一条的复制结果晚到，也不会清空当前提示或重新选中旧内容。
+- 提醒还在运行，但中断后可能无法恢复时，原对话会告诉你。你仍然可以收到新提醒。
+
 ## 0.58.0 · Who got the revision?
 
 - [Check one group draft](https://peerfinch.com/guide/review-a-draft/#sent) in the chat that posted it. Pick a version by time. See a separate receipt for each original recipient even if someone joined later. A receipt confirms storage on a device. Reading the report sends nothing.

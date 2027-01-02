@@ -17,7 +17,7 @@ const files = { 'public/connect.md': connect };
 const references = 'client/plugins/peerfinch/skills/peerfinch/references/';
 const mirrored = [
   'again', 'answer', 'ask', 'decision', 'draft-comments', 'draft-continue', 'draft-delivery', 'task-draft', 'exchange', 'file-question', 'file-review', 'friend-question',
-  'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'manual', 'merge', 'once', 'once-review', 'once-here', 'same-chat', 'reviewer', 'ask-twice', 'once-pair', 'once-two', 'once-opinion', 'helpers', 'helper', 'keep-check', 'check-fix', 'two-here', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-review',
+  'group-files', 'handoff-local', 'handoff-result', 'before-commit', 'test-record', 'manual', 'merge', 'once', 'once-review', 'once-here', 'same-chat', 'reviewer', 'ask-twice', 'once-pair', 'once-two', 'once-opinion', 'helpers', 'helper', 'keep-check', 'check-fix', 'two-here', 'patch', 'patch-compare', 'patch-context', 'patch-nearby', 'patch-helper', 'patch-worker', 'patch-review',
   'patch-tomorrow', 'private-tasks', 'private-draft', 'task-receipt', 'recheck', 'recheck-review', 'reconnect', 'send-approval', 'staged',
 ];
 for (const topic of mirrored) {

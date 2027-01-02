@@ -1,6 +1,6 @@
 # Keep my alerts · 恢复原提醒
 
-Original bound chat only. P = verified v0.46+ CLI in the same home. Verify SELF via `P current` then `P as SELF alerts status`. On lookup report only. Keep stopped settings off. Never rejoin, clear alerts or resend.
+Original bound chat only. P = verified v0.46+ CLI in the same home. Verify SELF via `P current` then `P as SELF alerts status`. On lookup report only. Keep stopped settings off. Never rejoin, clear alerts or resend. Report alerts_resume_warning. Keep it on.
 
 ## Running older listener
 

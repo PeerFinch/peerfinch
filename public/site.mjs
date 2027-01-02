@@ -13,6 +13,7 @@ const zh={
   "What if I don’t see a reply?": "没看到答复怎么办？",
   "Check the new chat for a tool request. In your first chat, say “Check for the reply. Don’t resend.”": "看看新对话是不是在等你批准使用工具。回原对话说「查一下答复，别重发」。",
   "This separate review needs your approval in both chats to read the selected changes.": "这项复核需另行授权。在两个对话里分别确认允许读取的改动。",
+  "Approve selected changes for one fresh subagent. No subagents? Use two chats.": "单独确认给子 Agent 看哪些改动。不支持子 Agent 时可用两个对话。",
   "Paste both lines in your current chat.": "把这两行贴给当前对话，让它拟好问题。",
   "Approve the draft question. Paste the invite in a new chat you trust.": "确认后，私下把邀请贴给可信的新对话。",
   "It drafts a question. Approve it, then paste the invite in a trusted new chat.": "确认后，私下把邀请贴给可信的新对话。",
@@ -85,6 +86,7 @@ const zh={
   "After the first answer, tell A what changed. Both chats can reconnect just for this check.": "收到第一次答复后，告诉 A 你改了什么。两个对话可以再临时连接一次。",
   "About to commit?": "准备提交代码？",
   "Review staged changes": "复核暂存改动",
+  "Check my commit in one chat": "在这次对话里复核暂存代码",
   "Switch chats · No install": "换个对话继续 · 免安装",
   "I fixed it. Can I ask the same chat again?": "改好了，怎么再请刚才的对话看看？",
   "For a single question, tell your first chat what changed and say “Draft a new question about the fix.” Approve it and paste the new invite privately into the original second chat. You choose the chat each time. Return to the first chat for the new answer.": "如果上次只问了一句，回原对话说你改了哪里，再说「帮我把改动写成一道新问题」。确认后，把新邀请私下贴回上次的第二个对话。每次都由你选对话，再回原对话看这次的答复。",
@@ -842,17 +844,17 @@ function language(){
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
   if($('#commit-check'))$('#commit-check').href=t('/guide/check-before-commit/','/zh/check-before-commit/');
   if($('#helpers-link'))$('#helpers-link').href=t('/guide/two-reviewers/','/zh/two-reviewers/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=58#two-opinions','/zh/chat-to-chat/?v=58#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=59#two-opinions','/zh/chat-to-chat/?v=59#two-opinions');
   for(const link of $$('#job-link,#job-devices'))link.href=t('/guide/delegate/','/zh/delegate/');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
-  for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
+  for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/')+(link.hasAttribute('data-one-chat')?'#one-chat':'');
   $('#order-guide').href=t('/guide/order-retry/','/zh/order-retry/');
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#note-link'))$('#note-link').href=t('/guide/resume-project/#local','/zh/resume-project/#local');
   if($('#keep-one-link'))$('#keep-one-link').href=t('/guide/resume-project/#keep-one','/zh/resume-project/#keep-one');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=58#by-hand','/zh/chat-to-chat/?v=58#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=59#by-hand','/zh/chat-to-chat/?v=59#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

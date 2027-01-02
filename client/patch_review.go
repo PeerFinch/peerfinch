@@ -65,7 +65,7 @@ func (s *patchScope) ask(ctx context.Context, in patchInput) (patchResult, error
 	now := time.Now().UnixMilli()
 	q := patchQuestion{
 		Workspace: s.workspace, Owner: s.actor, Text: in.Text, Created: now, Expires: now + patchTTL,
-		Selection: patchSelection(in.Files), Version: stagedVersion(changes), Nearby: s.nearby,
+		Selection: patchSelection(in.Files), Version: stagedVersion(changes), Nearby: s.nearby, Helper: s.helper,
 	}
 	if err := s.save(ctx, patchRecord{Question: q}); err != nil {
 		return patchResult{}, err

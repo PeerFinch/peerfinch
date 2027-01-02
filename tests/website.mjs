@@ -569,10 +569,11 @@ try {
        assert.match(second,zh?/暂存代码复核.*内部测试/s:/Staged code review.*Internal test/);
        const proof=first.locator('.ship-check');
        assert.equal(await proof.locator('a').getAttribute('id'),'once-staged');
-       assert.match(await proof.locator('small').innerText(),zh?/另行授权.*两个对话/:/approval in both chats/);
+       assert.match(await proof.locator('small').innerText(),zh?/单独确认.*子 Agent.*两个对话/:/Approve selected changes.*subagent.*two chats/);
        assert.deepEqual(await proof.locator('dd').allTextContents(),zh?['8 / 8 通过','7 / 8 通过']:['8 / 8 passed','7 / 8 passed']);
        assert.match(await proof.locator('p').innerText(),zh?/暂存.*版本已变.*旧结论/:/Stage.*flags the change.*old verdict/);
-       assert.equal(await first.locator('#once-staged').getAttribute('href'),guide);
+       assert.equal(await first.locator('#once-staged').getAttribute('href'),guide+'#one-chat');
+       assert.match(await first.locator('#once-staged').innerText(),zh?/在这次对话里复核暂存代码/:/Check my commit in one chat/);
        assert.equal(await first.locator('#mix-link').getAttribute('href'),(zh?'/zh/':'/guide/')+'second-opinion/');
        assert(await first.locator('#get-started,[data-prompt=ask-connect]').isHidden());
        await first.locator('#copy-once').press('Enter');
@@ -1028,8 +1029,85 @@ try {
    assert.equal(await p.locator('#reproduce a[href$="/tests/autosave.test.mjs"]').count(),1);
    assert.equal(await p.locator('a[href$="/tests/staged-review.mjs"]').count(),1);
    assert.equal(await p.locator('a[href$="/tests/compat/staged-exact.mjs"]').count(),1);
-   assert.match(await p.locator('.scope').innerText(),zh?/1 至 4.*本机 Git.*模型服务商/:/1–4.*Git locally.*model provider/);
+   assert.match(await p.locator('p.scope').innerText(),zh?/1 至 4.*本机 Git.*模型服务商/:/1–4.*Git locally.*model provider/);
    assert.match(await p.locator('#patch-verdict').innerText(),/unverified/);
+   const firstSection = readme.split('---')[0];
+   assert(firstSection.includes('https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md'));
+   assert(firstSection.includes('](docs/github-staged.md'+(zh?'#中文':'')+')'));
+   assert(firstSection.includes('https://peerfinch.com'+stagedPath+'#patch'));
+   await p.locator('.intro a[href="#one-chat"]').click();
+   assert.equal(new URL(p.url()).hash,'#one-chat');
+   const workerPrompt=await p.locator('#ask-patch-helper').textContent();
+   const workerLines=workerPrompt.split('\n');
+   assert.equal(workerLines.length,2);
+   assert.match(workerLines[0],zh?/一个独立子 Agent.*暂存.*确认范围/:/one fresh subagent.*staged changes.*Confirm the scope/);
+   assert.equal(workerLines[1],'https://peerfinch.com/patch-helper.md');
+   assert.doesNotMatch(workerPrompt,/PF[APRO]-|booking|会议室|checkout.mjs|counter.py/);
+   assert.match(await p.locator('#one-chat').innerText(),zh?/按 2 小时.*按 1 小时/s:/billed two hours.*billed one/s);
+   await p.locator('button[data-prompt="ask-patch-helper"]').press('Enter');
+   await p.locator('#helper-status:not(:empty)').waitFor();
+   assert((await p.locator('#one-chat .btn').boundingBox()).height<80);
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),workerPrompt);
+   await p.locator('#one-chat a[href="#patch"]').click();
+   assert.equal(new URL(p.url()).hash,'#patch');
+   // Copy before the browser dispatches the new fragment's hashchange.
+   await p.evaluate(() => new Promise(resolve => {
+     addEventListener('hashchange', e => {
+       if (new URL(e.newURL).hash === '#one-chat') resolve();
+     });
+     location.hash='#one-chat';
+     document.querySelector('[data-prompt="ask-patch-helper"]').click();
+   }));
+   await p.locator('#helper-status:not(:empty)').waitFor();
+   assert.equal(await p.evaluate(()=>navigator.clipboard.readText()), workerPrompt);
+   await p.locator('#one-chat a[href="#patch"]').click();
+   await p.locator('#helper-status:empty').waitFor({state:'attached'});
+   // The first write may settle last, even after the second prompt was copied.
+   for (const denyNew of [false,true]) {
+     const late = await p.evaluate(async denyNew => {
+       const saved = Object.getOwnPropertyDescriptor(navigator,'clipboard');
+       const writes=[];
+       Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+         writeText(text) {return new Promise((done,denied)=>writes.push({text,done,denied}));}
+       }});
+       const label = () => document.getElementById('helper-status').textContent;
+       const go = hash => new Promise(resolve=>{
+         const changed=e=>{
+           if (new URL(e.newURL).hash !== hash) return;
+           removeEventListener('hashchange', changed);
+           resolve();
+         };
+         addEventListener('hashchange',changed);
+         location.hash=hash;
+       });
+       try {
+         document.querySelector('[data-prompt="ask-patch"]').click();
+         const moved=go('#one-chat');
+         document.querySelector('[data-prompt="ask-patch-helper"]').click();
+         await moved;
+         if(writes.length!==2) throw Error('Expected both writes');
+         if(denyNew) writes[1].denied(); else writes[1].done();
+         await Promise.resolve();
+         const latest=label();
+         if(denyNew) writes[0].done(); else writes[0].denied();
+         await Promise.resolve();
+         const seen={latest,after:label(),prior:document.getElementById('copied-patch').textContent,
+           text:writes[1].text,selected:String(getSelection())};
+         await go('#patch');
+         return {...seen,cleared:label(),remaining:String(getSelection())};
+       } finally {
+         if(saved) Object.defineProperty(navigator,'clipboard',saved);
+         else delete navigator.clipboard;
+       }
+     },denyNew);
+     assert.equal(late.text,workerPrompt);
+     assert.match(late.latest,denyNew?(zh?/手动复制/:/manually/):(zh?/核对文件和问题/:/confirm the files and question/));
+     assert.equal(late.after,late.latest);
+     assert.equal(late.prior,'');
+     assert.equal(late.selected,denyNew?workerPrompt:'');
+     assert.equal(late.cleared,'');
+     assert.equal(late.remaining,'');
+   }
    assert.match(await p.locator('#reviewer .handoff').innerText(),zh?/可以同意.*文件名.*没带文件名/s:/can approve.*filenames.*if omitted/s);
    assert.match(await p.locator('#patch-tomorrow p').first().textContent(),zh?/再次暂存这些文件前/:/before you stage another change/);
    {
@@ -1245,7 +1323,10 @@ try {
    // GitHub code blocks do not wrap on phones. Only unwrap text, never URLs.
    const homeExamples=Array.from(readme.replace(/<details>.*?<\/details>/gs,'')
      .matchAll(/^```text\n([^`]*?)\n```$/gm),match=>match[1].replace(/\n(?!https:)/g,zh?'':' '));
-   assert.equal(homeExamples.length,6);
+   assert.equal(homeExamples.length,7);
+   const directAsk=readFileSync('docs/github-staged.md','utf8').replaceAll('\r\n','\n')
+     .split('## 中文')[+zh].split('```text\n')[1].split('\n```')[0];
+   assert.equal(homeExamples.shift(),directAsk);
    assert.equal(homeExamples.shift(),oncePrompt(zh));
    // The empty-chat example is a second one-time question before the connected workflow.
    const emptyChat=zh?'网页和脚本分开缓存。新按钮和「复制」共用一段脚本。问另一个 Agent，发布前测什么？给我一条待勾选用例和预期。':

@@ -70,7 +70,7 @@ func (p *Profile) recheckAlerts(ctx context.Context, s alertState, target chatTa
 				if _, ok := p.listenerTarget(fresh); !ok {
 					return errAlertRecheck
 				}
-				return p.printAlerts(out)
+				return p.printAlertStatus(out, fresh.ID)
 			}
 			if !pending || fresh.recheckKey() != s.recheckKey() {
 				return errAlertRecheck

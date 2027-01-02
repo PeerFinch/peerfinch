@@ -149,9 +149,16 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		args = append(slices.Clone(args[:len(args)-2]), "--approved")
 	}
 	var wait time.Duration
-	var nearby, sharePaths, sameQuestion, replacePending bool
+	var nearby, sharePaths, sameQuestion, replacePending, helper bool
 	var invitationLang string
-	if op == "ask" {
+	if op == "ask" && args[1] == "--helper" {
+		if len(args) != 5 || (args[2] != "en" && args[2] != "zh") || args[3] != "--share-paths" {
+			return errPatchInput
+		}
+		helper, sharePaths, invitationLang = true, true, args[2]
+	} else if (op == "read" || op == "reply") && len(args) == 3 && args[1] == "--helper" {
+		helper = true
+	} else if op == "ask" {
 		// Validate the complete request before touching stdin, Git or
 		// storage. Never save a question if a requested invite is invalid.
 		flags := args[1 : len(args)-1]
@@ -197,6 +204,9 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		return ctx.Err()
 	}
 	actor := patchActor()
+	if helper && !validHash.MatchString(actor) {
+		return errPatchHelperChat
+	}
 	_, workspace, err := handoffFolder()
 	if actor == "" || err != nil {
 		return errPatchUnavailable
@@ -205,7 +215,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	data, err := io.ReadAll(io.LimitReader(in, limit+1))
 	var input patchInput
 	fields := strictInputFields(data, limit, &input)
-	if err != nil || fields == nil || !input.validFields(op, fields, sameQuestion) {
+	if err != nil || fields == nil || !input.validFields(op, fields, sameQuestion) || helper && input.Round != 0 {
 		return errPatchInput
 	}
 	if op == "compare" {
@@ -223,11 +233,14 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	if sharePaths {
 		paths, err = patchInvitePaths(input.Files)
 		if err != nil {
+			if helper {
+				return errPatchHelperPath
+			}
 			return err
 		}
 	}
 	scope := patchScope{
-		actor: actor, workspace: workspace, nearby: nearby,
+		actor: actor, workspace: workspace, nearby: nearby, helper: helper,
 		sameQuestion: sameQuestion, replacePending: replacePending, fileNumbers: fileNumbers,
 	}
 	if op == "status" || op == "next" {
@@ -254,7 +267,11 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		if result.State != "waiting" || !validPatchCode(result.ReviewCode, "PFP-") || !validPatchCode(result.ResultCode, "PFR-") {
 			return scope.lostReceipt(false)
 		}
-		result.Invitation = strings.TrimSuffix(patchInviteSentence(invitationLang, result.ReviewCode, paths, result.Nearby), "\n")
+		if helper {
+			result.Invitation = patchHelperInvitation(invitationLang, result.ReviewCode, paths)
+		} else {
+			result.Invitation = strings.TrimSuffix(patchInviteSentence(invitationLang, result.ReviewCode, paths, result.Nearby), "\n")
+		}
 		result.ReviewCode = ""
 	}
 	if op == "invite" {

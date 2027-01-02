@@ -217,6 +217,9 @@ func currentChat(out io.Writer) error {
 				if s, active := p.alertState(); active && s.Host == t.Host && s.Session == t.digest() {
 					result["alerts_active"] = true
 					result["preview"] = s.previewMode()
+					if warning := p.liveResumeWarning(s, ""); warning != "" {
+						result["alerts_resume_warning"] = warning
+					}
 				} else if !active {
 					if previous := p.previousListener(s); previous != "" {
 						result["running_older_listener"] = previous
