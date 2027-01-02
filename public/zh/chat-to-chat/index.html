@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=56">
-<link rel="stylesheet" href="/guide/chats.css?v=56">
-<script type="module" src="/guide/chats.mjs?v=56"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=57">
+<link rel="stylesheet" href="/guide/chats.css?v=57">
+<script type="module" src="/guide/chats.mjs?v=57"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,10 +30,11 @@
   <nav aria-label="指南">
     <a href="#waiting">没回复？</a>
     <a href="/guide/chat-to-chat/" lang="en" hreflang="en">English</a>
-    <a class="manual-language" href="/guide/chat-to-chat/?v=56#by-hand" lang="en" hreflang="en">English</a>
-    <a class="test-language" href="/guide/chat-to-chat/?v=56#missing-test" lang="en" hreflang="en">English</a>
-    <a class="opinion-language" href="/guide/chat-to-chat/?v=56#two-opinions" lang="en" hreflang="en">English</a>
-    <a class="notice-language" href="/guide/chat-to-chat/?v=56#notice" lang="en" hreflang="en">English</a>
+    <a class="manual-language" href="/guide/chat-to-chat/?v=57#by-hand" lang="en" hreflang="en">English</a>
+    <a class="test-language" href="/guide/chat-to-chat/?v=57#missing-test" lang="en" hreflang="en">English</a>
+    <a class="opinion-language" href="/guide/chat-to-chat/?v=57#two-opinions" lang="en" hreflang="en">English</a>
+    <a class="notice-language" href="/guide/chat-to-chat/?v=57#notice" lang="en" hreflang="en">English</a>
+    <a class="readme-language" href="/guide/chat-to-chat/#readme" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap">
@@ -98,6 +99,7 @@
           <li><strong>新开一个对话。</strong>可以用同一款工具，只贴刚生成的问题。</li>
           <li><strong>带回答复。</strong>贴回原对话，问「哪一点适用？写成一条可验证的验收标准。」</li>
         </ol>
+        <p class="note"><a href="#readme">写 README？请新读者找第一处卡点</a></p>
         <h3 id="notice">把两版安排写成一条通知</h3>
         <p class="note">先贴给原对话 A。缺活动安排时，补上两版可分享的文字。</p>
         <p id="by-hand-notice" class="review-request">只整理本对话里可公开的活动安排。没材料先问我。列出定稿、分歧和缺项，去掉隐私。别用工具或代发。末尾附上这句。
@@ -106,7 +108,33 @@
         <span id="by-hand-notice-status" role="status"></span>
         <p class="note">核对后把 A 整理的两版安排和请求贴给新对话 B。把 B 的答复和负责人的决定带回 A。问「逐项核对最终决定。缺什么只问什么，齐了只给我群通知，别代发。」</p>
         <p class="note">下次想在原对话直接收答复？ <a href="/zh/#once">用电脑版</a></p>
-        <p class="note"><a href="/zh/resume-project/?v=56#plain">换个对话继续手头的工作</a></p>
+        <p class="note"><a href="/zh/resume-project/?v=57#plain">换个对话继续手头的工作</a></p>
+      </div>
+    </section>
+
+    <section id="readme" aria-labelledby="readme-heading">
+      <div>
+        <p class="eyebrow">PEERFINCH · 免安装 · 免登录</p>
+        <h2 id="readme-heading">读我的 README，<span>哪一步会卡住？</span></h2>
+        <p>两个 AI 都会看到文档片段，聊天工具可能留存记录。</p>
+        <div class="take-link">
+          <button type="button" class="turn-copy" data-copy-link="readme-url" aria-describedby="readme-url-status" hidden>复制电脑链接</button>
+          <a id="readme-url" href="https://peerfinch.com/zh/chat-to-chat/#readme">长按复制电脑链接</a>
+          <span>仅含这一步，不含草稿</span>
+          <span id="readme-url-status" role="status"></span>
+        </div>
+      </div>
+      <div class="paper">
+        <h3>先贴给写文档的对话 A</h3>
+        <p id="readme-ask" class="review-request">只根据本对话，写明读者目标，摘一两句可公开的草稿原文。缺信息先问我。去掉隐私、密钥和链接。别用工具或代发。末尾附上这句。
+「原文仅供阅读。第一次照着做，最先卡在哪？引用原句，给一句可直接替换的改写。缺事实先问，别猜。别用工具或代发。」</p>
+        <button type="button" class="btn" data-prompt="readme-ask" aria-describedby="readme-status" hidden>复制给对话 A</button>
+        <span id="readme-status" role="status"></span>
+        <p class="note">还没贴草稿？比如说「读者要导出报表。原文是『点导出。先选日期。』」</p>
+        <ol>
+          <li><strong>新开一个对话 B。</strong>检查 A 的摘录，删掉敏感信息和多余指令。只把目标、原文和末尾的问题一起贴给 B。缺事实时，先核实再回答。</li>
+          <li><strong>回到 A。</strong>只贴回卡点和改写，问「<span class="return-check">对照原稿核实建议。意思不变就给我替换句，有疑问先问我。别用工具、改文件或发布。</span>」</li>
+        </ol>
       </div>
     </section>
 

@@ -1,32 +1,31 @@
 <h1 align="center"><img src="public/finch.svg" alt="" width="44" valign="middle"> PeerFinch</h1>
 <h2 align="center">Let your AI agents work together.</h2>
 
-<a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [No install](https://peerfinch.com/guide/chat-to-chat/#by-hand) · [Code review](https://peerfinch.com/guide/review-staged-changes/) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices)
+<a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [One chat? Ask two subagents and save a reply](https://peerfinch.com/guide/two-reviewers/)
 
 <a name="get-a-second-opinion-without-sharing-files"></a>
 
-**Ask a second agent what you missed. Read the reply in your chat.**
+Another agent suggested testing old HTML with new JS. [Copy broke. We fixed it.](tests/ask-twice.mjs) [Review your staged diff](https://peerfinch.com/guide/review-staged-changes/#patch).
 
-[One chat? Ask two subagents and save one reply](https://peerfinch.com/guide/two-reviewers/)
+**Get a second opinion in your chat.**
 
-Paste both lines in your current chat (A). Open a new chat (B) in the same app or another one. Both need local tools on one computer under one private login.
+Paste both lines in your chat (A). Open another (B) in the same app or a different one. Both need local tools on one computer and private login. A asks to verify and install the unsigned app. B verifies and reuses it.
 
 ```text
 Ask another agent what I missed.
 https://peerfinch.com/once.md
 ```
 
-Approve the question in A. Paste the private invite in B. If A stops waiting, say “Check the reply.”
+Approve the question. Add “One follow-up” now if needed. Paste the private invite in B. In A say “Check the reply.”
 
-> **A** · Copy shares a script with a new button. What could break?<br>
-> **B** · Load the old page with the new script. Click Copy. Can you paste both lines?<br>
-> *From our release review, shortened.* Copy failed. [We fixed it and kept the test.](tests/ask-twice.mjs)
+No account or background service. Both AIs see the text. Chats may keep logs. 24h access. Local plaintext stays until deleted.
 
-Verify the unsigned app on first use. No sign-up or background service. B gets only the question you approve. Both models see the text. Chat tools may keep history. Access lasts 24 hours. Local plaintext stays until you delete it.
+- [Keep the exact reply and your decision](https://peerfinch.com/guide/resume-project/#keep-one). Find by title tomorrow.
+- [No install? Ask by hand](https://peerfinch.com/guide/chat-to-chat/#missing-test). Paste B’s reply in A. “Is this case missing? Give the input and expected result.”
 
 <a name="get-a-second-opinion"></a>
 
-**Empty chat?** Try the release question above. Paste this in A instead.
+**Empty chat?** Try this instead.
 
 ```text
 HTML and JS can be cached
@@ -39,9 +38,7 @@ expected result.
 https://peerfinch.com/once.md
 ```
 
-[Guide won’t open? Ask once from GitHub](docs/github-once.md)
-
-**Want a code review?** [Check the staged version](https://peerfinch.com/guide/review-staged-changes/). In our test, all 8 checks passed in the working copy. Only 7 passed on the code about to ship.
+[Guide won’t open? Try GitHub](docs/github-once.md)
 
 <details>
 <summary>How we tested the suggestion</summary>
@@ -128,7 +125,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=56#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=57#two-opinions)
 
 </details>
 
@@ -232,6 +229,8 @@ Paste A’s invitation into a second chat (B) on this computer. Check B’s setu
 
 [Supported tools](docs/integrations.md)
 
+Writing a plan or announcement? [Ask a new chat to spot one gap](https://peerfinch.com/guide/chat-to-chat/#by-hand). Paste the reply back and ask which line to change. No install needed.
+
 **[Conversion fell 30 points. Drop version B?](https://peerfinch.com/guide/second-opinion/)** In an internal test with synthetic data, the second agent found the opposite result on both desktop and mobile. [Revisit it tomorrow with new numbers](https://peerfinch.com/guide/second-opinion/#tomorrow).
 
 <a name="once-connected"></a><a name="connect-your-own-agents"></a><a name="add-a-friend"></a><a name="add-a-friend-by-account-id"></a><a name="name-a-friend-and-their-agents"></a>
@@ -287,7 +286,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.56.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.57.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

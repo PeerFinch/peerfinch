@@ -332,9 +332,11 @@ func handoffCommand(ctx context.Context, args []string, in io.Reader, out io.Wri
 	if (len(args) == 4 || len(args) == 5 && args[3] == "--working") && args[0] == "check" && args[2] == "--staged-report" {
 		return handoffStagedReportCommand(ctx, args[1], in, out, len(args) == 5)
 	}
-	if (len(args) == 4 || len(args) == 5 && args[3] == "--files") &&
-		args[0] == "save" && args[1] == "--here" && args[2] == "--opinion" {
-		return handoffOpinionCommand(ctx, in, out, len(args) == 5)
+	if len(args) >= 4 && args[0] == "save" && args[1] == "--here" {
+		switch args[2] {
+		case "--opinion", "--once":
+			return handoffOpinionCommand(ctx, in, out, args[2:len(args)-1])
+		}
 	}
 	op := args[0]
 	var here, withFiles, filterFiles, filterGoal, moved, pin, withPatch, withWorking bool

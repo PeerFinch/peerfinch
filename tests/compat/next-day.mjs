@@ -86,11 +86,25 @@ const refused={fail:true},unapproved={fail:true,approve:false};
 const save=['handoff','save','--here','--patch'],here=['handoff','here'];
 const check=code=>['handoff','check',code,'--patch'];
 const privateData=/pf-next-day-|UNSELECTED_CONTENT|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/i;
+// Each four-character block in a legitimate note code can end in
+// PFA, PFP or PFR. Exclude only intact note codes from the prefix check.
+// Diagnostics, all content checks and actual review fields are still checked.
+const noteCode=/\bPFH-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}(?:-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}){2}\b/g;
 const reviewOnly=/PF[APR]-|@@ |canPack|"verdict"|"answer_code"|"result_code"|"review_code"/i;
 function noReview(text){
-  assert(!privateData.test(text)&&!reviewOnly.test(text)&&
+  assert(!privateData.test(text)&&!reviewOnly.test(text.replace(noteCode,' '))&&
     ![question,block.text,pass.text,unknown.text].some(value=>text.includes(value)),
   'A project note exposed private review data');
+}
+
+for(const role of ['PFA','PFP','PFR']){
+  for(const note of ['PFH-2'+role+'-ABCD-WXYZ','PFH-ABCD-2'+role+'-WXYZ']){
+    const ok=JSON.stringify({code:note,goal:brief.goal});
+    noReview(ok);
+    for(const forbidden of [role+'-',role+'-'+'a'.repeat(32),'"result_code"',block.text,question]){
+      assert.throws(()=>noReview(ok+' '+forbidden),/exposed private review data/);
+    }
+  }
 }
 function run(actor,args,input,{fail=false,approve=true}={}){
   const label=args.slice(0,2).join(' ');

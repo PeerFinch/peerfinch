@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.57.0 · What exactly did the reviewer say?
+
+- [Keep one answer](https://peerfinch.com/guide/resume-project/#keep-one) from a one-off question. Confirm the original question, reply and your decision in the asking chat. In a new chat, ask for the title in the same project folder. You can read the exact quote alongside the decision even after you delete the original exchange.
+- Want a second look? Ask to keep one follow-up before the first invitation. Approve each question as you send it. A plain yes still asks just once.
+- If you asked a follow-up, choose the first or second round. The client checks both texts against that round. The project note holds no invitation, original receipt, files or permission to act.
+- Save within 24 hours of asking, using the original receipt and stable chat. The separate local note is readable for seven days on the same computer and private OS login. Delete each plaintext copy separately. Chat history may retain text.
+- [Review a README](https://peerfinch.com/guide/chat-to-chat/#readme) without installing anything. Give a new reader one public excerpt and ask where they first got stuck. Move the question and reply yourself. A phone can copy the guide link for a computer without including a draft.
+
+### 换个对话，还能看到复核人当时怎么说
+
+- 只问了一位 Agent？在原对话说「[把这轮原话和我的决定留到明天](https://peerfinch.com/zh/resume-project/#keep-one)」。确认题目、答复、决定、标题和文件夹。明天换个对话，按标题就能对照原话和决定。原问答删了也能读这份笔记。
+- 想接着问？首次发邀请前说「留一次追问」。第二问仍要看过再发。只说「同意」就只问一次。
+- 追问过可以选第一轮或第二轮。题目和答复必须与选中的那轮一致。笔记不会附上邀请、回执、文件，也不授权新对话执行操作。
+- 首问后 24 小时内保存，原对话要有稳定标识并保留回执。笔记在同一台电脑、同一个私人系统账号、原项目文件夹可查 7 天。本地两份明文需分别删除，聊天工具可能另存历史。
+- [请新读者挑一句最难懂的 README](https://peerfinch.com/zh/chat-to-chat/#readme)。手动转贴一两句公开原文，把改写带回来。无需安装，手机可复制这一步的网址到电脑，网址不带草稿。
+
 ## 0.56.0 · Save the draft, decide when to send
 
 - [Handing in a draft tomorrow?](https://peerfinch.com/guide/delegate/#editor) An editor who already claimed a private job can save one short text and the checks behind it in the original chat, even with the sender offline. Save before restarting the listener. No files, automatic submission or change to the job.

@@ -134,7 +134,7 @@ const items=[
  'client/private_receipt.go','client/private_receipt_test.go','client/private_receipt_order_test.go','client/private_receipt_race_test.go',
  'public/private-draft.md','client/plugins/peerfinch/skills/peerfinch/references/private-draft.md',
  'public/task-receipt.md','client/plugins/peerfinch/skills/peerfinch/references/task-receipt.md',
- 'client/handoff_opinion.go', 'client/handoff_opinion_test.go','client/handoff_opinion_linux_test.go',
+ 'client/handoff_once_test.go','client/handoff_opinion.go', 'client/handoff_opinion_test.go','client/handoff_opinion_linux_test.go',
  'client/handoff_note_test.go',
  'client/handoff_report.go',
  'client/handoff_report_test.go',
@@ -329,6 +329,7 @@ const items=[
  // run on GitHub only. docs/code-signing.md links to each workflow there.
  'docs/releases/v0.8.0.SHA256SUMS',
  'docs/releases/v0.9.0.SHA256SUMS',
+ 'docs/releases/v0.56.0.SHA256SUMS',
  'docs/releases/v0.55.0.SHA256SUMS',
  'docs/releases/v0.54.0.SHA256SUMS',
  'docs/releases/v0.53.0.SHA256SUMS',

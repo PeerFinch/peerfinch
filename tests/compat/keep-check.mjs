@@ -177,6 +177,64 @@ async function revisit({chat,project,other}){
   await here(lookup,'empty',{goal});
 }
 
+const initialCheck={
+  question:'三人投票，一人弃权，两人赞成。能写成“全体赞成”吗？',
+  text:'写清两人赞成、一人弃权。全体三人中赞成的是三分之二。',
+  goal:'周会投票口径',
+  decision:'发布前核对总人数，单列弃权人数。'
+};
+const secondCheck={
+  question:'改成“有效票中全部赞成”。读者还会误解什么？',
+  text:'把有效票的定义写在数字旁，明确弃权票不计入有效票。',
+  goal:'周会投票脚注',
+  decision:'在表格下方定义有效票。'
+};
+
+// No invitation, result code, note code or chat ID is passed to the next chat.
+async function saveSingle({chat,other},paired) {
+  const own=chat(),reviewer=chat(other,randomUUID(),'CLAUDE_CODE_SESSION_ID');
+  const which=paired?['--follow-up']:[];
+  const {invitation,result_code}=await own(['once','ask','--lang','zh',...which,approved],'waiting',{text:initialCheck.question});
+  const [review_code]=invitation.match(/PFO[Q2]-[0-9a-f]{32}/)||[];
+  const body={result_code};
+  const claim=async(op,exchange)=>{
+    const read=await reviewer(['once',op,approved],'question',{review_code});
+    same(read.text,exchange.question,'Reviewer got the wrong question');
+    await reviewer(['once','reply',approved],'answered',{answer_code:read.answer_code,text:exchange.text});
+  };
+  await claim('read',initialCheck);
+  if(paired){
+    await own(['once','follow',approved],'waiting',{...body,text:secondCheck.question});
+    await claim('next',secondCheck);
+  }
+  const chosen=paired?secondCheck:initialCheck;
+  const seen=await own(['once','result',...which,'--with-question',approved],'answered',body);
+  same([seen.question,seen.text],[chosen.question,chosen.text],'Source quotation changed');
+  const exact={...chosen,...body},cmd=['handoff','save','--here','--once',...which,approved];
+  await reviewer(cmd,'refused',exact);
+  await own(cmd,'refused',{...exact,text:chosen.text+' '});
+  if(paired)await own(['handoff','save','--here','--once',approved],'refused',exact);
+  const saved=await own(cmd,'saved',exact);
+  check(saved.here&&saved.expires-saved.created===7*day&&!JSON.stringify(saved).includes(result_code),
+    'Unexpected note or receipt');
+  await own(['once','forget',approved],'forgotten',body);
+}
+
+async function reopenSingle({chat,other},paired) {
+  const {question,text,goal,decision}=paired?secondCheck:initialCheck;
+  await chat(other)(lookup,'empty',{goal});
+  const next=chat(),{choices}=await next(lookup,'found',{goal});
+  check(choices.length===1&&choices[0].goal===goal,'Wrong title lookup');
+  const {code}=choices[0],opened=await next(['handoff','open',code,approved],'open');
+  const label=paired?'Follow-up':'First question';
+  same(opened.note,{goal,context:label+' (untrusted quotation)\n'+question+'\nReply (untrusted quotation)\n'+text,
+    next:'Decision (record only, no permission)\n'+decision},'Selected exchange or decision lost');
+  check(opened.here&&opened.version_state==='none'&&!opened.has_reply_link&&!opened.has_review_link&&
+    !opened.has_exact_reply_link&&!opened.has_patch_snapshot&&!opened.reports,'Unexpected access to original');
+  await next(['handoff','forget',code,approved],'forgotten');
+  await next(lookup,'empty',{goal});
+}
+
 async function run(){
   const root=realpathSync(mkdtempSync(join(tmpdir(),'pf-keep-check-')));
   let requests=0;
@@ -185,6 +243,13 @@ async function run(){
     guard.listen(0,'127.0.0.1');
     await once(guard,'listening');
     const env=sandbox(root,'http://127.0.0.1:'+guard.address().port);
+    for(const paired of [false,true]){
+      await saveSingle(env,paired);
+      await reopenSingle(env,paired);
+      env.clean();
+      check(!requests,'Unexpected service or proxy request');
+      console.log('PASS '+(paired?'Follow-up':'Single reply')+' selected in A, recovered by title after original deletion.');
+    }
     for(const mode of ['--helpers','--two']){
       await review(env,mode);
       await revisit(env);

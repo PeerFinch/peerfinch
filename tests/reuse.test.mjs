@@ -17,6 +17,7 @@ test('one OS entry and at most one older table pin each executable exactly once'
  assert(supported.includes('0.53.0'));
  assert(supported.includes('0.54.0'));
  assert(supported.includes('0.55.0'));
+ assert(supported.includes('0.56.0'));
  assert.equal(supported.at(-1),'0.44.0');
  for(const os of platforms){
   const rows=rowsFor(os);
@@ -97,7 +98,7 @@ test('lookup checks compatible private copies before asking about an install',()
  }
  for(const os of platforms){
   const guide=text('public/reuse-'+os+'.md');
-  for(const term of ['Only for once','Never downgrade','PFOQ- 0.44.0','PFO2- 0.45.0','--with-question 0.46.0','--keep-here 0.47.0','--helpers, --helper and --opinion need 0.53.0+',
+  for(const term of ['Only for once','Never downgrade','PFOQ- 0.44.0','PFO2- 0.45.0','--with-question 0.46.0','--keep-here 0.47.0','--helpers, --helper and --opinion need 0.53.0+','--once needs 0.57.0+',
     'PFOV-, PFOT-, PFOX- or --two always need 0.50.0+', 'No scans, PATH','newest compatible','Skip missing','first verified match',
     'Only if the owner reports another copy','absolute private path','Unknown version? Stop','Apply the same checks','private owner-controlled regular file',
     'No links or redirection','Verify EXE size then SHA-256','before running absolute P version','Require exact version','empty files',

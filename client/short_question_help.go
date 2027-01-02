@@ -70,6 +70,12 @@ Use B or C as assigned. Your host starts the helpers. PeerFinch only
 records their answers. Use result and forget in A. No --keep-here.
 Use guide keep-check to save one of two answers as a proposed check.
 
+Keep a single reviewer's exact answer? Use guide keep-check in the original
+asking chat. Confirm the selected round and your decision. With separate
+permission, handoff save --here --once makes a seven-day project note.
+For the second answer add --follow-up to both result and save. A needs
+its original result_code, a stable chat ID and an unexpired question.
+
 Closing both chats? In A, see peerfinch guide decision. With approval,
 save the decision and next check for seven days in this folder.
 This saves a separate note. The original exchange still expires in 24h.

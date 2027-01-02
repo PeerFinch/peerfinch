@@ -119,6 +119,7 @@ test('An older live listener, saved previews and an uncertain queue use three se
   const [upgrade, repair] = guide.split('## Same version');
   const [saved, uncertain] = repair.split('Active Codex');
   assert.match(upgrade, /v0\.46\+.*P current.*P as SELF alerts status.*lookup report only/);
+  assert.match(upgrade, /running_older_listener.*exact version.*serving this chat/)
   assert.match(upgrade, /running_older_listener.*inactive.*Keep both executables.*approved upgrade/);
   assert.match(upgrade, /older version.*this_chat.*older .*alerts read.*more=true[^]*new P.*P as SELF refresh/);
   assert(!upgrade.includes('read --saved'));

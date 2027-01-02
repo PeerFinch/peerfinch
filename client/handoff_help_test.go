@@ -32,6 +32,10 @@ func TestHandoffHelpBeforeOpeningAnyProfile(t *testing.T) {
 }
 
 func TestHandoffHelpScope(t *testing.T) {
+	if !strings.Contains(handoffUsage, "handoff save --here --once --approved") || !strings.Contains(handoffUsage, "goal,result_code,question,text,decision") ||
+		!strings.Contains(handoffUsage, "--follow-up") || !strings.Contains(onceUsage, "handoff save --here --once") {
+		t.Error("missing single-answer save or follow-up guidance")
+	}
 	if len(handoffUsage) >= 2048 || !strings.Contains(usage, "help handoff") {
 		t.Fatal("show a short, discoverable handoff guide")
 	}

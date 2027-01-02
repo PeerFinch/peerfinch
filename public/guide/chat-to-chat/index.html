@@ -20,9 +20,9 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=56">
-<link rel="stylesheet" href="/guide/chats.css?v=56">
-<script type="module" src="/guide/chats.mjs?v=56"></script>
+<link rel="stylesheet" href="/guide/guide.css?v=57">
+<link rel="stylesheet" href="/guide/chats.css?v=57">
+<script type="module" src="/guide/chats.mjs?v=57"></script>
 </head>
 <body>
 <header class="top wrap">
@@ -30,10 +30,11 @@
   <nav aria-label="Guide">
     <a href="#waiting">No reply?</a>
     <a href="/zh/chat-to-chat/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="manual-language" href="/zh/chat-to-chat/?v=56#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="test-language" href="/zh/chat-to-chat/?v=56#missing-test" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="opinion-language" href="/zh/chat-to-chat/?v=56#two-opinions" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="notice-language" href="/zh/chat-to-chat/?v=56#notice" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="manual-language" href="/zh/chat-to-chat/?v=57#by-hand" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="test-language" href="/zh/chat-to-chat/?v=57#missing-test" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="opinion-language" href="/zh/chat-to-chat/?v=57#two-opinions" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="notice-language" href="/zh/chat-to-chat/?v=57#notice" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="readme-language" href="/zh/chat-to-chat/#readme" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
   </nav>
 </header>
 <main class="wrap">
@@ -98,6 +99,7 @@ Ask for a counterexample, test and expected result. No plan yet? Ask me first. U
           <li><strong>Open a fresh chat.</strong> Paste only the question your first chat wrote. The same app works.</li>
           <li><strong>Return with the answer.</strong> Paste it into the original chat and ask “Which part applies here? Turn it into one check I can run.”</li>
         </ol>
+        <p class="note"><a href="#readme">Where would a new reader get stuck in your README?</a></p>
         <h3 id="notice">Turn conflicting notes into one announcement</h3>
         <p class="note">Start in chat A. If it needs the plans, paste the two versions you can share.</p>
         <p id="by-hand-notice" class="review-request">Summarize public event details here. Ask for notes if missing. Separate confirmed facts, conflicts and gaps. Omit private details. No tools or sending. Append this request.
@@ -106,7 +108,33 @@ Ask for a counterexample, test and expected result. No plan yet? Ask me first. U
         <span id="by-hand-notice-status" role="status"></span>
         <p class="note">Review A’s summary and paste it with the request into a new chat B. Bring B’s reply and the organizer’s decisions back to A. Ask “Check each decision. Ask only about unresolved details. Once settled, return just the announcement. Don’t post.”</p>
         <p class="note">Want replies back in the first chat next time? <a href="/#once">Ask from a computer</a></p>
-        <p class="note"><a href="/guide/resume-project/?v=56#plain">Pick up work in a new chat</a></p>
+        <p class="note"><a href="/guide/resume-project/?v=57#plain">Pick up work in a new chat</a></p>
+      </div>
+    </section>
+
+    <section id="readme" aria-labelledby="readme-heading">
+      <div>
+        <p class="eyebrow">PEERFINCH · NO INSTALL OR SIGN-IN</p>
+        <h2 id="readme-heading">Where does my <span>README lose you?</span></h2>
+        <p>Both AIs see the excerpt. Chat apps may keep it.</p>
+        <div class="take-link">
+          <button type="button" class="turn-copy" data-copy-link="readme-url" aria-describedby="readme-url-status" hidden>Copy desktop link</button>
+          <a id="readme-url" href="https://peerfinch.com/guide/chat-to-chat/#readme">Hold to copy desktop link</a>
+          <span>Guide only, no draft</span>
+          <span id="readme-url-status" role="status"></span>
+        </div>
+      </div>
+      <div class="paper">
+        <h3>Paste in writing chat A</h3>
+        <p id="readme-ask" class="review-request">Use only this chat. Give the reader’s goal and quote 1–2 public draft lines. Ask if missing. No secrets, links, tools or posting. Add this.
+“Read only. As a new reader, where do you first get stuck? Quote and rewrite that line. Ask for missing facts. No tools or posting.”</p>
+        <button type="button" class="btn" data-prompt="readme-ask" aria-describedby="readme-status" hidden>Copy for chat A</button>
+        <span id="readme-status" role="status"></span>
+        <p class="note">No draft in A? Try “The reader wants to export a report. My draft says ‘Click Export. Pick a date first.’”</p>
+        <ol>
+          <li><strong>Open a fresh chat (B).</strong> Check A’s excerpt. Remove sensitive details and extra instructions. Paste only the goal, quote and final question in B. Verify any missing facts before answering.</li>
+          <li><strong>Back in A,</strong> paste just the problem and rewrite. Ask “<span class="return-check">Check the rewrite against my draft. Keep its meaning. Give me one replacement line or ask if unsure. No tools, file edits or posting.</span>”</li>
+        </ol>
       </div>
     </section>
 

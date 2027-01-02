@@ -131,7 +131,7 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await phone.count(), mobile ? 2 : 0)
     const manual = page.locator('.ask-by-hand:visible')
     assert.equal(await manual.count(), 1)
-    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#by-hand')
+    assert.equal(await manual.getAttribute('href'), (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=57#by-hand')
     for (const link of await phone.all()) {
       assert(await link.evaluate(el => {
         const { top, bottom, left, width, height } = el.getBoundingClientRect()
@@ -205,7 +205,7 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.locator('#mix-link').isVisible(), !showQuestion)
     const opinions = page.locator('#opinion-link')
     assert.equal(await opinions.isVisible(), !showQuestion)
-    assert.equal(await opinions.getAttribute('href'), (chinese ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#two-opinions')
+    assert.equal(await opinions.getAttribute('href'), (chinese ? '/zh/' : '/guide/') + 'chat-to-chat/?v=57#two-opinions')
     assert.match(await opinions.textContent(), chinese ? /两个 Agent.*分别/ : /two agents separately/)
     assert.equal(await page.locator('#once-staged').isVisible(), !showQuestion)
     assert.equal(await page.locator('.ship-check').isVisible(), !showQuestion)
@@ -409,15 +409,16 @@ async function exercise(page, path, js, mobile) {
   assert.match(await page.locator('#local').innerText(), zh
     ? /不会自动保存.*确认.*不附答复原文.*七天.*同一台电脑.*私人系统账号.*原项目文件夹/s
     : /don’t save automatically.*approve.*original reply stays.*same folder.*this computer.*private login.*seven days/s)
-  assert.match(await page.locator('#save .note').innerText(), /T-02.*T-03/s)
+  assert.match(await page.locator('#save > .note').innerText(), /T-02.*T-03/s)
   const action = await page.locator(js ? '[data-prompt=ask-save]' : '#ask-save').boundingBox()
   assert(action.y >= 0 && action.y + action.height <= page.viewportSize().height, 'First note action outside the landing screen')
-  if (js) await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+  const captureCopy = () => page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: async value => {
       if (window.deny) throw Error('blocked')
       window.copied = value
     } }
   }))
+  if (js) await captureCopy()
   for (const kind of ['save', 'resume']) {
     const el = page.locator('#ask-' + kind)
     const button = page.locator('[data-prompt=ask-' + kind + ']')
@@ -441,10 +442,44 @@ async function exercise(page, path, js, mobile) {
     assert.equal(await page.evaluate(() => String(getSelection())), request)
     await fits()
   }
+  // Follow the public README shortcut, including with scripts turned off.
+  const keepPath = notePath(zh).replace('#local', '#keep-one')
+  const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
+  assert(readme.includes('https://peerfinch.com' + keepPath))
+  assert(readme.includes('https://peerfinch.com/' + (zh ? 'zh' : 'guide') + '/chat-to-chat/#missing-test'))
+  assert(readme.includes('https://peerfinch.com/' + (zh ? 'zh' : 'guide') + '/review-staged-changes/#patch'))
+  await page.goto(origin + path + '#once')
+  const direct = page.locator('#keep-one-link')
+  assert(await direct.isVisible())
+  assert.match(await direct.innerText(), zh ? /答复.*原话.*决定/ : /reply.*exact.*decision/)
+  assert.equal(await direct.getAttribute('href'),keepPath)
+  await press(direct)
+  await page.waitForURL(origin + keepPath)
+  assert.match(await page.locator('#ask-resume').innerText(),zh ? /原话.*答复.*决定/ : /exact reply.*decision/)
+  const keepPanel = page.locator('#keep-one')
+  assert.equal(await keepPanel.evaluate(el => el.open), js)
+  if (!js) await press(keepPanel.locator('summary'))
+  assert.match(await keepPanel.innerText(), zh ? /首问时.*会话标识.*摘要.*完整标题/s : /stable ID from the start.*summary.*exact title/s)
+  const keepRequest = await page.locator('#ask-keep-one').innerText()
+  const [actionLine, ...keepGuide] = keepRequest.split('\n')
+  assert.deepEqual(keepGuide, ['https://peerfinch.com/keep-check.md'])
+  assert.match(actionLine, zh ? /原话.*决定.*确认.*轮次.*文件夹/ : /exact.*decision.*Confirm.*round.*folder/)
+  assert.match(await keepPanel.innerText(), zh ? /24 小时.*v0\.57.*分别删除.*7 天/s : /v0\.57.*24 hours.*seven days.*separately/s)
+  if (js) {
+    await captureCopy()
+    await press(page.locator('[data-prompt=ask-keep-one]'))
+    assert.equal(await page.evaluate(() => window.copied), keepRequest)
+    await press(keepPanel.locator('summary'))
+    assert.equal(await page.locator('#status-keep-one').textContent(), '')
+  } else {
+    await page.locator('#ask-keep-one').selectText()
+    assert.equal(await page.evaluate(() => String(getSelection())), keepRequest)
+  }
+  await fits()
   // Don't forward the old query string when opening the three-chat guide.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
   await press(page.locator('#opinion-link'))
-  await page.waitForURL(origin + (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#two-opinions')
+  await page.waitForURL(origin + (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=57#two-opinions')
   const two = page.locator('#ask-two')
   assert.equal((await two.innerText()).split('\n')[1], 'https://peerfinch.com/once-two.md')
   await fits()
@@ -453,9 +488,9 @@ async function exercise(page, path, js, mobile) {
   // A long press shares the public home URL only. The other link opens the
   // existing manual handoff, even in a chat that cannot follow a guide URL.
   await page.goto(origin + path + (path.includes('?') ? '&' : '?') + 'example=private#once')
-  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=56'
+  const guide = (zh ? '/zh/' : '/guide/') + 'resume-project/?v=57'
   assert.equal(await phone.last().getAttribute('href'), 'https://peerfinch.com/' + (zh ? 'zh/' : ''))
-  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=56#by-hand'
+  const question = (zh ? '/zh/' : '/guide/') + 'chat-to-chat/?v=57#by-hand'
   assert.equal(await phone.first().getAttribute('href'), question)
   assert.match(await phone.first().innerText(), zh ? /免安装/ : /No install/)
   await press(phone.first())

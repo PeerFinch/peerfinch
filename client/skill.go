@@ -18,6 +18,7 @@ var errSkillExists = errors.New("there is a different PeerFinch skill here. No c
 
 // Exact digests of the official text skills. Never replace a fork,
 // personal edits, a linked file, or a directory managed by a plugin host.
+const skillV056 = "eaa43886bdca0f063256268f6c6998d49142dda2b033faf3e7c9584ca9462e08"
 const skillV055 = "7627dcb8c78bf738b4976a68c4e4230884d25f1ed9fcf46372bd807c8e451534"
 const skillV054 = "17bf77143ea3d15e3bb14ed32ca5ab56f70ad702fe9166644641ccabc25f34af"
 const skillV053 = "e0a0cc215a0a10a1f5f0f126177f95c9b6cf9c12bffd225e9ce78a658d87578c"
@@ -104,7 +105,7 @@ func skillState(path string) (string, error) {
 		return "installed", nil
 	}
 	switch hash(data) {
-	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022, skillV023, skillV024, skillV025, skillV026, skillV027, skillV028, skillV029, skillV030, skillV0301, skillV0302, skillV031, skillV032, skillV033, skillV034, skillV035, skillV036, skillV037, skillV038, skillV039, skillV040, skillV041, skillV042, skillV043, skillV044, skillV045, skillV046, skillV047, skillV048, skillV049, skillV050, skillV051, skillV052, skillV053, skillV054, skillV055:
+	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022, skillV023, skillV024, skillV025, skillV026, skillV027, skillV028, skillV029, skillV030, skillV0301, skillV0302, skillV031, skillV032, skillV033, skillV034, skillV035, skillV036, skillV037, skillV038, skillV039, skillV040, skillV041, skillV042, skillV043, skillV044, skillV045, skillV046, skillV047, skillV048, skillV049, skillV050, skillV051, skillV052, skillV053, skillV054, skillV055, skillV056:
 		return "older", nil
 	}
 	return "different", nil

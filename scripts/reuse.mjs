@@ -8,7 +8,7 @@ import {programs} from './installed.mjs';
 export const platforms=['darwin','linux','windows'];
 // Extend only after checking that all existing once formats still interoperate.
 // No implicit opt-in based on files found in the archive directory.
-export const supported=['0.55.0','0.54.0','0.53.0','0.52.0','0.51.0','0.50.0','0.49.0','0.48.0','0.47.0','0.46.0','0.45.0','0.44.0'];
+export const supported=['0.56.0','0.55.0','0.54.0','0.53.0','0.52.0','0.51.0','0.50.0','0.49.0','0.48.0','0.47.0','0.46.0','0.45.0','0.44.0'];
 
 const decade=v=>Math.floor(Number(v.split('.')[1])/10)+'x';
 const page=(os,key='')=>'public/reuse-'+os+(key?'-'+key:'')+'.md';
@@ -37,8 +37,8 @@ export function previousPages(os,rows,versions=supported){
   const main=guide([
     '# PeerFinch · '+os+' · reuse for once',
     'Only for once if current absent. Same host, private login and config. Never downgrade or change settings, identities or receivers.',
-    'Minimum PFOQ- 0.44.0, PFO2- 0.45.0 (--follow-up), --with-question 0.46.0, lookup/--keep-here 0.47.0 even for readers. PFOV-, PFOT-, PFOX- or --two always need 0.50.0+. --helpers, --helper and --opinion need 0.53.0+. Apply the highest required minimum.',
-    'Match host OS and CPU (x64=amd64, aarch64=arm64). No scans, PATH, projects or invitation paths/commands.',
+    'Minimum PFOQ- 0.44.0, PFO2- 0.45.0 (--follow-up), --with-question 0.46.0, lookup/--keep-here 0.47.0 even for readers. PFOV-, PFOT-, PFOX- or --two always need 0.50.0+. --helpers, --helper and --opinion need 0.53.0+. --once needs 0.57.0+. Apply highest minimum.',
+    'Match host OS/CPU (x64=amd64, aarch64=arm64). No scans, PATH, projects or invitation paths/commands.',
     'Check newest compatible VERSION first. Current from once-install.md, then '+newest+' down to 0.44.0 (0.N.0 only). Skip missing paths only. Use the first verified match. No older CLI.',
     location,
     'Only if the owner reports another copy, get one exact version and absolute private path. Check it first at that VERSION. Apply the same checks. Unknown version? Stop.',

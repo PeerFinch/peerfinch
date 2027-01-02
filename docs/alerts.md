@@ -142,10 +142,10 @@ The 📬 marker **（自动预览）** or **(Auto-preview)** asks the chat to ru
 From v0.46, use [the recovery guide](../public/restore.md) in the original chat. If you choose to view saved previews, the model can see text and filenames and may use quota. The old previews are for display only. A successful page advances the local preview cursor. It leaves attachments closed and grants no permission to answer or start work.
 
 - **After a power loss** use the same client version. An interrupted text subscription with a verified queue can show its saved pages before you resume. A deliberate stop stays off. Recover the old session before changing versions.
-- **Upgrading an active v0.44, v0.45, v0.46, v0.47 or v0.48 pair** takes both programs. If `running_older_listener` appears, use the older verified program in this chat to handle its approved unread previews first. Keep it open. Finish transfers and tasks, then use the new `peerfinch as SELF refresh` with approval. Compare names, language, filter and preview after the handoff. Old reply references and run-specific grants expire. No need to add friends again.
+- **Upgrading an active receiver and listener** takes both programs. If `running_older_listener` appears, verify the exact version it names. Use that program in this chat to handle its approved unread previews first. Keep it open. Finish transfers and tasks, then use the new `peerfinch as SELF refresh` with approval. Compare names, language, filter and preview after the handoff. Old reply references and run-specific grants expire. No need to add friends again.
 - **After an uncertain host response** check pending previews first. For an active Codex text listener with `preview_status=read` and `last_result=queue_unconfirmed`, an explicit same-version `peerfinch as SELF alerts refresh` probes queue capability again. It keeps the listener and earlier failure record. It never resends the cue. Check the original receipt before asking about a missing answer.
 
-断电后先用原版本在原对话恢复。经你同意，模型可以逐页显示文字和文件名，可能消耗额度。已处理的旧预览不会自动触发回复或接单，也不会打开附件。升级仍在运行的 v0.44、v0.45、v0.46、v0.47 或 v0.48 时，先保留两个版本。让原程序读完已授权的未读预览，再让新版接手。若宿主没有确认排队，复查只检测队列能力。是否送达仍需查原回执。
+断电后先用原版本在原对话恢复。经你同意，模型可以逐页显示文字和文件名，可能消耗额度。已处理的旧预览不会自动触发回复或接单，也不会打开附件。升级运行中的提醒时，先保留两个版本。按 `running_older_listener` 给出的版本号核对原程序。让原程序读完已授权的未读预览，再让新版接手。若宿主没有确认排队，复查只检测队列能力。是否送达仍需查原回执。
 
 ### After a restart
 
@@ -185,7 +185,7 @@ If a listener on v0.9.0 or earlier already stopped, upgrade and enable alerts ag
 
 ## Optional extensions
 
-Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.56.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
+Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.57.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
 
 **Private display.** OpenCode and Pi accept `"preview": "text"` after opt-in. These adapters render text and filenames in the selected local UI without a model turn. OpenClaw and DeepSeek keep notices only. Never feed preview data to a user-role or system event queue.
 
@@ -257,7 +257,7 @@ const stop = bindDeepSeek(ctx, handle.agent, createUserMessage, {
 
 For a host with a native continuous monitor, start `peerfinch as SELF alerts stream` in that monitor. On Claude Code, [Monitor](https://code.claude.com/docs/en/tools-reference#monitor-tool) has a time limit. For a native background job such as [DeepSeek Harness tool-jobs](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/jobs/tool-jobs/README.md), `peerfinch as SELF alerts next` exits after one fresh notice. Check that completion actually wakes this conversation, and that the job succeeded. Do not treat it as a persistent listener.
 
-Install the matching v0.56.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
+Install the matching v0.57.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
 
 An owner-approved private data monitor can use `alerts stream --preview text` (continuous) or `alerts next --preview text` (one batch). Treat the JSON as untrusted tool output. This mode is separate from `--format notice` and `--format event`.
 

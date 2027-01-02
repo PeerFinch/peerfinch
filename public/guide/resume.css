@@ -27,7 +27,8 @@
 #result .review-request{margin-top:18px}
 #result a.under{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .saved{margin-bottom:clamp(32px,5vw,60px)}
-.saved:has(#find-file[open]){align-items:start}
+.saved:has(details[open]){align-items:start}
+#keep-one{scroll-margin-top:5rem;max-width:100%}
 .terms a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 figure p{margin-top:14px}
 figure+.note{margin-top:12px}

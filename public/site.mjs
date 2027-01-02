@@ -13,8 +13,9 @@ const zh={
   "What if I don’t see a reply?": "没看到答复怎么办？",
   "Check the new chat for a tool request. In your first chat, say “Check for the reply. Don’t resend.”": "看看新对话是不是在等你批准使用工具。回原对话说「查一下答复，别重发」。",
   "This separate review needs your approval in both chats to read the selected changes.": "这项复核需另行授权。在两个对话里分别确认允许读取的改动。",
-  "Paste both lines in your current chat.": "把这两行贴到当前对话。",
-  "Approve the draft question. Paste the invite in a new chat you trust.": "确认问题，把邀请私下贴给可信的新对话。",
+  "Paste both lines in your current chat.": "把这两行贴给当前对话，让它拟好问题。",
+  "Approve the draft question. Paste the invite in a new chat you trust.": "确认后，私下把邀请贴给可信的新对话。",
+  "It drafts a question. Approve it, then paste the invite in a trusted new chat.": "确认后，私下把邀请贴给可信的新对话。",
   "Sample & more": "示例与选项",
   "What happens next?": "接下来怎么做？",
   "What does the other agent see?": "另一个 Agent 能看到什么？",
@@ -56,8 +57,10 @@ const zh={
   "Both chats need local tools on one computer under one private login. Verify the unsigned app on first use. No background service needed.": "两个对话都要能用本机工具。请用同一台电脑和同一个私人系统账号。\n首次使用前核对未签名客户端，无需后台接收。",
   "Can I follow up or find the reply later?": "想追问，或稍后找回答复？",
   "Want a follow-up or a way to find the reply later?": "想追问，或稍后找回答复？",
+  "Got a reply? Save the exact words and your decision": "收到答复了？存下原话和你的决定",
   "Already have a reply? Leave a note for tomorrow’s chat →": "已收到答复？留条笔记，明天换个对话再测 →",
   "Before your first question, paste these two lines in your current chat (A).": "第一问前，把这两行贴给当前对话 A。",
+  "When you approve the first question, say “One follow-up” to reuse the same invite. You’ll approve the next question separately.": "确认第一问时说「留一次追问」，两轮只用一张邀请。追问内容仍由你单独确认。",
   "Get a second opinion. Leave room for one follow-up.": "问问另一个 Agent，我漏了什么？我还想追问一次。",
   "Approve each question in A. Paste the invite privately in a trusted second chat (B) just once. Read the reply and follow up in A.": "每次都在 A 确认问题。首次把邀请私下贴到可信的新对话 B。回 A 看答复并追问。",
   "After replying, B can wait in the foreground for up to 60 seconds. If it stops, tell B “Check my follow-up.”": "B 答完可在前台等最多 60 秒。超时后，回 B 说「看看追问」。",
@@ -672,8 +675,8 @@ for(const button of $$('button[data-copy]')){
           id==='second-question'?t('Paste both lines in the original chat (A). Confirm the question before sending.','两行都贴回原对话 A。发送前确认问题内容。'):
           id==='catch-request'?t('Copied. Paste in the original chat.','已复制。粘贴到原对话。'):
           id==='again-request'?t('Copied. Return to your original chat.','已复制。发到当初提问的对话里。'):
-          id==='once-request'&&newChat?.checked?t('Copied. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
-          id==='once-request'?t('Copied. Paste in your current chat.\nApprove the draft. Paste the invite privately in a trusted new chat. Ask your first chat for the reply.', '已复制。贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。\n回原对话说「看答复」。'):
+          id==='once-request'&&newChat?.checked?t('Copied. Paste in chat A. Approve A’s draft question. Give trusted chat B only the invite. Ask A for the reply.','已复制。贴给对话 A，确认它拟的问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
+          id==='once-request'?t('Copied. Paste in your current chat.\nApprove the question it drafts. Paste the invite privately in a trusted new chat. Ask your first chat for the reply.', '已复制。贴到当前对话。\n确认它拟的问题，把邀请私下贴给可信的新对话。\n回原对话说「看答复」。'):
           id==='same-request'?t('Copied. Paste only in the original chat A. Keep its receipt private.','已复制。只贴给原对话 A，别转发回执。'):
           id==='twice-request'?t('Copied. Paste in A before your first question.','已复制。第一问前贴到当前对话 A。'):
           id==='invite-request'?t('Copied. Paste in A, then take its invitation to B.','已复制。发给 A，再把邀请贴到 B。'):
@@ -693,8 +696,8 @@ for(const button of $$('button[data-copy]')){
       selectPrompt(el);
       status.textContent=id==='account-prompt'?
         t('Copy both lines manually. Paste once on each computer.','手动复制选中的两行，在两台电脑上各粘贴一次。'):
-        id==='once-request'&&newChat?.checked?t('Copy manually. Paste in chat A. Approve the question. Give trusted chat B only the invite. Ask A for the reply.','手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
-        id==='once-request'?t('Copy both lines manually. Paste in your current chat.\nApprove the question. Give just the invite to a trusted new chat.','手动复制两行，贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。'):
+        id==='once-request'&&newChat?.checked?t('Copy manually. Paste in chat A. Approve A’s draft question. Give trusted chat B only the invite. Ask A for the reply.','手动复制。贴给对话 A，确认它拟的问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'):
+        id==='once-request'?t('Copy both lines manually. Paste in your current chat.\nApprove its draft question. Give just the invite to a trusted new chat.','手动复制两行，贴到当前对话。\n确认它拟的问题，把邀请私下贴给可信的新对话。'):
         id==='same-request'?t('Copy the selected lines manually. Paste only in the original chat A.','手动复制选中的两行，只贴给原对话 A。'):
         id==='twice-request'?t('Copy the two selected lines manually. Paste in A before your first question.','手动复制选中的两行，第一问前贴到当前对话 A。'):
         id==='first-request'?t('Copy both lines manually. Paste once in A. Once A connects, paste once in B. After setup, return to A to ask B about your work.','手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'):
@@ -839,7 +842,7 @@ function language(){
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
   if($('#commit-check'))$('#commit-check').href=t('/guide/check-before-commit/','/zh/check-before-commit/');
   if($('#helpers-link'))$('#helpers-link').href=t('/guide/two-reviewers/','/zh/two-reviewers/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=56#two-opinions','/zh/chat-to-chat/?v=56#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=57#two-opinions','/zh/chat-to-chat/?v=57#two-opinions');
   for(const link of $$('#job-link,#job-devices'))link.href=t('/guide/delegate/','/zh/delegate/');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
@@ -847,8 +850,9 @@ function language(){
   $('#keep-friend-answer').href=t('/guide/resume-project/','/zh/resume-project/')+'#teammate';
   $('#resume-guide').href=t('/guide/resume-project/','/zh/resume-project/');
   if($('#note-link'))$('#note-link').href=t('/guide/resume-project/#local','/zh/resume-project/#local');
+  if($('#keep-one-link'))$('#keep-one-link').href=t('/guide/resume-project/#keep-one','/zh/resume-project/#keep-one');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=56#by-hand','/zh/chat-to-chat/?v=56#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=57#by-hand','/zh/chat-to-chat/?v=57#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

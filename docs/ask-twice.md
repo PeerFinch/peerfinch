@@ -33,6 +33,8 @@ https://peerfinch.com/ask-twice.md
 - **回执丢了，首问前选过找回。** 说「找出追问题面里有『只留第一行』的那一轮，给我看答复」。用你确认过的那轮问题里的词，不能按答案搜索。要删除时说「列出可清理的首问时间，我选一条再删」。过期后也能列时间和过期状态。选定一条后，须在列出后 5 分钟内确认删除。超时就重新列，时间相同不要猜。
 - **既没回执，也没选找回。** PeerFinch 无法查回或单独删除这条记录。
 
+**想保留原话？** 在 24 小时内回原对话 A 说「[把追问和答复的原话连同我的决定存到这个项目](https://peerfinch.com/keep-check.md)」。A 需要 v0.57+、稳定的对话标识和原回执。确认轮次、原文、标题、决定和项目文件夹。下次用新对话在原文件夹按标题找回，只会看到选中的一轮。
+
 两个模型都能看到文字。本机明文保留到删除为止，聊天工具可能另存文字和私码。想换对话继续，可以趁结论还在时请 A 在项目文件夹里[单独保存判断和下一步](https://peerfinch.com/decision.md)。这份记录可查看 7 天，需单独删除。
 
 ## English
@@ -65,6 +67,8 @@ In our internal two-agent run B already spotted both errors in the first pass. T
 - **A still has the receipt.** Say “Show the follow-up answer” or “Delete both rounds.” Deletion still works after expiry.
 - **A lost the receipt and you opted in before asking.** Say “Show the answer to the follow-up that mentioned ‘first per contact’.” Use words from that round’s approved question. Answers aren’t searchable. To delete, say “List the times I asked so I can choose one.” Even after expiry, A can list first-question times and expiry status. Choose one unambiguous entry and confirm deletion within 5 minutes of listing it. After that, ask for a fresh list.
 - **No receipt and no prior opt-in.** PeerFinch can’t retrieve or individually delete this record.
+
+**Want the exact words?** Within 24 hours ask the original chat A to [keep the follow-up, its answer and your decision](https://peerfinch.com/keep-check.md). A needs v0.57+, a stable chat ID and its receipt. Confirm the round, quotes, title, decision and folder. Later, ask a new chat in that folder for the title. Only the chosen round is in the note.
 
 Both models see the text. Local plaintext remains until removed. Chat tools may retain text and codes. To continue in another chat, ask A to [save the decision and next check separately](https://peerfinch.com/decision.md) in the project folder while the conclusion is available. That note is readable for seven days and needs separate deletion.
 

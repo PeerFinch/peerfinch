@@ -188,9 +188,10 @@
   & .release-proof strong {font-weight:500}
   & .release-proof a {display:inline-flex;align-items:center;min-height:44px;gap:5px;color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#80b9a9}
   & .release-proof a:hover {text-decoration-color:currentColor}
-  & #commit-check {margin:5px 0 0 34px;font-size:15px;line-height:1.4;text-wrap:balance}
+  & #keep-one-link {display:flex;width:fit-content}
+  & :is(#commit-check,#keep-one-link) {margin:5px 0 0 34px;font-size:15px;line-height:1.4;text-wrap:balance}
   @media (min-width:960px) {
-    & #commit-check {margin-left:40px;font-size:16px}
+    & :is(#commit-check,#keep-one-link) {margin-left:40px;font-size:16px}
   }
 
   @media(min-width:971px) {

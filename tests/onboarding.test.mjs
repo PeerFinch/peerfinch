@@ -1335,6 +1335,39 @@ test('A second opinion uses one private invitation and a separate, optional deci
   }
 });
 
+test('One-off questions and follow-ups can keep one approved exchange, separate from a summary', () => {
+  const guide = first('keep-check.md');
+  assert.equal(guide, skillTopic('keep-check'));
+  assert(Buffer.byteLength(guide.replaceAll('\n','\r\n')) <= 2048);
+  for (const route of ['once.md','ask-twice.md']) {
+    assert(first(route).includes('https://peerfinch.com/keep-check.md'));
+    assert(first(route).includes('https://peerfinch.com/decision.md'));
+  }
+  for (const part of ['No stable A or receipt? Stop.', 'within 24h', 'Separately confirm', 'plaintext', '7 days',
+      'v0.57+', 'once result --with-question --approved', 'save --here --once --approved', '"decision"',
+      '--follow-up after result AND after --once', 'No files.', 'Require both replies', 'save --here --opinion',
+      'Never repeat', 'Ask on ties', 'Separate quotes from decision', 'Delete original separately']) {
+    assert(guide.includes(part), part);
+  }
+  assert.match(guide,/Before reading.*v0\.57.*--once.*v0\.53.*install alongside/s);
+  assert.match(guide,/Need A stable from the start/);
+  assert.match(first('handoff-local.md'), /Never broaden.*here --goal.*v0\.53.*here --goal --approved/s);
+  assert.doesNotMatch(guide,/join --online|--create-if-missing|alerts on/);
+});
+
+test('The normal question offers a follow-up before creation, only by explicit choice', () => {
+  const one = first('once.md');
+  assert.match(one, /same approval.*one follow-up.*留一次追问.*Plain yes = once\.\nOnly if requested.*before asking.*Never downgrade.*ask-twice\.md[\s\S]*once ask --lang en --approved/);
+  assert(!one.includes('--follow-up'));
+  for (const zh of [false, true]) {
+    const tip = zh ? /留一次追问/ : /One follow-up/;
+    const home = readFileSync(zh ? 'public/zh/index.html' : 'public/index.html', 'utf8');
+    assert.match(home.split('id="twice-option"')[1].split('</details>')[0], tip);
+    const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md','utf8');
+    assert.match(readme.split('https://peerfinch.com/once.md')[1].slice(0,250), tip);
+  }
+});
+
 test('Only a two-round invitation can bring a follow-up to the same reviewer', () => {
   const author=first('ask-twice.md'), reviewer=first('once-pair.md');
   const setup=publicGuide('once-install').replace(/\r?\n/g,'\r\n');

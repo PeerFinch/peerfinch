@@ -19,8 +19,8 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=56">
-<link rel="stylesheet" href="/guide/resume.css?v=56">
+<link rel="stylesheet" href="/guide/guide.css?v=57">
+<link rel="stylesheet" href="/guide/resume.css?v=57">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
   <nav aria-label="More">
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/zh/resume-project/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-    <a class="manual-language" href="/zh/resume-project/?v=56#plain" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a class="manual-language" href="/zh/resume-project/?v=57#plain" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
   </nav>
 </header>
 <main class="wrap">
@@ -72,7 +72,7 @@ Write a plain-text brief with the goal, facts and evidence, unknowns, next check
     <section id="local">
       <h2>A note for tomorrow</h2>
       <div>
-        <p>Notes don’t save automatically. You approve a short summary. The original reply stays in its chat.</p>
+        <p>Notes don’t save automatically. You approve a short summary. The original reply stays in its chat unless you choose to keep a quote.</p>
         <p class="note">Both chats need local tools in the same folder on this computer under one private login. Return within seven days. Approve the unsigned install first (PeerFinch v0.35+).</p>
       </div>
     </section>
@@ -84,11 +84,20 @@ Write a plain-text brief with the goal, facts and evidence, unknowns, next check
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>Copy for this chat</button>
         <span id="status-save" role="status"></span>
         <p class="note"><strong>Example</strong> · Leave the second email blank. The third person sees <code>T-02</code>. Retest after the fix and look for <code>T-03</code>.</p>
+        <details id="keep-one">
+          <summary>Keep the reviewer’s exact words?</summary>
+          <p class="note">After a one-off question or follow-up, paste this instead. Use v0.57+ in the original asking chat with its receipt within 24 hours of the first question. The chat needed a stable ID from the start. Missing that or the receipt? Save a summary you approve instead.</p>
+          <p class="review-request" id="ask-keep-one">Keep the exact question, reply and my decision. Confirm the round, text, title and project folder with me first.
+<a href="https://peerfinch.com/keep-check.md">https://peerfinch.com/keep-check.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-keep-one" aria-describedby="status-keep-one" hidden>Copy for the asking chat</button>
+          <span id="status-keep-one" role="status"></span>
+          <p class="note">Paste step 2 with the exact title into a new chat in this folder. Look up just that title. Read the note for seven days. Delete the note and original separately.</p>
+        </details>
         <p class="terms">Waiting for a connected agent? <a class="under" href="#reply">Link the question</a> before saving.</p>
       </div>
       <div class="step" id="resume">
         <h2><span>2</span>Tomorrow in a new chat</h2>
-        <p id="ask-resume" class="review-request">Resume from my local PeerFinch note. Ask me before listing this folder’s notes and before opening my choice. Show what to retest and expect. No tests or edits.
+        <p id="ask-resume" class="review-request">Resume from my local PeerFinch note. Ask me before listing this folder’s notes and before opening my choice. Show the exact reply and my decision if saved. For a test, show what to retest and expect. No tests or edits.
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>Copy for the next chat</button>
         <span id="status-resume" role="status"></span>

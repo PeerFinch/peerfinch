@@ -3,12 +3,12 @@
 // response must not bring back a previous prompt or select it for manual copy.
 let lastCopy;
 const twiceOption = document.getElementById('twice-option');
-const panels = [twiceOption, document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details')].filter(Boolean);
+const panels = [twiceOption, document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details, #keep-one')].filter(Boolean);
 const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
 // Leave the two-line requests readable without JS or behind a cached script.
 const connected = document.getElementById('connected-review');
 if (connected && !connected.contains(document.querySelector(':target'))) connected.open = false;
-const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat','connected-review'].includes(panel.id));
+const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat','connected-review','keep-one'].includes(panel.id));
 if (linkedPanels.length) {
   // Following the same fragment twice does not dispatch hashchange.
   for (const panel of linkedPanels) {
@@ -136,8 +136,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
         : prompt.id === 'ask-patch-save' ? (zh?'已复制。贴回核对结果的原对话 A。':'Copied. Paste in the chat that checked the result.')
         : prompt.id === 'ask-patch-resume' ? (zh?'已复制。贴到原文件夹里的新对话。':'Copied. Paste in a new chat in the same folder.')
         : prompt.id === 'ask-result' ? (zh?'已复制。等复核方答完，贴回原对话。':'Copied. Return to the original chat after the reviewer answers.')
-        : zh && prompt.id === 'once-request' && newChat?.checked ? '已复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
-        : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。\n回原对话说「看答复」。'
+        : zh && prompt.id === 'once-request' && newChat?.checked ? '已复制。贴给对话 A，确认它拟的问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
+        : zh && prompt.id === 'once-request' ? '已复制。贴到当前对话。\n确认它拟的问题，把邀请私下贴给可信的新对话。\n回原对话说「看答复」。'
         : zh && prompt.id === 'same-request' ? '已复制。只贴给原对话 A，别转发回执。'
         : zh && prompt.id === 'twice-request' ? '已复制。第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '已复制两行。先贴给原对话 A。等 A 接入后，再贴给原来的 B，或同一应用里的新对话 B。接入后回 A，请它就手头的任务问问 B。'
@@ -154,8 +154,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       selection.addRange(range);
       status.textContent = chat
         ? (zh ? '手动复制选中的两行，贴到对话 ' + chat + '。' : 'Copy both selected lines manually for chat ' + chat + '.')
-        : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
-        : zh && prompt.id === 'once-request' ? '手动复制两行，贴到当前对话。\n确认问题，把邀请私下贴到可信的新对话。'
+        : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认它拟的问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
+        : zh && prompt.id === 'once-request' ? '手动复制两行，贴到当前对话。\n确认它拟的问题，把邀请私下贴给可信的新对话。'
         : zh && prompt.id === 'same-request' ? '手动复制选中的两行，只贴给原对话 A。'
         : zh && prompt.id === 'twice-request' ? '手动复制选中的两行，第一问前贴到当前对话 A。'
         : zh && prompt.id === 'ask-connect' ? '手动复制选中的两行，先发给 A。等 A 接入后再发给 B。接入后回 A，请它就手头的任务问问 B。'

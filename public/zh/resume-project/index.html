@@ -19,8 +19,8 @@
 <meta name="theme-color" content="#f7f8f3">
 <link rel="icon" href="/finch.svg">
 <link rel="stylesheet" href="/base.css">
-<link rel="stylesheet" href="/guide/guide.css?v=56">
-<link rel="stylesheet" href="/guide/resume.css?v=56">
+<link rel="stylesheet" href="/guide/guide.css?v=57">
+<link rel="stylesheet" href="/guide/resume.css?v=57">
 <script type="module" src="/guide/staged.mjs"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
   <nav aria-label="更多">
     <a href="https://github.com/PeerFinch/peerfinch">GitHub</a>
     <a href="/guide/resume-project/" lang="en" hreflang="en">English</a>
-    <a class="manual-language" href="/guide/resume-project/?v=56#plain" lang="en" hreflang="en">English</a>
+    <a class="manual-language" href="/guide/resume-project/?v=57#plain" lang="en" hreflang="en">English</a>
   </nav>
 </header>
 <main class="wrap">
@@ -72,7 +72,7 @@
     <section id="local">
       <h2>给明天的对话留条笔记</h2>
       <div>
-        <p>笔记不会自动保存。你确认后才在本机记下一个要复测的问题，不附答复原文。</p>
+        <p>笔记不会自动保存。你确认后才在本机记下要复测的问题。默认不附答复原文，也可以单独选一轮保留。</p>
         <p class="note">两个对话都要能用本机工具。七天内，用同一台电脑、同一个私人系统账号打开原项目文件夹。需 PeerFinch v0.35+，首次安装未签名客户端须经你同意。</p>
       </div>
     </section>
@@ -84,11 +84,20 @@
         <button type="button" class="btn" data-prompt="ask-save" aria-describedby="status-save" hidden>复制给当前对话</button>
         <span id="status-save" role="status"></span>
         <p class="note"><strong>示例</strong> · 乙的邮箱留空时，丙看到的是乙的票号 <code>T-02</code>。修好后再试一次，丙应看到自己的 <code>T-03</code>。</p>
+        <details id="keep-one">
+          <summary>想保留复核原话？</summary>
+          <p class="note">用「只问一次」或追问拿到答复后，改贴下面两行。首问后 24 小时内，在原对话用 v0.57+ 和原回执保存。首问时就要有稳定的会话标识。缺标识或回执，可另存你确认的摘要。</p>
+          <p class="review-request" id="ask-keep-one">保留这次问答的原话和我的决定。先让我确认轮次、内容、标题和项目文件夹。
+<a href="https://peerfinch.com/keep-check.md">https://peerfinch.com/keep-check.md</a></p>
+          <button type="button" class="btn" data-prompt="ask-keep-one" aria-describedby="status-keep-one" hidden>复制给原对话</button>
+          <span id="status-keep-one" role="status"></span>
+          <p class="note">明天把第 2 步和完整标题贴到同一文件夹的新对话。只查这个标题。原问答和笔记分别删除，笔记可查 7 天。</p>
+        </details>
         <p class="terms">还在等已连接的 Agent 回复？保存前可<a class="under" href="#reply">关联问题</a>。</p>
       </div>
       <div class="step" id="resume">
         <h2><span>2</span>明天，贴给新对话</h2>
-        <p id="ask-resume" class="review-request">从 PeerFinch 本机笔记接着做。先问我能否列出这个文件夹的笔记，等我选定并确认后再打开。只说复测步骤和预期结果，别跑测试或改文件。
+        <p id="ask-resume" class="review-request">从 PeerFinch 本机笔记接着做。先问我能否列出这个文件夹的笔记，等我选定并确认后再打开。存过原话就展示答复和我的决定。记的是测试就说复测步骤和预期结果。别跑测试或改文件。
 <a href="https://peerfinch.com/handoff-local.md">https://peerfinch.com/handoff-local.md</a></p>
         <button type="button" class="btn" data-prompt="ask-resume" aria-describedby="status-resume" hidden>复制给新对话</button>
         <span id="status-resume" role="status"></span>

@@ -53,7 +53,9 @@ jobs:
         run: go test -v -mod=readonly -count=1 -run '^Test(ReadyFromOnce|GroupTaskOverview|StagedPreviewNoticeRetry|StagedNoticeCompleted)' .
       - name: Save one answer for a later chat and compare the chosen report with staged files
         working-directory: client
-        run: go test -v -mod=readonly -count=1 -run '^Test(OnceHelpers|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(OnceHelpers|HandoffOnce|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
+      - name: Find an exact reply by title from a new chat after clearing the original exchange
+        run: node tests/compat/keep-check.mjs
       - name: Compare the fix on disk with the next Git commit before and after staging
         run: node tests/compat/ticket-preview.mjs
       - name: Read a private assignment receipt without consuming alerts
