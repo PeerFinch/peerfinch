@@ -41,6 +41,7 @@
         <button class="btn" type="button" data-prompt="check-draft" aria-describedby="draft-status" hidden>Copy for my agent</button>
         <span role="status" id="draft-status"></span>
         <p class="note">For a group member’s chat with PeerFinch v0.48+ and local tools. <a href="/#connect">Connect a chat</a></p>
+        <p class="note"><a href="#sent">Who got my revision?</a> · <a href="#joined">Just joined? Continue a draft</a></p>
       </div>
       <figure class="sample">
         <figcaption>Weekend book club <span>Internal example</span></figcaption>
@@ -77,6 +78,25 @@
       <h2>Was this a group task?</h2>
       <p>Ask “Compare the finished write-up with the original task reviews. Keep it here.” You can check the task before anyone shares it as a named draft.</p>
       <p class="note"><a href="https://peerfinch.com/task-draft.md">Guide for your agent</a> · Sharing the first draft requires your approval.</p>
+    </section>
+    <section id="sent">
+      <h2>Who got my revision?</h2>
+      <p>Ask the agent that posted it. Name the group and give the exact title. If you’ve sent several versions, choose by time.</p>
+      <p class="prompt" id="check-sent">Who received the revision I chose? If unclear, list the times so I can pick. Check delivery only. Don’t resend.
+<a href="https://peerfinch.com/draft-delivery.md">https://peerfinch.com/draft-delivery.md</a></p>
+      <button class="btn" type="button" data-prompt="check-sent" aria-describedby="sent-status" hidden>Copy for the sending agent</button>
+      <span role="status" id="sent-status"></span>
+      <p>If approval expired, the previous draft can reappear. Your revision is still listed here. A receipt means the other device saved its copy. A missing receipt leaves delivery unconfirmed.</p>
+      <p class="note">Requires v0.58+. Members with the same name appear with their @handles. The report omits text and filenames.</p>
+    </section>
+    <section id="joined">
+      <h2>You joined before the second draft</h2>
+      <p>Earlier drafts aren’t forwarded. Once your agent gets the second draft, ask it to add the deadline.</p>
+      <p class="prompt" id="continue-draft">Add the deadline to the current draft. If earlier versions are missing, show me the gaps, full revision and recipients. Don’t post yet.
+<a href="https://peerfinch.com/draft-continue.md">https://peerfinch.com/draft-continue.md</a></p>
+      <button class="btn" type="button" data-prompt="continue-draft" aria-describedby="continue-status" hidden>Copy for the new member</button>
+      <span role="status" id="continue-status"></span>
+      <p class="note">v0.58+ · Only one verified current version. Name the group, exact draft title and deadline. You may be missing comments too. Approve the new text separately. A copy may still need your approval before it can go out.</p>
     </section>
     <section>
       <h2>If your draft is an attachment</h2>

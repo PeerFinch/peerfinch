@@ -115,6 +115,10 @@ func (p *Profile) draftCommentsCommand(ctx context.Context, groupID string, disc
 // visited once. A parent still on the active path is a cycle. Positive
 // positions are one-based, zero is missing and a negative value is ambiguous.
 func draftLineage(ctx context.Context, events []groupEvent, pos map[string]int, q GroupDraftQuery) (map[string]bool, error) {
+	return walkDraftLineage(ctx, events, pos, q, nil)
+}
+
+func walkDraftLineage(ctx context.Context, events []groupEvent, pos map[string]int, q GroupDraftQuery, visible *visiblePublication) (map[string]bool, error) {
 	done := map[string]bool{}
 	stack := []string{string(q.PostID)}
 	for len(stack) > 0 {
@@ -124,6 +128,14 @@ func draftLineage(ctx context.Context, events []groupEvent, pos map[string]int, 
 		last := len(stack) - 1
 		id := stack[last]
 		if _, seen := done[id]; seen {
+			done[id] = true
+			stack = stack[:last]
+			continue
+		}
+		// A missing ancestor remains a link target. Its replies must
+		// still invalidate a visible-only preview if they arrive later.
+		if visible != nil && pos[id] == 0 && id != string(q.PostID) && validID.MatchString(id) {
+			visible.gaps = append(visible.gaps, publicationGap{id, "missing"})
 			done[id] = true
 			stack = stack[:last]
 			continue
@@ -218,6 +230,10 @@ type draftCommentRow struct {
 }
 
 func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraftQuery, discussion bool) (draftCommentsPage, error) {
+	return p.readDraftFeedback(ctx, g, q, discussion, nil)
+}
+
+func (p *Profile) readDraftFeedback(ctx context.Context, g *groupState, q GroupDraftQuery, discussion bool, visible *visiblePublication) (draftCommentsPage, error) {
 	var empty draftCommentsPage
 	if q.IncludeFileReplies && !discussion || g.privatePeer != "" || g.taskProjection != nil || q.ForMerge || q.ListFiles || !groupLabel(q.Title) || !validID.MatchString(string(q.PostID)) || q.Before != "" && !validID.MatchString(string(q.Before)) {
 		return empty, errDraftCommentsInput
@@ -233,18 +249,32 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 		return empty, err
 	}
 	pos := draftPostPositions(events)
-	lineage, err := draftLineage(ctx, events, pos, q)
+	lineage, err := walkDraftLineage(ctx, events, pos, q, visible)
 	if err != nil {
 		return empty, err
 	}
 	page := draftCommentsPage{Source: draftCommentsNotice, GroupID: g.latest.Header.ID, Title: q.Title, VersionCount: len(lineage), Comments: []draftComment{}}
 	book := p.localNames()
-	var reader verifiedMailReader
+	var scan draftReceiptScan
 	versions := make(map[string]draftCommentOrigin, len(lineage))
 	var proofs []string
-	// Verify every selected original before considering its replies. Outside
-	// this ancestry, use only the existence of a same-title index entry as a
-	// caution. Never load another branch to claim this version is current.
+	read := func(e groupEvent) (GroupMessage, error) {
+		m, err := p.readGroupMessage(e, g, book, &scan.reader)
+		if err != nil {
+			return m, errDraftCommentsHistory
+		}
+		if visible != nil {
+			proof, err := p.visiblePublicationProof(ctx, g, e, m, visible, &scan)
+			if err != nil {
+				return m, err
+			}
+			proofs = append(proofs, proof)
+		}
+		return m, nil
+	}
+	// Discussion reads stay on the selected ancestry. A visible-only
+	// publication also binds failed attempts at this title, so a second
+	// denial cannot restore a previously used guard.
 	for _, e := range events {
 		if err := ctx.Err(); err != nil {
 			return empty, err
@@ -255,11 +285,26 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 		id := e.postID()
 		if !lineage[id] {
 			page.OtherVersions = true
+			if visible == nil {
+				continue
+			}
+		}
+		m, err := read(e)
+		if err != nil {
+			return empty, err
+		}
+		proofs = append(proofs, draftCommentProof(m))
+		if !lineage[id] {
+			if !m.Unpublished {
+				return empty, errDraftCommentsHistory
+			}
 			continue
 		}
-		m, err := p.readGroupMessage(e, g, book, &reader)
-		if err != nil || m.Unpublished {
-			return empty, errDraftCommentsHistory
+		if m.Unpublished {
+			if visible == nil || id == string(q.PostID) {
+				return empty, errDraftCommentsHistory
+			}
+			visible.gaps = append(visible.gaps, publicationGap{id, "unpublished"})
 		}
 		versions[id] = commentOrigin(m)
 		if len(m.Parents) > 1 {
@@ -268,7 +313,6 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 		if slices.ContainsFunc(m.Deliveries, func(d GroupDelivery) bool { return d.DeliveryUncertain }) {
 			page.DeliveryUncertain = true
 		}
-		proofs = append(proofs, draftCommentProof(m))
 	}
 	page.draftCommentOrigin = versions[string(q.PostID)]
 	// Verify every selected link. Keep no bodies between pages. File-only
@@ -276,6 +320,11 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 	links, err := draftReplyLinks(ctx, events, pos, lineage, discussion)
 	if err != nil {
 		return empty, err
+	}
+	if visible != nil {
+		if err := p.checkPublicationLineage(ctx, g, visible, lineage, links); err != nil {
+			return empty, err
+		}
 	}
 	var rows []draftCommentRow
 	hidden := map[string]bool{}
@@ -286,9 +335,9 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 		if _, ok := links[e.postID()]; !ok {
 			continue
 		}
-		m, err := p.readGroupMessage(e, g, book, &reader)
+		m, err := read(e)
 		if err != nil {
-			return empty, errDraftCommentsHistory
+			return empty, err
 		}
 		if !availableDraftReply(e, m) {
 			hidden[m.PostID] = true
@@ -311,6 +360,11 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 	for id := range links {
 		if hidden[events[pos[id]-1].Header.ReplyTo] && !hidden[id] {
 			return empty, errDraftCommentsHistory
+		}
+	}
+	if visible != nil {
+		if err := p.recheckDraftReceipts(ctx, &scan); err != nil {
+			return empty, err
 		}
 	}
 	page.IncludesFileReplies = q.IncludeFileReplies
@@ -358,7 +412,7 @@ func (p *Profile) draftFeedback(ctx context.Context, g *groupState, q GroupDraft
 			})
 			continue
 		}
-		m, err := p.readGroupMessage(e, g, book, &reader)
+		m, err := p.readGroupMessage(e, g, book, &scan.reader)
 		if err != nil || !visibleDraftComment(e, m) || draftCommentProof(m) != rows[n].proof {
 			return empty, errDraftCommentsHistory
 		}

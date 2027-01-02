@@ -15,7 +15,7 @@ var errAlertUpgradeMail = errors.New("the older listener is still running. Check
 // ready check, read or cold restart may adopt an old managed listener.
 func (s alertState) knownUpgradeVersion() bool {
 	switch s.Version {
-	case "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0", "0.51.0", "0.52.0", "0.53.0", "0.54.0", "0.55.0", "0.56.0":
+	case "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0", "0.51.0", "0.52.0", "0.53.0", "0.54.0", "0.55.0", "0.56.0", "0.57.0":
 		return s.Version != version
 	}
 	return false

@@ -2,6 +2,8 @@
 Use only with https://peerfinch.com/reuse-windows.md. Match exact version and CPU. Verify EXE size then SHA-256 before running. Stop on missing data or mismatch. No PATH.
 VERSION CPU EXE-bytes SHA256
 ```text
+0.56.0 amd64 18816000 fa531f9c2caf77fdbde1e343b08613d78409460bed9245c32beb6992e7f61862
+0.56.0 arm64 16776704 7255894a05735f0c509fecbea3a57353db488b33b76f33d229d3de09e3708f53
 0.55.0 amd64 18720256 9d56799c8760ac6a93eef332b2bf9e02d80ac0bb3f9a169c8e53a61d2e9eba8a
 0.55.0 arm64 16698368 e345c9161fb662cfc22bbf7c3f8a49dec7fb5f4318a2b0108f8c6b6ec841b037
 0.54.0 amd64 18681856 65089a5c8a6a20aeadcadbae86ca780b368fdd3ee9ba14bccb26677c7d775958

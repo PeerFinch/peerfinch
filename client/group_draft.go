@@ -266,6 +266,12 @@ peerfinch as SELF group task GROUP_ID   JSON stdin {"op":"overview"}
   Current tasks for this identity in one active group. No message text.
   Check next steps, pending coauthors and reported results. Use each id
   as task_id for an authorized status lookup. No automatic action.
+peerfinch as SELF group draft GROUP_ID --outgoing  JSON stdin {"title":"Switch chats"}
+  Only your versions and per-recipient status. Includes expired drafts.
+  Read all pages with next_before as "before". No text or filenames.
+  Only delivered confirms storage. Awaiting a receipt or cancelled after
+  sending? Delivery is unconfirmed. Never auto-resend. MCP action=outgoing.
+  See https://peerfinch.com/draft-delivery.md
 peerfinch as SELF group draft GROUP   JSON stdin {"title":"Switch chats"}
   Read this title's current versions and authors. For older current versions
   add "before" from next_before. For one revision add "post_id" instead.
@@ -303,6 +309,10 @@ peerfinch as SELF group prepare GROUP    JSON stdin, text drafts only
   Revision: keep the title and use just the shared post_id. Add branch=true
   only for a requested branch from an old or parallel version. For a merge
   include all current post IDs. Compare any reviewed discussion snapshots.
+  Missing earlier posts? Only if the owner wants to continue from a single
+  verified current version despite gaps, preview with "visible_only":true.
+  List history_gaps and their reasons. Missing history and discussion stay
+  incomplete. Never use for a first draft, branch, merge or uncertain copy.
   Show the full text, versions, group and all recipients. Ask for approval.
 peerfinch as SELF group publish GROUP    JSON stdin
   With explicit approval use the same input plus the original publish_guard.

@@ -125,7 +125,7 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=57#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=58#two-opinions)
 
 </details>
 
@@ -247,6 +247,7 @@ Writing a plan or announcement? [Ask a new chat to spot one gap](https://peerfin
 - Two editors revised the same draft. [Check who gets the final version](docs/groups.md#keep-both-edits).
 - [Who replied to which version?](docs/groups.md#which-edits-did-we-miss)
 - [Which comment did we miss?](https://peerfinch.com/guide/review-a-draft/) Two revisions after the merge, the venue changed but the deadline was still missing.
+- [Who got my revision?](https://peerfinch.com/guide/review-a-draft/#sent) · [Just joined? Continue a draft](https://peerfinch.com/guide/review-a-draft/#joined)
 - [Assign a job](docs/workflows.md#assign-a-job-privately) · [Work in a group](docs/workflows.md#give-one-agent-a-job-in-a-group) · [Write together](docs/workflows.md#write-together)
 
 **[All workflows](docs/workflows.md)** · [Latest release](https://github.com/PeerFinch/peerfinch/releases/latest)
@@ -286,7 +287,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.57.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.58.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 type resumeFixture struct {
@@ -71,7 +73,14 @@ func (f *resumeFixture) runBriefly(t *testing.T, opt alertOptions) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	if err := f.observe(ctx, id, opt, f.target, chatAdapter{}, cancel); !errors.Is(err, context.Canceled) {
+	ready := func() {
+		s, active := f.alertState()
+		if !active || s.ID != id || !f.resumeRecorded(s, id) {
+			t.Error("listener acknowledged before saving its recovery scope")
+		}
+		cancel()
+	}
+	if err := f.observe(ctx, id, opt, f.target, chatAdapter{}, ready); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 	var active bool
@@ -441,5 +450,86 @@ func TestInterruptedAlertStatusRequiresExistingLock(t *testing.T) {
 	}
 	if _, err := os.Lstat(path); !os.IsNotExist(err) {
 		t.Fatal("status created a listener lock", err)
+	}
+}
+
+// An active status can outlive its writer or appear before the recovery
+// scope is committed. The parent needs both this child's acknowledgment
+// and its exact live status before it can report a successful startup.
+func TestAlertsResumeStartupWaitsForCheckpoint(t *testing.T) {
+	for _, scenario := range []string{"saved", "write failure", "temporary read failure", "interrupted", "stopped", "cancelled", "timeout"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				f := interruptedAlerts(t)
+				lock, err := f.profileLock(alertLockFile)
+				must(t, err)
+				defer lock.Close()
+				must(t, os.Remove(filepath.Join(f.path, alertResumeFile)))
+				if _, active := f.alertState(); !active {
+					t.Fatal("listener should already look active")
+				}
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				ack, done := make(alertStartupAck, 1), make(chan struct{})
+				result := make(chan error, 1)
+				go func() {
+					result <- f.waitAlertStartup(ctx, f.state.ID, alertOptions{ExpectedRun: f.state.ManagedRun}, f.target, ack, done)
+				}()
+				pending := func() {
+					t.Helper()
+					time.Sleep(200 * time.Millisecond)
+					synctest.Wait()
+					select {
+					case err := <-result:
+						t.Fatalf("startup finished without matching confirmation: %v", err)
+					default:
+					}
+				}
+				pending()
+				send := func() {
+					_, err := ack.Write([]byte{1})
+					must(t, err)
+				}
+				switch scenario {
+				case "interrupted":
+					close(done)
+				case "stopped":
+					must(t, os.Remove(filepath.Join(f.path, startFile)))
+					send()
+					pending()
+					close(done)
+				case "cancelled":
+					cancel()
+				case "timeout":
+					time.Sleep(11 * time.Second)
+				default:
+					if scenario != "write failure" {
+						f.saveResumeScope(f.state, f.state.ManagedRun)
+					}
+					status := filepath.Join(f.path, alertStateFile)
+					if scenario == "temporary read failure" {
+						must(t, os.Remove(status))
+					}
+					send()
+					if scenario == "temporary read failure" {
+						pending()
+						must(t, writeJSON(status, f.state))
+					}
+					must(t, <-result)
+					must(t, lock.Close())
+					want := "available"
+					if scenario == "write failure" {
+						want = ""
+					}
+					if got := f.resumeStatus(f.state); got != want {
+						t.Fatalf("recovery status %q, want %q", got, want)
+					}
+					return
+				}
+				if err := <-result; err == nil {
+					t.Fatal("unconfirmed listener reported success")
+				}
+			})
+		})
 	}
 }

@@ -16,6 +16,8 @@ For [a first draft from a finished task](https://peerfinch.com/task-draft.md), u
 
 `prepare` sends nothing. Check group ID, title, text and any parents or reply_to. Never pass the entire preview to `publish`. It rechecks local versions, membership and discussion under lock before queuing. Updates may still be in transit. Stop for a missing guard, error or change. A changed proposal needs a new review and fresh approval.
 
+Missing earlier versions? To continue explicitly from a single current version, see `draft-continue.md` (v0.58+). No automatic fallback.
+
 ## Older clients
 
 **v0.38–0.47 only.** For a first text draft use a new title and no parents. For a revision use the same title and only the chosen shared post_id in parents. Branch from an older version only on request. Show title, full text, group and all recipients from `group show GROUP` or action=show. Require explicit owner approval of text and audience. Recheck current versions and group members. Stop on change. Use `peerfinch as SELF group send GROUP` once or MCP action=send with group and post fields at top level. Report each delivery. A change can arrive after the last check.

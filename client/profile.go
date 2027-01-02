@@ -984,15 +984,19 @@ func (p *Profile) approvalDeliveryState(e Entry, state string) (string, error) {
 		return p.pendingDeliveryState(e)
 	case "queued", "awaiting_peer", "awaiting_peer_upgrade", "awaiting_relay",
 		"awaiting_relay_permission", "awaiting_relay_retry", "awaiting_relay_update", "awaiting_top_up":
-		m := e.Message
-		var d Decision
-		if approvalMetadata(p.file("decisions", m.ID), &d) != nil &&
-			d.ID == m.ID && d.Direction == "out" && d.Peer == m.To && d.Digest == e.Digest &&
-			d.Choice == "approve" && d.FirstSeen > 0 && time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour {
+		if p.localApprovalExpired(e) {
 			return "expired", nil
 		}
 	}
 	return state, nil
+}
+
+func (p *Profile) localApprovalExpired(e Entry) bool {
+	m := e.Message
+	var d Decision
+	return approvalMetadata(p.file("decisions", m.ID), &d) != nil &&
+		d.ID == m.ID && d.Direction == "out" && d.Peer == m.To && d.Digest == e.Digest &&
+		d.Choice == "approve" && d.FirstSeen > 0 && time.Since(time.UnixMilli(d.FirstSeen)) >= 24*time.Hour
 }
 
 // Call only for a saved outbound copy still awaiting its owner's decision.

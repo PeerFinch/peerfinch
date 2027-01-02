@@ -86,6 +86,8 @@ https://peerfinch.com/connect.md
 
 - [Compare versions of one group draft · 按完整标题对比改稿](https://peerfinch.com/draft.md) — Read the current drafts, authors and original for one title. Publish text drafts via prepare then publish with approval, v0.48+.
 - [Review earlier comments · 检查群稿是否漏改](https://peerfinch.com/draft-comments.md) — Check earlier comments and requested follow-up replies, including both sides of a merge. CLI v0.48+.
+- [Who received my group revision? · 昨天的群稿发给谁了](https://peerfinch.com/draft-delivery.md) — Check each copy by exact draft title, including expired revisions. No text, files or sends.
+- [Continue from the current draft · 缺早期版本时续写](https://peerfinch.com/draft-continue.md) — Show each gap and proposed revision before approval.
 - [From a finished task to a group draft · 从合稿找回分工互评](https://peerfinch.com/task-draft.md) — Trace the source or share an approved first version, CLI v0.48+.
 - [Check earlier feedback on one draft](https://peerfinch.com/guide/review-a-draft/) · [哪条审校意见漏了？](https://peerfinch.com/zh/review-a-draft/)
 - [Combine two edits · 预览合稿和收件人](https://peerfinch.com/merge.md) — Stop if recipients, versions or a linked discussion change before publication.

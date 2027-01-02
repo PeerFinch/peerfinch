@@ -136,7 +136,7 @@ jobs:
         run: node tests/compat/draft-comments.mjs
       - name: Verify group draft selection and comment boundaries
         working-directory: client
-        run: go test -v -mod=readonly -count=1 -run '^Test(GroupDraftComments|GroupDraftTaskSource|GroupPublish|BriefJoinOverlappingStart)' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(GroupDraftOutgoing|GroupDraftComments|GroupDraftTaskSource|GroupPublish|BriefJoinOverlappingStart)' .
       - name: Check the group editor's local permissions while waiting for locks
         working-directory: client
         run: go test -mod=readonly -count=1 -run '^Test(GroupMerge|GroupFind|GroupVisibility)' .

@@ -842,7 +842,7 @@ function language(){
   if($('#chats-guide'))$('#chats-guide').href=t('/guide/chat-to-chat/','/zh/chat-to-chat/');
   if($('#commit-check'))$('#commit-check').href=t('/guide/check-before-commit/','/zh/check-before-commit/');
   if($('#helpers-link'))$('#helpers-link').href=t('/guide/two-reviewers/','/zh/two-reviewers/');
-  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=57#two-opinions','/zh/chat-to-chat/?v=57#two-opinions');
+  if($('#opinion-link'))$('#opinion-link').href=t('/guide/chat-to-chat/?v=58#two-opinions','/zh/chat-to-chat/?v=58#two-opinions');
   for(const link of $$('#job-link,#job-devices'))link.href=t('/guide/delegate/','/zh/delegate/');
   if($('#mix-link'))$('#mix-link').href=t('/guide/second-opinion/','/zh/second-opinion/');
   for(const link of $$('#patch-guide,#friend-local,#once-staged'))link.href=t('/guide/review-staged-changes/','/zh/review-staged-changes/');
@@ -852,7 +852,7 @@ function language(){
   if($('#note-link'))$('#note-link').href=t('/guide/resume-project/#local','/zh/resume-project/#local');
   if($('#keep-one-link'))$('#keep-one-link').href=t('/guide/resume-project/#keep-one','/zh/resume-project/#keep-one');
   if($('#phone-handoff'))$('#phone-handoff').href=t('/guide/resume-project/#plain','/zh/resume-project/#plain');
-  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=57#by-hand','/zh/chat-to-chat/?v=57#by-hand');
+  for(const link of document.querySelectorAll('.ask-by-hand'))link.href=t('/guide/chat-to-chat/?v=58#by-hand','/zh/chat-to-chat/?v=58#by-hand');
   if($('#desktop-link'))$('#desktop-link').href=t('https://peerfinch.com/','https://peerfinch.com/zh/');
   $('#file-question-guide').href=t('/guide/find-file-version/#file-question','/zh/find-file-version/#file-question');
   $('#feedback-guide').href=t('/guide/find-file-version/#feedback','/zh/find-file-version/#feedback');

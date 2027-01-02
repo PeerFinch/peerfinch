@@ -77,6 +77,61 @@ function mail(team){
   }));
 }
 
+async function lateJoin(author,editor,reviewer){
+  const team=[author,editor,reviewer],title='Friday newsletter';
+  const room=await author.group('create','Welcome letter',editor.name);
+  const seed=await author.group('send',room.id,{title,text:'PRIVATE_old parking instructions.'});
+  assert.deepEqual(seed.deliveries.map(d=>[d.to,d.state]),[[editor.name,'delivered']]);
+  await author.group('add',room.id,reviewer.name);
+  const notYet=await reviewer.group('draft',room.id,{title});
+  assert.equal(notYet.state,'not_found');
+  assert.equal(notYet.versions.length,0);
+  assert(!JSON.stringify(notYet).includes('PRIVATE_'));
+  const update={title,text:'Use the south gate.',parents:[seed.post_id]};
+  const plan=await author.group('prepare',room.id,update);
+  assert.deepEqual(plan.recipients.slice().sort(),[editor.name,reviewer.name].sort());
+  const second=await author.group('publish',room.id,{...update,publish_guard:plan.publish_guard});
+  assert.deepEqual(second.deliveries.map(d=>d.state),['delivered','delivered']);
+  const next={title,text:'Use the south gate before noon.',parents:[second.post_id]};
+  const input={...next,visible_only:true};
+  const refused=err=>err.code===1 && err.stdout==='' && !!err.stderr && !/PRIVATE_/.test(err.stderr);
+  const prepare=self=>self.group('prepare',room.id,input);
+  const publish=approved=>reviewer.group('publish',room.id,{...input,publish_guard:approved.publish_guard});
+  const ledger=mail(team);
+  await assert.rejects(prepare(editor),refused);
+  await assert.rejects(reviewer.group('prepare',room.id,next),refused);
+  const review=await prepare(reviewer);
+  assert.deepEqual(review.history_gaps,[{post_id:seed.post_id,reason:'missing'}]);
+  assert.deepEqual([review.group_id,review.title,review.parents,review.text,review.visible_only],
+    [room.id,title,next.parents,next.text,true]);
+  assert.deepEqual([...review.recipients].sort(),[author.name,editor.name].sort());
+  assert(!JSON.stringify(review).includes('PRIVATE_'));
+  assert.deepEqual(mail(team),ledger);
+  const late=await editor.group('send',room.id,{reply_to:second.post_id,text:'The gate closes early.'});
+  assert.deepEqual(late.deliveries.map(d=>d.state),['delivered','delivered']);
+  const revised=mail(team);
+  await assert.rejects(publish(review),refused);
+  const checked=await prepare(reviewer);
+  assert.notEqual(review.publish_guard,checked.publish_guard);
+  assert.deepEqual(review.history_gaps,checked.history_gaps);
+  assert.deepEqual(mail(team),revised);
+  const sent=await publish(checked);
+  assert.deepEqual(sent.deliveries.map(d=>d.state),['delivered','delivered']);
+  await assert.rejects(publish(checked),refused);
+  for(const self of team){
+    const found=await self.group('draft',room.id,{title,post_id:sent.post_id});
+    assert.equal(found.versions.length,1);
+    const [v]=found.versions;
+    assert.deepEqual([v.post_id,v.text,v.parents,v.current],[sent.post_id,next.text,next.parents,true]);
+    assert(!/history_gaps|visible_only|PRIVATE_/.test(JSON.stringify(found)));
+  }
+  const history=await reviewer.group('history',room.id);
+  assert(!/PRIVATE_|history_gaps|visible_only/.test(JSON.stringify(history)));
+  const sentByMember=await reviewer.group('draft',room.id,'--outgoing',{title});
+  assert.deepEqual(sentByMember.versions.map(v=>v.post_id),[sent.post_id]);
+  console.log('PASS Late joiner received V2 and published V3 without seeing V1. A late comment invalidated the first approval.');
+}
+
 async function exercise(author,editor,reviewer){
   const team=[author,editor,reviewer],title='Saturday reading club';
   for(const self of team){
@@ -124,6 +179,24 @@ async function exercise(author,editor,reviewer){
   for(const self of team)assert.equal(await self.online(),false);
   // The other author's review is missing from my personal catch-up and from
   // the latest revision's own thread. Use the selected version's ancestry.
+  const receipts=(self)=>self.group('draft',room.id,'--outgoing',{title});
+  const outgoing=await receipts(author);
+  assert.deepEqual([outgoing.group_id,outgoing.title,outgoing.version_count,outgoing.state],[room.id,title,2,'found']);
+  assert.deepEqual(outgoing.versions.map(v=>v.post_id).sort(),[original,left].sort());
+  for(const v of outgoing.versions){
+    assert(!v.unpublished&&!v.current&&!v.delivery_uncertain);
+    assert.deepEqual(v.deliveries.map(d=>d.to).sort(),[editor.name,reviewer.name].sort());
+    for(const d of v.deliveries)assert(d.id&&d.state==='delivered'&&!d.delivery_uncertain);
+  }
+  const editorReport=await receipts(editor);
+  assert.deepEqual(editorReport.versions.filter(v=>v.current).map(v=>v.post_id),[updated]);
+  const reviewOnly=await receipts(reviewer);
+  assert.deepEqual([reviewOnly.state,reviewOnly.version_count,reviewOnly.versions],['not_found',0,[]]);
+  for(const {title:requestedTitle,...report} of [outgoing,editorReport,reviewOnly]){
+    assert.equal(requestedTitle,title);
+    assert.doesNotMatch(JSON.stringify(report),/PRIVATE_|"text"|"files"|walk-ins|Saturday|Room [12]|artwork/);
+  }
+  assert.deepEqual(mail(team),offline);
   const summary=await author.as('follow-up','--group-names');
   assert.deepEqual(summary.group_posts.map(p=>p.post_id),[early]);
   const head=await draft();
@@ -170,6 +243,9 @@ async function exercise(author,editor,reviewer){
 
   for(const self of team)await connect(self);
   const restarted=mail(team);
+  assert.deepEqual(await receipts(author),outgoing);
+  assert.deepEqual(await receipts(editor),editorReport);
+  console.log('PASS My revisions and per-recipient delivery matched across an offline restart. No text, filenames or other authors.');
   assert.deepEqual(await comments(updated),found);
   assert.deepEqual(await feedback(updated),complete);
   assert.deepEqual(mail(team),restarted);
@@ -183,6 +259,11 @@ async function exercise(author,editor,reviewer){
   assert.deepEqual(correction.deliveries.map(d=>d.state),['delivered','delivered']);
   const final=correction.post_id;
   assert(final);
+  const sentNow=await receipts(author);
+  assert.deepEqual(sentNow.versions.filter(v=>v.current).map(v=>v.post_id),[final]);
+  const saved=sentNow.versions.find(v=>v.post_id===final);
+  assert.deepEqual(saved.deliveries.map(d=>d.id).sort(),correction.deliveries.map(d=>d.id).sort());
+  assert.deepEqual((await receipts(editor)).versions.filter(v=>v.current),[]);
   const checked=await reply(reviewer,final,'Both changes are present.');
   const onLeft=await reply(reviewer,left,'Keep this greeting.');
   const file='PRIVATE_report.txt';
@@ -248,6 +329,7 @@ async function exercise(author,editor,reviewer){
   assert.deepEqual(sent.deliveries.map(d=>d.state),['delivered','delivered']);
   assert.deepEqual((await draft()).versions.map(v=>v.post_id),[sent.post_id]);
   console.log('PASS Reviewed recipients and text. A late nested reply stopped a merge. Unrelated chat did not.');
+  await lateJoin(author,editor,reviewer);
   console.log('PASS Restart kept the same comments. Both merge parents, shared ancestry and parallel drafts paged correctly.');
 }
 

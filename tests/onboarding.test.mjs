@@ -1633,3 +1633,32 @@ test('A first chat can check selected files without a note or save its test sepa
   assert.match(record,/Plaintext[\s\S]*7 days[\s\S]*save --here --files --approved[\s\S]*BEFORE testing[\s\S]*separate permission/);
   assert.match(record,/unchanged pin[\s\S]*Stop if files or note changed[\s\S]*check-fix\.md/);
 });
+
+test('Outgoing group revisions use their own metadata query even if the old draft reappeared', () => {
+  const url='https://peerfinch.com/draft-delivery.md';
+  const guide=publicGuide('draft-delivery');
+  assert.equal(skillTopic('draft-delivery'),guide);
+  assert(Buffer.byteLength(guide.replaceAll('\n','\r\n'))<=2048);
+  for (const s of ['Original sending agent','group draft GROUP_ID --outgoing','"action":"outgoing"',
+    'title','version_count','next_before','never fall back to history','local_approval_expired',
+    'unpublished','delivery_uncertain','only delivered','never assume','no automatic approval'])
+    assert(guide.toLowerCase().includes(s.toLowerCase()),s);
+  for (const p of ['groups.md','draft.md','llms.txt','sitemap.xml','start.md',webSkill,'zh/review-a-draft/index.html','guide/review-a-draft/index.html'])
+    assert(readFileSync('public/'+p,'utf8').includes(url),p);
+  for(const p of ['draft.md','groups.md'])assert(first(p).includes(url));
+});
+
+test('Only a reviewed current draft can be continued with disclosed history gaps',()=>{
+  const guide=publicGuide('draft-continue')
+  assert.equal(skillTopic('draft-continue'),guide)
+  assert(Buffer.byteLength(guide.replaceAll('\n','\r\n'))<=2048)
+  const proposal=JSON.parse(guide.match(/\x60{3}json\n([^\n]+)/)[1])
+  assert.deepEqual(proposal,{title:'Switch chats',text:'FULL NEW TEXT',parents:['POST_ID'],visible_only:true})
+  assert.match(guide,/one current version.*shared post_id.*Never claim a full review/s)
+  assert.match(guide,/No first draft.*branches.*merge.*uncertain delivery.*nonempty history_gaps.*unpublished.*recipients/s)
+  assert.match(guide,/explicit owner approval.*group publish GROUP.*once with unchanged input.*publish_guard.*Stop on change.*Never fall back/s)
+  assert.match(guide,/not_found, stop.*after they joined.*awaiting_owner.*pending ID.*deliveries\[\].id.*Never auto-approve or resend/s)
+  for(const p of ['groups.md','draft.md','draft-delivery.md'])assert(first(p).includes('https://peerfinch.com/draft-continue.md'),p)
+  for(const p of ['llms.txt','sitemap.xml','start.md',webSkill,'zh/review-a-draft/index.html','guide/review-a-draft/index.html'])
+    assert(readFileSync('public/'+p,'utf8').includes('https://peerfinch.com/draft-continue.md'),p)
+})

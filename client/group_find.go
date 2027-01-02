@@ -83,7 +83,7 @@ func (seen *groupFindAction) UnmarshalJSON(raw []byte) error {
 	if action == "find" {
 		seen.find = true
 	}
-	if action == "draft" || draftFeedbackAction(action) {
+	if draftLookupAction(action) {
 		seen.draft = true
 	}
 	return nil
@@ -93,6 +93,7 @@ func checkGroupFindInput(raw []byte) error {
 	var probe struct {
 		Action       groupFindAction `json:"action"`
 		PublishGuard json.RawMessage `json:"publish_guard"`
+		VisibleOnly  json.RawMessage `json:"visible_only"`
 		Branch       json.RawMessage `json:"branch"`
 		Draft        json.RawMessage `json:"draft"`
 		Query        json.RawMessage `json:"query"`
@@ -100,7 +101,7 @@ func checkGroupFindInput(raw []byte) error {
 	if json.Unmarshal(raw, &probe) != nil {
 		return errGroupFindInput
 	}
-	if probe.Action.publication || probe.PublishGuard != nil || probe.Branch != nil {
+	if probe.Action.publication || probe.PublishGuard != nil || probe.VisibleOnly != nil || probe.Branch != nil {
 		return parsePublication(raw, new(GroupInput), true)
 	}
 	if probe.Action.draft || probe.Draft != nil {
@@ -111,6 +112,13 @@ func checkGroupFindInput(raw []byte) error {
 		}
 		if draftFeedbackAction(in.Action) {
 			_, err := parseDraftFeedback(fields["draft"], in.Action == "discussion")
+			return err
+		}
+		if in.Action == "outgoing" {
+			if !validID.MatchString(in.Group) {
+				return errDraftOutgoingInput
+			}
+			_, err := parseDraftOutgoing(fields["draft"])
 			return err
 		}
 		if in.Action != "draft" {

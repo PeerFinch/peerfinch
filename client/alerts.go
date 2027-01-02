@@ -403,6 +403,22 @@ type alertStartup struct {
 	Target  chatTarget
 }
 
+// The private child pipe carries one byte. Closing it on a failed startup
+// cannot signal success, even while the OS is releasing the listener lock.
+type alertStartupAck chan struct{}
+
+func (a alertStartupAck) Write(b []byte) (int, error) {
+	if len(b) != 1 || b[0] != 1 {
+		return 0, errAlertsStopped
+	}
+	select {
+	case a <- struct{}{}:
+		return 1, nil
+	default:
+		return 0, errAlertsStopped
+	}
+}
+
 func (p *Profile) spawnAlerts(ctx context.Context, id string, opt alertOptions, t chatTarget) error {
 	self, e := os.Executable()
 	if e != nil {
@@ -416,6 +432,10 @@ func (p *Profile) spawnAlerts(ctx context.Context, id string, opt alertOptions, 
 	child := exec.Command(self, "run-alerts", p.self.Name, id)
 	child.Dir = p.path
 	child.Env = alertEnv(t.Host)
+	// A visible status can precede the recovery record's final Sync.
+	// Require a positive acknowledgment from this child after the attempt.
+	settled := make(alertStartupAck, 1)
+	child.Stdout = settled
 	pipe, e := child.StdinPipe()
 	if e != nil {
 		return e
@@ -435,8 +455,13 @@ func (p *Profile) spawnAlerts(ctx context.Context, id string, opt alertOptions, 
 	if e != nil {
 		return errAlertsStopped
 	}
+	return p.waitAlertStartup(ctx, id, opt, t, settled, done)
+}
+
+func (p *Profile) waitAlertStartup(ctx context.Context, id string, opt alertOptions, t chatTarget, settled, done <-chan struct{}) error {
 	wait, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	var retry <-chan time.Time
 	for {
 		select {
 		case <-done:
@@ -452,11 +477,16 @@ func (p *Profile) spawnAlerts(ctx context.Context, id string, opt alertOptions, 
 			return errNoHost
 		case <-wait.Done():
 			return errAlertsStopped
-		case <-time.After(55 * time.Millisecond):
-			if s, active := p.alertState(); active && s.ID == id {
-				return nil
-			}
+		case <-settled:
+			settled = nil
+		case <-retry:
 		}
+		// Stop or restart can race the acknowledgment. Keep checking
+		// the same run if a transient read cannot confirm it yet.
+		if s, active := p.alertState(); active && s.ID == id && wait.Err() == nil {
+			return nil
+		}
+		retry = time.After(55 * time.Millisecond)
 	}
 }
 
@@ -479,7 +509,14 @@ func backgroundAlerts(ctx context.Context, name, id string, in io.Reader) error 
 	if e != nil {
 		return e
 	}
-	return p.observe(ctx, id, r.Options, r.Target, adapter, nil)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	return p.observe(ctx, id, r.Options, r.Target, adapter, func() {
+		if _, err := os.Stdout.Write([]byte{1}); err != nil {
+			cancel()
+		}
+		_ = os.Stdout.Close()
+	})
 }
 
 // Index saved IDs only. A sender-controlled timestamp, an outgoing receipt,

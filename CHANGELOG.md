@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.58.0 · Who got the revision?
+
+- [Check one group draft](https://peerfinch.com/guide/review-a-draft/#sent) in the chat that posted it. Pick a version by time. See a separate receipt for each original recipient even if someone joined later. A receipt confirms storage on a device. Reading the report sends nothing.
+- [Continue a draft after joining](https://peerfinch.com/guide/review-a-draft/#joined). A new member who received the second version can propose a third without receiving the first. Check which earlier edits may be missing, confirm the full text and recipients, then approve. A new reply or membership change can invalidate that preview.
+- Uses the local group history. Draft text, comments and attachment names stay out of the delivery report. A missing receipt leaves delivery unconfirmed. Ask before retrying or sending anything.
+- A restart just after enabling, refreshing or resuming chat alerts could leave the original chat without a recovery option. The listener now waits until it has tried to save the exact settings before confirming startup. If saving fails, delivery can continue, but recovery stays unavailable.
+
+### 这版群稿，谁收到了？
+
+- 在发稿的对话里[按时间选一版](https://peerfinch.com/zh/review-a-draft/#sent)，逐个看收件人。有人后来才进群，第一版仍按原名单核对。送达表示对方设备已保存，是否读过还不知道。
+- [刚入群只收到第二版](https://peerfinch.com/zh/review-a-draft/#joined)，也能接着写第三版。先列出看不到的历史，再核对修改后的全文和收件人。只发确认的新版。预览后群成员或相关回复有变，就重新核对。
+- 查进度只读本机记录，报告不含正文、批注和附件名。缺回执时显示「送达待确认」，查进度不会重发。
+- 刚开启、更新或恢复提醒就关机，重启后原对话有时找不到恢复选项。现在会等接收程序尝试保存原设置，再确认启动。若写盘失败，当次仍可接收，重启后需重新确认。
+
 ## 0.57.0 · What exactly did the reviewer say?
 
 - [Keep one answer](https://peerfinch.com/guide/resume-project/#keep-one) from a one-off question. Confirm the original question, reply and your decision in the asking chat. In a new chat, ask for the title in the same project folder. You can read the exact quote alongside the decision even after you delete the original exchange.

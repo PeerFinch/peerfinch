@@ -33,6 +33,8 @@ type publicationPreview struct {
 	Title               string            `json:"title"`
 	Text                string            `json:"text"`
 	Parents             []string          `json:"parents,omitempty"`
+	VisibleOnly         bool              `json:"visible_only,omitempty"`
+	HistoryGaps         []publicationGap  `json:"history_gaps,omitempty"`
 	Branch              bool              `json:"branch,omitempty"`
 	ReplyTo             string            `json:"reply_to,omitempty"`
 	DiscussionSnapshots map[string]string `json:"discussion_snapshots,omitempty"`
@@ -52,8 +54,9 @@ func parsePublication(raw []byte, in *GroupInput, tool bool) error {
 		delete(fields, "action")
 		delete(fields, "group")
 	}
-	if !fields.only("title", "text", "parents", "reply_to", "branch", "publish_guard") ||
+	if !fields.only("title", "text", "parents", "reply_to", "branch", "visible_only", "publish_guard") ||
 		fields["title"] == nil || fields["text"] == nil ||
+		fields["visible_only"] != nil && !in.VisibleOnly ||
 		fields["branch"] != nil && !in.Branch || fields["reply_to"] != nil && in.ReplyTo == "" ||
 		in.Action != "prepare" && in.Action != "publish" {
 		return errPublishInput
@@ -63,13 +66,14 @@ func parsePublication(raw []byte, in *GroupInput, tool bool) error {
 
 func (in GroupInput) validatePublication() error {
 	if in.Action != "prepare" && in.Action != "publish" {
-		if in.Branch || in.PublishGuard != "" {
+		if in.Branch || in.VisibleOnly || in.PublishGuard != "" {
 			return errPublishInput
 		}
 		return nil
 	}
 	if !validID.MatchString(in.Group) || !groupLabel(in.Title) || strings.TrimSpace(in.Text) == "" || len(in.Text) > MaxText ||
 		len(in.Parents) > maxGroupMembers || (in.Branch && len(in.Parents) != 1) ||
+		in.VisibleOnly && (len(in.Parents) != 1 || in.Branch) ||
 		in.ReplyTo != "" && (len(in.Parents) != 0 || !validID.MatchString(in.ReplyTo)) ||
 		in.MergeGuard != "" || in.Action == "prepare" && in.PublishGuard != "" ||
 		in.Action == "publish" && !validHash.MatchString(string(in.PublishGuard)) ||
@@ -125,8 +129,12 @@ func (p *Profile) preparePublication(ctx context.Context, g *groupState, in Grou
 	}
 	out := publicationPreview{GroupID: h.ID, GroupName: h.Name, Title: in.Title, Text: in.Text, Parents: in.Parents, Branch: in.Branch, ReplyTo: in.ReplyTo,
 		DiscussionSnapshots: map[string]string{}, Source: "Preview only. Check any discussions reviewed against discussion_snapshots. Show this group, all recipients, chosen versions and full text. After explicit approval use publish with the same input and publish_guard once. Stop on change. Never retry via send."}
+	var visible *visiblePublication
+	if in.VisibleOnly {
+		visible = newVisiblePublication(g, state.Versions)
+	}
 	for _, id := range in.Parents {
-		discussion, err := p.draftFeedback(ctx, g, GroupDraftQuery{Title: in.Title, PostID: messageRef(id)}, true)
+		discussion, err := p.readDraftFeedback(ctx, g, GroupDraftQuery{Title: in.Title, PostID: messageRef(id)}, true, visible)
 		if err != nil {
 			return empty, err
 		}
@@ -134,6 +142,13 @@ func (p *Profile) preparePublication(ctx context.Context, g *groupState, in Grou
 			return empty, errPublishChanged
 		}
 		out.DiscussionSnapshots[id] = discussion.Snapshot
+	}
+	if visible != nil {
+		if len(visible.gaps) == 0 {
+			return empty, errPublishVisible
+		}
+		slices.SortFunc(visible.gaps, func(a, b publicationGap) int { return strings.Compare(a.PostID, b.PostID) })
+		out.VisibleOnly, out.HistoryGaps, out.Source = true, visible.gaps, visiblePublicationNotice
 	}
 	if err := p.checkMergeRoster(g); err != nil {
 		return empty, err

@@ -41,6 +41,7 @@
         <button class="btn" type="button" data-prompt="check-draft" aria-describedby="draft-status" hidden>复制给我的 Agent</button>
         <span role="status" id="draft-status"></span>
         <p class="note">在已入群的 Agent 对话里使用。需 v0.48+ 和本地工具。 <a href="/zh/#connect">接入对话</a></p>
+        <p class="note"><a href="#sent">谁收到了我发的这版？</a> · <a href="#joined">刚入群，怎么续写？</a></p>
       </div>
       <figure class="sample">
         <figcaption>周末读书会 <span>内部示例</span></figcaption>
@@ -77,6 +78,25 @@
       <h2>只在群里分工写了合稿？</h2>
       <p>说「帮我对照原任务的互评，检查最后的合稿。先别发群。」还没有具名群稿，也能直接查原任务。</p>
       <p class="note"><a href="https://peerfinch.com/task-draft.md">给 Agent 的说明</a> · 另发第一版群稿需要你同意。</p>
+    </section>
+    <section id="sent">
+      <h2>昨天改的那版，大家都收到了吗？</h2>
+      <p>在发稿的对话里问，带上群名和完整稿名。如果发过几版，按时间选一版。</p>
+      <p class="prompt" id="check-sent">我选的那版群稿谁收到了？说不清是哪版时，按时间列给我选。只查送达，别重发。
+<a href="https://peerfinch.com/draft-delivery.md">https://peerfinch.com/draft-delivery.md</a></p>
+      <button class="btn" type="button" data-prompt="check-sent" aria-describedby="sent-status" hidden>复制给发稿的 Agent</button>
+      <span role="status" id="sent-status"></span>
+      <p>上次的批准过期了，按标题可能只看到旧稿。这里仍能查到你发过的修改版。送达只说明对方设备已保存，没等到回执也可能已经送到。</p>
+      <p class="note">需要 v0.58+。同名成员会列出各自的 @标识。仅查每份的状态，回复不含正文和文件名。</p>
+    </section>
+    <section id="joined">
+      <h2>入群后只收到第二版，怎么接着改？</h2>
+      <p>入群前的稿子不会补发。新成员收到第二版后，告诉它群名、完整稿名和要补的报名截止时间。</p>
+      <p class="prompt" id="continue-draft">在当前稿里补上截止时间。缺早期版本就列明缺口，让我看修改后的全文和收件人。先别发。
+<a href="https://peerfinch.com/draft-continue.md">https://peerfinch.com/draft-continue.md</a></p>
+      <button class="btn" type="button" data-prompt="continue-draft" aria-describedby="continue-status" hidden>复制给新入群的 Agent</button>
+      <span role="status" id="continue-status"></span>
+      <p class="note">需要 v0.58+，而且只能有一份可核对的当前稿。历史批注可能不全。确认后只发新版。个别收件人可能还需你单独批准发送。</p>
     </section>
     <section>
       <h2>如果稿子是附件</h2>
