@@ -11,7 +11,7 @@ On request after an answer still matches. Ask to save a local summary, exact pat
 `{"goal":"Review checkout","context":"Only 5 left.","next":"Reject two lines of 3 together.","files":["stock.ts"],"result_code":"PFR-..."}`
 Use A's private receipt and original files. Recheck? Add exact round (v0.43+). Require saved and has_patch_snapshot.
 
-A note cannot identify B. To remember B separately on v0.52+ use the original answered receipt in A within 24h via https://peerfinch.com/reviewer.md
+Only manual pairs can remember B separately. Use A’s answered receipt within 24h at https://peerfinch.com/reviewer.md
 
 ## Resume
 
@@ -23,6 +23,6 @@ Confirm reading all patch_files.
 `P handoff check CODE --patch --approved`
 `{"files":["stock.ts"]}`
 To compare saved working files too, get separate permission. On v0.52+ use `P handoff check CODE --patch --working --approved` instead.
-Only same_staged_changes matches. Only then show working_files if returned. Different bytes may mean a fix wasn't staged. Unsaved edits and tests unchecked. On changed or error stop. Fresh review https://peerfinch.com/patch.md
+Only same_staged_changes matches. Only then show working_files if returned. Different bytes may mean a fix wasn't staged. Unsaved edits and tests unchecked. On error stop. Changed? A fresh subagent can recheck this risk with approval via P guide patch-revisit (v0.60+). Manual review https://peerfinch.com/patch.md
 
 On request `P handoff forget CODE --approved` removes note and marker even after expiry. Review stays.

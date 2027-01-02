@@ -61,6 +61,8 @@ https://peerfinch.com/connect.md
 - [A new review with surrounding lines · 授权查看改动前后各 40 行](https://peerfinch.com/patch-nearby.md) — Confirm the wider scope in both chats. This can show an entire file.
 - [Compare the reviewed version to files on disk · 核对工作区和暂存版本](https://peerfinch.com/patch-compare.md) — Ask separately in the original chat after the review. No tests or edits.
 - [Resume a staged review · 明天接着做](https://peerfinch.com/patch-tomorrow.md) — Save an approved scenario privately, then compare the selected staged changes from a new chat.
+- [Already committed? · 复核已提交的分支](https://peerfinch.com/branch.md) — Ask about selected committed changes relative to an explicit local base. No fetch. Ignore staged and working edits. Verify again after either branch moves.
+- [Recheck the same risk after restaging · 我重新暂存了，再查一次](https://peerfinch.com/patch-revisit.md)
 - [One chat, one fresh reviewer · 不换对话复核暂存改动](https://peerfinch.com/patch-helper.md) — When the owner requests one fresh native subagent. [Private worker only](https://peerfinch.com/patch-worker.md).
 - [One local review before a commit · 提交前找另一个 Agent 看一眼](https://peerfinch.com/patch.md) — Same trusted checkout, 1–4 approved staged paths, no account or receiver. [Accept an invitation in the other chat](https://peerfinch.com/patch-review.md). Keep all codes private.
 - [Continue a connected check · 继续已有的联网核对](https://peerfinch.com/staged.md) — With both receivers running, two local chats verify the same owner-selected Git diff. Changing the version invalidates the finding.

@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.59.0"
+const version = "0.60.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -74,6 +74,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE remember                   Remember your own verified identity here without enabling alerts
     Never use a recipient's handle to identify yourself.
   peerfinch skill status|install|update|remove [HOST]    Discover PeerFinch by name (claude or codex)
+  peerfinch help branch                        Check committed changes since a branch split, no fetch
   peerfinch help patch                         Review staged changes once in two chats, no account or receiver
   peerfinch handoff save --approved            Keep an approved progress note for 7 days on this computer
     Supply {"goal":"…","context":"…","next":"…"} on stdin (8192 bytes of text total).
@@ -362,6 +363,9 @@ func cliHelp(a []string) string {
 	if len(a) == 2 && (a[0] == "help" && a[1] == "patch" || a[0] == "patch" && a[1] == "--help") {
 		return patchUsage
 	}
+	if len(a) == 2 && (a[0] == "help" && a[1] == "branch" || a[0] == "branch" && a[1] == "--help") {
+		return branchUsage
+	}
 	if len(a) == 2 && (a[0] == "help" && a[1] == "guide" || a[0] == "guide" && a[1] == "--help") {
 		return guideUsage
 	}
@@ -416,6 +420,8 @@ func cli(ctx context.Context, a []string) error {
 		return guideCommand(a[1:], os.Stdout)
 	case "once":
 		return onceCommand(ctx, a[1:], os.Stdin, os.Stdout)
+	case "branch":
+		return branchCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "patch":
 		return patchCommand(ctx, a[1:], os.Stdin, os.Stdout)
 	case "reviewer":

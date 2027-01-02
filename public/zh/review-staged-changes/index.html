@@ -47,6 +47,18 @@
         <p class="manual-copy">手动复制这两行，贴给写代码的对话。</p>
         <a class="paper-link" href="#one-chat">只开一个对话？请独立子 Agent 复核</a>
         <a class="paper-link" href="/zh/chat-to-chat/#missing-test">免安装，不贴代码，找一条漏测用例</a>
+        <details id="branch">
+          <summary>已提交？对照本地 <code>main</code> 复核分支</summary>
+          <div>
+            <p class="note">选择从共同祖先以来改过的现有文件。PeerFinch 不拉取远端更新，本地 <code>main</code> 可能落后。取答复时，任一分支变了就不显示旧结论。</p>
+            <p class="prompt" id="ask-branch">请新开一个独立子 Agent，对照本地 main（refs/heads/main）找一条漏测。只看当前分支已提交的改动，跳过暂存区和工作区。分享前先让我确认选定的 1–4 个文本文件和问题，最后在这里核对答复。
+<a href="https://peerfinch.com/branch.md">https://peerfinch.com/branch.md</a></p>
+            <button type="button" class="btn" data-prompt="ask-branch" aria-describedby="branch-status" hidden>复制分支复核请求</button>
+            <span id="branch-status" role="status"></span>
+            <p class="manual-branch">手动复制这两行，贴给写代码的对话。</p>
+            <p class="note">请先核验未签名的 PeerFinch v0.60+ 客户端。使用历史完整的可信仓库，子 Agent 需有独立的私密会话。两个模型都会看到所选路径和改动，可能消耗额度。24 小时后失效，本机明文记录需主动删除。聊天工具可能保留记录。</p>
+          </div>
+        </details>
         <p class="note" data-stage-help>只保存了文件？在编辑器的「源代码管理」里，只暂存要复核的改动。也检查一下同一文件里先前暂存的内容。</p>
         <p class="start-steps">选 1–4 个已暂存的文本文件，确认问题并授权取回结果。私下把邀请贴给另一个对话，再确认文件和答复。</p>
         <p class="note">同一份可信 Git 工作区，同一私人系统账号。首次须核验未签名工具。复核方模型会看到所选改动。24 小时后失效，本机明文记录需主动删除。 <a href="#reviewer">怎么拿到答复</a></p>
@@ -138,7 +150,7 @@
         <button type="button" class="btn" data-prompt="ask-result" aria-describedby="copied-result" hidden>用邀请复核？复制给 A 查结果</button>
         <span id="copied-result" role="status"></span>
         <p><a href="/zh/check-before-commit/">提交之前，逐个文件核对磁盘、暂存区和测试时的版本 →</a></p>
-        <p class="note" id="patch-block"><strong>需要修复？</strong> 想留住这个测试，先<a href="#patch-tomorrow">保存复现步骤</a>，再暂存修复。所选暂存内容变了，就无法从旧答复补存。</p>
+        <p class="note" id="patch-block"><strong>需要修复？</strong> 想留住这个测试，先<a href="#patch-tomorrow">保存复现步骤</a>，再暂存修复。所选暂存内容变了，就无法从旧答复补存。上次用邀请复核？暂存修复后，<a href="#patch-repeat">回到原来的两个对话，请 B 复核新版</a>。</p>
         <p class="note" id="patch-location"><strong>两个文件都叫 cart.ts？</strong> 让复核的 Agent 指出是哪份文件、第几行。双方都用 v0.50 及以上版本时，PeerFinch 能把带编号的意见对应到你选的 app/cart.ts 或 web/cart.ts。动手改之前，再核对这一行。旧答复只写「第二个」时，位置未确认，别按邀请顺序猜。</p>
         <p id="patch-verdict">经你确认，复核方可以答「通过」（pass）或「需要修复」（block）。仅凭所选改动无法判断时，也可以答「<strong>证据不足</strong>」（unverified），说明还缺什么。收到任一答复，原对话就会结束等待。未经授权或回复失败时不会有答复，你可以让原对话结束复核。</p>
         <p class="note">无需账号或后台接收程序。两个对话都要能运行本机 Git 和 v0.42 以上的客户端。复核在提问 24 小时后失效。过期后，原对话仍可用私有结果码删除记录。</p>
@@ -205,7 +217,7 @@
           <p class="note">以后在新对话说「查一下这个项目选的复核人，先别发消息」。项目人选和某条意见的作者可能不同。</p>
           <p class="note"><a href="https://github.com/PeerFinch/peerfinch/discussions/2">第二次用时，你改了什么？在 GitHub 聊聊</a> · <a href="https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml">反馈卡住的步骤</a><br>只说结果，不贴代码、聊天记录或个人信息。</p>
         </details>
-        <details id="patch-repeat">
+        <details id="patch-repeat" tabindex="-1">
           <summary>改好了？请上次的 Agent 再看一次</summary>
           <p>收到 B 的答复并暂存修复后，回到原来的两个对话，分别重新确认同一批文件和相同的复核范围。用 v0.43 或更高版本，无需再贴邀请，也不用启动接收程序。</p>
           <p><strong>B 还没答，你又暂存了一版？</strong> 只要 B 已打开过第一张邀请，就对 A 说「上一版不用看了，请原来的 Agent 复核新版」。确认文件和问题后，再请 B 看新一轮。两个对话都需要 v0.46 或更高版本。</p>

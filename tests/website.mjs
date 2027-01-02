@@ -13,9 +13,12 @@ async function guideHeaders(){
  const headerLines=readFileSync('public/_headers','utf8').split(/\r?\n/);
  assert(headerLines.filter(s=>s.startsWith('/')).length<=100,'Too many rules in _headers');
  assert(headerLines.every(s=>Buffer.byteLength(s)<=2000),'Long line in _headers');
- const files=readdirSync('public').filter(s=>s.startsWith('reuse-')&&s.endsWith('.md'));
- assert(files.length>=9);
- for(const name of [...files,'task-receipt.md','private-draft.md']){
+ const files=readdirSync('public').filter(s=>s.endsWith('.md'));
+ for(const family of ['reuse-','handoff-','patch-','once-']){
+   assert(files.filter(s=>s.startsWith(family)).length>=5,family);
+   assert(headerLines.includes('/'+family+'*.md'),family);
+ }
+ for(const name of files){
    const res=await fetch(new URL('/'+name,url));
    assert.equal(res.status,200,name);
    assert.match(res.headers.get('content-type'),/^text\/markdown; charset=utf-8$/i,name);
@@ -1203,6 +1206,21 @@ try {
    assert(!(await p.locator('#patch-tomorrow').evaluate(t=>t.open)));
    await p.locator('#patch-tomorrow > summary').press('Enter');
    const tomorrow = p.locator('#patch-tomorrow')
+   {
+     const saved=p.viewportSize();
+     for (const width of [320,390,540]) {
+       await p.setViewportSize({width,height:640});
+       const links=p.locator('#patch-block a, #patch-tomorrow .note a');
+       assert(await links.count()>=4);
+       const clipped=await links.evaluateAll(nodes=>nodes.filter(link=>{
+         const rects=[...link.getClientRects()];
+         return !rects.length||rects.some(rect=>rect.left<0||rect.right>innerWidth);
+       }).map(link=>link.textContent));
+       assert.deepEqual(clipped,[],stagedPath+' review links at '+width);
+       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     }
+     await p.setViewportSize(saved);
+   }
    assert.match(await tomorrow.innerText(),zh ? /工作区.*暂存内容.*24 小时.*另行确认.*项目人选/s : /working files.*commit.*24 hours.*separately.*a specific comment/s)
    for (const dest of ['https://peerfinch.com/reviewer.md','https://github.com/PeerFinch/peerfinch/discussions/2','https://github.com/PeerFinch/peerfinch/issues/new?template=first-review.yml']) {
      assert(await tomorrow.locator('a[href="'+dest+'"]').isVisible())

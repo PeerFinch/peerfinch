@@ -10,7 +10,7 @@ import (
 // Linked worktrees have one independent index per checkout. Accept only a
 // standard local worktree with a backlink to this exact folder, never a
 // parent checkout, submodule or an arbitrary redirected Git directory.
-func stagedDirectory(root string) (string, error) {
+func stagedDirectory(root string, committed bool) (string, error) {
 	marker := filepath.Join(root, ".git")
 	info, err := os.Lstat(marker)
 	if err != nil {
@@ -44,6 +44,9 @@ func stagedDirectory(root string) (string, error) {
 		dir = admin
 	}
 	for _, name := range []string{"index", "HEAD"} {
+		if committed && name == "index" {
+			continue
+		}
 		if stat, err := os.Lstat(filepath.Join(dir, name)); err != nil || !stat.Mode().IsRegular() {
 			return "", errStagedRepo
 		}
@@ -52,6 +55,18 @@ func stagedDirectory(root string) (string, error) {
 }
 
 func stagedReference(filename, prefix string) string {
+	ref := stagedReferenceText(filename, prefix)
+	if ref == "" {
+		return ""
+	}
+	target := filepath.FromSlash(ref)
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(filepath.Dir(filename), target)
+	}
+	return filepath.Clean(target)
+}
+
+func stagedReferenceText(filename, prefix string) string {
 	stat, err := os.Lstat(filename)
 	if err != nil || !stat.Mode().IsRegular() || stat.Size() > 8192 {
 		return ""
@@ -77,9 +92,5 @@ func stagedReference(filename, prefix string) string {
 	if len(ref) == 0 || bytes.ContainsAny(ref, "\r\n\x00") {
 		return ""
 	}
-	target := filepath.FromSlash(string(ref))
-	if !filepath.IsAbs(target) {
-		target = filepath.Join(filepath.Dir(filename), target)
-	}
-	return filepath.Clean(target)
+	return string(ref)
 }

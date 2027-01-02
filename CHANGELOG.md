@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.60.0 · Did the fix make it into the branch?
+
+- [Review committed changes](docs/branch.md) in a trusted local Git checkout. Pick 1–4 text files and a local base ref. A fresh subagent or a second local chat sees the approved changes since the merge base. Local edits and staged fixes stay out. No fetch or checkout. If either tip moves, PeerFinch withholds the verdict.
+- [Check the same risk after restaging](docs/github-staged.md). Confirm the paths and a new question. When the selected staged changes are identical, no new task starts. When they changed, one fresh subagent can review them. Your first answer stays out of the new task. For another chat, save the risk in this project **before** restaging.
+- Both models can see the selected paths and changes. Requires local Git and a trusted host. Fresh subagents require separate task contexts and can use model quota. PeerFinch leaves tests, commits and pushes to you.
+
+### 修好的代码，进分支了吗？
+
+- [复核已经提交的改动](docs/branch.md#中文)。选 1–4 个文本文件和本机已有的基准分支。独立子 Agent 或另一个本机对话只看从共同祖先到当前提交的选中改动。未提交的修复不算，也不会拉取远端或切换分支。复核期间如果任一端的提交变了，就隐藏旧结论。
+- [改完再查同一条风险](docs/github-staged.md#中文)。确认原来的路径和新问题。选中的暂存改动没变，就不启动新任务。变了，可以请新的子 Agent 复核，不带上次的答复。想换对话继续，记得在**重新暂存前**把风险留在项目里。
+- 需要可信的本机 Git 仓库和对话工具。两个模型都能看到选中的路径和改动。独立子 Agent 需要单独的上下文，可能使用模型额度。是否测试、提交和推送由你决定。
+
 ## 0.59.0 · Is this still the code your agent reviewed?
 
 - [Ask a fresh subagent](docs/github-staged.md) to find one missing test in 1–4 selected staged text files. Stay in the chat that wrote the change. A local check compares the staged changes again when you retrieve the answer. Different version? PeerFinch withholds the old verdict.

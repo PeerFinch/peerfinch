@@ -80,12 +80,20 @@ function run(root){
   }
 
   const result=['patch','result','--file-numbers'],ask=['patch','ask','--helper','en','--share-paths'];
-  function review(owner,question,verdict,reason){
+  const revisit=['patch','revisit','--helper','en','--share-paths'];
+  const used=new Set();
+  function review(owner,question,verdict,reason,prior){
     const text=question+' Cite File N of M (UTF-8 order).';
-    const {result_code,invitation}=owner(ask,'waiting',{files,text});
+    const {result_code,invitation}=owner(prior?revisit:ask,'waiting',{...prior,files,text});
+    check(!used.has(result_code),'A revisit reused a receipt');
+    if(prior)check(!Object.values(prior).some(code=>invitation.includes(code))&&
+      !/separately|goal|two short|rate changes|answer_code/i.test(invitation),'Prior data in new invitation');
+    used.add(result_code);
     const codes=invitation.match(/PFP-[0-9a-f]{32}/g),paths=invitation.match(/\["[^"\]]+","[^"\]]+"\]/g);
     check(codes?.length===1&&paths?.length===1&&equal(JSON.parse(paths[0]),files)&&!invitation.includes(result_code),
       'Unexpected helper invitation');
+    check(!used.has(codes[0]),'A revisit reused an invitation');
+    used.add(codes[0]);
     // Only the invitation supplies the isolated worker with its paths and review code.
     const worker=chat(),request={files:JSON.parse(paths[0]).reverse(),review_code:codes[0]};
     const match=worker(['patch','read','--helper','--file-numbers'],'match',request);
@@ -132,6 +140,17 @@ function run(root){
   const staged=c(compare,'same_staged_changes',selection);
   check(!staged.working_files&&!staged.working_state,'Index-only check returned disk details');
   c(working,'refused',{files:[source]});
+  // An edit on disk is not a new staged review. Neither path may create a worker request.
+  const prior={result_code:first.result_code},fromNote={note_code:note};
+  const recheck={files,text:'Check daily totals again.'};
+  const unchanged={state:'unchanged'};
+  a(revisit,'refused',{...recheck,...prior},false);
+  c(revisit,'refused',{...recheck,...prior});
+  c(revisit,'refused',{...recheck,...prior,...fromNote});
+  a(revisit,'refused',{...recheck,...prior,files:[source]});
+  c(revisit,'refused',{...recheck,...fromNote,files:[companion]});
+  check(equal(a(revisit,'unchanged',{...recheck,...prior}),unchanged)&&
+    equal(c(revisit,'unchanged',{...recheck,...fromNote}),unchanged),'Unstaged edits requested another reviewer');
   const current=c(working,'same_staged_changes',selection);
   check(current.working_state==='different_files'&&equal(current.working_files,differences),'Wrong disk comparison on return');
 
@@ -169,7 +188,18 @@ function run(root){
       'File comparison did not follow the selected revision');
   }
   verify(2,'working_only');
+  // The first fix is now in the index. The correct code on disk must not reach the fresh reviewer.
+  write(source,partial);
   git('add','--',source);
+  write(source,daily);
+  check(equal(exercise(index,partial),[1,1,1]),'Staged fixture was not the partial fix');
+  const blocked=review(a,'What happens just after an hour?','block',
+    'Line 1 drops a partial hour. At sixty one minutes the total should be two.',prior);
+  check(equal(a(result,'changed',first),{state:'changed'}),'Stale result visible after revisit');
+  check(equal(a(revisit,'unchanged',{...recheck,result_code:blocked.result_code}),unchanged),
+    'The complete fix on disk started a review');
+  git('add','--',source);
+  check(equal(a(result,'changed',blocked),{state:'changed'}),'Intermediate result followed the final fix');
   check(equal(exercise(index,daily),[1,1,2]),'The staged fix failed a billing case');
   verify(1,'index_and_working_only');
   verify(2,'all_same');
@@ -180,20 +210,28 @@ function run(root){
   const {source_notice,...historical}=c(working,'changed',selection);
   check(source_notice&&equal(historical,changed),'The historical snapshot returned stale working details');
 
+  // Erase both reviews. The saved risk should work with fresh consent even in a new chat.
+  a(['patch','forget'],'forgotten',prior);
+  a(['patch','forget'],'forgotten',{result_code:blocked.result_code});
+  a(revisit,'refused',{...recheck,...prior});
+  c(revisit,'refused',{...recheck,note_code:code});
+  c(revisit,'refused',{...recheck,...fromNote},false);
   // A fresh approval starts a separate review. Even its pass cannot follow a rename.
   const second=review(c,opened.note.next,'pass',
-    'Line 1 rounds the total once. Expect one hour for two one-minute bookings and two hours for 61 minutes.');
+    'Line 1 rounds the total once. Expect one hour for two one-minute bookings and two hours for 61 minutes.',fromNote);
   check(first.result_code!==second.result_code,'A new review reused the old receipt');
   git('mv','--',source,moved);
   const renamed={files:[moved,companion]};
   check(equal(c(result,'changed',second),changed)&&equal(c(result,'changed',{...second,...renamed}),changed),
     'A rename retained the previous pass');
+  c(revisit,'refused',{...recheck,...fromNote});
+  c(revisit,'refused',{...recheck,...fromNote,...renamed});
+  c(revisit,'refused',{...recheck,result_code:second.result_code});
   c(working,'refused',renamed);
   d(both,'refused',{...renamed,revision:2});
   const missing=d(both,'unverified',{...selection,revision:2});
   check(!missing.working_report&&equal(missing.versions,files.map(label=>({label,state:'unverified'}))),
     'A missing path produced a partial match');
-  a(['patch','forget'],'forgotten',{result_code:first.result_code});
   c(['patch','forget'],'forgotten',{result_code:second.result_code});
   for(const key of [note,code])d(['handoff','forget',key],'forgotten');
   d(['handoff','here'],'empty');
@@ -204,6 +242,8 @@ try{
   try{run(root)}finally{rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:200})}
   console.log('PASS Reversed same-name files mapped to the cited path. A new chat found the saved risk and the unstaged edit.');
   console.log('PASS Two test revisions distinguished the 61-minute failure. Only the second matched the staged fix.');
+  console.log('PASS Unstaged fixes started no review. A fresh worker saw the staged failure even with a correct local file.');
+  console.log('PASS A new chat rechecked the fix using the saved risk after both original receipts were erased.');
   console.log('PASS Restaging hid the original finding. A fresh helper pass did not survive a rename.');
 }catch(error){
   // Never print subprocess output, paths, session identifiers or receipts.

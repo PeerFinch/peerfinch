@@ -12,11 +12,16 @@ Confirm the root, question, paths, hunks, one worker and reply together
 in the parent. Separate stable sessions, one trusted checkout. The host
 starts a fresh task without chat history. See guide patch-helper.
  A   peerfinch patch ask --helper en|zh --share-paths --approved
+ A   peerfinch patch revisit --helper en|zh --share-paths --approved
  B   peerfinch patch read --helper [--file-numbers] --approved
  B   peerfinch patch reply --helper --approved
 Use the same JSON fields below. Send only the invitation, trusted tool
 and approved root to that task. In A use patch result and patch forget.
 Manual invites and rechecks cannot use this task.
+After restaging, revisit uses the same approved files, a new question and
+one source in JSON. Use result_code from an answered staged helper here
+or note_code from a saved project note with a staged snapshot. See guide
+patch-revisit. Unchanged starts no task. Never reuse an invitation.
 
 For more evidence you can start a new review with permission in both
 chats for up to 40 surrounding lines on each side of every change.

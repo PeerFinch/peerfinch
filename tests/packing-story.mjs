@@ -101,6 +101,55 @@ async function connectedReview(page, zh, js, mobile) {
   await page.goto('about:blank')
 }
 
+async function invitedRecheck(page, zh, js, mobile) {
+  const path = pathFor(zh) + '#patch-repeat'
+  const readme = readFileSync(zh ? 'README.zh-CN.md' : 'README.md', 'utf8')
+  assert(readme.includes('](https://peerfinch.com' + path + ')'))
+  const direct = origin + path
+  const start = origin + pathFor(zh) + '#patch-block'
+  const shortcut = page.locator('#patch-block a[href="#patch-repeat"]')
+  const panel = page.locator('#patch-repeat')
+  const summary = panel.locator('summary')
+  const press = locator => mobile ? locator.tap() : locator.press('Enter')
+  await page.setViewportSize(mobile ? { width: 320, height: 568 } : { width: 1366, height: 768 })
+  await page.goto(start)
+  assert.match(await page.locator('#patch-block').innerText(), zh ? /邀请.*原来的两个对话.*B/ : /invite.*original two chats.*same reviewer/)
+  await press(shortcut)
+  await page.waitForURL(direct)
+  if (!mobile) {
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'patch-repeat')
+    await page.keyboard.press('Tab')
+    assert(await summary.evaluate(el => el === document.activeElement))
+  }
+  const checkPanel = async () => {
+    if (!js && !await panel.evaluate(el => el.open)) await press(summary)
+    await panel.locator('#ask-recheck').waitFor()
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await checkPanel()
+  for (const [id, chat] of [['recheck', 'A'], ['recheck-review', 'B'], ['recheck-result', 'A']]) {
+    const prompt = panel.locator('#ask-' + id)
+    const text = await prompt.innerText()
+    assert.equal(text.split('\n')[1], 'https://peerfinch.com/' + (chat === 'B' ? 'recheck-review' : 'recheck') + '.md')
+    if (js) {
+      await press(panel.locator('[data-prompt="ask-' + id + '"]'))
+      assert.equal(await page.evaluate(() => window.writes.at(-1)), text)
+      assert((await panel.locator('#copied-' + id).innerText()).includes(chat))
+    } else {
+      await prompt.selectText()
+      assert.equal(await page.evaluate(() => String(getSelection())), text)
+    }
+  }
+  await page.goBack()
+  await page.waitForURL(start)
+  assert(await shortcut.evaluate(el => el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= innerHeight))
+  if (js) await panel.locator('#copied-recheck-result:empty').waitFor({ state: 'attached' })
+  await page.goto('about:blank')
+  await page.goto(direct) // A fresh visit from the README.
+  await checkPanel()
+  await page.goto('about:blank')
+}
+
 // A cached page has a closed panel, no shortcut and no connected result step.
 // A stale button whose status node is absent must not break the next copy.
 async function cachedReview(page) {
@@ -258,13 +307,14 @@ try {
     })
     for (const zh of [true, false]) {
       await connectedReview(page, zh, js, mobile)
+      await invitedRecheck(page, zh, js, mobile)
       await exercise(page, zh, js, mobile)
     }
     if (js && !mobile) await cachedReview(page)
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('✓ Staged review · EN/ZH, first screen, connected A/B and result, history, touch, keyboard, both replay states, copy fallback, no JS, cached markup and legacy links')
+  console.log('✓ Staged review · EN/ZH, first screen, connected A/B and result, invited recheck, history, touch, keyboard, both replay states, copy fallback, no JS, cached markup and legacy links')
 } finally {
   await browser.close()
 }

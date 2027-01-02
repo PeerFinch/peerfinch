@@ -34,19 +34,41 @@ func patchContext(ctx context.Context, files []string, nearby bool, expected str
 }
 
 func (s *patchScope) ask(ctx context.Context, in patchInput) (patchResult, error) {
-	changes, err := patchContext(ctx, in.Files, s.nearby, "")
-	if ctx.Err() != nil {
-		return patchResult{}, ctx.Err()
-	}
-	if err == errStagedFiles {
-		return patchResult{}, errPatchSelection
-	}
+	version, err := in.questionVersion(ctx, s.nearby, "")
 	if err != nil {
-		return patchResult{}, errPatchGit
-	}
-	if err = s.checkHere(ctx); err != nil {
 		return patchResult{}, err
 	}
+	return s.startQuestion(ctx, in, version)
+}
+
+func (in patchInput) questionVersion(ctx context.Context, nearby bool, previous string) (string, error) {
+	changes, version, err := in.snapshot(ctx, nearby, "")
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	if err == errStagedFiles {
+		return "", errPatchSelection
+	}
+	if err != nil {
+		return "", errPatchGit
+	}
+	// With rename detection off, a rename of a tracked file looks like
+	// a deletion. A changed revisit requires all original paths in the index.
+	if previous != "" && version != previous {
+		for _, c := range changes {
+			if c.Status == "D" {
+				return "", errPatchSelection
+			}
+		}
+	}
+	return version, nil
+}
+
+func (s *patchScope) startQuestion(ctx context.Context, in patchInput, version string) (patchResult, error) {
+	if err := s.checkHere(ctx); err != nil {
+		return patchResult{}, err
+	}
+	var err error
 	s.dir, err = patchDir(true)
 	if err != nil {
 		return patchResult{}, err
@@ -56,6 +78,11 @@ func (s *patchScope) ask(ctx context.Context, in patchInput) (patchResult, error
 		return patchResult{}, err
 	}
 	defer unlock()
+	return s.createQuestion(ctx, in, version)
+}
+
+// Under the patch lock, bind only the new question and the captured version.
+func (s *patchScope) createQuestion(ctx context.Context, in patchInput, version string) (patchResult, error) {
 	result := "PFR-" + randomID()
 	review := patchReviewCode(result)
 	s.answer = patchAnswerCode(review)
@@ -65,7 +92,7 @@ func (s *patchScope) ask(ctx context.Context, in patchInput) (patchResult, error
 	now := time.Now().UnixMilli()
 	q := patchQuestion{
 		Workspace: s.workspace, Owner: s.actor, Text: in.Text, Created: now, Expires: now + patchTTL,
-		Selection: patchSelection(in.Files), Version: stagedVersion(changes), Nearby: s.nearby, Helper: s.helper,
+		Selection: in.selection(), Version: version, Branch: s.branch, Nearby: s.nearby, Helper: s.helper,
 	}
 	if err := s.save(ctx, patchRecord{Question: q}); err != nil {
 		return patchResult{}, err
@@ -139,6 +166,8 @@ func (s *patchScope) run(ctx context.Context, op string, in patchInput, wait tim
 	}
 	s.round = in.Round
 	switch op {
+	case "revisit":
+		return s.revisit(ctx, in)
 	case "ask":
 		for range patchCaptureAttempts {
 			r, err := s.ask(ctx, in)
@@ -170,7 +199,7 @@ func (s *patchScope) run(ctx context.Context, op string, in patchInput, wait tim
 	if op == "forget" {
 		return s.forget(ctx)
 	}
-	selection := patchSelection(in.Files)
+	selection := in.selection()
 	before, err := s.selectRecord(ctx, op, selection, wait)
 	if err != nil {
 		return patchResult{}, err
@@ -183,7 +212,7 @@ func (s *patchScope) run(ctx context.Context, op string, in patchInput, wait tim
 }
 
 func (s patchScope) afterSelection(ctx context.Context, op string, in patchInput, before patchRecord) (patchResult, error) {
-	selection := patchSelection(in.Files)
+	selection := in.selection()
 	for attempt := range patchCaptureAttempts {
 		result, err := s.capture(ctx, op, in, before, selection)
 		// Rechecks select a new version. Never silently substitute another
@@ -230,7 +259,7 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 	if op == "read" && s.nearby {
 		expected = before.Question.Version
 	}
-	changes, err := patchContext(ctx, in.Files, s.nearby && !(op == "recheck" && s.sameQuestion), expected)
+	changes, version, err := in.snapshot(ctx, s.nearby && !(op == "recheck" && s.sameQuestion), expected)
 	if ctx.Err() != nil {
 		return patchResult{}, ctx.Err()
 	}
@@ -260,7 +289,6 @@ func (s patchScope) capture(ctx context.Context, op string, in patchInput, befor
 	if !patchProgress(before, r) {
 		return patchResult{}, errPatchUnavailable
 	}
-	version := stagedVersion(changes)
 	if op == "recheck" {
 		return s.recheck(ctx, r, in.Text, version)
 	}

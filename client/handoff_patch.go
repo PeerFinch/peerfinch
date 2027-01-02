@@ -91,8 +91,8 @@ func captureHandoffPatch(ctx context.Context, dir, code string, rec handoffRecor
 		return errHandoffPatch
 	}
 	// A concurrent owner may have forgotten the review during Git reads.
-	// This lock comes after the note lock. No patch operation takes the
-	// note lock. Neither lock is held while reading stdin.
+	// When both locks are needed, always take the note lock first.
+	// Neither lock is held while reading stdin.
 	unlock, err := patchSnapshotLock(ctx, s.dir, false)
 	if err == errPatchSnapshot {
 		return err
@@ -150,6 +150,24 @@ func handoffPatchReadLock(dir string) (*os.File, error) {
 	return f, nil
 }
 
+// Caller holds the handoff lock. Both checking and revisiting use the same
+// folder, lifetime and exact selection rules, independent of the old review.
+func readHandoffPatchSelection(ctx context.Context, dir, code, selection string, at int64) (handoffRecord, handoffPatchSnapshot, error) {
+	rec, err := readHandoff(dir, code, at)
+	if err != nil || at >= rec.Expires || !rec.Here {
+		return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
+	}
+	p, ok := loadHandoffPatch(dir, code, rec)
+	if !ok || patchSelection(p.Files) != selection {
+		return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
+	}
+	_, marker, err := handoffFolder()
+	if err != nil || marker != rec.Workspace || ctx.Err() != nil || time.Now().UnixMilli() >= rec.Expires {
+		return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
+	}
+	return rec, p, nil
+}
+
 func checkHandoffPatchSelection(ctx context.Context, dir, code string, names []string, now int64, working bool) (handoffResult, error) {
 	if !validStagedFiles(names) {
 		return handoffResult{}, errHandoffPatch
@@ -164,19 +182,7 @@ func checkHandoffPatchSelection(ctx context.Context, dir, code string, names []s
 			}
 			defer lock.Close()
 		}
-		rec, err := readHandoff(dir, code, at)
-		if err != nil || at >= rec.Expires || !rec.Here {
-			return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
-		}
-		p, ok := loadHandoffPatch(dir, code, rec)
-		if !ok || patchSelection(p.Files) != selection {
-			return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
-		}
-		_, marker, err := handoffFolder()
-		if err != nil || marker != rec.Workspace || ctx.Err() != nil || time.Now().UnixMilli() >= rec.Expires {
-			return handoffRecord{}, handoffPatchSnapshot{}, errHandoffPatch
-		}
-		return rec, p, nil
+		return readHandoffPatchSelection(ctx, dir, code, selection, at)
 	}
 	rec, p, err := read(now)
 	if err != nil {

@@ -53,11 +53,16 @@ jobs:
         run: go test -v -mod=readonly -count=1 -run '^Test(ReadyFromOnce|GroupTaskOverview|StagedPreviewNoticeRetry|StagedNoticeCompleted)' .
       - name: Save one answer for a later chat and compare the chosen report with staged files
         working-directory: client
-        run: go test -v -mod=readonly -count=1 -run '^Test(PatchHelper|OnceHelpers|HandoffOnce|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(PatchHelper|PatchRevisit|OnceHelpers|HandoffOnce|HandoffOpinion|HandoffStagedReport|HandoffHereGoal)' .
       - name: Check a staged cart change with one fresh subagent
         run: node tests/compat/patch-helper.mjs
       - name: Follow one numbered finding through a saved note and a staged fix
         run: node tests/compat/patch-helper-return.mjs
+      - name: Check committed changes with a moving local base and independent edits
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^TestBranch(Read|Command)' .
+      - name: Compare a branch with its staged correction and keep the checkout intact
+        run: node tests/compat/branch-review.mjs
       - name: Verify exact answers by title
         run: node tests/compat/keep-check.mjs
       - name: Compare the fix on disk with the next Git commit before and after staging
@@ -105,7 +110,7 @@ jobs:
         run: go test -v -mod=readonly -count=1 -run '^Test(ReadStaged|StagedCheck|StagedResultWait|Patch|Guide)' .
       - name: Verify the same staged edits in two independent repositories
         run: node tests/compat/staged-exact.mjs
-      - name: Review one local commit without a receiver or an account
+      - name: Review selected staged changes without a receiver or an account
         run: node tests/compat/patch.mjs
       - name: Identify the selected file when four filenames match
         run: node tests/compat/patch-order.mjs

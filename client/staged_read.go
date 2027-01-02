@@ -86,7 +86,10 @@ func (o *stagedOutput) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-type stagedGitReader struct{ exe, dir, empty string }
+type stagedGitReader struct {
+	exe, dir, empty string
+	committed       bool
+}
 
 func (g stagedGitReader) run(ctx context.Context, limit int, input string, args ...string) ([]byte, error) {
 	// Reset the monitor. Git 2.35.1 and older can execute a hook named
@@ -98,6 +101,11 @@ func (g stagedGitReader) run(ctx context.Context, limit int, input string, args 
 	cmd.Dir = g.empty
 	cmd.Env = []string{"PATH=" + filepath.Dir(g.exe), "HOME=" + g.empty, "USERPROFILE=" + g.empty, "XDG_CONFIG_HOME=" + g.empty, "LC_ALL=C", "LANG=C",
 		"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_ATTR_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL="}
+	if g.committed {
+		// Ignore checkout attributes from the index and local rewrites
+		// of commit ancestry through a legacy graft file.
+		cmd.Env = append(cmd.Env, "GIT_INDEX_FILE="+filepath.Join(g.empty, "index"), "GIT_GRAFT_FILE="+filepath.Join(g.empty, "grafts"))
+	}
 	for _, name := range []string{"SYSTEMROOT", "WINDIR"} {
 		if value := os.Getenv(name); value != "" {
 			cmd.Env = append(cmd.Env, name+"="+value)
@@ -352,6 +360,58 @@ func readStagedContext(ctx context.Context, files []string, view stagedView, exp
 	return readStagedContextWithLF(ctx, files, view, expected, nil)
 }
 
+// Callers remove the isolated work tree after the final verification.
+func newStagedGitReader(committed bool) (stagedGitReader, error) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return stagedGitReader{}, errStagedRepo
+	}
+	root, err := filepath.EvalSymlinks(cwd)
+	if err != nil {
+		return stagedGitReader{}, errStagedRepo
+	}
+	dir, err := stagedDirectory(root, committed)
+	if err != nil {
+		return stagedGitReader{}, err
+	}
+	exe, err := exec.LookPath("git")
+	if err != nil || !filepath.IsAbs(exe) {
+		return stagedGitReader{}, errStagedRepo
+	}
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil || !stagedOutside(root, exe) {
+		return stagedGitReader{}, errStagedRepo
+	}
+	tmp, err := filepath.EvalSymlinks(os.TempDir())
+	if err != nil || !filepath.IsAbs(tmp) || !stagedOutside(root, tmp) {
+		return stagedGitReader{}, errStagedRepo
+	}
+	empty, err := os.MkdirTemp(tmp, "peerfinch-selection-")
+	if err != nil {
+		return stagedGitReader{}, errStagedRepo
+	}
+	return stagedGitReader{exe, dir, empty, committed}, nil
+}
+
+func (g stagedGitReader) patches(ctx context.Context, changes []stagedChange, view stagedView, lf lineEndingDigests) error {
+	if err := g.checkBlobs(ctx, changes); err != nil {
+		return err
+	}
+	total := 0
+	for i := range changes {
+		patch, err := g.patch(ctx, &changes[i], view, lf)
+		if err != nil {
+			return err
+		}
+		total += len(patch)
+		if total > stagedLimit || !stagedText(patch) {
+			return errStagedText
+		}
+		changes[i].Patch = string(patch)
+	}
+	return nil
+}
+
 func readStagedContextWithLF(ctx context.Context, files []string, view stagedView, expected string, lf lineEndingDigests) ([]stagedChange, error) {
 	if !validStagedFiles(files) {
 		return nil, errStagedFiles
@@ -359,38 +419,13 @@ func readStagedContextWithLF(ctx context.Context, files []string, view stagedVie
 	if ctx.Err() != nil {
 		return nil, errStagedRead
 	}
-	cwd, err := os.Getwd()
-	if err != nil {
-		return nil, errStagedRepo
-	}
-	root, err := filepath.EvalSymlinks(cwd)
-	if err != nil {
-		return nil, errStagedRepo
-	}
-	dir, err := stagedDirectory(root)
+	g, err := newStagedGitReader(false)
 	if err != nil {
 		return nil, err
 	}
-	exe, err := exec.LookPath("git")
-	if err != nil || !filepath.IsAbs(exe) {
-		return nil, errStagedRepo
-	}
-	exe, err = filepath.EvalSymlinks(exe)
-	if err != nil || !stagedOutside(root, exe) {
-		return nil, errStagedRepo
-	}
-	tmp, err := filepath.EvalSymlinks(os.TempDir())
-	if err != nil || !filepath.IsAbs(tmp) || !stagedOutside(root, tmp) {
-		return nil, errStagedRepo
-	}
-	empty, err := os.MkdirTemp(tmp, "peerfinch-selection-")
-	if err != nil {
-		return nil, errStagedRepo
-	}
-	defer os.RemoveAll(empty)
+	defer os.RemoveAll(g.empty)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	g := stagedGitReader{exe, dir, empty}
 	meta, index, err := g.metadata(ctx, files, view)
 	if err != nil {
 		return nil, err
@@ -404,20 +439,8 @@ func readStagedContextWithLF(ctx context.Context, files []string, view stagedVie
 	if err != nil {
 		return nil, err
 	}
-	if err := g.checkBlobs(ctx, changes); err != nil {
+	if err := g.patches(ctx, changes, view, lf); err != nil {
 		return nil, err
-	}
-	total := 0
-	for i := range changes {
-		patch, err := g.patch(ctx, &changes[i], view, lf)
-		if err != nil {
-			return nil, err
-		}
-		total += len(patch)
-		if total > stagedLimit || !stagedText(patch) {
-			return nil, errStagedText
-		}
-		changes[i].Patch = string(patch)
 	}
 	if view == stagedNearby {
 		// Do not produce an expanded patch for a different version, even

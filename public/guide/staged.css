@@ -57,6 +57,7 @@
  #patch .lead{font-size:17px}
  #ask-patch,#ask-result,#ask-patch-nearby,#ask-patch-compare,#ask-patch-repeat{padding:10px 12px;font-size:15px}
  #patch button.btn{margin-top:4px;max-width:100%;font-size:15px}
+ #reviewer .note a{white-space:normal}
  #reviewer details button.btn{white-space:normal;max-width:100%}
  #patch-tomorrow .checkpoints>div{padding:12px}
 }
@@ -64,6 +65,15 @@
 #patch .connected-link{display:flex;align-items:center;width:fit-content;min-height:44px;padding-block:4px;text-wrap:balance;color:var(--green);font-size:clamp(14px,1.15vw,16px);line-height:1.4;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #patch .connected-link:hover{color:var(--ink)}
 #patch .connected-link+#ask-patch{margin-top:0}
+#branch{margin-top:0;scroll-margin-block:4px 12px}
+#branch summary{min-height:44px;font-size:15px;line-height:1.4;padding-block:11px;text-wrap:balance}
+#branch>div{padding:14px clamp(12px,2vw,18px);border:1px solid #aecdbf;border-radius:15px;background:var(--white)}
+#branch .note:first-child,#branch .prompt{margin-top:0}
+#branch .prompt{padding-block:12px}
+#branch .prompt a{white-space:normal;overflow-wrap:anywhere}
+#branch .manual-branch,#branch-status{font-size:14px;line-height:1.5;color:var(--green);font-weight:600}
+#branch .manual-branch{margin-top:0}
+#branch button:not([hidden])~.manual-branch{display:none}
 #connected-review{scroll-margin-top:8px}
 #connected-review:focus-visible{outline:none}
 #connected-review:focus-visible>summary{outline:3px solid #df682c;outline-offset:4px}

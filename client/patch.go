@@ -16,7 +16,7 @@ import (
 const patchTextLimit = 4096
 
 var (
-	errPatchInput       = errors.New("use patch ask, invite, status, next, recheck, read, reply, result, compare or forget with --approved and only that operation's JSON fields on stdin. Next requires --wait 1..300. For a recheck include round 2 or later. A later reply needs both review_code and the matching answer_code")
+	errPatchInput       = errors.New("use patch ask, revisit, invite, status, next, recheck, read, reply, result, compare or forget with --approved and only that operation's JSON fields on stdin. Next requires --wait 1..300. For a recheck include round 2 or later. A later reply needs both review_code and the matching answer_code")
 	errPatchText        = errors.New("rephrase the text field to describe the behavior in 1 to 4096 UTF-8 bytes. Put file names only in the files array. Leave out paths, API routes, snippets, hashes, codes and secrets")
 	errPatchUnavailable = errors.New("cannot verify this local review. Check the original chat, code, folder and expiry")
 	errPatchStore       = errors.New("cannot use the private local patch review folder")
@@ -32,12 +32,14 @@ var (
 )
 
 type patchInput struct {
+	Base       string   `json:"base,omitempty"`
 	Files      []string `json:"files,omitempty"`
 	Text       string   `json:"text,omitempty"`
 	Verdict    string   `json:"verdict,omitempty"`
 	ReviewCode string   `json:"review_code,omitempty"`
 	AnswerCode string   `json:"answer_code,omitempty"`
 	ResultCode string   `json:"result_code,omitempty"`
+	NoteCode   string   `json:"note_code,omitempty"`
 	Round      uint32   `json:"round,omitempty"`
 }
 
@@ -118,6 +120,9 @@ func (in patchInput) validFields(op string, f historyFields, sameQuestion bool) 
 	switch op {
 	case "ask":
 		return len(f) == 2 && f.only("files", "text")
+	case "revisit":
+		return len(f) == 3 && (f.only("files", "text", "result_code") && validPatchCode(in.ResultCode, "PFR-") ||
+			f.only("files", "text", "note_code") && handoffCode.MatchString(in.NoteCode))
 	case "status":
 		return len(f) == 2 && (f.only("files", "result_code") && validPatchCode(in.ResultCode, "PFR-") ||
 			f.only("files", "review_code") && validPatchCode(in.ReviewCode, "PFP-"))
@@ -135,11 +140,19 @@ func (in patchInput) validFields(op string, f historyFields, sameQuestion bool) 
 // Only fixed operation flags go in argv. All codes and paths arrive on stdin.
 // A missing approval must not even consume stdin.
 func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	return reviewCommand(ctx, args, in, out, false)
+}
+
+func reviewCommand(ctx context.Context, args []string, in io.Reader, out io.Writer, branch bool) error {
 	if len(args) < 2 || args[len(args)-1] != "--approved" || in == nil || out == nil ||
-		!slices.Contains([]string{"ask", "invite", "status", "next", "recheck", "read", "reply", "result", "compare", "forget"}, args[0]) {
+		!slices.Contains([]string{"ask", "revisit", "invite", "status", "next", "recheck", "read", "reply", "result", "compare", "forget"}, args[0]) {
 		return errPatchInput
 	}
 	op := args[0]
+	newQuestion := op == "ask" || op == "revisit"
+	if op == "revisit" && (branch || args[1] != "--helper") {
+		return errPatchInput
+	}
 	// This optional local view is always the final flag before approval.
 	fileNumbers := len(args) >= 3 && args[len(args)-2] == "--file-numbers"
 	if fileNumbers {
@@ -151,7 +164,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	var wait time.Duration
 	var nearby, sharePaths, sameQuestion, replacePending, helper bool
 	var invitationLang string
-	if op == "ask" && args[1] == "--helper" {
+	if newQuestion && args[1] == "--helper" {
 		if len(args) != 5 || (args[2] != "en" && args[2] != "zh") || args[3] != "--share-paths" {
 			return errPatchInput
 		}
@@ -204,6 +217,9 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		return ctx.Err()
 	}
 	actor := patchActor()
+	if branch && !validHash.MatchString(actor) {
+		return errBranchChat
+	}
 	if helper && !validHash.MatchString(actor) {
 		return errPatchHelperChat
 	}
@@ -215,7 +231,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 	data, err := io.ReadAll(io.LimitReader(in, limit+1))
 	var input patchInput
 	fields := strictInputFields(data, limit, &input)
-	if err != nil || fields == nil || !input.validFields(op, fields, sameQuestion) || helper && input.Round != 0 {
+	if err != nil || fields == nil || !input.validSource(branch, op, fields) || !input.validFields(op, fields, sameQuestion) || helper && input.Round != 0 {
 		return errPatchInput
 	}
 	if op == "compare" {
@@ -226,8 +242,11 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 			}
 		}
 	}
-	if (op == "ask" || op == "recheck" && !sameQuestion || op == "reply") && !validPatchText(input.Text, input.Files) {
-		return errPatchText
+	if newQuestion || op == "reply" || op == "recheck" && !sameQuestion {
+		// A revisit may be drafted from a note. Keep its private code out of the question.
+		if !validPatchText(input.Text, input.Files) || op == "revisit" && oncePrivateText.MatchString(input.Text) {
+			return errPatchText
+		}
 	}
 	var paths string
 	if sharePaths {
@@ -240,7 +259,7 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		}
 	}
 	scope := patchScope{
-		actor: actor, workspace: workspace, nearby: nearby, helper: helper,
+		actor: actor, workspace: workspace, nearby: nearby, helper: helper, branch: branch,
 		sameQuestion: sameQuestion, replacePending: replacePending, fileNumbers: fileNumbers,
 	}
 	if op == "status" || op == "next" {
@@ -251,23 +270,34 @@ func patchCommand(ctx context.Context, args []string, in io.Reader, out io.Write
 		return scope.writeJSON(out, status)
 	}
 	result, err := scope.run(ctx, op, input, wait)
-	if err == errPatchSelection && invitationLang == "zh" {
+	if op == "revisit" && err != nil {
+		return patchRevisitError(invitationLang, err)
+	}
+	if !branch && err == errPatchSelection && invitationLang == "zh" {
 		return errors.New("未创建邀请。所选文件都要有已暂存的文本改动。请在编辑器的源代码管理中核对文件和暂存内容。如果只是保存了文件，请自己暂存要复核的改动，再发起复核。")
 	}
 	if err != nil {
 		return err
 	}
-	if op == "ask" && (scope.check(ctx) != nil || time.Now().UnixMilli() >= result.ExpiresAt || ctx.Err() != nil) {
+	if op == "revisit" && result.State == "unchanged" {
+		if err := scope.checkHere(ctx); err != nil {
+			return err
+		}
+		return scope.writeJSON(out, result)
+	}
+	if newQuestion && (scope.check(ctx) != nil || time.Now().UnixMilli() >= result.ExpiresAt || ctx.Err() != nil) {
 		return scope.lostReceipt(false)
 	}
 	if invitationLang != "" {
-		// The initial read already verified the staged snapshot. Emit a
+		// The initial read already verified the requested snapshot. Emit a
 		// shareable sentence along with the private receipt, without an
 		// extra trip through an on-disk file or shell JSON processor.
 		if result.State != "waiting" || !validPatchCode(result.ReviewCode, "PFP-") || !validPatchCode(result.ResultCode, "PFR-") {
 			return scope.lostReceipt(false)
 		}
-		if helper {
+		if branch {
+			result.Invitation = branchInvitation(invitationLang, result.ReviewCode, input.Base, paths, helper)
+		} else if helper {
 			result.Invitation = patchHelperInvitation(invitationLang, result.ReviewCode, paths)
 		} else {
 			result.Invitation = strings.TrimSuffix(patchInviteSentence(invitationLang, result.ReviewCode, paths, result.Nearby), "\n")

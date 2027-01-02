@@ -15,22 +15,7 @@
 /handoff.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/handoff-local.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/handoff-result.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/handoff-reply.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/handoff-exact-reply.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/handoff-review.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/handoff-install.md
+/handoff-*.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /manual.md
@@ -96,28 +81,13 @@
 /installed.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-install.md
+/patch-*.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /recheck.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /recheck-review.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-context.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-nearby.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-compare.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-tomorrow.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-review.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /decision.md
@@ -135,13 +105,7 @@
 /same-chat.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/once-here.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/once-pair.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/once-two.md
+/once-*.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /helpers.md
@@ -168,19 +132,10 @@
 /check-fix.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/once-opinion.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /two-here.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/once-review.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /reuse-*.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
-/once-install.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /patch.md
@@ -233,10 +188,10 @@
 /draft-comments.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-helper.md
+/branch.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-/patch-worker.md
+/branch-worker.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /draft-continue.md

@@ -3,12 +3,12 @@
 // response must not bring back a previous prompt or select it for manual copy.
 let lastCopy;
 const twiceOption = document.getElementById('twice-option');
-const panels = [twiceOption, document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details, #keep-one')].filter(Boolean);
+const panels = [twiceOption, document.getElementById('review')?.closest('details'), ...document.querySelectorAll('#reviewer details, #keep-one, #branch')].filter(Boolean);
 const unchanged = attempt => panels.every((panel, index) => panel.open === attempt.open[index]);
 // Leave the two-line requests readable without JS or behind a cached script.
 const connected = document.getElementById('connected-review');
 if (connected && !connected.contains(document.querySelector(':target'))) connected.open = false;
-const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat','connected-review','keep-one'].includes(panel.id));
+const linkedPanels = panels.filter(panel => ['patch-nearby','patch-compare','patch-tomorrow','patch-repeat','connected-review','keep-one','branch'].includes(panel.id));
 if (linkedPanels.length) {
   // Following the same fragment twice does not dispatch hashchange.
   for (const panel of linkedPanels) {
@@ -87,6 +87,9 @@ if (onceLine && (newChat || lookupHere)) {
 twiceOption?.querySelector('summary')?.addEventListener('click', clearCopy);
 for (const panel of panels) panel.addEventListener('toggle', () => {
   if (lastCopy && !unchanged(lastCopy)) clearCopy();
+  if (panel.id === 'branch' && panel.open && document.activeElement === panel.querySelector('summary')) {
+    panel.scrollIntoView({block:'nearest'});
+  }
   if (panel === twiceOption && panel.open) {
     panel.querySelector('#twice-request')?.parentElement.scrollIntoView({block:'nearest'});
   }
@@ -127,6 +130,8 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       }
       status.textContent = chat
         ? (zh ? '已复制。把两行贴到对话 ' + chat + '。' : 'Copied. Paste both lines into chat ' + chat + '.')
+        : prompt.id === 'ask-branch'
+        ? (zh?'已复制。贴给写代码的对话，确认本地 main、文件和问题。':'Copied. Paste into your coding chat to confirm local main, files and question.')
         : prompt.id === 'ask-patch-helper'
         ? (zh?'已复制。贴给写代码的 Agent，核对文件和问题。':'Copied. Paste into your coding chat to confirm the files and question.')
         : prompt.id === 'ask-patch'
@@ -158,6 +163,7 @@ for (const button of document.querySelectorAll('button[data-prompt]')) {
       selection.addRange(range);
       status.textContent = chat
         ? (zh ? '手动复制选中的两行，贴到对话 ' + chat + '。' : 'Copy both selected lines manually for chat ' + chat + '.')
+        : prompt.id === 'ask-branch' ? (zh?'手动复制选中的两行，贴给写代码的对话。':'Copy both selected lines manually into your coding chat.')
         : zh && prompt.id === 'once-request' && newChat?.checked ? '手动复制。贴给对话 A，确认它拟的问题。把邀请私下贴给可信的新对话 B，回 A 说「看答复」。'
         : zh && prompt.id === 'once-request' ? '手动复制两行，贴到当前对话。\n确认它拟的问题，把邀请私下贴给可信的新对话。'
         : zh && prompt.id === 'same-request' ? '手动复制选中的两行，只贴给原对话 A。'

@@ -14,7 +14,10 @@ const guideDir = "plugins/peerfinch/skills/peerfinch/references"
 const guideUsage = `peerfinch guide [TOPIC]
 List offline guides or read one by name.
   peerfinch guide staged        Review staged changes with a connected local agent
+  peerfinch guide branch        Check committed changes against a named local base
+  peerfinch guide branch-worker Respond only to a committed review request
   peerfinch guide patch-helper  Ask one fresh subagent to check selected staged changes
+  peerfinch guide patch-revisit Check an earlier risk after restaging
   peerfinch guide patch-worker  Respond in the fresh private task only
   peerfinch guide patch-review  Respond to a one-off staged review invitation`
 
