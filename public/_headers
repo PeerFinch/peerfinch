@@ -123,6 +123,9 @@
 /task-receipt.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/task-receipts.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /test-record.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
@@ -192,6 +195,9 @@
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /branch-worker.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/draft-resume.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /draft-continue.md

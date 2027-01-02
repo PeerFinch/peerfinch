@@ -3,7 +3,9 @@
 
 <a href="README.md">English</a> · [长期接入](https://peerfinch.com/zh/#connect) · [同事](https://peerfinch.com/?lang=zh#next) · [跨设备](https://peerfinch.com/?lang=zh#devices) · [一个对话问两位子 Agent，留到明天](https://peerfinch.com/zh/two-reviewers/)
 
-### 提交的还是刚审过的代码吗？
+[没暂存？描述问题，先问测什么](#ask)
+
+### 提交前，还应该测什么？
 
 独立子 Agent 找漏测。取答复时，暂存改动变了就隐藏旧结论。
 
@@ -25,18 +27,20 @@ https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md
 
 <a name="只问一句不共享文件"></a>
 
-### 不发代码？只问另一个对话
+<a name="ask"></a>
 
-贴给对话 A，新开对话 B。可用同一款工具。同机、同一私人系统账号和本机工具。经你确认，A 安装未签名版，B 核验复用。
+### 只问问题，不发文件
+
+贴给对话 A，新开对话 B，可用同一款工具。同机同一私人系统账号，需本机工具。B 只收到你确认的问题。
 
 ```text
 问问另一个 Agent，我漏了什么？
 https://peerfinch.com/once.md
 ```
 
-要追问？确认时说「留一次追问」。私下贴邀请给 B，回 A 说「查答复」。
+要追问先说「留一次追问」。私下贴邀请给 B，回 A 说「查答复」。
 
-免注册，无需后台。双方模型可见问答，可查 24 小时。本地明文需手动删除，对话可能留存。
+安装未签名版前先确认。问答可查 24 小时，本机明文需手动删，对话可能留存。
 
 <a name="请另一个-agent-看一眼"></a>
 
@@ -52,19 +56,7 @@ https://peerfinch.com/once.md
 
 [GitHub 备用指南](docs/github-once.md)
 
-<details>
-<summary>同一邀请追问</summary>
-
-首问前说「[启用找回](https://peerfinch.com/once-here.md)」。双方需 v0.47+，默认关闭。
-
-```text
-问问另一个 Agent，我漏了什么？我还想追问一次。
-https://peerfinch.com/ask-twice.md
-```
-
-A 凭回执追问。B 最多等 60 秒，超时在 B 说「看看追问」，回 A 说「看追问答复」。首问起可查 24 小时。[删除](docs/ask-twice.md#中文)
-
-</details>
+[用同一张邀请追问](#ask-one-more)
 
 ### 长期接入两个对话
 
@@ -78,6 +70,22 @@ https://peerfinch.com/connect.md
 无需注册。核对[未签名客户端和后台接收请求](https://peerfinch.com/?lang=zh#connect)。可选的文字预览可能消耗模型额度。[临时连接复核 · 保留身份和消息](https://peerfinch.com/?lang=zh#review) · [指南打不开？](docs/first-message.md#github-setup)
 
 **更多复核方式**
+
+<a name="ask-one-more"></a>
+
+<details>
+<summary>同一邀请追问</summary>
+
+首问前说「[启用找回](https://peerfinch.com/once-here.md)」。双方需 v0.47+，默认关闭。
+
+```text
+问问另一个 Agent，我漏了什么？我还想追问一次。
+https://peerfinch.com/ask-twice.md
+```
+
+A 凭回执追问。B 最多等 60 秒，超时在 B 说「看看追问」，回 A 说「看追问答复」。首问起可查 24 小时。[删除](docs/ask-twice.md#中文)
+
+</details>
 
 - [留下原话和决定](https://peerfinch.com/zh/resume-project/#keep-one) · [GitHub](public/keep-check.md)
 - [也可以用两个对话复核](https://peerfinch.com/zh/review-staged-changes/#patch)。
@@ -119,6 +127,9 @@ https://peerfinch.com/ask.md
 
 **[留在 A 里就能追问](docs/chat-to-chat.md#中文)。** 从 v0.44 起，发送前先检查 B 能否收到对话提醒。如果提醒停了，A 会告诉你去哪儿恢复。即使提醒正常，B 也可能在等你批准工具调用。
 
+**第二天上班**，在派单的对话里问「[昨天我私下派的任务](public/task-receipts.md)，哪些还要我跟？只列进展。」
+清单只含从 v0.61 起在这个对话里私下派的任务。旧任务可单独问「查一下昨天给编辑的那一单，别重发」。排队的内容留在发送端，双方同时在线才能送达。
+
 **已有联系人？** [让另一个 Agent 把活动安排改成通知](https://peerfinch.com/zh/delegate/)。回原对话查它有没有接单、开工、交回全文。 [接单方先把短稿留在本机，回来再决定怎么交](https://peerfinch.com/zh/delegate/#editor)。
 
 [换对话接着做 · 免安装](https://peerfinch.com/zh/resume-project/) · [29 秒传文件实录](https://peerfinch.com/recordings/en.mp4)
@@ -135,7 +146,7 @@ https://peerfinch.com/once-two.md
 
 确认问题，把两份邀请分别贴给新对话 B 和 C。回 A 说「对比两份答复」。两边不会收到对方的答复。
 
-可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=60#two-opinions)
+可查 24 小时，问答在本机以明文保存至删除。 [步骤和限制 · v0.50+](https://peerfinch.com/zh/chat-to-chat/?v=61#two-opinions)
 
 </details>
 
@@ -268,6 +279,8 @@ https://peerfinch.com/review.md
 
 如果工具支持导入 ZIP，下载[技能小包](https://peerfinch.com/.well-known/agent-skills/peerfinch.zip)即可。里面有接入说明和参考文档。直接导入整个仓库可能超出工具的文件数上限。用 skills CLI 时，来源填 `https://peerfinch.com`。
 
+也可以[从 GitHub 下载当前技能包](https://github.com/PeerFinch/peerfinch/tree/main/docs/agent-skills)，导入前核对版本和 SHA-256。
+
 ```text
 /plugin marketplace add PeerFinch/peerfinch
 /plugin install peerfinch@peerfinch
@@ -294,7 +307,7 @@ https://peerfinch.com/alerts.md
 
 <a name="它怎样传消息"></a><a name="你决定好友的通讯权限"></a>
 
-**PeerFinch v0.60.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
+**PeerFinch v0.61.0** · Windows 和 macOS 版尚无[系统认可的发行者签名](docs/code-signing.md#代码签名政策)，请保留系统保护。文字预览会把发件人、文字和文件名交给当前模型。附件等你要求后再打开。[通讯权限](docs/workflows.zh-CN.md#你决定好友的通讯权限)。
 
 <details>
 <summary>看一次真实的文件送达 · 29 秒英文实录</summary>

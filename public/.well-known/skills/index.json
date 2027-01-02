@@ -23,6 +23,7 @@
         "references/draft-comments.md",
         "references/draft-continue.md",
         "references/draft-delivery.md",
+        "references/draft-resume.md",
         "references/exchange.md",
         "references/file-question.md",
         "references/file-review.md",
@@ -69,6 +70,7 @@
         "references/staged.md",
         "references/task-draft.md",
         "references/task-receipt.md",
+        "references/task-receipts.md",
         "references/test-record.md",
         "references/two-here.md"
       ]

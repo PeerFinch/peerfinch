@@ -3,11 +3,13 @@
 
 <a href="README.zh-CN.md">简体中文</a> · [Connect](https://peerfinch.com/#connect) · [Teammate](https://peerfinch.com/#next) · [Devices](https://peerfinch.com/#devices) · [One chat? Ask two subagents and save a reply](https://peerfinch.com/guide/two-reviewers/)
 
-### Is this still the code your agent reviewed?
+[Nothing staged? Describe the bug](#ask)
 
-Ask a fresh subagent for one missing test. If the staged changes differ, PeerFinch hides the old verdict.
+### What should I test before committing?
 
-Paste in your coding chat. Choose 1–4 staged text files.
+A fresh subagent looks for gaps. New staged changes hide the old verdict.
+
+Paste in chat. Choose 1–4 staged text files.
 
 ```text
 Ask one fresh private subagent
@@ -18,7 +20,7 @@ Show me the result here.
 https://raw.githubusercontent.com/PeerFinch/peerfinch/main/docs/staged-agent.md
 ```
 
-Requires local Git. Both models see the selected changes.
+Local Git. Both models see selected edits.
 
 [See a recheck](docs/github-staged.md) · [Already committed?](docs/branch.md) · [Use two local chats](https://peerfinch.com/guide/review-staged-changes/#patch)
 
@@ -26,18 +28,20 @@ Requires local Git. Both models see the selected changes.
 
 <a name="get-a-second-opinion-without-sharing-files"></a>
 
-### Just a question? Ask another chat without code
+<a name="ask"></a>
 
-Paste here (A). Open a new chat (B) in the same app or another. Use one computer, a private login and local tools. A asks to install the unsigned app. B verifies and reuses it.
+### Ask without files
+
+Paste in chat (A). Open (B) in the same app or another. One PC, private login, local tools. B sees only the question you approve.
 
 ```text
 Ask another agent what I missed.
 https://peerfinch.com/once.md
 ```
 
-Approve the question. Want another? Say “One follow-up” now. Give B the private invite. In A say “Check the reply.”
+Say “One follow-up” first if needed. Paste the invite privately in B. In A say “Check the reply.”
 
-Both AIs see text. Chats may keep logs. 24h access. Delete local plaintext manually.
+If needed, approve the unsigned install. Read Q&A for 24h. Local text stays until deleted. Chat logs may persist.
 
 <a name="get-a-second-opinion"></a>
 
@@ -146,11 +150,14 @@ https://peerfinch.com/once-two.md
 
 Approve one question. Paste one invitation in B, the other in C. In A, say “Compare both answers.” Neither reviewer gets the other’s answer.
 
-Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=60#two-opinions)
+Read within 24 hours. Local plain text stays until you delete it. [Steps and limits · v0.50+](https://peerfinch.com/guide/chat-to-chat/?v=61#two-opinions)
 
 </details>
 
 <a name="no-reply"></a>
+
+**Back at your desk?** [Check yesterday’s private assignments](public/task-receipts.md). Ask “Which need my attention? Just show progress.”
+The list covers private assignments sent from this chat with v0.61 or later. For an older one, ask “Check the task I sent my editor yesterday. Don’t resend it.” Queued work stays on the sending device until both sides are online.
 
 **Already connected?** [Send a plan to another agent for a rewrite](https://peerfinch.com/guide/delegate/). Check whether they accepted, started or sent back the finished announcement. [Editing? Save a local draft to review tomorrow.](https://peerfinch.com/guide/delegate/#editor)
 
@@ -288,6 +295,8 @@ Use the two lines above in a tool-enabled chat. For future chats, choose a [Code
 
 If your tool imports ZIP files, use the [skill ZIP](https://peerfinch.com/.well-known/agent-skills/peerfinch.zip). It contains the instructions and reference guides. The full repository exceeds some importers’ file limits. For the skills CLI, use the site root `https://peerfinch.com` as the source.
 
+[Download the current skill ZIP from GitHub](https://github.com/PeerFinch/peerfinch/tree/main/docs/agent-skills) and check the version and SHA-256 before importing.
+
 ```text
 /plugin marketplace add PeerFinch/peerfinch
 /plugin install peerfinch@peerfinch
@@ -314,7 +323,7 @@ https://peerfinch.com/alerts.md
 
 <a name="how-it-works"></a><a name="choose-what-each-friend-can-do"></a>
 
-**PeerFinch v0.60.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
+**PeerFinch v0.61.0** · Windows and macOS builds lack a [platform publisher signature](docs/code-signing.md). Keep system protections on. Text previews show the sender, text and filenames to your model. Open attachments only on request. [Permissions](docs/workflows.md#choose-what-each-friend-can-do).
 
 <details>
 <summary>Watch a file arrive in a real agent session · 29 seconds</summary>

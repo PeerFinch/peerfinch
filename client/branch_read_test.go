@@ -19,6 +19,8 @@ const branchReadMain = "refs/heads/main"
 func branchReadRepo(t *testing.T) {
 	t.Helper()
 	newStagedRepo(t)
+	// A detached Git maintenance job can remove its lock during a full checkout snapshot.
+	stagedGit(t, "config", "maintenance.auto", "false")
 	stagedGit(t, "symbolic-ref", "HEAD", branchReadMain)
 	stagedGit(t, "config", "user.name", "Fixture")
 	stagedGit(t, "config", "user.email", "fixture@example.invalid")

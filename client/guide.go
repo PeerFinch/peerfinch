@@ -13,6 +13,8 @@ import (
 const guideDir = "plugins/peerfinch/skills/peerfinch/references"
 const guideUsage = `peerfinch guide [TOPIC]
 List offline guides or read one by name.
+  peerfinch guide draft-resume  Check one group draft without showing text or sending
+  peerfinch guide task-receipts Check private jobs assigned in a time window
   peerfinch guide staged        Review staged changes with a connected local agent
   peerfinch guide branch        Check committed changes against a named local base
   peerfinch guide branch-worker Respond only to a committed review request

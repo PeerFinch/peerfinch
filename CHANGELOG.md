@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.61.0 · What still needs my attention?
+
+- [Follow yesterday’s assignments](public/task-receipts.md) from the original assigning chat. See who has a result ready for you, what needs checking, and what is still waiting. Local calendar dates account for clock changes. No need to open every message or file.
+- [Find a group draft by its full title](public/draft-resume.md). See missing versions, parallel edits and pending deliveries before continuing a shared draft. The lookup leaves the draft unchanged.
+- The assignment list covers local records marked by this chat on v0.61+ and currently verified contacts. If the device cannot confirm the account directory it warns you that other devices may be missing. A delivery receipt confirms storage only. Neither lookup restarts a receiver, approves work or sends anything.
+- If a lookup warns of missing devices, let your agent check again after reconnecting. When device coverage changes, restart from the first page to include newer matches. Older account searches can require a one-time restart.
+
+- 在原对话说「[昨天我私下派的任务，哪些还要我跟？](public/task-receipts.md)」能按当地日期查到待核实、已交稿、还在等和已结束的任务。无需逐条打开消息或附件。
+- 说「[看看群里《周末读书会》还有哪版没传到，先别发。](public/draft-resume.md)」用完整标题找出缺版、并行修改和待送达的版本。查询不会改稿。
+- 私聊只统计当前对话在 v0.61 起派出并有本机标记、且联系人目前可核验的任务。账号目录暂时无法核实时会提示，其他设备上的任务可能缺失。送达只代表对方设备已保存。查询不会重启接收程序、批准或发送内容。
+- 搜索和查进展遇到账号目录失效时也会提醒。重新连上后让 Agent 从第一页重查，以免漏掉其他设备上更晚的回复。升级前保存的账号搜索位置可能需要重置一次。
+
 ## 0.60.0 · Did the fix make it into the branch?
 
 - [Review committed changes](docs/branch.md) in a trusted local Git checkout. Pick 1–4 text files and a local base ref. A fresh subagent or a second local chat sees the approved changes since the merge base. Local edits and staged fixes stay out. No fetch or checkout. If either tip moves, PeerFinch withholds the verdict.

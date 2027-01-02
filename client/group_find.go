@@ -114,11 +114,8 @@ func checkGroupFindInput(raw []byte) error {
 			_, err := parseDraftFeedback(fields["draft"], in.Action == "discussion")
 			return err
 		}
-		if in.Action == "outgoing" {
-			if !validID.MatchString(in.Group) {
-				return errDraftOutgoingInput
-			}
-			_, err := parseDraftOutgoing(fields["draft"])
+		if in.Action == "outgoing" || in.Action == "resume" {
+			_, err := parseDraftMetadata(in.Action, in.Group, fields["draft"])
 			return err
 		}
 		if in.Action != "draft" {

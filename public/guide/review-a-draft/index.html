@@ -41,7 +41,11 @@
         <button class="btn" type="button" data-prompt="check-draft" aria-describedby="draft-status" hidden>Copy for my agent</button>
         <span role="status" id="draft-status"></span>
         <p class="note">For a group member’s chat with PeerFinch v0.48+ and local tools. <a href="/#connect">Connect a chat</a></p>
-        <p class="note"><a href="#sent">Who got my revision?</a> · <a href="#joined">Just joined? Continue a draft</a></p>
+        <p class="note draft-links">
+          <a href="#resume">Where did the group leave off?</a>
+          <a href="#sent">Who got my revision?</a>
+          <a href="#joined">Just joined? Continue a draft</a>
+        </p>
       </div>
       <figure class="sample">
         <figcaption>Weekend book club <span>Internal example</span></figcaption>
@@ -78,6 +82,18 @@
       <h2>Was this a group task?</h2>
       <p>Ask “Compare the finished write-up with the original task reviews. Keep it here.” You can check the task before anyone shares it as a named draft.</p>
       <p class="note"><a href="https://peerfinch.com/task-draft.md">Guide for your agent</a> · Sharing the first draft requires your approval.</p>
+    </section>
+    <section id="resume" tabindex="-1" aria-labelledby="resume-title">
+      <h2 id="resume-title">Where did the group leave off?</h2>
+      <div>
+        <p>Paste both lines into the original chat. Use your exact draft title and add the group name if needed.</p>
+        <p class="prompt scope" id="resume-draft">Let’s pick up yesterday’s “Weekend book club” draft. First tell me what’s blocking us. Don’t send anything.
+<a href="https://peerfinch.com/draft-resume.md">https://peerfinch.com/draft-resume.md</a></p>
+        <button class="btn" type="button" data-prompt="resume-draft" aria-describedby="resume-status" hidden>Copy for the original chat</button>
+        <span role="status" id="resume-status"></span>
+        <p>Two current versions? Choose by author and time. Reply counts alone don’t prove approval.</p>
+        <p class="note">v0.61+ · Local records only. Your agent flags missing history and unconfirmed delivery of your revisions. It skips message text, opens no files and sends nothing.</p>
+      </div>
     </section>
     <section id="sent">
       <h2>Who got my revision?</h2>

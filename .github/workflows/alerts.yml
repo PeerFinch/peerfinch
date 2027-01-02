@@ -16,7 +16,8 @@ jobs:
       matrix:
         host: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.host }}
-    timeout-minutes: 35
+    # Windows can take over 30 minutes including the idle-chat checks.
+    timeout-minutes: 45
     env:
       GOTOOLCHAIN: local
       CGO_ENABLED: '0'
@@ -67,11 +68,13 @@ jobs:
         run: node tests/compat/keep-check.mjs
       - name: Compare the fix on disk with the next Git commit before and after staging
         run: node tests/compat/ticket-preview.mjs
-      - name: Read a private assignment receipt without consuming alerts
+      - name: Check searches and private assignments after an overnight disconnect
         working-directory: client
-        run: go test -v -mod=readonly -count=1 -run '^TestPrivateReceipt' .
+        run: go test -v -mod=readonly -count=1 -run '^Test(PrivateReceipt|FollowUpDirectory|FindOvernight|FindDirectory|FindScope)' .
       - name: Follow one private editorial assignment across an offline handover
         run: node --test tests/compat/private-receipt.mjs
+      - name: Follow private assignments that crossed an offline day
+        run: node --test tests/compat/private-receipts.mjs
       - name: Recover local drafts in the original editor chat
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^TestPrivateDraft' .
@@ -143,6 +146,11 @@ jobs:
         run: node tests/compat/editor.mjs
       - name: Check earlier text comments on group drafts after reconnecting
         run: node tests/compat/draft-comments.mjs
+      - name: Return to the right draft after a restart and after more replies
+        run: node tests/compat/draft-resume.mjs
+      - name: Check the group writing summary in the CLI and private MCP
+        working-directory: client
+        run: go test -v -mod=readonly -count=1 -run '^TestGroupDraftResume' .
       - name: Verify group draft selection and comment boundaries
         working-directory: client
         run: go test -v -mod=readonly -count=1 -run '^Test(GroupDraftOutgoing|GroupDraftComments|GroupDraftTaskSource|GroupPublish|BriefJoinOverlappingStart)' .

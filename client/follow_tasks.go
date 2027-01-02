@@ -327,7 +327,7 @@ func (p *Profile) followTaskChannel(ctx context.Context, g groupState, peer stri
 				reports = nil
 			}
 			row.Updated = max(row.Updated, e.At)
-			msg, err := p.projectTaskMessage(&g, e, nil, reports)
+			msg, err := p.projectTaskMessage(&g, e, nil, reports, false)
 			// The shared envelope also has observer copies. Only an outgoing
 			// copy to the counterpart (or an assigned coauthor) is relevant.
 			for _, d := range msg.Deliveries {
@@ -406,10 +406,12 @@ func (p *Profile) followTaskMessage(g *groupState, e groupEvent) (GroupMessage, 
 // A task detail keeps the names, route and exact pending state. The
 // read-only follow-up projection deliberately excludes those fields.
 func (p *Profile) originalTaskMessage(g *groupState, e groupEvent, detail *aliasBook) (GroupMessage, error) {
-	return p.projectTaskMessage(g, e, detail, nil)
+	return p.projectTaskMessage(g, e, detail, nil, detail != nil)
 }
 
-func (p *Profile) projectTaskMessage(g *groupState, e groupEvent, detail *aliasBook, reports map[string]followTaskReport) (GroupMessage, error) {
+// Private receipts need the exact queue state even when aliases and routes
+// are omitted. The broader follow-up view keeps its coarser projection.
+func (p *Profile) projectTaskMessage(g *groupState, e groupEvent, detail *aliasBook, reports map[string]followTaskReport, exactDelivery bool) (GroupMessage, error) {
 	h := e.Header
 	var row GroupMessage
 	if e.At <= 0 || e.Historical || !validID.MatchString(h.Nonce) {
@@ -461,7 +463,7 @@ func (p *Profile) projectTaskMessage(g *groupState, e groupEvent, detail *aliasB
 			state := p.deliveryState(mail)
 			if !groupDeliveryFailed(state) {
 				row.Unpublished = false
-				if detail == nil && state != "delivered" && !(state == "awaiting_owner" && h.Task != nil && p.followTaskApproval(mail)) {
+				if !exactDelivery && state != "delivered" && !(state == "awaiting_owner" && h.Task != nil && p.followTaskApproval(mail)) {
 					state = "unconfirmed"
 				}
 			}

@@ -51,10 +51,12 @@
           <summary>已提交？对照本地 <code>main</code> 复核分支</summary>
           <div>
             <p class="note">选择从共同祖先以来改过的现有文件。PeerFinch 不拉取远端更新，本地 <code>main</code> 可能落后。取答复时，任一分支变了就不显示旧结论。</p>
+            <p class="note">对话会先检查能否新开不带聊天记录的子 Agent。不支持就停下，不会先安装。</p>
             <p class="prompt" id="ask-branch">请新开一个独立子 Agent，对照本地 main（refs/heads/main）找一条漏测。只看当前分支已提交的改动，跳过暂存区和工作区。分享前先让我确认选定的 1–4 个文本文件和问题，最后在这里核对答复。
 <a href="https://peerfinch.com/branch.md">https://peerfinch.com/branch.md</a></p>
             <button type="button" class="btn" data-prompt="ask-branch" aria-describedby="branch-status" hidden>复制分支复核请求</button>
             <span id="branch-status" role="status"></span>
+            <p class="note">想让另一款工具复核？说「改用两个对话」。把邀请私下贴到同一电脑、同一系统账号、同一仓库下的另一个可信对话。回这里说「查复核结果」。</p>
             <p class="manual-branch">手动复制这两行，贴给写代码的对话。</p>
             <p class="note">请先核验未签名的 PeerFinch v0.60+ 客户端。使用历史完整的可信仓库，子 Agent 需有独立的私密会话。两个模型都会看到所选路径和改动，可能消耗额度。24 小时后失效，本机明文记录需主动删除。聊天工具可能保留记录。</p>
           </div>

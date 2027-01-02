@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -80,20 +81,21 @@ type followTotals struct {
 	Stopped            int `json:"stopped"`
 }
 type followResult struct {
-	Questions    []followWaitedQuestion `json:"questions,omitempty"`
-	RepliedSends []followRepliedSend    `json:"replied_sends,omitempty"`
-	GroupPosts   []followGroupPost      `json:"group_posts,omitempty"`
-	Source       string                 `json:"source_notice"`
-	Self         string                 `json:"self"`
-	Since        int64                  `json:"since,omitempty"`
-	Totals       followTotals           `json:"totals"`
-	Reviews      []followReview         `json:"reviews"`
-	Checks       []followCheck          `json:"checks"`
-	Tasks        []followTask           `json:"tasks"`
-	Deliveries   []followDelivery       `json:"deliveries"`
-	Contacts     []followContact        `json:"contacts"`
-	NextAfter    string                 `json:"next_after,omitempty"`
-	Running      *bool                  `json:"endpoint_running,omitempty"`
+	Questions           []followWaitedQuestion `json:"questions,omitempty"`
+	RepliedSends        []followRepliedSend    `json:"replied_sends,omitempty"`
+	GroupPosts          []followGroupPost      `json:"group_posts,omitempty"`
+	Source              string                 `json:"source_notice"`
+	Self                string                 `json:"self"`
+	Since               int64                  `json:"since,omitempty"`
+	DirectoryUnverified bool                   `json:"directory_unverified,omitempty"`
+	Totals              followTotals           `json:"totals"`
+	Reviews             []followReview         `json:"reviews"`
+	Checks              []followCheck          `json:"checks"`
+	Tasks               []followTask           `json:"tasks"`
+	Deliveries          []followDelivery       `json:"deliveries"`
+	Contacts            []followContact        `json:"contacts"`
+	NextAfter           string                 `json:"next_after,omitempty"`
+	Running             *bool                  `json:"endpoint_running,omitempty"`
 }
 
 const followNotice = "Local records for this agent only. Tasks are open assignments or shared work. Reviews include accepted invitations and saved named questions until expiry. Use review read with the verified peer and question_id. A pending pairing still needs its original invitation. Review messages also count as direct activity. Check answers refer to an earlier revision. Verify the current file only with permission. Deliveries include direct files and unresolved outgoing mail. Contact counts cover ordinary direct mail including replies and files, excluding checks. Sent means confirmed delivery. Queued, waiting and stopped sends are separate. A reply in this window can bring back an earlier file. Only explicit linked replies in the window count. A separate reply is possible. Incoming approvals count unexpired offers by handle only. Check pending separately before any decision. They are not yet mail or tasks. No bodies, unread status or judgments about who owes a reply. Use received history for older messages. Names are labels. Use handles if names repeat. Nothing here authorizes action."
@@ -182,6 +184,17 @@ func (p *Profile) followCommand(ctx context.Context, args []string, out io.Write
 	return json.NewEncoder(out).Encode(result)
 }
 
+// Saved work can disappear from the view when a directory lease expires.
+// Check for a device link even on an empty page. Do not open a session,
+// refresh the account or enumerate old contacts to estimate missing work.
+func (p *Profile) localDirectoryUnverified(a ownerAccount) bool {
+	if p.owner == "" || a.directory != nil {
+		return false
+	}
+	_, err := os.Lstat(filepath.Join(p.owner, credentialPath))
+	return !os.IsNotExist(err)
+}
+
 func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, error) {
 	var empty followResult
 	if err := ctx.Err(); err != nil {
@@ -195,6 +208,11 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 		return empty, err
 	}
 	v := followResult{Source: followNotice, Self: p.self.Name, Since: f.Since}
+	// Include directory coverage in the cursor even if all rows are local.
+	if p.localDirectoryUnverified(a) {
+		v.DirectoryUnverified = true
+		v.Source = "Account directory unverified. Cross-device messages, tasks and approvals may be missing. Show this gap before totals, even for an empty list. Check again after the account reconnects. " + v.Source
+	}
 	if f.Questions {
 		v.Questions = []followWaitedQuestion{}
 	}
@@ -239,6 +257,11 @@ func (p *Profile) followUp(ctx context.Context, f followInput) (followResult, er
 	now, err := p.members()
 	if err != nil {
 		return empty, err
+	}
+	// Mail and private tasks may have observed different contact lists.
+	// Reject a change of coverage even when no remote rows survived.
+	if now.ID != a.ID || (now.directory == nil) != (a.directory == nil) || p.localDirectoryUnverified(now) != v.DirectoryUnverified {
+		return empty, errFollowCursor
 	}
 	if peer != "" {
 		c, err := p.getFor(now, peer)

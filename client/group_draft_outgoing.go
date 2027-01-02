@@ -43,28 +43,40 @@ type draftOutgoingPage struct {
 	NextBefore   string                 `json:"next_before,omitempty"`
 }
 
-func parseDraftOutgoing(raw []byte) (*GroupDraftQuery, error) {
+// Both metadata-only views take exactly a group ID, title and optional
+// cursor. Check raw field presence even for false or zero-valued flags.
+// Neither the CLI nor MCP can widen a status check into a content read.
+func parseDraftMetadata(action, groupID string, raw []byte) (*GroupDraftQuery, error) {
+	invalid := errDraftOutgoingInput
+	if action == "resume" {
+		invalid = errDraftResumeInput
+	} else if action != "outgoing" {
+		return nil, errGroupDraftInput
+	}
 	var q GroupDraftQuery
 	fields := strictInputFields(raw, maxDraftInput, &q)
-	if fields == nil || !fields.only("title", "before") || q.validate() != nil {
-		return nil, errDraftOutgoingInput
+	if !validID.MatchString(groupID) || fields == nil || !fields.only("title", "before") || q.validate() != nil {
+		return nil, invalid
 	}
 	return &q, nil
 }
 
-func (p *Profile) draftOutgoingCommand(ctx context.Context, groupID string, in io.Reader, out io.Writer) error {
-	if in == nil || !validID.MatchString(groupID) {
+func (p *Profile) draftMetadataCommand(ctx context.Context, groupID, action string, in io.Reader, out io.Writer) error {
+	if in == nil || out == nil || !validID.MatchString(groupID) {
+		if action == "resume" {
+			return errDraftResumeInput
+		}
 		return errDraftOutgoingInput
 	}
 	raw, err := io.ReadAll(io.LimitReader(in, maxDraftInput+1))
 	if err != nil {
-		return errDraftOutgoingInput
+		raw = nil
 	}
-	q, err := parseDraftOutgoing(raw)
+	q, err := parseDraftMetadata(action, groupID, raw)
 	if err != nil {
 		return err
 	}
-	page, err := p.groupAction(ctx, GroupInput{Action: "outgoing", Group: groupID, Draft: q})
+	page, err := p.groupAction(ctx, GroupInput{Action: action, Group: groupID, Draft: q})
 	if err != nil {
 		return err
 	}

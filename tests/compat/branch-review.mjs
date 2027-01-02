@@ -64,6 +64,8 @@ function run(root){
     git('commit','-qm',message);
   }
   git('init','--quiet','--template='+empty);
+  // Keep detached Git housekeeping from racing the full checkout snapshots.
+  git('config','maintenance.auto','false');
   git('symbolic-ref','HEAD',base);
   for(const name of files){
     mkdirSync(dirname(join(cwd,name)));

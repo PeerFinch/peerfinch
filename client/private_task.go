@@ -185,6 +185,9 @@ func (in PrivateTaskInput) task(peer string) (GroupTaskInput, error) {
 }
 
 func (p *Profile) privateTaskCommand(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	if len(args) > 0 && args[0] == "--receipts" {
+		return p.privateReceiptsCommand(ctx, args, out)
+	}
 	// Drafts have their own local operations. Never interpret their input as
 	// a task post, even when an argument or an approval flag is missing.
 	if len(args) > 0 && args[0] == "--draft" {
@@ -421,6 +424,12 @@ func (p *Profile) privatePost(ctx context.Context, g *groupState, t GroupTaskInp
 			target = groupTarget{m.Name, m.Pin}
 		}
 	}
+	// An idempotent replay returned above. Never attach another chat's
+	// origin to it, or claim an older assignment that had no marker.
+	var origin privateReceiptScope
+	if t.Op == "assign" {
+		origin, _ = p.receiptScope(g.privatePeer)
+	}
 	event := groupEvent{RetryOf: t.retryOf, Header: h, Author: p.self.Name, Pin: self, At: time.Now().UnixMilli()}
 	delivery, err := p.queueGroup(ctx, []groupTarget{target}, h.encode(t.Text), nil)
 	if err != nil {
@@ -430,6 +439,9 @@ func (p *Profile) privatePost(ctx context.Context, g *groupState, t GroupTaskInp
 		return result, errPrivateTask
 	}
 	event.Deliveries = delivery
+	if origin.chat != "" {
+		p.markPrivateAssignment(&event, origin, t.Text)
+	}
 	if err := p.indexGroup(event); err != nil {
 		_ = p.cancel(delivery[0].ID)
 		return result, err

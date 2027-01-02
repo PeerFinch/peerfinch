@@ -49,10 +49,12 @@
           <summary>Already committed? Review this branch against local <code>main</code></summary>
           <div>
             <p class="note">Pick existing files changed since the common ancestor. No fetch, so local <code>main</code> may be behind. If either branch moves, PeerFinch hides the old verdict.</p>
+            <p class="note">Your chat checks for a private subagent first. If unavailable, it stops before installing anything.</p>
             <p class="prompt" id="ask-branch">Have one fresh subagent check only my branch commits against local main (refs/heads/main) for a missing test. Confirm 1–4 changed text files and the question with me before sharing. Skip staged and working edits. Verify the reply here.
 <a href="https://peerfinch.com/branch.md">https://peerfinch.com/branch.md</a></p>
             <button type="button" class="btn" data-prompt="ask-branch" aria-describedby="branch-status" hidden>Copy branch review for my chat</button>
             <span id="branch-status" role="status"></span>
+            <p class="note">Prefer another app? Say “Use two chats instead.” Pass the invitation privately to a trusted chat in the same checkout and login. Then ask here for the review.</p>
             <p class="manual-branch">Copy both lines into your coding chat.</p>
             <p class="note">Verify the unsigned PeerFinch v0.60+ client. Use a full checkout and a private subagent with its own session. Both models see paths and changes and may use quota. Access ends in 24 hours. Local plaintext stays until erased. Chats may keep logs.</p>
           </div>

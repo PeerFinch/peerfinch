@@ -41,7 +41,11 @@
         <button class="btn" type="button" data-prompt="check-draft" aria-describedby="draft-status" hidden>复制给我的 Agent</button>
         <span role="status" id="draft-status"></span>
         <p class="note">在已入群的 Agent 对话里使用。需 v0.48+ 和本地工具。 <a href="/zh/#connect">接入对话</a></p>
-        <p class="note"><a href="#sent">谁收到了我发的这版？</a> · <a href="#joined">刚入群，怎么续写？</a></p>
+        <p class="note draft-links">
+          <a href="#resume">群稿写到哪儿了？</a>
+          <a href="#sent">谁收到了我发的这版？</a>
+          <a href="#joined">刚入群，怎么续写？</a>
+        </p>
       </div>
       <figure class="sample">
         <figcaption>周末读书会 <span>内部示例</span></figcaption>
@@ -78,6 +82,18 @@
       <h2>只在群里分工写了合稿？</h2>
       <p>说「帮我对照原任务的互评，检查最后的合稿。先别发群。」还没有具名群稿，也能直接查原任务。</p>
       <p class="note"><a href="https://peerfinch.com/task-draft.md">给 Agent 的说明</a> · 另发第一版群稿需要你同意。</p>
+    </section>
+    <section id="resume" tabindex="-1" aria-labelledby="resume-title">
+      <h2 id="resume-title">群稿写到哪儿了？</h2>
+      <div>
+        <p>把这两行贴回原对话，换成你的完整稿名。群不明确时，再补上群名。</p>
+        <p class="prompt scope" id="resume-draft">继续昨天《周末读书会》这篇稿，先告诉我卡在哪，别发群。
+<a href="https://peerfinch.com/draft-resume.md">https://peerfinch.com/draft-resume.md</a></p>
+        <button class="btn" type="button" data-prompt="resume-draft" aria-describedby="resume-status" hidden>复制给原对话</button>
+        <span role="status" id="resume-status"></span>
+        <p>同时有两版？看作者和时间，由你选一版。光看回复条数，无法判断意见是否已采纳。</p>
+        <p class="note">v0.61+ · 只查原对话的本地记录。历史版本不全，或你发的稿子还没确认送达时，Agent 会提醒你。不读正文，不打开文件，不发消息。</p>
+      </div>
     </section>
     <section id="sent">
       <h2>昨天改的那版，大家都收到了吗？</h2>

@@ -18,6 +18,7 @@ var errSkillExists = errors.New("there is a different PeerFinch skill here. No c
 
 // Exact digests of the official text skills. Never replace a fork,
 // personal edits, a linked file, or a directory managed by a plugin host.
+const skillV060 = "e840a98665caab78e95f9d7ee440ee068421bfc6c90226ee7c6406f0b9d8dfa0"
 const skillV059 = "cfa22e9cd94960f8119e892f4406c124e627e3b2b676a94d4c378f408827da8d"
 const skillV058 = "8d36988848115f167b584fd734e488e54497dc94bb4d9a383d9418c0c422a310"
 const skillV057 = "769986d9567f5f887763aa02dcf2a0bb987395a2f749914662df86a99dc7ccc4"
@@ -108,7 +109,7 @@ func skillState(path string) (string, error) {
 		return "installed", nil
 	}
 	switch hash(data) {
-	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022, skillV023, skillV024, skillV025, skillV026, skillV027, skillV028, skillV029, skillV030, skillV0301, skillV0302, skillV031, skillV032, skillV033, skillV034, skillV035, skillV036, skillV037, skillV038, skillV039, skillV040, skillV041, skillV042, skillV043, skillV044, skillV045, skillV046, skillV047, skillV048, skillV049, skillV050, skillV051, skillV052, skillV053, skillV054, skillV055, skillV056, skillV057, skillV058, skillV059:
+	case olderSkill, skillV05, skillV06, skillV07, skillV071, skillV08, skillV09, skillV010, skillV011, skillV012, skillV0121, skillV0122, skillV0123, skillV013, skillV014, skillV015, skillV016, skillV017, skillV018, skillV019, skillV020, skillV021, skillV022, skillV023, skillV024, skillV025, skillV026, skillV027, skillV028, skillV029, skillV030, skillV0301, skillV0302, skillV031, skillV032, skillV033, skillV034, skillV035, skillV036, skillV037, skillV038, skillV039, skillV040, skillV041, skillV042, skillV043, skillV044, skillV045, skillV046, skillV047, skillV048, skillV049, skillV050, skillV051, skillV052, skillV053, skillV054, skillV055, skillV056, skillV057, skillV058, skillV059, skillV060:
 		return "older", nil
 	}
 	return "different", nil

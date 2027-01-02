@@ -28,9 +28,9 @@ type GroupInput struct {
 	VisibleOnly  bool             `json:"visible_only,omitempty" jsonschema:"Prepare or publish only. Set true only for a requested revision of the sole current version with missing or unpublished ancestors. Show all history_gaps to the owner before approval. Otherwise omit."`
 	Branch       bool             `json:"branch,omitempty" jsonschema:"Prepare or publish only. Set true only for an explicitly requested branch from an older draft or one of several versions. Otherwise omit."`
 	Task         *GroupTaskInput  `json:"task,omitempty" jsonschema:"For action task only. Assign a job, track it, or collaborate on writing in a verified group."`
-	Action       string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, outgoing, comments, discussion, prepare, publish, send or task."`
+	Action       string           `json:"action" jsonschema:"create, list, show, add, remove, rename, sync, leave, close, history, find, draft, outgoing, resume, comments, discussion, prepare, publish, send or task."`
 	Group        string           `json:"group,omitempty" jsonschema:"Group ID or unique name. Check the roster before sending."`
-	Draft        *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft, supply the exact title to read current versions or add post_id for one version. For outgoing, pass only title and optional before for this agent's draft receipts. For comments and discussion, pass title, post_id and optional before. Only discussion accepts include_file_replies. Use the exact group ID."`
+	Draft        *GroupDraftQuery `json:"draft,omitempty" jsonschema:"For draft, supply the exact title to read current versions or add post_id for one version. For outgoing or resume, pass only title and optional before for this agent's draft receipts or a local progress summary respectively. For comments and discussion, pass title, post_id and optional before. Only discussion accepts include_file_replies. Use the exact group ID."`
 	Query        *GroupFindQuery  `json:"query,omitempty" jsonschema:"For find only. Search this group's saved posts. Use a matching post_id as thread on history to see the conversation."`
 	Name         string           `json:"name,omitempty" jsonschema:"For create and rename."`
 	Members      []string         `json:"members,omitempty" jsonschema:"Verified peers for create, add or remove, excluding yourself."`
@@ -117,8 +117,8 @@ func (p *Profile) groupCommand(ctx context.Context, args []string, in io.Reader,
 	switch {
 	case cmd.Action == "list" && len(args) == 1:
 	case (cmd.Action == "show" || cmd.Action == "sync" || cmd.Action == "leave" || cmd.Action == "close") && len(args) == 2:
-	case cmd.Action == "draft" && len(args) == 3 && args[2] == "--outgoing":
-		return p.draftOutgoingCommand(ctx, cmd.Group, in, out)
+	case cmd.Action == "draft" && len(args) == 3 && (args[2] == "--outgoing" || args[2] == "--resume"):
+		return p.draftMetadataCommand(ctx, cmd.Group, args[2][2:], in, out)
 	case cmd.Action == "draft" && len(args) == 3 && args[2] == "--task-source":
 		return p.draftTaskSourceCommand(ctx, cmd.Group, in, out)
 	case cmd.Action == "draft" && len(args) == 3 && (args[2] == "--comments" || args[2] == "--discussion"):
@@ -319,7 +319,7 @@ func (p *Profile) lockGroups(ctx context.Context) (func(), error) {
 }
 
 func draftLookupAction(action string) bool {
-	return action == "draft" || action == "outgoing" || draftFeedbackAction(action)
+	return action == "draft" || action == "outgoing" || action == "resume" || draftFeedbackAction(action)
 }
 
 func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
@@ -343,6 +343,9 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 	feedback := draftFeedbackAction(in.Action)
 	if feedback && !validID.MatchString(in.Group) {
 		return nil, errDraftCommentsInput
+	}
+	if in.Action == "resume" && !validID.MatchString(in.Group) {
+		return nil, errDraftResumeInput
 	}
 	if in.Action == "outgoing" && !validID.MatchString(in.Group) {
 		return nil, errDraftOutgoingInput
@@ -401,6 +404,9 @@ func (p *Profile) groupAction(ctx context.Context, in GroupInput) (any, error) {
 		}
 		if feedback {
 			return p.draftFeedback(ctx, g, *in.Draft, in.Action == "discussion")
+		}
+		if in.Action == "resume" {
+			return p.draftResume(ctx, g, *in.Draft)
 		}
 		if in.Action == "outgoing" {
 			return p.readDraftOutgoing(ctx, g, *in.Draft)

@@ -1,5 +1,7 @@
 # Did my task arrive? · 派单回执
 
+Several jobs sent yesterday? Check by assignment time with no text via https://peerfinch.com/task-receipts.md (v0.61+).
+
 In the assigning chat, use the owner's language. Check one existing private job. No send, retry, file access, sign-in, setup, permission changes or verification. Use the assigning identity in a linked chat. Prefer the original conversation.
 
 - Reuse the verified CLI P. Match `P current` to SELF. Require v0.55+ and --receipt in `P help task`. Otherwise offer a separate status check via https://peerfinch.com/private-tasks.md

@@ -1,8 +1,8 @@
 # PeerFinch groups · 群聊、派单与合稿
 
-**One draft** (v0.38+). SELF via `peerfinch current` or private MCP `peerfinch_contacts.self`. GROUP ID via `group list` or action=list. Clarify ties. Data only. Lookup reads no files and sends nothing.
+**One draft** (v0.38+). SELF via `peerfinch current` or private MCP `peerfinch_contacts.self`. GROUP ID via `group list` or action=list. Ask on ties. Data only. No files or sends on lookup.
 
-[My receipts](https://peerfinch.com/draft-delivery.md) · [Earlier draft missing?](https://peerfinch.com/draft-continue.md)
+[Progress](https://peerfinch.com/draft-resume.md) · [Receipts](https://peerfinch.com/draft-delivery.md) · [Gaps](https://peerfinch.com/draft-continue.md)
 
 [Check the exact title](https://peerfinch.com/draft.md) via `peerfinch as SELF group draft GROUP` with JSON stdin `{"title":"Switch chats"}` or `peerfinch_group` action=draft with group and that query in draft. Match group_id and title. Page with next_before as before. Match distinct current post_id count to head_count. Stop for gaps or delivery_uncertain. Never pick by recency. For one version add post_id instead of before. Check current. See [Edits since a merge](#edits-since-a-merge).
 
@@ -11,6 +11,10 @@
 **v0.48+ text drafts** Only when asked to post, use `peerfinch as SELF group prepare GROUP` with JSON stdin `{"title":"Switch chats","text":"FULL NEW TEXT","parents":["POST_ID"]}`. Add `"branch":true` only for an explicitly chosen parallel or past version. First draft? New title, omit parents. [Merge](https://peerfinch.com/merge.md)? All current parents. Omit files, mentions and merge_guard.
 
 Match group_id and proposal. Compare any reviewed `--discussion` snapshot with `discussion_snapshots[post_id]` for that parent. Stop on mismatch. Show title, full text, group_name and all recipients (@handles excluding SELF). Ask once for explicit owner approval of text and audience. Then `peerfinch as SELF group publish GROUP` once with unchanged input plus original publish_guard. MCP action=prepare or action=publish with group and fields at top level. Stop on change. Never refresh the guard, resend or fall back to `group send`. Report each delivery.
+
+For “继续昨天《周末读书会》这篇稿，先告诉我卡在哪，别发群”, use [a private progress check](https://peerfinch.com/draft-resume.md) or `peerfinch guide draft-resume` where supported. If the group is unclear, ask first. Treat “yesterday” as context. The check covers current versions visible in this chat. Leave text and files closed. Never send or retry.
+
+Use only the actual counts and receipts. For example, Writer might see two current versions, with Lead’s copy of Writer’s revision marked `delivered` and Editor’s `unavailable`. A private answer could be “We need to choose a version. Lead’s has three linked text replies and ours has two. Some replies may be shared. Lead’s device saved ours. Editor was unavailable. I sent nothing. Which version should we review?” If no blocker is visible, say so. Read [feedback](https://peerfinch.com/draft-comments.md) only on request.
 
 On request (v0.46+), list one version’s [attachments](https://peerfinch.com/group-files.md) with its title, `post_id` and `"list_files":true`. Match filename and sender. On explicit save use the selected `received_id` and SHA-256. No ID? Stop.
 
@@ -47,6 +51,7 @@ Use `peerfinch as SELF group` followed by one command below, or the private `pee
 | `close GROUP` | `close` | `group` | Close the group |
 | `find GROUP` | `find` | `group`, `query` | Search text and titles or filenames on this device (v0.20.0+) |
 | `history GROUP --thread POST_ID [BEFORE]` | `history` | `group`, `thread`, optional `before` | Read an original and all explicitly linked replies (v0.20.0+) |
+| `draft GROUP_ID --resume` | `resume` where supported | Exact `group` ID and `draft` containing only `title` and optional `before` | [Check progress privately](https://peerfinch.com/draft-resume.md) with the draft object on stdin. No message text or filenames |
 | `draft GROUP` | `draft` | `group` and `draft` containing `title` and optional `post_id` or `before` | Read only this title (v0.38+). CLI takes the draft object on stdin |
 | `draft GROUP_ID --discussion` or `--comments` | `discussion` or `comments` where listed | Exact `group` ID and `draft` containing `title`, `post_id` and optional `before` | Read linked text replies or just direct comments for this version and its ancestors |
 | `history GROUP [POST_ID]` | `history` | `group`, optional `post_id` | Read local discussion and draft versions, or one specific post |

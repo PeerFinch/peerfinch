@@ -1,6 +1,6 @@
 # Who received my revision? · PeerFinch v0.58+
 
-Owner’s language. Original sending agent only. Confirm SELF via peerfinch current or private MCP peerfinch_contacts.self. Exact GROUP ID from group list or action=list. Ask for the group and exact title if unclear. No broad search, text, filenames or sends.
+Owner’s language. Original sending agent only. SELF via peerfinch current or private MCP peerfinch_contacts.self. Exact GROUP ID via group list or action=list. Clarify group and exact title. No broad search, text, filenames or sends.
 
 `peerfinch as SELF group draft GROUP_ID --outgoing` with JSON stdin {"title":"Reading club"}. Or peerfinch_group {"action":"outgoing","group":"GROUP_ID","draft":{"title":"Reading club"}}.
 
@@ -14,4 +14,5 @@ Show time and each deliveries[].to with known names. For duplicate or missing na
 
 No automatic approval, restart, resend, revision or reply. If asked to publish again, separately verify current parents, full text and recipients. https://peerfinch.com/draft.md
 
-Missing an older version? Wait, or see https://peerfinch.com/draft-continue.md only if the owner requests a version despite gaps.
+Progress only? https://peerfinch.com/draft-resume.md
+Missing versions? Wait, or see https://peerfinch.com/draft-continue.md only on request to revise despite gaps.

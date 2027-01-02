@@ -29,6 +29,118 @@ func runFollow(t *testing.T, p *Profile, args ...string) followResult {
 	return result
 }
 
+func TestFollowUpDirectoryAfterShutdown(t *testing.T) {
+	chat := identityChat(t)
+	a, local := newOwned(t, "lead"), newOwned(t, "localdesk")
+	must(t, chat.saveIdentity(a))
+	if page := runFollow(t, a); page.DirectoryUnverified || strings.Contains(page.Source, "directory unverified") || page.Totals != (followTotals{}) {
+		t.Fatal("no device link should mean a local-only account", page)
+	}
+	remote, err := initProfile(t.TempDir(), "remotedesk")
+	must(t, err)
+	d := readyRemoteDirectory(t, a, remote.card(), nil)
+	id := followPost(t, a, remote, 10, 11, "", func(e *Entry) { e.Route = "direct" })
+	offer := Pending{ID: randomID(), Peer: remote.self.Name, Digest: hash([]byte("NO_EXPORT offer")), Direction: "in", FirstSeen: time.Now().UnixMilli()}
+	must(t, writeJSON(a.file("pending", offer.ID), offer))
+	task := privateSendTest(t, a, "remotedesk", PrivateTaskInput{Op: "assign", Text: "NO_EXPORT remote"})
+	if page := runFollow(t, a); page.DirectoryUnverified || page.Totals != (followTotals{Contacts: 1, Tasks: 1, Received: 1, IncomingApprovals: 1}) {
+		t.Fatal("missing activity with a current directory", page)
+	}
+
+	// Reopen with the same bound chat and a lease that expired overnight.
+	d.Synced = time.Now().Add(-15 * time.Hour).UnixMilli()
+	must(t, writeJSON(filepath.Join(a.owner, directoryPath), d))
+	reopened, err := namedProfile("lead")
+	must(t, err)
+	client, err := probeClient(t.Context(), reopened)
+	must(t, err)
+	defer client.Close()
+	check := func(count int) {
+		t.Helper()
+		before := taskHistoryDisk(t, reopened)
+		page := runFollow(t, reopened)
+		var tool followResult
+		must(t, invoke(t.Context(), client, "follow_up", map[string]any{}, &tool))
+		if !reflect.DeepEqual(tool, page) || !reflect.DeepEqual(before, taskHistoryDisk(t, reopened)) {
+			t.Fatal("CLI and MCP disagree or the lookup changed saved work")
+		}
+		if !page.DirectoryUnverified || !strings.Contains(page.Source, "Account directory unverified") ||
+			page.Running == nil || *page.Running || !strings.Contains(page.Source, "Local receiver stopped") ||
+			page.Totals != (followTotals{Contacts: count, Tasks: count, Received: count}) {
+			t.Fatal("incomplete totals without the directory and receiver notices", page)
+		}
+		raw, err := json.Marshal(page)
+		must(t, err)
+		for _, value := range []string{"remotedesk", "同名", id, offer.ID, task.TaskID, task.Deliveries[0].ID} {
+			if bytes.Contains(raw, []byte(value)) {
+				t.Fatal("included activity from an unverified contact")
+			}
+		}
+	}
+	check(0)
+	// A missing directory on a linked device has the same coverage gap.
+	must(t, os.Remove(filepath.Join(a.owner, directoryPath)))
+	followPost(t, a, local, 12, 13, "")
+	privateSendTest(t, a, "localdesk", PrivateTaskInput{Op: "assign", Text: "NO_EXPORT local"})
+	check(1)
+	var out bytes.Buffer
+	if err := reopened.followCommand(t.Context(), []string{"@remotedesk"}, &out); err == nil || out.Len() != 0 {
+		t.Fatal("missing peer widened the query")
+	}
+	d.Synced = time.Now().UnixMilli()
+	must(t, writeJSON(filepath.Join(a.owner, directoryPath), d))
+	if page := runFollow(t, reopened); page.DirectoryUnverified || strings.Contains(page.Source, "directory unverified") ||
+		page.Totals != (followTotals{Contacts: 2, Tasks: 2, Received: 2, IncomingApprovals: 1}) {
+		t.Fatal("directory recovery did not restore saved work", page)
+	}
+}
+
+func TestFollowUpDirectoryChange(t *testing.T) {
+	chat := identityChat(t)
+	a := newOwned(t, "lead")
+	newOwned(t, "localdesk")
+	must(t, chat.saveIdentity(a))
+	// The directory has no matching work. Its availability alone must
+	// invalidate a continuation, even when every task stays identical.
+	d := readyRemoteDirectory(t, a, cloudCard(t, "remotedesk"), nil)
+	for range followPageSize + 1 {
+		privateSendTest(t, a, "localdesk", PrivateTaskInput{Op: "assign", Text: "NO_EXPORT local"})
+	}
+	first := runFollow(t, a)
+	if first.NextAfter == "" || first.DirectoryUnverified {
+		t.Fatal("expected a complete directory and a second page")
+	}
+	for _, expire := range []bool{true, false} {
+		changed := false
+		ctx := &receiptArrivalContext{Context: t.Context(), remaining: 2, arrive: func() {
+			changed = true
+			d.Synced = time.Now().UnixMilli()
+			if expire {
+				d.Synced -= cloudLease.Milliseconds() + 1
+			}
+			must(t, writeJSON(filepath.Join(a.owner, directoryPath), d))
+		}}
+		if v, err := a.followUp(ctx, followInput{}); !changed || !errors.Is(err, errFollowCursor) || !reflect.DeepEqual(v, followResult{}) {
+			t.Fatal("mixed directory snapshots during a read", v, err)
+		}
+		if v, err := a.followUp(t.Context(), followInput{After: messageRef(first.NextAfter)}); !errors.Is(err, errFollowCursor) || !reflect.DeepEqual(v, followResult{}) {
+			t.Fatal("returned an old page after directory coverage changed", v, err)
+		}
+		fresh := runFollow(t, a)
+		if fresh.DirectoryUnverified != expire || fresh.NextAfter == first.NextAfter || fresh.Totals != first.Totals {
+			t.Fatal("directory state did not change independently of local totals")
+		}
+		lock, err := a.endpointLock()
+		must(t, err)
+		last := runFollow(t, a, "--after", fresh.NextAfter)
+		must(t, lock.Close())
+		if last.Running == nil || !*last.Running || last.DirectoryUnverified != expire || len(last.Tasks) != 1 || last.NextAfter != "" {
+			t.Fatal("lost coverage or continuation after a receiver restart", last)
+		}
+		first = fresh
+	}
+}
+
 func TestFollowUpAfterClosingBothChats(t *testing.T) {
 	f := localChecks(t)
 	a, b := f.a, f.b

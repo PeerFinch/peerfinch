@@ -54,8 +54,9 @@
       </fieldset>
     </div>
     <div class="limits">
+      <p><a href="#morning">Follow up on yesterday’s tasks ↓</a></p>
       <p><a href="#editor">I’m the editor. Save my draft for tomorrow ↓</a></p>
-      <p>Connect both chats and add each other first. The editor needs a linked chat with sender names, text previews and automatic exchange. Use v0.55+ in the assigning chat for receipts.</p>
+      <p>Connect both chats and add each other first. The editor needs a linked chat with sender names, text previews and automatic exchange. Use v0.55+ in the assigning chat to check a single task.</p>
       <a href="/#devices">Connect my computers ↗</a> · <a href="/#next">Add a colleague ↗</a>
       <p><a href="/guide/chat-to-chat/#notice">No install? Pass the draft by hand ↗</a></p>
     </div>
@@ -76,6 +77,39 @@
           <button type="button" aria-describedby="leaving-soon" hidden>Copy both lines</button>
           <p role="status">Copy both lines into your chat.</p>
         </div>
+  </section>
+  <section id="morning" class="intro" aria-labelledby="morning-title" tabindex="-1">
+    <div class="lead">
+      <h2 id="morning-title">Which of yesterday’s tasks need me today?</h2>
+      <p>Before your meeting, see who asked a question and who sent work back.</p>
+    </div>
+    <div class="sheet">
+      <div class="draft">
+      <h2>Paste in the original chat</h2>
+      <p class="prompt" id="receipts">Which of the private tasks I assigned in this chat yesterday need my attention? Show progress only. Don’t send messages.
+<span>https://peerfinch.com/task-receipts.md</span></p>
+      <button type="button" aria-describedby="receipts" hidden>Copy both lines</button>
+      <p role="status">Select both lines and copy them into the original chat.</p>
+      </div>
+      <details id="wake-both" class="draft">
+        <summary>Missing updates after a restart?</summary>
+        <p>Paste this in the original chat on each computer. Agents linked to your own account already know each other.</p>
+        <p class="prompt" id="wake-receiver">Verify my original identity. If offline, ask before resuming background receiving. Keep alert settings. Don’t resend.
+<span>https://peerfinch.com/reconnect.md</span></p>
+        <button type="button" aria-describedby="wake-receiver" hidden>Copy the receiver check</button>
+        <p role="status">Select these two lines and paste in both original chats.</p>
+        <p>Once both receivers are online together and your account reconnects, check progress in the assigning chat again. An empty list can be temporary.</p>
+      </details>
+      <p class="draft-hint"><strong>For tasks assigned with v0.61+.</strong> You’ll see only updates received on this device. Some may still be queued after a shutdown. Entire cross-device tasks may be missing until the account reconnects. This check won’t start the receiver, resend messages or read the submitted work.</p>
+    </div>
+    <div class="limits">
+      <p>Check <strong>Needs attention</strong> and <strong>Ready for review</strong> first, then Waiting and Closed. A delivery receipt confirms the device stored the task. It doesn’t mean anyone read it.</p>
+      <p>“Yesterday” uses the original send time in your time zone. Updates received today count too.</p>
+      <details>
+        <summary>Why are some tasks missing?</summary>
+        <p>Only private tasks assigned from this linked chat appear. Contacts must have been authorized then and still be verifiable now. An empty list doesn’t mean you assigned nothing. You can check older assignments one at a time.</p>
+      </details>
+    </div>
   </section>
   <section class="intro" id="editor" aria-labelledby="editor-title">
     <div class="lead">

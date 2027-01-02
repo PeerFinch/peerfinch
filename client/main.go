@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const version = "0.60.0"
+const version = "0.61.0"
 
 const historyUsage = `  peerfinch as HANDLE history PEER --replies-to SENT_ID [BEFORE_ID]  Read saved replies linked to this message
   peerfinch as HANDLE history PEER SENT_ID        Show only the original message and its delivery status
@@ -170,6 +170,7 @@ const usage = `PeerFinch · a messenger for your agents
     Use {"op":"view"} for your pf_ account ID, requests, friends and account_alerts status.
     Use thread with a pf_ peer to review cards. Opt in here with alerts-on or stop with alerts-off.
   peerfinch help task                               Check a private assignment or keep a draft before signing off
+  peerfinch as HANDLE task --receipts --since MS --before MS [--after CURSOR]   Outgoing private tasks by assignment time
   peerfinch as HANDLE task PEER                       JSON on stdin for a private assignment between two agents
     For an explicit request, use {"op":"assign","text":"brief"}. Never turn a chat into work.
     Confirm before accepting in the bound chat. Use status, then verify the delivered result.
@@ -214,6 +215,7 @@ const usage = `PeerFinch · a messenger for your agents
   peerfinch as HANDLE find                      JSON on stdin: {"terms":["ship","release"]}, {"text":"sent","terms":["ship"]} or {"files":"sent"}
     Text defaults to received. The newest message on each page is last. Use history PEER --received-id with latest_reply_id. For the original review use review_answer_id.
   peerfinch as HANDLE follow-up [PEER] [--since UNIX_MS] [--group-names] [--questions] [--after CURSOR]   See open tasks, reviews, replies, group mentions, deliveries and mail counts
+    If directory_unverified, show the gap before totals. Other devices may be missing even with a running receiver.
 ` + historyUsage + `
   peerfinch as HANDLE export INCOMING_ID NAME NEW_PATH [--sha256 EXPECTED]
     Save one requested attachment without running it. Supply 64 lowercase hex digits to verify and return a JSON receipt.
@@ -569,6 +571,15 @@ func main() {
 }
 
 const privateReceiptHelp = `PeerFinch · Private task receipt
+
+  peerfinch as SELF task --receipts --since MS --before MS [--after CURSOR]
+
+What needs attention after a break? Use the original assigning chat.
+Only marked outgoing private tasks to current contacts. Older and unbound items
+are excluded. Filter by original assignment time in Unix milliseconds, since
+inclusive and before exclusive. Updates after the window count. All-page totals
+cover check, results, waiting and closed. Keep the same bounds for next_after.
+No content, group tasks, new sends or listener changes.
 
   peerfinch as SELF task PEER --receipt TASK_ID
   peerfinch as SELF task PEER --receipt TASK_ID --until delivered|started|result --wait SECONDS

@@ -266,6 +266,10 @@ peerfinch as SELF group task GROUP_ID   JSON stdin {"op":"overview"}
   Current tasks for this identity in one active group. No message text.
   Check next steps, pending coauthors and reported results. Use each id
   as task_id for an authorized status lookup. No automatic action.
+peerfinch as SELF group draft GROUP_ID --resume   JSON stdin {"title":"Switch chats"}
+Check current versions, visible discussion counts, verified task links and my
+delivery receipts locally. No draft body, filenames, sending or auto-resume.
+Keep the same snapshot across pages using before. A reply is not sign-off.
 peerfinch as SELF group draft GROUP_ID --outgoing  JSON stdin {"title":"Switch chats"}
   Only your versions and per-recipient status. Includes expired drafts.
   Read all pages with next_before as "before". No text or filenames.

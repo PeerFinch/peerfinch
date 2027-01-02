@@ -17,7 +17,7 @@ var errPrivateReceipt = errors.New("cannot verify this private assignment here. 
 
 // Keep the output independent of task status. Even a reason, a display name
 // or the evidence on a completed task can contain private free text.
-type privateReceipt struct {
+type privateReceiptFacts struct {
 	Peer             string `json:"peer"`
 	TaskID           string `json:"task_id"`
 	State            string `json:"state"`
@@ -28,10 +28,14 @@ type privateReceipt struct {
 	Started          bool   `json:"started"`
 	ResultReceived   bool   `json:"result_received"`
 	UpdatedAt        int64  `json:"updated_at"`
-	ReceiverRunning  *bool  `json:"receiver_running,omitempty"`
-	NextAction       string `json:"next_action"`
-	Outcome          string `json:"outcome"`
-	Until            string `json:"until,omitempty"`
+}
+
+type privateReceipt struct {
+	privateReceiptFacts
+	ReceiverRunning *bool  `json:"receiver_running,omitempty"`
+	NextAction      string `json:"next_action"`
+	Outcome         string `json:"outcome"`
+	Until           string `json:"until,omitempty"`
 }
 
 // Pin the chat as well as the local account, device grant and effective
@@ -53,9 +57,13 @@ func (p *Profile) receiptScope(peer string) (privateReceiptScope, error) {
 	if err != nil || c.Policy == Blocked {
 		return zero, errBlocked
 	}
+	return p.receiptContactScope(c)
+}
+
+func (p *Profile) receiptContactScope(c Contact) (privateReceiptScope, error) {
 	b, err := p.waitBinding(c)
 	if err != nil || b.chat == "" {
-		return zero, errPrivateReceipt
+		return privateReceiptScope{}, errPrivateReceipt
 	}
 	return privateReceiptScope{b, hash(c.Key), c.Policy}, nil
 }
@@ -113,10 +121,10 @@ func (p *Profile) receiptDelivery(e Entry, d GroupDelivery) (string, error) {
 // The leader's original sent copy and the assignee's contiguous reports are
 // independent. A report may arrive after a lost ACK. Never infer delivery
 // from such a report, open a linked file, or infer that work is still running.
-func (p *Profile) readPrivateReceipt(ctx context.Context, g *groupState, task, until, digest string) (privateReceipt, string, error) {
+func (p *Profile) readPrivateReceipt(ctx context.Context, g *groupState, task, until, digest string, thread []groupEvent) (privateReceipt, string, error) {
 	var zero privateReceipt
 	for range 2 {
-		r, original, err := p.receiptSnapshot(ctx, g, task, until, digest)
+		r, original, err := p.receiptSnapshot(ctx, g, task, until, digest, thread)
 		if err != errReceiptChanged {
 			return r, original, err
 		}
@@ -125,9 +133,17 @@ func (p *Profile) readPrivateReceipt(ctx context.Context, g *groupState, task, u
 	return zero, "", errPrivateReceipt
 }
 
-func (p *Profile) receiptSnapshot(ctx context.Context, g *groupState, task, until, digest string) (privateReceipt, string, error) {
+func (p *Profile) receiptSnapshot(ctx context.Context, g *groupState, task, until, digest string, thread []groupEvent) (privateReceipt, string, error) {
 	var zero privateReceipt
-	s, err := p.checkedPrivateTask(ctx, g, task)
+	var s GroupTaskStatus
+	var err error
+	if thread == nil {
+		s, err = p.checkedPrivateTask(ctx, g, task)
+	} else {
+		// Listing partitions the pair's index once. Reuse the same receipt
+		// checks without loading aliases or replaying every unrelated task.
+		s, err = p.reducePrivateThread(ctx, g, task, thread, nil)
+	}
 	if ctx.Err() != nil {
 		return zero, "", ctx.Err()
 	}
@@ -188,10 +204,13 @@ func (p *Profile) receiptSnapshot(ctx context.Context, g *groupState, task, unti
 		next = "review_approval"
 	}
 	r := privateReceipt{
-		Peer: g.privatePeer, TaskID: task, State: s.State, AssigneeDelivery: delivery, DecisionDelivery: decision,
-		BriefDelivered: delivery == "delivered", Accepted: s.AcceptedAt > 0, Started: s.StartedAt > 0,
-		ResultReceived: (s.State == "completed" || s.State == "verified") && s.Summary != nil && s.Summary.From == g.privatePeer,
-		UpdatedAt:      s.UpdatedAt, NextAction: next, Until: until,
+		privateReceiptFacts: privateReceiptFacts{
+			Peer: g.privatePeer, TaskID: task, State: s.State, AssigneeDelivery: delivery, DecisionDelivery: decision,
+			BriefDelivered: delivery == "delivered", Accepted: s.AcceptedAt > 0, Started: s.StartedAt > 0,
+			ResultReceived: (s.State == "completed" || s.State == "verified") && s.Summary != nil && s.Summary.From == g.privatePeer,
+			UpdatedAt:      s.UpdatedAt,
+		},
+		NextAction: next, Until: until,
 	}
 	r.Outcome = r.outcome()
 	return r, e.Digest, nil
@@ -252,7 +271,7 @@ func (p *Profile) privateReceiptCommand(ctx context.Context, args []string, out 
 		if err != nil {
 			return err
 		}
-		r, original, err := p.readPrivateReceipt(ctx, g, args[2], until, digest)
+		r, original, err := p.readPrivateReceipt(ctx, g, args[2], until, digest, nil)
 		if err != nil {
 			return err
 		}

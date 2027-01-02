@@ -24,6 +24,13 @@ async function checkDecision(page, zh, js, mobile) {
     ? /不会自动提醒.*同一台电脑.*私人系统账号.*原项目文件夹.*7 天.*明文.*删除/s
     : /won’t send a reminder.*same computer.*private OS login.*project folder.*7 days.*plain text.*delete/s)
   assert.equal(await section.locator('.step').count(), 2)
+  const scope = section.locator('#save-scope')
+  assert(await scope.isVisible())
+  assert.match(await scope.innerText(), zh ? /不含答复原文.*关闭原对话前/ : /without the exact reply.*Before closing this chat/)
+  const path = (zh ? '/zh/' : '/guide/') + 'resume-project/'
+  assert.equal(await scope.getByRole('link').getAttribute('href'), path + '#keep-one')
+  assert(readFileSync('public' + path + 'index.html', 'utf8').includes('id="keep-one"'))
+  assert(await scope.evaluate(p => p.nextElementSibling?.id === 'save-decision'))
   const practice = section.locator('details')
   assert.equal(await practice.locator('p').first().isVisible(), false)
   await practice.locator('summary').press('Enter')

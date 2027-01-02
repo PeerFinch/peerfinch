@@ -2,6 +2,8 @@
 
 Asking chat only. Compare the current branch to its unique common ancestor with a named local base. No fetch. Remote-tracking refs can be stale. Ignore staged and disk edits.
 
+First check native isolation unless two chats explicitly requested. If unavailable, stop before install and offer two chats.
+
 Confirm once with the owner
 - Trusted full Git root, attached branch, explicit local base (refs/heads/main or refs/remotes/origin/main), 1–4 exact changed text paths, one short behavior question. For 2+ request File N of M (UTF-8 order). No scans, secrets, IDs, paths or code in questions.
 - One fresh private subagent without inherited history or a trusted second chat. Same private login, root and config, distinct stable host chat IDs. Approve sharing base, paths, question and hunks, one reply here. Both models see changes. Model quota and chat retention apply. Local plaintext until erased. 24h access.

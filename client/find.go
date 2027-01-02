@@ -108,6 +108,53 @@ func (q findInput) cursor(self, scope, pin string, row mailRow) string {
 	return row.id + "." + stamp
 }
 
+// Freeze eligible contacts before scanning, including their effective policy.
+// A restored directory or grant can add a newer match above a local cursor.
+// Refreshing a lease, receiving new mail or changing a display label alone
+// does not change the scope. Never refresh the account during a search.
+type findScope struct {
+	pins          map[string]string
+	unverified    bool
+	stamp, cursor string
+}
+
+func (p *Profile) readFindScope(query string) (findScope, error) {
+	a, peer, pin, err := p.activityScope(query)
+	if err != nil {
+		return findScope{}, err
+	}
+	var contacts []Contact
+	if peer == "" {
+		contacts = p.contactsFor(a) // sorted by handle
+	} else {
+		c, err := p.getFor(a, peer)
+		if err != nil || c.Policy == Blocked || hash(c.Key) != pin {
+			return findScope{}, errBlocked
+		}
+		contacts = []Contact{c}
+	}
+	scope := findScope{pins: make(map[string]string), unverified: p.localDirectoryUnverified(a), cursor: pin}
+	var stamp strings.Builder
+	stamp.WriteString(a.ID + "/" + peer + "/" + pin)
+	if d := a.directory; d != nil {
+		stamp.WriteString("/" + d.UID + "/" + d.Device)
+	} else if scope.unverified {
+		stamp.WriteString("/unverified")
+	}
+	for _, c := range contacts {
+		if c.Policy != Blocked {
+			scope.pins[c.Name] = hash(c.Key)
+			stamp.WriteString("\n" + c.Name + "/" + scope.pins[c.Name] + "/" + c.Policy)
+		}
+	}
+	scope.stamp = hash([]byte(stamp.String()))
+	// Keep existing cursors for profiles with no account directory.
+	if a.directory != nil || scope.unverified {
+		scope.cursor = scope.stamp
+	}
+	return scope, nil
+}
+
 func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 	var empty History
 	q, err := parseFind(data)
@@ -117,7 +164,7 @@ func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 	if err := ctx.Err(); err != nil {
 		return empty, err
 	}
-	a, peer, scopePin, err := p.activityScope(string(q.Peer))
+	scope, err := p.readFindScope(string(q.Peer))
 	if err != nil {
 		return empty, err
 	}
@@ -136,7 +183,6 @@ func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 	var rows []candidate
 	var buf mailBuffer
 	var reader verifiedMailReader
-	active := map[string]Contact{}
 	for _, id := range ids {
 		if err := ctx.Err(); err != nil {
 			return empty, err
@@ -156,25 +202,18 @@ func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 		if folder == "sent" {
 			name = h.Message.To
 		}
-		if peer != "" && peer != name {
-			continue
-		}
-		c, known := active[name]
-		if !known {
-			c, err = p.getFor(a, name)
-			if err != nil || c.Policy == Blocked {
-				c = Contact{}
-			}
-			active[name] = c
-		}
-		if c.Name == "" || !p.directPair(h, folder, id, name, hash(c.Key)) || q.Files == "" && !q.matches(h.Message.Text) {
+		pin, eligible := scope.pins[name]
+		if !eligible || !p.directPair(h, folder, id, name, pin) || q.Files == "" && !q.matches(h.Message.Text) {
 			continue
 		}
 		rows = append(rows, candidate{row, name, h.PeerFingerprint, h.Digest})
 	}
 	slices.SortFunc(rows, func(a, b candidate) int { return b.row.compare(a.row) })
 	book := p.localNames()
-	result := History{Source: findNotice, Messages: []View{}}
+	result := History{Source: findNotice, Messages: []View{}, DirectoryUnverified: scope.unverified}
+	if scope.unverified {
+		result.Source = "Account directory unverified. Saved cross-device matches may be missing, even on an empty page. Show this gap first. After the account reconnects, restart this search from the first page. Do not resend. " + result.Source
+	}
 	var replies map[string]*replyTarget
 	if q.Text == "sent" {
 		replies = make(map[string]*replyTarget)
@@ -189,7 +228,7 @@ func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 		if err := ctx.Err(); err != nil {
 			return empty, err
 		}
-		cursor := q.cursor(self, scopePin, item.pin, item.row)
+		cursor := q.cursor(self, scope.cursor, item.pin, item.row)
 		if waiting && cursor != string(q.Before) {
 			continue
 		}
@@ -252,18 +291,12 @@ func (p *Profile) findMail(ctx context.Context, data []byte) (History, error) {
 	}
 	// Recheck contacts and chat binding after both scans. Discard all
 	// output on a mismatch, including any cursor.
-	latest, confirmed, pin, err := p.activityScope(string(q.Peer))
-	if err != nil || confirmed != peer || pin != scopePin {
+	latest, err := p.readFindScope(string(q.Peer))
+	if err != nil {
 		return empty, errFollowData
 	}
-	for name, c := range active {
-		if c.Name == "" {
-			continue
-		}
-		current, e := p.getFor(latest, name)
-		if e != nil || c.Policy != current.Policy || !c.Key.Equal(current.Key) {
-			return empty, errBlocked
-		}
+	if latest.stamp != scope.stamp {
+		return empty, errFindCursor
 	}
 	if err := ctx.Err(); err != nil {
 		return empty, err

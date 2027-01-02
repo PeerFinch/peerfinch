@@ -75,8 +75,12 @@ func (p *Profile) checkedPrivateTask(ctx context.Context, g *groupState, id stri
 }
 
 func (p *Profile) reducePrivateTask(ctx context.Context, g *groupState, id string, events []groupEvent) (GroupTaskStatus, error) {
-	var zero GroupTaskStatus
 	book := p.localNames()
+	return p.reducePrivateThread(ctx, g, id, events, &book)
+}
+
+func (p *Profile) reducePrivateThread(ctx context.Context, g *groupState, id string, events []groupEvent, book *aliasBook) (GroupTaskStatus, error) {
+	var zero GroupTaskStatus
 	originals := make(map[string]GroupMessage)
 	var thread []groupEvent
 	for _, ev := range events {
@@ -90,7 +94,7 @@ func (p *Profile) reducePrivateTask(ctx context.Context, g *groupState, id strin
 		if _, duplicate := originals[post]; duplicate || !g.matchesPrivate(ev.Header) {
 			return zero, errTaskFileLink
 		}
-		message, err := p.originalTaskMessage(g, ev, &book)
+		message, err := p.projectTaskMessage(g, ev, book, nil, true)
 		if err != nil {
 			return zero, errTaskFileLink
 		}

@@ -2,6 +2,8 @@
 Use only with https://peerfinch.com/reuse-darwin.md. Match exact version and CPU. Verify EXE size then SHA-256 before running. Stop on missing data or mismatch. No PATH.
 VERSION CPU EXE-bytes SHA256
 ```text
+0.59.0 amd64 18829008 2013aa0c42c3f3d52b017553711e206b31de63d2945bc604817be01bbbc097e7
+0.59.0 arm64 17109842 770aa037bf89705261f596105ddc51a379f164dfbcb7ec27c5e15b3faa3abed7
 0.58.0 amd64 18816656 e61d976c84f6d74cedc8eca1ea25fc92f2af6ceba774e9157b17fc35fcdbc2eb
 0.58.0 arm64 17093266 ff29d66ce5baed684d66d9c6527004d8db7d2c53c253c12f3a9ca1fb3871cf3a
 0.57.0 amd64 18741664 cdc84d7897a21ec7ba93d4f8048b03eaa577e2c906f31feb3c5d513bc67c6413

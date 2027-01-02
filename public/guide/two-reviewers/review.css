@@ -51,11 +51,16 @@ input:checked + label { color: #07594b; background: #ddf5e9; border-color: #92c9
 fieldset .draft { grid-column: 1 / -1 }
 #plan:checked ~ .release, #release:checked ~ .plan,
 #keep:checked ~ .find, #find:checked ~ .keep { display: none }
-#editor { scroll-margin-block-start: .75rem }
-#editor-title { font-size: clamp(1.5rem, 3vw, 2.4rem); letter-spacing: -.025em; text-wrap: balance }
-#editor .draft-hint { color: var(--muted); font-size: .925rem; margin-top: .8rem }
-#editor .limits p + p { margin-top: .65rem }
-@media (max-width: 25rem) { #editor .prompt span { font-size: clamp(.76rem, 3.7vw, .91rem); letter-spacing: -.02em } }
+#morning, #editor { scroll-margin-block-start: .75rem }
+#morning { border-bottom: 1px solid var(--rule) }
+.limits a[href="#morning"] { min-height: 44px }
+#morning-title, #editor-title { font-size: clamp(1.5rem, 3vw, 2.4rem); letter-spacing: -.025em; text-wrap: balance }
+#morning .draft-hint, #editor .draft-hint { color: var(--muted); font-size: .925rem; margin-top: .8rem }
+#morning .limits p + p, #morning details, #editor .limits p + p { margin-top: .65rem }
+@media (max-width: 25rem) {
+  #morning .prompt span, #editor .prompt span { font-size: clamp(.76rem, 3.7vw, .91rem); letter-spacing: -.02em }
+  #morning .prompt span { letter-spacing: -.045em }
+}
 .prompt {
   white-space: pre-wrap; user-select: all; -webkit-user-select: all;
   font-size: 1.07rem; line-height: 1.6; margin-block: .35rem 1.25rem;

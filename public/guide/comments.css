@@ -1,4 +1,8 @@
 .comments .intro>div{min-width:0}
+.comments .intro .draft-links{display:flex;flex-wrap:wrap;column-gap:18px;margin-top:4px}
+.comments .draft-links a{display:inline-flex;align-items:center;min-height:44px;white-space:normal}
+.comments #resume:focus-visible{outline:3px solid #df682c;outline-offset:4px}
+.comments #resume-status{margin-bottom:16px}
 .comments .prompt a{white-space:normal;overflow-wrap:anywhere}
 .comments .sample{gap:18px;background:linear-gradient(130deg,#e0f5ec,#f9f1db)}
 .comments .sample blockquote{margin:6px 0 20px;padding:0 0 18px;border-bottom:1px solid var(--line)}

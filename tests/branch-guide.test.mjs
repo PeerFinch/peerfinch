@@ -18,6 +18,10 @@ test('A committed review keeps the same approved task in each language from GitH
     const official = published.split('id="ask-branch">')[1].split('\n')[0];
     assert.equal(lines[0],official);
     assert.equal(lines[1],url);
+    for (const text of [section,published]) {
+      assert.match(text, part ? /先检查.*不会先安装[\s\S]*另一款工具.*改用两个对话.*私下.*查复核结果/ :
+        /checks for a private subagent first.*before installing[\s\S]*another app.*Use two chats instead.*privately.*ask here for the review/);
+    }
     assert(official.includes('refs/heads/main') && official.includes('1–4'));
     assert.match(section,part ? /本地.*落后.*6 件.*2 箱.*12 件.*旧结论.*24 小时/s : /local.*behind.*Six items.*two.*12 items.*old verdict.*24 hours/s);
     assert(section.includes('](../tests/compat/branch-review.mjs)'));
@@ -37,6 +41,8 @@ test('A branch reviewer can start on GitHub alone with one pinned release and ve
       'P guide branch','P guide branch-worker','P branch result','same selection and base','No fetch'])
     assert(entry.includes(part),part);
   assert(!entry.includes('https://peerfinch.com'));
+  assert.match(entry,/--invite only on explicit request.*first check support.*without parent history.*stop and offer two chats[\s\S]+Manual.*pass privately/);
+  assert.match(read('public/branch.md'),/check native isolation.*two chats explicitly requested.*stop before install/);
   for(const name of ['branch','branch-worker']) {
     assert.equal(read('public/'+name+'.md'),read('client/plugins/peerfinch/skills/peerfinch/references/'+name+'.md'));
     assert(read('public/_headers').includes('\n/'+name+'.md\n  Content-Type: text/markdown'));

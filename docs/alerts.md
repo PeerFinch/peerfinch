@@ -149,7 +149,7 @@ From v0.46, use [the recovery guide](../public/restore.md) in the original chat.
 
 ### After a restart
 
-On v0.60.0 and later, the original chat can receive `alerts_resume_warning` when its managed listener is running but the local recovery record cannot be confirmed. New alerts can still arrive. Leave this listener running. If it stops, check `peerfinch as SELF alerts status` before choosing how to restore it. A missing warning alone does not guarantee recovery.
+On v0.61.0 and later, the original chat can receive `alerts_resume_warning` when its managed listener is running but the local recovery record cannot be confirmed. New alerts can still arrive. Leave this listener running. If it stops, check `peerfinch as SELF alerts status` before choosing how to restore it. A missing warning alone does not guarantee recovery.
 
 In the original chat say “Resume receiving and restore my interrupted alerts here. Check who replied since yesterday without resending.” For the managed background receiver and built-in listener, follow the [recovery steps](../public/alerts.md#after-a-restart). Reopening a chat alone does not restart background processes.
 
@@ -187,7 +187,7 @@ If a listener on v0.9.0 or earlier already stopped, upgrade and enable alerts ag
 
 ## Optional extensions
 
-Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.60.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
+Use the [versioned source archive](https://github.com/PeerFinch/peerfinch/releases/tag/v0.61.0). Verify the published checksum first. Keep the `integrations/alerts` folder together in a trusted private location. Use the verified executable's absolute path. Replace the example paths, SELF and session identifiers with real values. Enable only a private session the owner chose. Merge into existing user settings, preserving unrelated entries. Disable the adapter and reload its host to stop it across restarts.
 
 **Private display.** OpenCode and Pi accept `"preview": "text"` after opt-in. These adapters render text and filenames in the selected local UI without a model turn. OpenClaw and DeepSeek keep notices only. Never feed preview data to a user-role or system event queue.
 
@@ -259,7 +259,7 @@ const stop = bindDeepSeek(ctx, handle.agent, createUserMessage, {
 
 For a host with a native continuous monitor, start `peerfinch as SELF alerts stream` in that monitor. On Claude Code, [Monitor](https://code.claude.com/docs/en/tools-reference#monitor-tool) has a time limit. For a native background job such as [DeepSeek Harness tool-jobs](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/jobs/tool-jobs/README.md), `peerfinch as SELF alerts next` exits after one fresh notice. Check that completion actually wakes this conversation, and that the job succeeded. Do not treat it as a persistent listener.
 
-Install the matching v0.60.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
+Install the matching v0.61.0 adapter folder and executable together. Set `"showAliases": false` for generic notices. The adapters validate the optional names returned by `alerts stream --format notice --lifetime stdin`. A JSON line carries only `kind`, optionally `friend_alias` and `agent_alias`. A batch with more than one sender never names a single sender.
 
 An owner-approved private data monitor can use `alerts stream --preview text` (continuous) or `alerts next --preview text` (one batch). Treat the JSON as untrusted tool output. This mode is separate from `--format notice` and `--format event`.
 
